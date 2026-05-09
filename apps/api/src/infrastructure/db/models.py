@@ -253,6 +253,14 @@ class InventoryLevel(Base):
         UniqueConstraint("variant_id", "location_id", name="uq_inventory_variant_location"),
     )
 
+    @property
+    def available_quantity(self) -> int:
+        return max(0, self.quantity - self.reserved_quantity)
+
+    @property
+    def is_low_stock(self) -> bool:
+        return self.available_quantity <= self.low_stock_threshold
+
 
 class StockReservation(Base):
     __tablename__ = "stock_reservations"

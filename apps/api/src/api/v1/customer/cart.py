@@ -40,20 +40,15 @@ async def create_cart(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     )
     db.add(cart)
     await db.commit()
-    return _cart_to_dict(cart)
+    return _cart_to_dict(cart, _items=[])
 
 
 @router.get("/{cart_id}")
 async def get_cart(cart_id: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
-    result = await db.execute(
-        select(Cart)
-        .options(joinedload(Cart.items))
-        .where(Cart.id == UUID(cart_id))
-    )
-    cart = result.unique().scalar_one_or_none()
+    cart, items = await _load_cart_with_items(cart_id, db)
     if not cart:
         raise HTTPException(status_code=404, detail="Cart not found")
-    return _cart_to_dict(cart)
+    return _cart_to_dict(cart, _items=items)
 
 
 @router.post("/{cart_id}/items")
@@ -62,11 +57,7 @@ async def add_item(
     body: AddItemRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    # Get cart
-    cart_result = await db.execute(
-        select(Cart).options(joinedload(Cart.items)).where(Cart.id == UUID(cart_id))
-    )
-    cart = cart_result.unique().scalar_one_or_none()
+    cart, items = await _load_cart_with_items(cart_id, db)
     if not cart:
         raise HTTPException(status_code=404, detail="Cart not found")
 
@@ -83,9 +74,7 @@ async def add_item(
 
     # Check stock
     stock_result = await db.execute(
-        select(InventoryLevel).where(
-            InventoryLevel.variant_id == variant.id
-        )
+        select(InventoryLevel).where(InventoryLevel.variant_id == variant.id)
     )
     stock = stock_result.scalar_one_or_none()
     available = stock.available_quantity if stock else 0
@@ -98,7 +87,7 @@ async def add_item(
 
     # Check if item already in cart
     existing_item = next(
-        (item for item in cart.items if str(item.variant_id) == body.variant_id),
+        (item for item in items if str(item.variant_id) == body.variant_id),
         None,
     )
 
@@ -127,20 +116,12 @@ async def add_item(
             image_url=primary_image,
         )
         db.add(item)
+        items.append(item)
 
     await db.commit()
-
-    # Refresh cart
-    result = await db.execute(
-        select(Cart)
-        .options(joinedload(Cart.items))
-        .where(Cart.id == UUID(cart_id))
-    )
-    cart = result.unique().scalar_one()
-    _recalculate_cart(cart)
+    cart = _recalc(cart, items)
     await db.commit()
-
-    return _cart_to_dict(cart)
+    return _cart_to_dict(cart, _items=items)
 
 
 @router.patch("/{cart_id}/items/{item_id}")
@@ -150,40 +131,25 @@ async def update_item(
     body: AddItemRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    result = await db.execute(
-        select(Cart)
-        .options(joinedload(Cart.items))
-        .where(Cart.id == UUID(cart_id))
-    )
-    cart = result.unique().scalar_one_or_none()
+    cart, items = await _load_cart_with_items(cart_id, db)
     if not cart:
         raise HTTPException(status_code=404, detail="Cart not found")
 
-    item = next(
-        (item for item in cart.items if str(item.id) == item_id),
-        None,
-    )
+    item = next((i for i in items if str(i.id) == item_id), None)
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
 
     if body.quantity <= 0:
         await db.delete(item)
+        items.remove(item)
     else:
         item.quantity = body.quantity
         item.total_price = Decimal(str(body.quantity)) * item.unit_price
 
     await db.commit()
-
-    result = await db.execute(
-        select(Cart)
-        .options(joinedload(Cart.items))
-        .where(Cart.id == UUID(cart_id))
-    )
-    cart = result.unique().scalar_one()
-    _recalculate_cart(cart)
+    cart = _recalc(cart, items)
     await db.commit()
-
-    return _cart_to_dict(cart)
+    return _cart_to_dict(cart, _items=items)
 
 
 @router.delete("/{cart_id}/items/{item_id}")
@@ -192,35 +158,17 @@ async def remove_item(
     item_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    result = await db.execute(
-        select(Cart)
-        .options(joinedload(Cart.items))
-        .where(Cart.id == UUID(cart_id))
-    )
-    cart = result.unique().scalar_one_or_none()
+    cart, items = await _load_cart_with_items(cart_id, db)
     if not cart:
         raise HTTPException(status_code=404, detail="Cart not found")
 
-    item = next(
-        (item for item in cart.items if str(item.id) == item_id),
-        None,
-    )
+    item = next((i for i in items if str(i.id) == item_id), None)
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
 
     await db.delete(item)
     await db.commit()
-
-    result = await db.execute(
-        select(Cart)
-        .options(joinedload(Cart.items))
-        .where(Cart.id == UUID(cart_id))
-    )
-    cart = result.unique().scalar_one()
-    _recalculate_cart(cart)
-    await db.commit()
-
-    return _cart_to_dict(cart)
+    return _cart_to_dict(cart, _items=[i for i in items if i.id != item.id])
 
 
 @router.post("/{cart_id}/coupons")
@@ -231,16 +179,10 @@ async def apply_coupon(
 ) -> dict[str, Any]:
     from apps.api.src.infrastructure.db.models import Promotion
 
-    result = await db.execute(
-        select(Cart)
-        .options(joinedload(Cart.items))
-        .where(Cart.id == UUID(cart_id))
-    )
-    cart = result.unique().scalar_one_or_none()
+    cart, items = await _load_cart_with_items(cart_id, db)
     if not cart:
         raise HTTPException(status_code=404, detail="Cart not found")
 
-    # Find promotion by coupon code
     promo_result = await db.execute(
         select(Promotion).where(
             Promotion.coupon_code == body.code,
@@ -248,19 +190,16 @@ async def apply_coupon(
         )
     )
     promotion = promo_result.scalar_one_or_none()
-
     if not promotion:
         raise HTTPException(status_code=400, detail="Invalid coupon code")
 
-    # Validate cart subtotal meets minimum
-    _recalculate_cart(cart)
+    cart = _recalc(cart, items)
     if cart.subtotal < promotion.min_cart_total:
         raise HTTPException(
             status_code=400,
             detail=f"Cart total must be at least {promotion.min_cart_total}",
         )
 
-    # Apply discount
     if promotion.type == "percentage_discount":
         cart.discount = cart.subtotal * (promotion.discount_value / Decimal("100"))
     elif promotion.type == "fixed_discount":
@@ -269,10 +208,9 @@ async def apply_coupon(
         cart.discount = cart.shipping_cost
 
     cart.coupon_code = body.code
-    _recalculate_cart(cart)
+    cart = _recalc(cart, items)
     await db.commit()
-
-    return _cart_to_dict(cart)
+    return _cart_to_dict(cart, _items=items)
 
 
 @router.delete("/{cart_id}/coupons/{code}")
@@ -281,21 +219,15 @@ async def remove_coupon(
     code: str,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    result = await db.execute(
-        select(Cart)
-        .options(joinedload(Cart.items))
-        .where(Cart.id == UUID(cart_id))
-    )
-    cart = result.unique().scalar_one_or_none()
+    cart, items = await _load_cart_with_items(cart_id, db)
     if not cart:
         raise HTTPException(status_code=404, detail="Cart not found")
 
     cart.coupon_code = ""
     cart.discount = Decimal("0")
-    _recalculate_cart(cart)
+    cart = _recalc(cart, items)
     await db.commit()
-
-    return _cart_to_dict(cart)
+    return _cart_to_dict(cart, _items=items)
 
 
 # ============================================================
@@ -303,16 +235,33 @@ async def remove_coupon(
 # ============================================================
 
 
-def _recalculate_cart(cart: Cart) -> None:
-    cart.subtotal = sum(
-        (item.total_price for item in cart.items), Decimal("0")
+async def _load_cart_with_items(
+    cart_id: str, db: AsyncSession
+) -> tuple[Cart | None, list[CartItem]]:
+    """Load cart and its items via separate queries to avoid async lazy-load issues."""
+    cart_result = await db.execute(
+        select(Cart).where(Cart.id == UUID(cart_id))
     )
+    cart = cart_result.scalar_one_or_none()
+    if not cart:
+        return None, []
+
+    items_result = await db.execute(
+        select(CartItem).where(CartItem.cart_id == cart.id)
+    )
+    items = list(items_result.scalars().all())
+    return cart, items
+
+
+def _recalc(cart: Cart, items: list[CartItem]) -> Cart:
+    cart.subtotal = sum((item.total_price for item in items), Decimal("0"))
     cart.total = cart.subtotal - cart.discount + cart.shipping_cost
     if cart.total < Decimal("0"):
         cart.total = Decimal("0")
+    return cart
 
 
-def _cart_to_dict(cart: Cart) -> dict[str, Any]:
+def _cart_to_dict(cart: Cart, _items: list[CartItem]) -> dict[str, Any]:
     return {
         "data": {
             "id": str(cart.id),
@@ -323,7 +272,7 @@ def _cart_to_dict(cart: Cart) -> dict[str, Any]:
             "shipping_cost": float(cart.shipping_cost),
             "total": float(cart.total),
             "coupon_code": cart.coupon_code or None,
-            "item_count": sum(i.quantity for i in cart.items),
+            "item_count": sum(i.quantity for i in _items),
             "items": [
                 {
                     "id": str(item.id),
@@ -337,7 +286,7 @@ def _cart_to_dict(cart: Cart) -> dict[str, Any]:
                     "total_price": float(item.total_price),
                     "image_url": item.image_url,
                 }
-                for item in cart.items
+                for item in _items
             ],
             "created_at": cart.created_at.isoformat(),
             "updated_at": cart.updated_at.isoformat(),

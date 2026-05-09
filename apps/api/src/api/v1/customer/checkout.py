@@ -129,6 +129,7 @@ async def complete_checkout(
 
     # Generate order number
     order_number = f"THU-{uuid4().hex[:8].upper()}"
+    item_count = len(cart.items)  # Capture before DB writes
 
     # Create order
     order = Order(
@@ -234,7 +235,7 @@ async def complete_checkout(
             "total": float(order.total),
             "status": order.status,
             "payment_method": body.method,
-            "items_count": len(order.items) if hasattr(order, 'items') else 0,
+            "items_count": item_count,
         },
     )
 

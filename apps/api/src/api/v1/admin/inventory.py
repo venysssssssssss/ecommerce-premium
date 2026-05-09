@@ -24,7 +24,7 @@ class InventoryAdjustment(BaseModel):
     reason: str
 
 
-@router.get("/inventory")
+@router.get("")
 async def list_inventory(
     page: int = 1,
     per_page: int = 50,

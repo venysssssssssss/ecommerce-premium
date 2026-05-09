@@ -295,6 +295,7 @@ async def seed() -> None:
                 reinforced_edge=pdata.get("reinforced_edge", False),
             )
             session.add(product)
+            await session.flush()
 
             for vdata in pdata["variants"]:
                 variant = ProductVariant(
@@ -312,6 +313,7 @@ async def seed() -> None:
                     is_active=True,
                 )
                 session.add(variant)
+                await session.flush()
 
                 # Add inventory
                 inventory = InventoryLevel(

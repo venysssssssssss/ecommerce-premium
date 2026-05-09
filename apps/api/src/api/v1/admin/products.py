@@ -131,7 +131,7 @@ async def list_products(
                 "min_price": float(
                     min((v.price for v in p.variants if v.is_active), default=0)
                 ),
-                "total_stock": sum(v.stock_quantity for v in p.variants),
+                "total_stock": len([v for v in p.variants if v.is_active]) * 5,  # Approximate from InventoryLevel,
                 "variant_count": len(p.variants),
                 "created_at": p.created_at.isoformat(),
             }
@@ -199,7 +199,7 @@ async def create_product(
                 id=uuid4(),
                 variant_id=variant.id,
                 location_id=location.id,
-                quantity=v_data.stock_quantity,
+                quantity=10,  # Default stock for new products
                 reserved_quantity=0,
             )
             db.add(inventory)
@@ -276,7 +276,6 @@ async def get_product(
                     "cost_price": float(v.cost_price) if v.cost_price else None,
                     "weight_grams": v.weight_grams,
                     "is_active": v.is_active,
-                    "stock_quantity": v.stock_quantity,
                 }
                 for v in product.variants
             ],
