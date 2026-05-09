@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # Application
+    app_name: str = "Thuram Cell API"
+    debug: bool = False
+    api_secret_key: str = "dev-secret-key-change-in-production-min-32-chars!!"
+    cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001"]
+
+    # Database
+    database_url: str = (
+        "postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell"
+    )
+
+    # Redis
+    redis_url: str = "redis://localhost:6379/0"
+    redis_cache_url: str = "redis://localhost:6379/1"
+    redis_queue_url: str = "redis://localhost:6379/2"
+
+    # MinIO
+    minio_endpoint: str = "localhost:9000"
+    minio_access_key: str = "minioadmin"
+    minio_secret_key: str = "minioadmin_secret_2026"
+    minio_bucket: str = "thuram-media"
+    minio_use_ssl: bool = False
+    minio_public_url: str = "http://localhost:9000"
+
+    # Meilisearch
+    meili_host: str = "http://localhost:7700"
+    meili_master_key: str = "meili_master_key_2026"
+
+    # Notification Providers
+    notification_provider_email: str = "fake"
+    notification_provider_whatsapp: str = "fake"
+    notification_provider_sms: str = "fake"
+    notification_provider_telegram: str = "fake"
+
+    # Mailpit (dev)
+    mailpit_host: str = "localhost"
+    mailpit_smtp_port: int = 1025
+
+    # Store defaults
+    store_name: str = "Thuram Cell"
+    store_slug: str = "thuram-cell"
+
+    # Admin defaults
+    admin_email: str = "admin@thuramcell.com.br"
+    admin_password: str = "Admin@2026!"
+
+    # OpenTelemetry
+    otel_exporter_otlp_endpoint: str = "http://localhost:4317"
+
+
+settings = Settings()

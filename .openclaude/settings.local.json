@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rtk ls:*)",
+      "Bash(docker --version)",
+      "Bash(docker compose:*)",
+      "Bash(rtk git:*)"
+    ]
+  }
+}

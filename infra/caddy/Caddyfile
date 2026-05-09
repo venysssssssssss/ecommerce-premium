@@ -1,0 +1,37 @@
+# Thuram Cell — Caddy Reverse Proxy
+
+localhost {
+    handle /api/* {
+        reverse_proxy api:8000
+    }
+    handle /docs* {
+        reverse_proxy api:8000
+    }
+    handle /openapi.json* {
+        reverse_proxy api:8000
+    }
+    handle /health* {
+        reverse_proxy api:8000
+    }
+    handle /ready* {
+        reverse_proxy api:8000
+    }
+    handle /metrics* {
+        reverse_proxy api:8000
+    }
+    handle /admin* {
+        reverse_proxy admin:3001
+    }
+    handle /_next/admin* {
+        reverse_proxy admin:3001
+    }
+    handle /mail* {
+        reverse_proxy mailpit:8025
+    }
+    handle /minio* {
+        reverse_proxy minio:9000
+    }
+    handle {
+        reverse_proxy storefront:3000
+    }
+}

@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-surface-black text-premium-text antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  ::selection {
+    @apply bg-gold/30 text-premium-text;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-surface-dark;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-surface rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-border-light;
+  }
+}
+
+@layer components {
+  .card-premium {
+    @apply bg-surface-elevated border border-border rounded-2xl shadow-card
+           hover:shadow-gold hover:border-gold/20
+           transition-all duration-300;
+  }
+
+  .card-glass {
+    @apply bg-surface/80 backdrop-blur-lg border border-border/50 rounded-2xl;
+  }
+
+  .btn-gold {
+    @apply bg-gradient-gold text-surface-black font-semibold
+           rounded-xl px-6 py-3
+           hover:shadow-gold hover:brightness-110
+           active:brightness-90
+           transition-all duration-200
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-outline {
+    @apply border border-gold/50 text-gold font-medium
+           rounded-xl px-6 py-3
+           hover:bg-gold/10 hover:border-gold
+           transition-all duration-200;
+  }
+
+  .section-title {
+    @apply text-2xl font-bold text-premium-text mb-6;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-gold bg-clip-text text-transparent;
+  }
+
+  .badge-success {
+    @apply bg-success/10 text-success border border-success/20
+           rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .badge-warning {
+    @apply bg-warning/10 text-warning border border-warning/20
+           rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .badge-danger {
+    @apply bg-danger/10 text-danger border border-danger/20
+           rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .input-premium {
+    @apply bg-surface border border-border rounded-xl px-4 py-3
+           text-premium-text placeholder:text-premium-muted
+           focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/30
+           transition-all duration-200;
+  }
+}

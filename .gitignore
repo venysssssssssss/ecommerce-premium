@@ -1,0 +1,50 @@
+# Secrets
+.env
+*.env.local
+*.env.production
+app/**/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Node
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+postgres_data/
+redis_data/
+minio_data/
+
+# Test
+.coverage
+htmlcov/
+.pytest_cache/
+.coverage.*
+
+# Misc
+*.log
+tmp/
+temp/

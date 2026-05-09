@@ -1,0 +1,20 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir \
+    sqlalchemy[asyncio] asyncpg alembic \
+    redis[hiredis] arq structlog boto3 minio httpx \
+    opentelemetry-api opentelemetry-sdk \
+    opentelemetry-exporter-otlp prometheus-client
+
+COPY apps/api/src /app/apps/api/src
+COPY apps/worker/src /app/apps/worker/src
+
+CMD ["arq", "apps.worker.src.worker.WorkerSettings"]

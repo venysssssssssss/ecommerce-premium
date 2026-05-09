@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+from typing import Any
+
+from opentelemetry import metrics, trace
+from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.metrics import MeterProvider
+from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
+from opentelemetry.sdk.resources import SERVICE_NAME, Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+from apps.api.src.core.config import settings
+
+_resource = Resource.create({SERVICE_NAME: "thuram-cell-api"})
+
+
+def setup_telemetry() -> None:
+    # Tracing
+    trace_provider = TracerProvider(resource=_resource)
+    trace_exporter = OTLPSpanExporter(endpoint=settings.otel_exporter_otlp_endpoint, insecure=True)
+    trace_provider.add_span_processor(BatchSpanProcessor(trace_exporter))
+    trace.set_tracer_provider(trace_provider)
+
+    # Metrics
+    metric_reader = PeriodicExportingMetricReader(
+        OTLPMetricExporter(endpoint=settings.otel_exporter_otlp_endpoint, insecure=True)
+    )
+    meter_provider = MeterProvider(resource=_resource, metric_readers=[metric_reader])
+    metrics.set_meter_provider(meter_provider)
+
+
+tracer = trace.get_tracer(__name__)
+meter = metrics.get_meter(__name__)
+
+# Business metrics
+orders_created = meter.create_counter(
+    "orders_created_total",
+    description="Total orders created",
+)
+
+checkout_completed = meter.create_counter(
+    "checkout_completed_total",
+    description="Total checkouts completed",
+)
+
+notification_sent = meter.create_counter(
+    "notification_sent_total",
+    description="Total notifications sent",
+)
+
+promotion_applied = meter.create_counter(
+    "promotion_applied_total",
+    description="Total promotions applied",
+)
+
+low_stock_products = meter.create_gauge(
+    "low_stock_products_total",
+    description="Products with low stock",
+)

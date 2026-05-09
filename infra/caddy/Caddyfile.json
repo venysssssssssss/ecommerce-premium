@@ -1,0 +1,71 @@
+{
+  "apps": {
+    "http": {
+      "servers": {
+        "thuram": {
+          "listen": [":80"],
+          "routes": [
+            {
+              "match": [
+                {
+                  "host": ["localhost"]
+                }
+              ],
+              "handle": [
+                {
+                  "handler": "subroute",
+                  "routes": [
+                    {
+                      "handle": [
+                        {
+                          "handler": "reverse_proxy",
+                          "upstreams": [{"dial": "storefront:3000"}]
+                        }
+                      ]
+                    },
+                    {
+                      "match": [{"path": ["/admin*", "/_next/admin*"]}],
+                      "handle": [
+                        {
+                          "handler": "reverse_proxy",
+                          "upstreams": [{"dial": "admin:3001"}]
+                        }
+                      ]
+                    },
+                    {
+                      "match": [{"path": ["/api/*", "/docs*", "/openapi.json*", "/health*", "/ready*", "/metrics*"]}],
+                      "handle": [
+                        {
+                          "handler": "reverse_proxy",
+                          "upstreams": [{"dial": "api:8000"}]
+                        }
+                      ]
+                    },
+                    {
+                      "match": [{"path": ["/minio/*"]}],
+                      "handle": [
+                        {
+                          "handler": "reverse_proxy",
+                          "upstreams": [{"dial": "minio:9000"}]
+                        }
+                      ]
+                    },
+                    {
+                      "match": [{"path": ["/mail/*"]}],
+                      "handle": [
+                        {
+                          "handler": "reverse_proxy",
+                          "upstreams": [{"dial": "mailpit:8025"}]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

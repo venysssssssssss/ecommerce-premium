@@ -1,0 +1,319 @@
+services:
+  # ============================================================
+  # Reverse Proxy
+  # ============================================================
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: thuram-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - thuram-net
+    depends_on:
+      - api
+      - storefront
+      - admin
+
+  # ============================================================
+  # PostgreSQL
+  # ============================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: thuram-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-thuram}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-thuram_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-thuram_cell}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-thuram}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # Redis
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    container_name: thuram-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # MinIO — Object Storage (S3-compatible)
+  # ============================================================
+  minio:
+    image: minio/minio:latest
+    container_name: thuram-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_secret_2026}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # Meilisearch — Search Engine
+  # ============================================================
+  meilisearch:
+    image: getmeili/meilisearch:v1.9
+    container_name: thuram-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-meili_master_key_2026}
+      MEILI_ENV: development
+    ports:
+      - "${MEILI_PORT:-7700}:7700"
+    volumes:
+      - meili_data:/meili_data
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--spider", "http://localhost:7700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # Mailpit — Dev Email & SMTP
+  # ============================================================
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: thuram-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_HTTP_PORT:-8025}:8025"
+    environment:
+      MP_MAX_MESSAGES: 5000
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit_data:/data
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # Prometheus — Metrics
+  # ============================================================
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: thuram-prometheus
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./infra/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # Grafana — Dashboards
+  # ============================================================
+  grafana:
+    image: grafana/grafana:latest
+    container_name: thuram-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_INSTALL_PLUGINS: ""
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/observability/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./infra/observability/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # Loki — Log Aggregation
+  # ============================================================
+  loki:
+    image: grafana/loki:latest
+    container_name: thuram-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "${LOKI_PORT:-3100}:3100"
+    volumes:
+      - loki_data:/loki
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # Tempo — Distributed Tracing
+  # ============================================================
+  tempo:
+    image: grafana/tempo:latest
+    container_name: thuram-tempo
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./infra/observability/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo_data:/var/tempo
+    ports:
+      - "${TEMPO_PORT:-3200}:3200"
+      - "4317:4317"  # OTLP gRPC
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # API — Backend FastAPI
+  # ============================================================
+  api:
+    build:
+      context: .
+      dockerfile: infra/compose/Dockerfile.api
+    container_name: thuram-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-thuram}:${POSTGRES_PASSWORD:-thuram_secret_2026}@postgres:5432/${POSTGRES_DB:-thuram_cell}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio:9000}
+      MEILI_HOST: ${MEILI_HOST:-http://meilisearch:7700}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tempo:4317}
+    volumes:
+      - ./apps/api:/app/apps/api:ro
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # Worker — Async Tasks (Arq)
+  # ============================================================
+  worker:
+    build:
+      context: .
+      dockerfile: infra/compose/Dockerfile.worker
+    container_name: thuram-worker
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-thuram}:${POSTGRES_PASSWORD:-thuram_secret_2026}@postgres:5432/${POSTGRES_DB:-thuram_cell}
+      REDIS_URL: ${REDIS_QUEUE_URL:-redis://redis:6379/2}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio:9000}
+      MEILI_HOST: ${MEILI_HOST:-http://meilisearch:7700}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tempo:4317}
+    volumes:
+      - ./apps/worker:/app/apps/worker:ro
+      - ./apps/api/src:/app/apps/api/src:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # Storefront — Next.js
+  # ============================================================
+  storefront:
+    build:
+      context: .
+      dockerfile: infra/compose/Dockerfile.storefront
+    container_name: thuram-storefront
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost/api/v1
+      API_URL: http://api:8000/api/v1
+    volumes:
+      - ./apps/storefront:/app/apps/storefront:ro
+      - ./packages:/app/packages:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    networks:
+      - thuram-net
+
+  # ============================================================
+  # Admin — Next.js Admin Panel
+  # ============================================================
+  admin:
+    build:
+      context: .
+      dockerfile: infra/compose/Dockerfile.admin
+    container_name: thuram-admin
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost/api/v1
+      API_URL: http://api:8000/api/v1
+    volumes:
+      - ./apps/admin:/app/apps/admin:ro
+      - ./packages:/app/packages:ro
+    ports:
+      - "3001:3001"
+    depends_on:
+      - api
+    networks:
+      - thuram-net
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  redis_data:
+  minio_data:
+  meili_data:
+  mailpit_data:
+  prometheus_data:
+  grafana_data:
+  loki_data:
+  tempo_data:
+
+networks:
+  thuram-net:
+    driver: bridge
