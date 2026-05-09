@@ -5,54 +5,54 @@ import {
   DollarSign,
   ShoppingBag,
   TrendingUp,
-  Clock,
   Package,
-  AlertTriangle,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import type { DashboardStats, ListResponse, AdminProductListItem } from '@thuram/types';
 
 export default function AdminDashboard() {
-  const { data: statsData } = useQuery<{ data: DashboardStats }>({
+  const { data: statsData } = useQuery<{ data: any }>({
     queryKey: ['admin-dashboard'],
-    queryFn: () => api.get('/admin/products/dashboard'),
+    queryFn: () => api.get('/admin/dashboard'),
     refetchInterval: 30000,
   });
 
-  const stats = statsData?.data;
+  const stats = statsData?.data?.kpis;
+
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
   const kpis = [
     {
-      label: 'Produtos Cadastrados',
-      value: stats?.products_total ?? '-',
-      sub: `${stats?.products_published ?? 0} publicados`,
-      icon: Package,
-      color: 'text-blue-400',
-      bg: 'bg-blue-400/10',
-    },
-    {
-      label: 'Pedidos Totais',
-      value: stats?.orders_total ?? '-',
-      sub: `${stats?.orders_pending ?? 0} pendentes`,
-      icon: ShoppingBag,
-      color: 'text-gold',
-      bg: 'bg-gold/10',
-    },
-    {
-      label: 'Faturamento (mês)',
-      value: 'R$ 0,00',
-      sub: 'Dashboard em construção',
+      label: 'Faturamento Bruto',
+      value: stats?.gross_revenue != null ? formatCurrency(stats.gross_revenue) : '-',
+      sub: `${stats?.paid_orders ?? 0} pedidos pagos`,
       icon: DollarSign,
       color: 'text-success',
       bg: 'bg-success/10',
     },
     {
+      label: 'Pedidos Totais',
+      value: stats?.total_orders ?? '-',
+      sub: `${stats?.pending_orders ?? 0} pendentes`,
+      icon: ShoppingBag,
+      color: 'text-gold',
+      bg: 'bg-gold/10',
+    },
+    {
       label: 'Ticket Médio',
-      value: 'R$ 0,00',
-      sub: 'Dashboard em construção',
+      value: stats?.average_ticket ? formatCurrency(stats.average_ticket) : '-',
+      sub: `${stats?.canceled_orders ?? 0} cancelados`,
       icon: TrendingUp,
       color: 'text-purple-400',
       bg: 'bg-purple-400/10',
+    },
+    {
+      label: 'Produtos',
+      value: stats?.total_products ?? '-',
+      sub: `${stats?.low_stock_products ?? 0} com estoque baixo`,
+      icon: Package,
+      color: 'text-blue-400',
+      bg: 'bg-blue-400/10',
     },
   ];
 
