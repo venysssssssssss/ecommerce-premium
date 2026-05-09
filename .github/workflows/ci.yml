@@ -30,7 +30,7 @@ jobs:
       - name: Run tests
         env:
           DATABASE_URL: postgresql+asyncpg://thuram:thuram_ci@localhost:5432/thuram_cell_test
-        run: cd apps/api && pytest tests/ -v
+        run: cd apps/api && pytest src/tests/ -v
 
   frontend-storefront:
     name: Storefront — Lint & Test
