@@ -1,0 +1,104 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import {
+  DollarSign,
+  ShoppingBag,
+  TrendingUp,
+  Clock,
+  Package,
+  AlertTriangle,
+} from 'lucide-react';
+import { api } from '@/lib/api';
+import type { DashboardStats, ListResponse, AdminProductListItem } from '@thuram/types';
+
+export default function AdminDashboard() {
+  const { data: statsData } = useQuery<{ data: DashboardStats }>({
+    queryKey: ['admin-dashboard'],
+    queryFn: () => api.get('/admin/products/dashboard'),
+    refetchInterval: 30000,
+  });
+
+  const stats = statsData?.data;
+
+  const kpis = [
+    {
+      label: 'Produtos Cadastrados',
+      value: stats?.products_total ?? '-',
+      sub: `${stats?.products_published ?? 0} publicados`,
+      icon: Package,
+      color: 'text-blue-400',
+      bg: 'bg-blue-400/10',
+    },
+    {
+      label: 'Pedidos Totais',
+      value: stats?.orders_total ?? '-',
+      sub: `${stats?.orders_pending ?? 0} pendentes`,
+      icon: ShoppingBag,
+      color: 'text-gold',
+      bg: 'bg-gold/10',
+    },
+    {
+      label: 'Faturamento (mês)',
+      value: 'R$ 0,00',
+      sub: 'Dashboard em construção',
+      icon: DollarSign,
+      color: 'text-success',
+      bg: 'bg-success/10',
+    },
+    {
+      label: 'Ticket Médio',
+      value: 'R$ 0,00',
+      sub: 'Dashboard em construção',
+      icon: TrendingUp,
+      color: 'text-purple-400',
+      bg: 'bg-purple-400/10',
+    },
+  ];
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <p className="text-premium-muted text-sm mt-1">
+            Visão geral da sua loja
+          </p>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {kpis.map(({ label, value, sub, icon: Icon, color, bg }) => (
+          <div key={label} className="card-admin p-5">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm text-premium-muted">{label}</span>
+              <div className={`p-2 rounded-lg ${bg}`}>
+                <Icon className={`h-5 w-5 ${color}`} />
+              </div>
+            </div>
+            <p className="text-2xl font-bold">{value}</p>
+            <p className="text-xs text-premium-muted mt-1">{sub}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          { label: 'Novo Produto', href: '/produtos', color: 'hover:border-gold/50' },
+          { label: 'Ver Pedidos Pendentes', href: '/pedidos', color: 'hover:border-gold/50' },
+          { label: 'Ajustar Estoque', href: '/estoque', color: 'hover:border-gold/50' },
+        ].map(({ label, href, color }) => (
+          <a
+            key={label}
+            href={href}
+            className={`card-admin p-4 text-sm font-medium text-center text-premium-muted hover:text-gold transition-all ${color}`}
+          >
+            {label} &rarr;
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}

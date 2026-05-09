@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-surface-dark text-premium-text antialiased;
+  }
+}
+
+@layer components {
+  .card-admin {
+    @apply bg-surface-elevated border border-border rounded-xl;
+  }
+  .input-admin {
+    @apply bg-surface border border-border rounded-lg px-3 py-2
+           text-premium-text placeholder:text-premium-muted
+           focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/30;
+  }
+}
