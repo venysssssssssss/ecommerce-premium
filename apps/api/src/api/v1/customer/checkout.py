@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from apps.api.src.core.database import get_db
+from apps.api.src.domain.events.outbox import emit_event
 from apps.api.src.infrastructure.db.models import (
     Cart,
     CartItem,
@@ -218,6 +219,24 @@ async def complete_checkout(
     for item in cart.items:
         await db.delete(item)
     await db.delete(cart)
+
+    # Emit outbox event
+    await emit_event(
+        session=db,
+        aggregate_type="order",
+        aggregate_id=str(order.id),
+        event_type="OrderCreated",
+        payload={
+            "order_id": str(order.id),
+            "order_number": order.order_number,
+            "customer_email": order.customer_email,
+            "customer_phone": order.customer_phone,
+            "total": float(order.total),
+            "status": order.status,
+            "payment_method": body.method,
+            "items_count": len(order.items) if hasattr(order, 'items') else 0,
+        },
+    )
 
     await db.commit()
 

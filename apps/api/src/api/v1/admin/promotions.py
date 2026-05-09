@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select, func
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from apps.api.src.core.database import get_db
+from apps.api.src.infrastructure.db.models import Promotion
+
+router = APIRouter()
+
+
+class PromotionCreate(BaseModel):
+    name: str
+    description: str = ""
+    type: str = "percentage_discount"
+    discount_value: float = 0
+    coupon_code: str = ""
+    starts_at: str = ""
+    ends_at: str = ""
+    is_active: bool = True
+    priority: int = 0
+    stackable: bool = False
+    usage_limit_total: int = 0
+    usage_limit_per_customer: int = 0
+    min_cart_total: float = 0
+    eligible_category_ids: str = ""
+
+
+class PromotionUpdate(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    is_active: bool | None = None
+    discount_value: float | None = None
+    ends_at: str | None = None
+
+
+@router.get("/promotions")
+async def list_promotions(
+    page: int = 1,
+    per_page: int = 20,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    total = (await db.execute(select(func.count()).select_from(Promotion))).scalar() or 0
+    offset = (page - 1) * per_page
+    result = await db.execute(
+        select(Promotion).order_by(Promotion.created_at.desc()).offset(offset).limit(per_page)
+    )
+    promotions = result.scalars().all()
+
+    return {
+        "data": [
+            {
+                "id": str(p.id),
+                "name": p.name,
+                "description": p.description,
+                "type": p.type,
+                "discount_value": float(p.discount_value),
+                "coupon_code": p.coupon_code or None,
+                "is_active": p.is_active,
+                "starts_at": p.starts_at.isoformat(),
+                "ends_at": p.ends_at.isoformat(),
+                "usage_count": p.usage_count,
+                "usage_limit_total": p.usage_limit_total,
+                "min_cart_total": float(p.min_cart_total),
+                "created_at": p.created_at.isoformat(),
+            }
+            for p in promotions
+        ],
+        "meta": {"page": page, "per_page": per_page, "total": total},
+    }
+
+
+@router.post("/promotions")
+async def create_promotion(
+    body: PromotionCreate,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    from datetime import UTC, datetime
+
+    starts = datetime.fromisoformat(body.starts_at) if body.starts_at else datetime.now(UTC)
+    ends = datetime.fromisoformat(body.ends_at) if body.ends_at else datetime.now(UTC)
+
+    promo = Promotion(
+        id=uuid4(),
+        name=body.name,
+        description=body.description,
+        type=body.type,
+        discount_value=Decimal(str(body.discount_value)),
+        coupon_code=body.coupon_code,
+        starts_at=starts,
+        ends_at=ends,
+        is_active=body.is_active,
+        priority=body.priority,
+        stackable=body.stackable,
+        usage_limit_total=body.usage_limit_total,
+        usage_limit_per_customer=body.usage_limit_per_customer,
+        min_cart_total=Decimal(str(body.min_cart_total)),
+        eligible_category_ids=body.eligible_category_ids,
+    )
+    db.add(promo)
+    await db.commit()
+    return {"data": {"id": str(promo.id), "coupon_code": body.coupon_code or None}}
+
+
+@router.patch("/promotions/{promotion_id}")
+async def update_promotion(
+    promotion_id: str,
+    body: PromotionUpdate,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    result = await db.execute(
+        select(Promotion).where(Promotion.id == UUID(promotion_id))
+    )
+    promo = result.scalar_one_or_none()
+    if not promo:
+        raise HTTPException(status_code=404, detail="Promotion not found")
+
+    if body.discount_value is not None:
+        promo.discount_value = Decimal(str(body.discount_value))
+    if body.name is not None:
+        promo.name = body.name
+    if body.description is not None:
+        promo.description = body.description
+    if body.is_active is not None:
+        promo.is_active = body.is_active
+    if body.ends_at:
+        from datetime import datetime
+        promo.ends_at = datetime.fromisoformat(body.ends_at)
+
+    await db.commit()
+    return {"data": {"id": str(promo.id), "updated": True}}
+
+
+@router.delete("/promotions/{promotion_id}")
+async def delete_promotion(
+    promotion_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    result = await db.execute(
+        select(Promotion).where(Promotion.id == UUID(promotion_id))
+    )
+    promo = result.scalar_one_or_none()
+    if not promo:
+        raise HTTPException(status_code=404, detail="Promotion not found")
+    await db.delete(promo)
+    await db.commit()
+    return {"data": {"id": promotion_id, "deleted": True}}
