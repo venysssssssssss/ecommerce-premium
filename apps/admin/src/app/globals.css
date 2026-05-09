@@ -2,22 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-surface-dark text-premium-text antialiased;
-  }
+* { box-sizing: border-box; }
+
+body {
+  background-color: #121212;
+  color: #F5F5F5;
+  font-family: system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-@layer components {
-  .card-admin {
-    @apply bg-surface-elevated border border-border rounded-xl;
-  }
-  .input-admin {
-    @apply bg-surface border border-border rounded-lg px-3 py-2
-           text-premium-text placeholder:text-premium-muted
-           focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/30;
-  }
+.card-admin {
+  background: #1A1A1A;
+  border: 1px solid #2E2E2E;
+  border-radius: 12px;
 }
+
+.input-admin {
+  background: #242424;
+  border: 1px solid #2E2E2E;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #F5F5F5;
+}
+.input-admin:focus {
+  outline: none;
+  border-color: rgba(201,168,76,0.5);
+  box-shadow: 0 0 0 1px rgba(201,168,76,0.3);
+}
+.input-admin::placeholder { color: #A0A0A0; }
+
+.btn-gold {
+  background: linear-gradient(135deg, #C9A84C, #D4B96A);
+  color: #0A0A0A;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 12px 24px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-gold:hover { filter: brightness(1.1); }
+.btn-gold:disabled { opacity: 0.5; cursor: not-allowed; }

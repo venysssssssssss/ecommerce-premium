@@ -2,89 +2,130 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  * {
-    @apply border-border;
-  }
+/* ============================================================
+   Thuram Cell — Premium Dark Theme
+   All values hardcoded for Docker compatibility
+   ============================================================ */
 
-  body {
-    @apply bg-surface-black text-premium-text antialiased;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-  }
-
-  ::selection {
-    @apply bg-gold/30 text-premium-text;
-  }
-
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 8px;
-  }
-  ::-webkit-scrollbar-track {
-    @apply bg-surface-dark;
-  }
-  ::-webkit-scrollbar-thumb {
-    @apply bg-surface rounded-full;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-border-light;
-  }
+* {
+  box-sizing: border-box;
 }
 
-@layer components {
-  .card-premium {
-    @apply bg-surface-elevated border border-border rounded-2xl shadow-card
-           hover:shadow-gold hover:border-gold/20
-           transition-all duration-300;
-  }
-
-  .card-glass {
-    @apply bg-surface/80 backdrop-blur-lg border border-border/50 rounded-2xl;
-  }
-
-  .btn-gold {
-    @apply bg-gradient-gold text-surface-black font-semibold
-           rounded-xl px-6 py-3
-           hover:shadow-gold hover:brightness-110
-           active:brightness-90
-           transition-all duration-200
-           disabled:opacity-50 disabled:cursor-not-allowed;
-  }
-
-  .btn-outline {
-    @apply border border-gold/50 text-gold font-medium
-           rounded-xl px-6 py-3
-           hover:bg-gold/10 hover:border-gold
-           transition-all duration-200;
-  }
-
-  .section-title {
-    @apply text-2xl font-bold text-premium-text mb-6;
-  }
-
-  .gradient-text {
-    @apply bg-gradient-gold bg-clip-text text-transparent;
-  }
-
-  .badge-success {
-    @apply bg-success/10 text-success border border-success/20
-           rounded-full px-2.5 py-0.5 text-xs font-medium;
-  }
-
-  .badge-warning {
-    @apply bg-warning/10 text-warning border border-warning/20
-           rounded-full px-2.5 py-0.5 text-xs font-medium;
-  }
-
-  .badge-danger {
-    @apply bg-danger/10 text-danger border border-danger/20
-           rounded-full px-2.5 py-0.5 text-xs font-medium;
-  }
-
-  .input-premium {
-    @apply bg-surface border border-border rounded-xl px-4 py-3
-           text-premium-text placeholder:text-premium-muted
-           focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/30
-           transition-all duration-200;
-  }
+body {
+  background-color: #0A0A0A;
+  color: #F5F5F5;
+  font-family: system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
+::selection {
+  background: rgba(201, 168, 76, 0.3);
+  color: #F5F5F5;
+}
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #121212; }
+::-webkit-scrollbar-thumb { background: #242424; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #3E3E3E; }
+
+/* ============================================================
+   Component Classes
+   ============================================================ */
+
+.card-premium {
+  background: #1A1A1A;
+  border: 1px solid #2E2E2E;
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  transition: all 0.3s;
+}
+.card-premium:hover {
+  border-color: rgba(201, 168, 76, 0.2);
+  box-shadow: 0 4px 24px rgba(201, 168, 76, 0.1);
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, #C9A84C, #D4B96A);
+  color: #0A0A0A;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 12px 24px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-gold:hover { filter: brightness(1.1); box-shadow: 0 0 20px rgba(201,168,76,0.3); }
+.btn-gold:active { filter: brightness(0.9); }
+.btn-gold:disabled { opacity: 0.5; cursor: not-allowed; filter: none; box-shadow: none; }
+
+.btn-outline {
+  border: 1px solid rgba(201,168,76,0.5);
+  color: #C9A84C;
+  font-weight: 500;
+  border-radius: 12px;
+  padding: 12px 24px;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-outline:hover { background: rgba(201,168,76,0.1); border-color: #C9A84C; }
+
+.section-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #F5F5F5;
+  margin-bottom: 1.5rem;
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #C9A84C, #D4B96A);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.badge-success {
+  background: rgba(34,197,94,0.1);
+  color: #22c55e;
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.badge-warning {
+  background: rgba(245,158,11,0.1);
+  color: #f59e0b;
+  border: 1px solid rgba(245,158,11,0.2);
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.badge-danger {
+  background: rgba(239,68,68,0.1);
+  color: #ef4444;
+  border: 1px solid rgba(239,68,68,0.2);
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.input-premium {
+  background: #242424;
+  border: 1px solid #2E2E2E;
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: #F5F5F5;
+  transition: all 0.2s;
+}
+.input-premium:focus {
+  outline: none;
+  border-color: rgba(201,168,76,0.5);
+  box-shadow: 0 0 0 1px rgba(201,168,76,0.3);
+}
+.input-premium::placeholder { color: #A0A0A0; }

@@ -1,14 +1,12 @@
-import type { Metadata } from 'next';
+'use client';
+
 import { Inter } from 'next/font/google';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './globals.css';
 import { Sidebar } from '@/components/layout/Sidebar';
 
 const inter = Inter({ subsets: ['latin'], display: 'swap' });
-
-export const metadata: Metadata = {
-  title: 'Admin — Thuram Cell',
-  description: 'Painel administrativo Thuram Cell',
-};
+const queryClient = new QueryClient();
 
 export default function RootLayout({
   children,
@@ -18,10 +16,12 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={inter.className}>
       <body>
-        <div className="flex h-screen">
-          <Sidebar />
-          <main className="flex-1 overflow-auto p-6">{children}</main>
-        </div>
+        <QueryClientProvider client={queryClient}>
+          <div className="flex h-screen">
+            <Sidebar />
+            <main className="flex-1 overflow-auto p-6">{children}</main>
+          </div>
+        </QueryClientProvider>
       </body>
     </html>
   );

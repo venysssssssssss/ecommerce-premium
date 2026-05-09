@@ -29,7 +29,8 @@
       "Bash(DATABASE_URL=\"postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell\" REDIS_URL=\"redis://localhost:6379/0\" PYTHONPATH=\".\" python3 /tmp/test_api.py)",
       "Bash(DATABASE_URL=\"postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell\" REDIS_URL=\"redis://localhost:6379/0\" PYTHONPATH=\".\" python3 /tmp/e2e_test.py)",
       "Bash(PYTHONPATH=\".\" python3 /tmp/e2e_test.py)",
-      "Bash(DATABASE_URL=\"postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell\" PYTHONPATH=\".\" python3 -u /tmp/e2e_test.py)"
+      "Bash(DATABASE_URL=\"postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell\" PYTHONPATH=\".\" python3 -u /tmp/e2e_test.py)",
+      "Bash(chmod +x /home/vanys/BIG/ecommerce-premium/infra/compose/entrypoint.sh)"
     ]
   }
 }

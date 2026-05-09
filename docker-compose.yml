@@ -102,10 +102,10 @@ services:
     volumes:
       - meili_data:/meili_data
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--spider", "http://localhost:7700/health"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:7700/health || exit 1"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
     networks:
       - thuram-net
 
@@ -210,13 +210,21 @@ services:
     container_name: thuram-api
     restart: unless-stopped
     environment:
+      POSTGRES_USER: ${POSTGRES_USER:-thuram}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-thuram_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-thuram_cell}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-thuram}:${POSTGRES_PASSWORD:-thuram_secret_2026}@postgres:5432/${POSTGRES_DB:-thuram_cell}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      REDIS_QUEUE_URL: ${REDIS_QUEUE_URL:-redis://redis:6379/2}
       MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin_secret_2026}
+      MINIO_BUCKET: ${MINIO_BUCKET:-thuram-media}
       MEILI_HOST: ${MEILI_HOST:-http://meilisearch:7700}
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-meili_master_key_2026}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tempo:4317}
-    volumes:
-      - ./apps/api:/app/apps/api:ro
+      API_SECRET_KEY: ${API_SECRET_KEY:-dev-secret-key-change-in-production-min-32-chars!!}
+      PYTHONPATH: /app
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
@@ -267,21 +275,12 @@ services:
     container_name: thuram-storefront
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost/api/v1
-      API_URL: http://api:8000/api/v1
-    volumes:
-      - ./apps/storefront:/app/apps/storefront:ro
-      - ./packages:/app/packages:ro
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
     ports:
       - "3000:3000"
-    depends_on:
-      - api
     networks:
       - thuram-net
 
-  # ============================================================
-  # Admin — Next.js Admin Panel
-  # ============================================================
   admin:
     build:
       context: .
@@ -289,15 +288,9 @@ services:
     container_name: thuram-admin
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost/api/v1
-      API_URL: http://api:8000/api/v1
-    volumes:
-      - ./apps/admin:/app/apps/admin:ro
-      - ./packages:/app/packages:ro
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
     ports:
       - "3001:3001"
-    depends_on:
-      - api
     networks:
       - thuram-net
 

@@ -29,6 +29,9 @@ async def seed() -> None:
     session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async with session_factory() as session:
+        # Clean existing data
+        await session.execute(text("TRUNCATE outbox_events, audit_logs, order_status_history, order_payments, order_addresses, order_items, inventory_movements, stock_reservations, inventory_levels, cart_items, orders, carts, product_images, product_variants, products, categories, brands, stock_locations, promotions, users CASCADE"))
+        await session.commit()
         print("🌱 Seeding Thuram Cell database...")
 
         # --- Admin User ---
