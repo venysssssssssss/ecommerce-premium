@@ -19,29 +19,28 @@ class CategoryCreate(BaseModel):
     slug: str = ""
     description: str = ""
     parent_id: str | None = None
-    sort_order: int = 0
-    is_active: bool = True
+    image_url: str = ""
     seo_title: str = ""
     seo_description: str = ""
+    sort_order: int = 0
+    is_active: bool = True
 
 
 class CategoryUpdate(BaseModel):
     name: str | None = None
+    slug: str | None = None
     description: str | None = None
     parent_id: str | None = None
-    sort_order: int | None = None
-    is_active: bool | None = None
+    image_url: str | None = None
     seo_title: str | None = None
     seo_description: str | None = None
+    sort_order: int | None = None
+    is_active: bool | None = None
 
 
-@router.get("/categories")
-async def list_categories(
-    db: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
-    result = await db.execute(
-        select(Category).order_by(Category.sort_order)
-    )
+@router.get("")
+async def list_categories(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    result = await db.execute(select(Category).order_by(Category.sort_order))
     categories = result.scalars().all()
     return {
         "data": [
@@ -50,6 +49,7 @@ async def list_categories(
                 "name": c.name,
                 "slug": c.slug,
                 "description": c.description,
+                "image_url": c.image_url,
                 "parent_id": str(c.parent_id) if c.parent_id else None,
                 "sort_order": c.sort_order,
                 "is_active": c.is_active,
@@ -63,29 +63,116 @@ async def list_categories(
     }
 
 
-@router.post("/categories")
+@router.get("/tree")
+async def category_tree(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    """Return full category tree for admin."""
+    result = await db.execute(
+        select(Category).order_by(Category.sort_order, Category.name)
+    )
+    all_cats = result.scalars().all()
+
+    cat_map: dict[str, dict] = {}
+    for c in all_cats:
+        cat_map[str(c.id)] = {
+            "id": str(c.id),
+            "name": c.name,
+            "slug": c.slug,
+            "description": c.description,
+            "image_url": c.image_url,
+            "parent_id": str(c.parent_id) if c.parent_id else None,
+            "sort_order": c.sort_order,
+            "is_active": c.is_active,
+            "seo_title": c.seo_title,
+            "seo_description": c.seo_description,
+            "children": [],
+        }
+
+    tree = []
+    for c in all_cats:
+        entry = cat_map[str(c.id)]
+        if c.parent_id and str(c.parent_id) in cat_map:
+            cat_map[str(c.parent_id)]["children"].append(entry)
+        else:
+            tree.append(entry)
+
+    return {"data": tree}
+
+
+@router.post("")
 async def create_category(
     body: CategoryCreate,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    slug = body.slug or body.name.lower().replace(" ", "-")
+    slug = body.slug or body.name.lower().replace(" ", "-").replace(".", "-")
+
+    existing = await db.execute(select(Category).where(Category.slug == slug))
+    if existing.scalar_one_or_none():
+        raise HTTPException(status_code=409, detail=f"Category slug '{slug}' already exists")
+
+    parent_id = UUID(body.parent_id) if body.parent_id else None
+    if parent_id:
+        parent = await db.execute(select(Category).where(Category.id == parent_id))
+        if not parent.scalar_one_or_none():
+            raise HTTPException(status_code=404, detail="Parent category not found")
+
     cat = Category(
         id=uuid4(),
         name=body.name,
         slug=slug,
         description=body.description,
-        parent_id=UUID(body.parent_id) if body.parent_id else None,
+        parent_id=parent_id,
+        image_url=body.image_url,
+        seo_title=body.seo_title or body.name,
+        seo_description=body.seo_description,
         sort_order=body.sort_order,
         is_active=body.is_active,
-        seo_title=body.seo_title,
-        seo_description=body.seo_description,
     )
     db.add(cat)
     await db.commit()
-    return {"data": {"id": str(cat.id), "slug": slug}}
+    await db.refresh(cat)
+
+    return {
+        "data": {
+            "id": str(cat.id),
+            "name": cat.name,
+            "slug": cat.slug,
+            "description": cat.description,
+            "image_url": cat.image_url,
+            "parent_id": str(cat.parent_id) if cat.parent_id else None,
+            "sort_order": cat.sort_order,
+            "is_active": cat.is_active,
+            "seo_title": cat.seo_title,
+            "seo_description": cat.seo_description,
+        }
+    }
 
 
-@router.patch("/categories/{category_id}")
+@router.get("/{category_id}")
+async def get_category(
+    category_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    result = await db.execute(select(Category).where(Category.id == UUID(category_id)))
+    cat = result.scalar_one_or_none()
+    if not cat:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return {
+        "data": {
+            "id": str(cat.id),
+            "name": cat.name,
+            "slug": cat.slug,
+            "description": cat.description,
+            "image_url": cat.image_url,
+            "parent_id": str(cat.parent_id) if cat.parent_id else None,
+            "sort_order": cat.sort_order,
+            "is_active": cat.is_active,
+            "seo_title": cat.seo_title,
+            "seo_description": cat.seo_description,
+        }
+    }
+
+
+@router.patch("/{category_id}")
 async def update_category(
     category_id: str,
     body: CategoryUpdate,
@@ -99,14 +186,20 @@ async def update_category(
         raise HTTPException(status_code=404, detail="Category not found")
 
     update_data = body.model_dump(exclude_unset=True)
+    if "parent_id" in update_data:
+        raw = update_data["parent_id"]
+        update_data["parent_id"] = UUID(raw) if raw and raw != "null" else None
+
     for key, value in update_data.items():
         if value is not None:
             setattr(cat, key, value)
+
     await db.commit()
+    await db.refresh(cat)
     return {"data": {"id": str(cat.id), "updated": True}}
 
 
-@router.delete("/categories/{category_id}")
+@router.delete("/{category_id}")
 async def delete_category(
     category_id: str,
     db: AsyncSession = Depends(get_db),
@@ -117,6 +210,28 @@ async def delete_category(
     cat = result.scalar_one_or_none()
     if not cat:
         raise HTTPException(status_code=404, detail="Category not found")
+
+    # Check for subcategories
+    child_count = await db.execute(
+        select(func.count()).select_from(Category).where(Category.parent_id == UUID(category_id))
+    )
+    if (child_count.scalar() or 0) > 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot delete category with subcategories. Delete children first.",
+        )
+
+    # Check for products
+    from apps.api.src.infrastructure.db.models import Product
+    prod_count = await db.execute(
+        select(func.count()).select_from(Product).where(Product.category_id == UUID(category_id))
+    )
+    if (prod_count.scalar() or 0) > 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot delete category with associated products. Reassign products first.",
+        )
+
     await db.delete(cat)
     await db.commit()
     return {"data": {"id": category_id, "deleted": True}}

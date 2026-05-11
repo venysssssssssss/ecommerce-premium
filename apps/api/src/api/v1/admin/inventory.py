@@ -63,7 +63,7 @@ async def list_inventory(
     return {"data": data, "meta": {"page": page, "per_page": per_page}}
 
 
-@router.post("/inventory/adjustments")
+@router.post("/adjustments")
 async def adjust_inventory(
     body: InventoryAdjustment,
     db: AsyncSession = Depends(get_db),

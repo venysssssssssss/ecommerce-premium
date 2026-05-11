@@ -30,7 +30,14 @@
       "Bash(DATABASE_URL=\"postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell\" REDIS_URL=\"redis://localhost:6379/0\" PYTHONPATH=\".\" python3 /tmp/e2e_test.py)",
       "Bash(PYTHONPATH=\".\" python3 /tmp/e2e_test.py)",
       "Bash(DATABASE_URL=\"postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell\" PYTHONPATH=\".\" python3 -u /tmp/e2e_test.py)",
-      "Bash(chmod +x /home/vanys/BIG/ecommerce-premium/infra/compose/entrypoint.sh)"
+      "Bash(chmod +x /home/vanys/BIG/ecommerce-premium/infra/compose/entrypoint.sh)",
+      "Bash(/home/vanys/BIG/ecommerce-premium/apps/api/src/domain/promotions/__init__.py:*)",
+      "Bash(PYTHONPATH=/home/vanys/BIG/ecommerce-premium/apps/api/src python3 -c \"\nfrom apps.api.src.core.security import ROLES, has_permission\nprint\\(f'Roles: {list\\(ROLES.keys\\(\\)\\)}'\\)\nprint\\(f'Admin has view_dashboard: {has_permission\\(\\\\\"admin\\\\\", \\\\\"view_dashboard\\\\\"\\)}'\\)\nprint\\('OK'\\)\n\" 2>&1)",
+      "Bash(PYTHONPATH=/home/vanys/BIG/ecommerce-premium/apps/api/src python3 -c \"import apps.api.src.core.security\")",
+      "Bash(docker ps:*)",
+      "Bash(netstat -tlnp)",
+      "Bash(docker stop:*)",
+      "Bash(docker rm:*)"
     ]
   }
 }

@@ -157,7 +157,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: admin
       GF_INSTALL_PLUGINS: ""
     ports:
-      - "${GRAFANA_PORT:-3000}:3000"
+      - "${GRAFANA_PORT:-3030}:3000"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./infra/observability/grafana/datasources:/etc/grafana/provisioning/datasources:ro

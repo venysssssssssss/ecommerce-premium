@@ -40,7 +40,7 @@ class PromotionUpdate(BaseModel):
     ends_at: str | None = None
 
 
-@router.get("/promotions")
+@router.get("")
 async def list_promotions(
     page: int = 1,
     per_page: int = 20,
@@ -76,7 +76,7 @@ async def list_promotions(
     }
 
 
-@router.post("/promotions")
+@router.post("")
 async def create_promotion(
     body: PromotionCreate,
     db: AsyncSession = Depends(get_db),
@@ -85,6 +85,9 @@ async def create_promotion(
 
     starts = datetime.fromisoformat(body.starts_at) if body.starts_at else datetime.now(UTC)
     ends = datetime.fromisoformat(body.ends_at) if body.ends_at else datetime.now(UTC)
+
+    if ends <= starts:
+        raise HTTPException(status_code=422, detail="ends_at must be after starts_at")
 
     promo = Promotion(
         id=uuid4(),
@@ -108,7 +111,7 @@ async def create_promotion(
     return {"data": {"id": str(promo.id), "coupon_code": body.coupon_code or None}}
 
 
-@router.patch("/promotions/{promotion_id}")
+@router.patch("/{promotion_id}")
 async def update_promotion(
     promotion_id: str,
     body: PromotionUpdate,
@@ -130,14 +133,17 @@ async def update_promotion(
     if body.is_active is not None:
         promo.is_active = body.is_active
     if body.ends_at:
-        from datetime import datetime
-        promo.ends_at = datetime.fromisoformat(body.ends_at)
+        from datetime import UTC, datetime
+        new_ends = datetime.fromisoformat(body.ends_at).replace(tzinfo=UTC)
+        if new_ends <= promo.starts_at.replace(tzinfo=UTC):
+            raise HTTPException(status_code=422, detail="ends_at must be after starts_at")
+        promo.ends_at = new_ends
 
     await db.commit()
     return {"data": {"id": str(promo.id), "updated": True}}
 
 
-@router.delete("/promotions/{promotion_id}")
+@router.delete("/{promotion_id}")
 async def delete_promotion(
     promotion_id: str,
     db: AsyncSession = Depends(get_db),

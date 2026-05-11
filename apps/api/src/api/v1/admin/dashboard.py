@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select, func
+from sqlalchemy import select, func, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.core.database import get_db
@@ -22,7 +22,7 @@ router = APIRouter()
 async def get_dashboard(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     # Total orders
     total_orders = (await db.execute(
-        select(func.count()).select_from(Order)
+        select(func.count(Order.id)).select_from(Order)
     )).scalar() or 0
 
     # Revenue (paid + confirmed + delivered orders)
@@ -39,34 +39,34 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
 
     # Pending orders
     pending = (await db.execute(
-        select(func.count()).select_from(Order).where(
+        select(func.count(Order.id)).select_from(Order).where(
             Order.status.in_(["pending_payment", "payment_under_review"])
         )
     )).scalar() or 0
 
     # Paid orders
     paid = (await db.execute(
-        select(func.count()).select_from(Order).where(Order.status == "paid")
+        select(func.count(Order.id)).select_from(Order).where(Order.status == "paid")
     )).scalar() or 0
 
     # Canceled orders
     canceled = (await db.execute(
-        select(func.count()).select_from(Order).where(Order.status == "canceled")
+        select(func.count(Order.id)).select_from(Order).where(Order.status == "canceled")
     )).scalar() or 0
 
     # Total products
     total_products = (await db.execute(
-        select(func.count()).select_from(Product)
+        select(func.count(Product.id)).select_from(Product)
     )).scalar() or 0
 
     # Published products
     published = (await db.execute(
-        select(func.count()).select_from(Product).where(Product.status == "published")
+        select(func.count(Product.id)).select_from(Product).where(Product.status == "published")
     )).scalar() or 0
 
     # Low stock products
     low_stock = (await db.execute(
-        select(func.count()).select_from(InventoryLevel).where(
+        select(func.count(InventoryLevel.id)).select_from(InventoryLevel).where(
             InventoryLevel.quantity - InventoryLevel.reserved_quantity
             <= InventoryLevel.low_stock_threshold
         )
@@ -74,14 +74,14 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
 
     # Active promotions
     active_promos = (await db.execute(
-        select(func.count()).select_from(Promotion).where(Promotion.is_active == True)
+        select(func.count(Promotion.id)).select_from(Promotion).where(Promotion.is_active == True)
     )).scalar() or 0
 
     # Orders by status (last 30 days)
     from datetime import UTC, datetime, timedelta
     thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
     status_counts_result = await db.execute(
-        select(Order.status, func.count())
+        select(Order.status, func.count(Order.id))
         .where(Order.created_at >= thirty_days_ago)
         .group_by(Order.status)
     )
@@ -105,6 +105,43 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
         for o in recent_result.scalars().all()
     ]
 
+    # Revenue by day (last 30 days) — raw SQL to avoid date_trunc param issues
+    revenue_sql = text("""
+        SELECT
+            date_trunc('day', created_at)::text AS day,
+            COALESCE(SUM(total), 0) AS revenue,
+            COUNT(*) AS count
+        FROM orders
+        WHERE created_at >= :thirty_days_ago
+          AND status IN ('paid', 'confirmed', 'delivered', 'shipped')
+        GROUP BY date_trunc('day', created_at)
+        ORDER BY date_trunc('day', created_at)
+    """)
+    revenue_result = await db.execute(revenue_sql, {"thirty_days_ago": thirty_days_ago})
+    revenue_by_day = [
+        {"date": row[0], "revenue": float(row[1]), "orders": row[2]}
+        for row in revenue_result.all()
+    ]
+
+    # Order funnel (last 30 days)
+    funnel_stages = [
+        ("pending_payment", "Ag. Pagamento"),
+        ("paid", "Pago"),
+        ("confirmed", "Confirmado"),
+        ("picking", "Separando"),
+        ("shipped", "Enviado"),
+        ("delivered", "Entregue"),
+    ]
+    funnel = []
+    for stage, label in funnel_stages:
+        count = (await db.execute(
+            select(func.count(Order.id)).select_from(Order).where(
+                Order.status == stage,
+                Order.created_at >= thirty_days_ago,
+            )
+        )).scalar() or 0
+        funnel.append({"stage": stage, "label": label, "count": count})
+
     return {
         "data": {
             "kpis": {
@@ -120,6 +157,8 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
                 "active_promotions": active_promos,
             },
             "orders_by_status": orders_by_status,
+            "revenue_by_day": revenue_by_day,
+            "funnel": funnel,
             "recent_orders": recent_orders,
         }
     }

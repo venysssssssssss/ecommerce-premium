@@ -1,0 +1,63 @@
+{
+  "dashboard": {
+    "title": "Thuram Cell - Overview",
+    "uid": "thuram-overview",
+    "panels": [
+      {
+        "title": "Orders per minute",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(http_requests_total{service=\"thuram-api\",path=~\"/api/v1/checkout/.*/complete\"}[5m])",
+            "legendFormat": "Checkouts"
+          }
+        ]
+      },
+      {
+        "title": "API Latency (p95)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "p95"
+          }
+        ]
+      },
+      {
+        "title": "Error Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(http_requests_total{status_code=~\"5..\"}[5m]) / rate(http_requests_total[5m])",
+            "legendFormat": "5xx rate"
+          }
+        ]
+      },
+      {
+        "title": "Active Sessions",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "active_sessions"
+          }
+        ]
+      },
+      {
+        "title": "DB Connection Pool",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "db_connections_active",
+            "legendFormat": "Active"
+          },
+          {
+            "expr": "db_connections_idle",
+            "legendFormat": "Idle"
+          }
+        ]
+      }
+    ],
+    "schemaVersion": 36,
+    "refresh": "10s"
+  }
+}

@@ -43,6 +43,46 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" className={inter.variable}>
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'Organization',
+              name: 'Thuram Cell',
+              url: 'https://thuramcell.com.br',
+              description: 'Loja premium de celulares seminovos e acessórios mobile',
+              contactPoint: {
+                '@type': 'ContactPoint',
+                telephone: '+55-11-99999-9999',
+                contactType: 'customer service',
+                availableLanguage: ['Portuguese'],
+              },
+              sameAs: [
+                'https://instagram.com/thuramcell',
+                'https://wa.me/5511999999999',
+              ],
+            }),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'WebSite',
+              name: 'Thuram Cell',
+              url: 'https://thuramcell.com.br',
+              potentialAction: {
+                '@type': 'SearchAction',
+                target: 'https://thuramcell.com.br/produtos?q={search_term_string}',
+                'query-input': 'required name=search_term_string',
+              },
+            }),
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-surface-black flex flex-col">
         <Providers>
           <Header />

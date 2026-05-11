@@ -17,9 +17,21 @@ from apps.api.src.infrastructure.db.models import (
     Product,
     ProductImage,
     ProductVariant,
+    StockLocation,
 )
 
 router = APIRouter()
+
+
+def _parse_uuid(val: str, name: str = "id") -> UUID:
+    """Parse a UUID string, raising 422 on invalid format."""
+    try:
+        return UUID(val)
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid UUID format for {name}: {val}",
+        )
 
 
 class VariantCreate(BaseModel):
@@ -57,6 +69,14 @@ class ProductCreate(BaseModel):
     variants: list[VariantCreate] = []
 
 
+class ProductImageUpdate(BaseModel):
+    id: str | None = None  # existing image id to update, omit for new
+    url: str = ""
+    alt_text: str = ""
+    sort_order: int = 0
+    is_primary: bool = False
+
+
 class ProductUpdate(BaseModel):
     name: str | None = None
     short_description: str | None = None
@@ -70,9 +90,11 @@ class ProductUpdate(BaseModel):
     model_compatible: str | None = None
     category_id: str | None = None
     brand_id: str | None = None
+    images: list[ProductImageUpdate] | None = None
+    variants: list[VariantUpdate] | None = None
 
 
-@router.get("/products")
+@router.get("")
 async def list_products(
     page: int = 1,
     per_page: int = 20,
@@ -141,7 +163,7 @@ async def list_products(
     }
 
 
-@router.post("/products")
+@router.post("")
 async def create_product(
     body: ProductCreate,
     db: AsyncSession = Depends(get_db),
@@ -149,14 +171,21 @@ async def create_product(
     slug = body.slug or body.name.lower().replace(" ", "-")
     product_id = uuid4()
 
+    # Check slug uniqueness
+    existing_slug = (await db.execute(
+        select(Product).where(Product.slug == slug)
+    )).scalar_one_or_none()
+    if existing_slug:
+        raise HTTPException(status_code=409, detail=f"Product with slug '{slug}' already exists")
+
     product = Product(
         id=product_id,
         name=body.name,
         slug=slug,
         short_description=body.short_description,
         description=body.description,
-        brand_id=UUID(body.brand_id) if body.brand_id else None,
-        category_id=UUID(body.category_id) if body.category_id else None,
+        brand_id=_parse_uuid(body.brand_id, "brand_id") if body.brand_id else None,
+        category_id=_parse_uuid(body.category_id, "category_id") if body.category_id else None,
         status=body.status,
         is_featured=body.is_featured,
         tags=body.tags,
@@ -217,7 +246,7 @@ async def create_product(
     return {"data": {"id": str(product_id), "slug": slug}}
 
 
-@router.get("/products/{product_id}")
+@router.get("/{product_id}")
 async def get_product(
     product_id: str,
     db: AsyncSession = Depends(get_db),
@@ -230,7 +259,7 @@ async def get_product(
             joinedload(Product.brand),
             joinedload(Product.category),
         )
-        .where(Product.id == UUID(product_id))
+        .where(Product.id == _parse_uuid(product_id, "product_id"))
     )
     product = result.unique().scalar_one_or_none()
     if not product:
@@ -295,35 +324,106 @@ async def get_product(
     }
 
 
-@router.patch("/products/{product_id}")
+@router.patch("/{product_id}")
 async def update_product(
     product_id: str,
     body: ProductUpdate,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Product).where(Product.id == UUID(product_id))
+        select(Product).where(Product.id == _parse_uuid(product_id, "product_id"))
     )
     product = result.scalar_one_or_none()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
 
     update_data = body.model_dump(exclude_unset=True)
+    images_data = update_data.pop("images", None)
+    variants_data = update_data.pop("variants", None)
+
     for key, value in update_data.items():
         if value is not None:
             setattr(product, key, value)
+
+    # Handle image updates
+    if images_data is not None:
+        for img_data in images_data:
+            if img_data.get("id"):
+                # Update existing image
+                img_id = _parse_uuid(img_data["id"], "image_id")
+                img_result = await db.execute(
+                    select(ProductImage).where(
+                        ProductImage.id == img_id,
+                        ProductImage.product_id == product.id,
+                    )
+                )
+                existing_img = img_result.scalar_one_or_none()
+                if existing_img:
+                    existing_img.url = img_data.get("url", existing_img.url)
+                    existing_img.alt_text = img_data.get("alt_text", existing_img.alt_text)
+                    existing_img.sort_order = img_data.get("sort_order", existing_img.sort_order)
+                    existing_img.is_primary = img_data.get("is_primary", existing_img.is_primary)
+            else:
+                # Create new image
+                new_img = ProductImage(
+                    id=uuid4(),
+                    product_id=product.id,
+                    url=img_data.get("url", ""),
+                    alt_text=img_data.get("alt_text", ""),
+                    sort_order=img_data.get("sort_order", 0),
+                    is_primary=img_data.get("is_primary", False),
+                )
+                db.add(new_img)
+
+    # Handle variant updates
+    if variants_data is not None:
+        for var_data in variants_data:
+            var_id = var_data.get("id")
+            if var_id:
+                # Update existing variant
+                var_result = await db.execute(
+                    select(ProductVariant).where(
+                        ProductVariant.id == _parse_uuid(var_id, "variant_id"),
+                        ProductVariant.product_id == product.id,
+                    )
+                )
+                existing_var = var_result.scalar_one_or_none()
+                if existing_var:
+                    for field in ("sku", "name", "color", "storage", "ram", "condition",
+                                  "price", "promotional_price", "cost_price",
+                                  "weight_grams", "stock_quantity", "is_active"):
+                        if field in var_data and var_data[field] is not None:
+                            setattr(existing_var, field, var_data[field])
+            else:
+                # Create new variant
+                new_var = ProductVariant(
+                    id=uuid4(),
+                    product_id=product.id,
+                    sku=var_data.get("sku", ""),
+                    name=var_data.get("name", ""),
+                    color=var_data.get("color", ""),
+                    storage=var_data.get("storage", ""),
+                    ram=var_data.get("ram", ""),
+                    condition=var_data.get("condition", "new"),
+                    price=var_data.get("price", 0),
+                    promotional_price=var_data.get("promotional_price"),
+                    cost_price=var_data.get("cost_price"),
+                    weight_grams=var_data.get("weight_grams", 0),
+                    is_active=var_data.get("is_active", True),
+                )
+                db.add(new_var)
 
     await db.commit()
     return {"data": {"id": str(product.id), "updated": True}}
 
 
-@router.delete("/products/{product_id}")
+@router.delete("/{product_id}")
 async def delete_product(
     product_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Product).where(Product.id == UUID(product_id))
+        select(Product).where(Product.id == _parse_uuid(product_id, "product_id"))
     )
     product = result.scalar_one_or_none()
     if not product:
@@ -364,4 +464,180 @@ async def dashboard(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
             "orders_total": orders_total,
             "orders_pending": pending,
         }
+    }
+
+
+# ============================================================
+# Variants
+# ============================================================
+
+
+class VariantUpdate(BaseModel):
+    sku: str | None = None
+    name: str | None = None
+    color: str | None = None
+    storage: str | None = None
+    ram: str | None = None
+    condition: str | None = None
+    price: float | None = None
+    promotional_price: float | None = None
+    cost_price: float | None = None
+    weight_grams: int | None = None
+    is_active: bool | None = None
+
+
+@router.post("/{product_id}/variants")
+async def add_variant(
+    product_id: str,
+    body: VariantCreate,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    result = await db.execute(select(Product).where(Product.id == _parse_uuid(product_id, "product_id")))
+    product = result.scalar_one_or_none()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    variant_id = uuid4()
+    variant = ProductVariant(
+        id=variant_id,
+        product_id=_parse_uuid(product_id, "product_id"),
+        sku=body.sku,
+        name=body.name,
+        color=body.color,
+        storage=body.storage,
+        ram=body.ram,
+        condition=body.condition,
+        price=body.price,
+        promotional_price=body.promotional_price,
+        cost_price=body.cost_price,
+        weight_grams=body.weight_grams,
+        is_active=True,
+    )
+    db.add(variant)
+
+    # Create inventory level
+    loc_result = await db.execute(select(StockLocation).limit(1))
+    location = loc_result.scalar_one_or_none()
+    if location:
+        inventory = InventoryLevel(
+            id=uuid4(),
+            variant_id=variant_id,
+            location_id=location.id,
+            quantity=body.stock_quantity if hasattr(body, 'stock_quantity') and body.stock_quantity else 10,
+            reserved_quantity=0,
+        )
+        db.add(inventory)
+
+    await db.commit()
+    await db.refresh(variant)
+    return {
+        "data": {
+            "id": str(variant.id),
+            "sku": variant.sku,
+            "name": variant.name,
+            "color": variant.color,
+            "storage": variant.storage,
+            "ram": variant.ram,
+            "condition": variant.condition,
+            "price": float(variant.price),
+            "promotional_price": float(variant.promotional_price) if variant.promotional_price else None,
+            "cost_price": float(variant.cost_price) if variant.cost_price else None,
+            "weight_grams": variant.weight_grams,
+            "is_active": variant.is_active,
+        }
+    }
+
+
+@router.patch("/{product_id}/variants/{variant_id}")
+async def update_variant(
+    product_id: str,
+    variant_id: str,
+    body: VariantUpdate,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    result = await db.execute(
+        select(ProductVariant).where(
+            ProductVariant.id == _parse_uuid(variant_id, "variant_id"),
+            ProductVariant.product_id == _parse_uuid(product_id, "product_id"),
+        )
+    )
+    variant = result.scalar_one_or_none()
+    if not variant:
+        raise HTTPException(status_code=404, detail="Variant not found")
+
+    update_data = body.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        if value is not None:
+            setattr(variant, key, value)
+
+    await db.commit()
+    await db.refresh(variant)
+    return {
+        "data": {
+            "id": str(variant.id),
+            "sku": variant.sku,
+            "name": variant.name,
+            "color": variant.color,
+            "storage": variant.storage,
+            "ram": variant.ram,
+            "condition": variant.condition,
+            "price": float(variant.price),
+            "promotional_price": float(variant.promotional_price) if variant.promotional_price else None,
+            "cost_price": float(variant.cost_price) if variant.cost_price else None,
+            "weight_grams": variant.weight_grams,
+            "is_active": variant.is_active,
+        }
+    }
+
+
+@router.delete("/{product_id}/variants/{variant_id}")
+async def delete_variant(
+    product_id: str,
+    variant_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    result = await db.execute(
+        select(ProductVariant).where(
+            ProductVariant.id == _parse_uuid(variant_id, "variant_id"),
+            ProductVariant.product_id == _parse_uuid(product_id, "product_id"),
+        )
+    )
+    variant = result.scalar_one_or_none()
+    if not variant:
+        raise HTTPException(status_code=404, detail="Variant not found")
+
+    # Soft delete by deactivating
+    variant.is_active = False
+    await db.commit()
+
+    return {"data": {"id": variant_id, "deactivated": True}}
+
+
+@router.get("/{product_id}/variants")
+async def list_variants(
+    product_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    result = await db.execute(
+        select(ProductVariant).where(ProductVariant.product_id == _parse_uuid(product_id, "product_id"))
+    )
+    variants = result.scalars().all()
+    return {
+        "data": [
+            {
+                "id": str(v.id),
+                "sku": v.sku,
+                "name": v.name,
+                "color": v.color,
+                "storage": v.storage,
+                "ram": v.ram,
+                "condition": v.condition,
+                "price": float(v.price),
+                "promotional_price": float(v.promotional_price) if v.promotional_price else None,
+                "cost_price": float(v.cost_price) if v.cost_price else None,
+                "weight_grams": v.weight_grams,
+                "is_active": v.is_active,
+            }
+            for v in variants
+        ]
     }

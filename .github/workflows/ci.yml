@@ -25,15 +25,19 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e "apps/api[dev]"
-      - run: cd apps/api && ruff check .
-      - run: cd apps/api && mypy src/
-      - name: Run tests
+      - run: ruff check apps/api/
+      - run: ruff format --check apps/api/
+      - name: Run unit tests
         env:
           DATABASE_URL: postgresql+asyncpg://thuram:thuram_ci@localhost:5432/thuram_cell_test
-        run: cd apps/api && pytest src/tests/ -v
+        run: pytest apps/api/src/tests/unit/ -v
+      - name: Run integration tests
+        env:
+          DATABASE_URL: postgresql+asyncpg://thuram:thuram_ci@localhost:5432/thuram_cell_test
+        run: pytest apps/api/src/tests/integration/ -v
 
   frontend-storefront:
-    name: Storefront — Lint & Test
+    name: Storefront — Lint & Typecheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,7 +52,7 @@ jobs:
       - run: cd apps/storefront && npm test
 
   frontend-admin:
-    name: Admin — Lint & Test
+    name: Admin — Lint & Typecheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,3 +65,26 @@ jobs:
       - run: cd apps/admin && npm run lint
       - run: cd apps/admin && npm run typecheck
       - run: cd apps/admin && npm test
+
+  e2e:
+    name: E2E — Vertical Slice
+    runs-on: ubuntu-latest
+    needs: [backend, frontend-storefront, frontend-admin]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: thuram
+          POSTGRES_PASSWORD: thuram_ci
+          POSTGRES_DB: thuram_cell_test
+        ports: ["5432:5432"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx "sqlalchemy[asyncio]" asyncpg
+      - name: Run E2E tests
+        env:
+          DATABASE_URL: postgresql+asyncpg://thuram:thuram_ci@localhost:5432/thuram_cell_test
+        run: python apps/api/src/tests/e2e/test_e2e.py

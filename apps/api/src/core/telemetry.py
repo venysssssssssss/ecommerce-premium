@@ -59,3 +59,34 @@ low_stock_products = meter.create_gauge(
     "low_stock_products_total",
     description="Products with low stock",
 )
+
+# Grafana / Prometheus expected metrics
+http_requests_total = meter.create_counter(
+    "http_requests_total",
+    description="Total HTTP requests",
+)
+
+http_request_duration_seconds = meter.create_histogram(
+    "http_request_duration_seconds",
+    description="HTTP request duration in seconds",
+)
+
+active_sessions = meter.create_gauge(
+    "active_sessions",
+    description="Number of active user sessions",
+)
+
+db_connections_active = meter.create_gauge(
+    "db_connections_active",
+    description="Active database connections",
+)
+
+db_connections_idle = meter.create_gauge(
+    "db_connections_idle",
+    description="Idle database connections",
+)
+
+# Initialize gauge values
+active_sessions.set(0)
+db_connections_active.set(0)
+db_connections_idle.set(0)

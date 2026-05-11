@@ -177,39 +177,73 @@ async def apply_coupon(
     body: ApplyCouponRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    from apps.api.src.infrastructure.db.models import Promotion
+    from apps.api.src.domain.promotions.engine import (
+        CartContext,
+        CartItemInfo,
+        promotion_engine,
+    )
 
     cart, items = await _load_cart_with_items(cart_id, db)
     if not cart:
         raise HTTPException(status_code=404, detail="Cart not found")
 
-    promo_result = await db.execute(
-        select(Promotion).where(
-            Promotion.coupon_code == body.code,
-            Promotion.is_active == True,
-        )
-    )
-    promotion = promo_result.scalar_one_or_none()
-    if not promotion:
-        raise HTTPException(status_code=400, detail="Invalid coupon code")
+    if not items:
+        raise HTTPException(status_code=400, detail="Cart is empty")
 
+    # Recalc cart first
     cart = _recalc(cart, items)
-    if cart.subtotal < promotion.min_cart_total:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Cart total must be at least {promotion.min_cart_total}",
+
+    # Collect unique product IDs to fetch category/brand info
+    product_ids = list(set(
+        str(item.product_id) for item in items if item.product_id
+    ))
+    product_info: dict[str, dict] = {}
+    if product_ids:
+        from apps.api.src.infrastructure.db.models import Product
+        prod_result = await db.execute(
+            select(Product).where(Product.id.in_([UUID(pid) for pid in product_ids]))
         )
+        for p in prod_result.scalars().all():
+            product_info[str(p.id)] = {
+                "category_id": str(p.category_id) if p.category_id else None,
+                "brand_id": str(p.brand_id) if p.brand_id else None,
+            }
 
-    if promotion.type == "percentage_discount":
-        cart.discount = cart.subtotal * (promotion.discount_value / Decimal("100"))
-    elif promotion.type == "fixed_discount":
-        cart.discount = promotion.discount_value
-    elif promotion.type == "free_shipping":
-        cart.discount = cart.shipping_cost
+    # Build cart context for promotion engine with real category/brand data
+    cart_context = CartContext(
+        items=[
+            CartItemInfo(
+                variant_id=str(item.variant_id) if item.variant_id else "",
+                product_id=str(item.product_id) if item.product_id else None,
+                category_id=product_info.get(str(item.product_id), {}).get("category_id") if item.product_id else None,
+                brand_id=product_info.get(str(item.product_id), {}).get("brand_id") if item.product_id else None,
+                unit_price=item.unit_price,
+                quantity=item.quantity,
+                total_price=item.total_price,
+            )
+            for item in items
+        ],
+        subtotal=cart.subtotal,
+        total=cart.total,
+    )
 
+    # Validate coupon with promotion engine
+    result = await promotion_engine.validate_coupon(
+        coupon_code=body.code,
+        cart=cart_context,
+        db=db,
+    )
+
+    if not result or not result.applied:
+        reason = result.reason if result else "Invalid coupon code"
+        raise HTTPException(status_code=400, detail=f"Cupom inválido: {reason}")
+
+    # Apply discount
+    cart.discount = result.discount_amount
     cart.coupon_code = body.code
     cart = _recalc(cart, items)
     await db.commit()
+
     return _cart_to_dict(cart, _items=items)
 
 

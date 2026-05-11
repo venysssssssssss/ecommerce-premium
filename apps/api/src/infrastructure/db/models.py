@@ -555,6 +555,35 @@ class Promotion(Base):
 
 
 # ============================================================
+# Price History
+# ============================================================
+
+
+class PriceHistory(Base):
+    __tablename__ = "price_history"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    variant_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("product_variants.id"), index=True, nullable=False
+    )
+    old_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    new_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    old_promotional_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    new_promotional_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    changed_by: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    reason: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        index=True,
+    )
+
+
+# ============================================================
 # Audit
 # ============================================================
 

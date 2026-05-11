@@ -129,3 +129,46 @@ body {
   box-shadow: 0 0 0 1px rgba(201,168,76,0.3);
 }
 .input-premium::placeholder { color: #A0A0A0; }
+
+/* Status dots (same as admin) */
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.status-active { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.4); }
+.status-error { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.4); }
+.status-warning { background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,0.4); }
+
+/* Stock level badges */
+.stock-high { color: #22c55e; }
+.stock-low { color: #f59e0b; }
+.stock-out { color: #ef4444; }
+
+/* Gold gradient text for promotional prices */
+.price-promo {
+  background: linear-gradient(135deg, #C9A84C, #D4B96A, #C9A84C);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gold-shimmer 3s linear infinite;
+}
+
+@keyframes gold-shimmer {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+/* Skeleton loading (same as admin) */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #242424 25%, #2E2E2E 50%, #242424 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 8px;
+}

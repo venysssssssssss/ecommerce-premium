@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from arq.cron import CronJob
 from arq.worker import Worker
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -82,6 +83,115 @@ async def cleanup_expired_carts(ctx: dict[str, Any]) -> None:
         logger.error("worker_cleanup_carts_failed", error=str(e))
 
 
+async def process_notifications(ctx: dict[str, Any]) -> None:
+    """Process outbox events that should trigger notifications.
+
+    Reads pending outbox events whose ``event_type`` matches a notification
+    trigger (order_created, order_paid, etc.), renders the appropriate
+    template, sends via NotificationService, and records results.
+    """
+    import json
+
+    from apps.api.src.core.logging import get_logger
+    from apps.api.src.infrastructure.db.models import OutboxEvent
+    from apps.api.src.domain.notifications import (
+        NotificationEvent,
+        NotificationService,
+        NotificationChannel,
+    )
+
+    logger = get_logger(__name__)
+    logger.info("worker_process_notifications_start")
+
+    try:
+        async with worker_session() as session:
+            from sqlalchemy import select
+
+            # Only pick up events that match notification event types
+            valid_events = [e.value for e in NotificationEvent]
+            result = await session.execute(
+                select(OutboxEvent)
+                .where(
+                    OutboxEvent.status == "pending",
+                    OutboxEvent.event_type.in_(valid_events),
+                )
+                .limit(50)
+            )
+            events = result.scalars().all()
+
+            service = NotificationService()
+
+            for event in events:
+                try:
+                    payload = json.loads(event.payload) if event.payload else {}
+                    logger.info(
+                        "worker_notification_processing",
+                        event_type=event.event_type,
+                        aggregate_id=event.aggregate_id,
+                    )
+
+                    # Determine recipient and channels from payload
+                    recipient = (
+                        payload.get("customer_email")
+                        or payload.get("recipient")
+                        or ""
+                    )
+                    if not recipient:
+                        logger.warning(
+                            "worker_notification_no_recipient",
+                            event_type=event.event_type,
+                            aggregate_id=event.aggregate_id,
+                        )
+                        event.status = "skipped"
+                        continue
+
+                    channels: list[NotificationChannel] = [NotificationChannel.EMAIL]
+                    if payload.get("customer_phone"):
+                        channels.append(NotificationChannel.WHATSAPP)
+
+                    results = await service.send_notification(
+                        event_type=event.event_type,
+                        recipient=recipient,
+                        context=payload,
+                        channels=channels,
+                    )
+
+                    all_ok = all(results.values())
+                    if all_ok:
+                        event.status = "processed"
+                    else:
+                        failed = [ch.value for ch, ok in results.items() if not ok]
+                        logger.warning(
+                            "worker_notification_partial_failure",
+                            event_type=event.event_type,
+                            failed_channels=failed,
+                        )
+                        event.retry_count += 1
+                        if event.retry_count >= event.max_retries:
+                            event.status = "dead_letter"
+                            logger.error(
+                                "worker_notification_dead_letter",
+                                event_type=event.event_type,
+                                aggregate_id=event.aggregate_id,
+                            )
+                        # else stays pending for retry
+
+                except Exception as exc:
+                    logger.error(
+                        "worker_notification_failed",
+                        event_type=event.event_type,
+                        error=str(exc),
+                    )
+                    event.retry_count += 1
+                    if event.retry_count >= event.max_retries:
+                        event.status = "dead_letter"
+
+            await session.commit()
+    except Exception as exc:
+        logger.error("worker_notifications_batch_failed", error=str(exc))
+        raise
+
+
 async def release_expired_reservations(ctx: dict[str, Any]) -> None:
     """Release expired stock reservations."""
     from datetime import UTC, datetime
@@ -136,13 +246,15 @@ class WorkerSettings:
     redis_settings = settings.redis_queue_url
     functions = [
         process_outbox_events,
+        process_notifications,
         cleanup_expired_carts,
         release_expired_reservations,
     ]
     on_startup = startup
     on_shutdown = shutdown
     cron_jobs = [
-        {"name": "process_outbox_events", "cron": "*/1 * * * *"},
-        {"name": "cleanup_expired_carts", "cron": "0 */6 * * *"},
-        {"name": "release_expired_reservations", "cron": "*/5 * * * *"},
+        CronJob(name="process_outbox_events", coroutine=process_outbox_events, minute="*"),
+        CronJob(name="process_notifications", coroutine=process_notifications, minute="*"),
+        CronJob(name="cleanup_expired_carts", coroutine=cleanup_expired_carts, hour="*/6"),
+        CronJob(name="release_expired_reservations", coroutine=release_expired_reservations, minute="*/5"),
     ]

@@ -1,0 +1,217 @@
+'use client';
+
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, FolderTree, Pencil, Trash2, ChevronRight, ChevronDown } from 'lucide-react';
+import { api } from '@/lib/api';
+
+interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  image_url: string;
+  parent_id: string | null;
+  sort_order: number;
+  is_active: boolean;
+  seo_title: string;
+  seo_description: string;
+  children: Category[];
+}
+
+export default function CategoriasPage() {
+  const qc = useQueryClient();
+  const [showCreate, setShowCreate] = useState(false);
+  const [editing, setEditing] = useState<Category | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [form, setForm] = useState({
+    name: '', slug: '', description: '', parent_id: '' as string | null,
+    seo_title: '', seo_description: '', image_url: '', sort_order: 0,
+  });
+  const [error, setError] = useState('');
+
+  // Fetch flat list for dropdown, tree for display
+  const { data: treeData, isLoading } = useQuery({
+    queryKey: ['admin-categories-tree'],
+    queryFn: () => api.get<{ data: Category[] }>('/admin/categories/tree'),
+  });
+
+  const { data: allCatsData } = useQuery({
+    queryKey: ['admin-categories-all'],
+    queryFn: () => api.get<{ data: Category[] }>('/admin/categories', { include_inactive: true } as any),
+  });
+
+  const categories = treeData?.data || [];
+  const allCategories = allCatsData?.data || [];
+
+  const createMutation = useMutation({
+    mutationFn: (body: any) => api.post('/admin/categories', body),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-categories'] }); setShowCreate(false); resetForm(); },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, ...body }: any) => api.patch(`/admin/categories/${id}`, body),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-categories'] }); setEditing(null); resetForm(); },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/admin/categories/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-categories'] }),
+    onError: (err: Error) => alert(err.message),
+  });
+
+  function resetForm() {
+    setForm({ name: '', slug: '', description: '', parent_id: null, seo_title: '', seo_description: '', image_url: '', sort_order: 0 });
+    setError('');
+  }
+
+  function startEdit(cat: Category) {
+    setEditing(cat);
+    setForm({
+      name: cat.name, slug: cat.slug, description: cat.description,
+      parent_id: cat.parent_id, seo_title: cat.seo_title || '',
+      seo_description: cat.seo_description || '', image_url: cat.image_url || '',
+      sort_order: cat.sort_order,
+    });
+  }
+
+  function toggleExpand(id: string) {
+    setExpanded(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.name.trim()) return;
+    const payload = { ...form, parent_id: form.parent_id || null };
+    if (editing) {
+      updateMutation.mutate({ id: editing.id, ...payload });
+    } else {
+      createMutation.mutate(payload);
+    }
+  }
+
+  function renderTree(nodes: Category[], depth: number = 0): React.ReactNode {
+    return nodes.map(cat => {
+      const hasChildren = cat.children && cat.children.length > 0;
+      const isExpanded = expanded.has(cat.id);
+      return (
+        <div key={cat.id}>
+          <div
+            className={`flex items-center gap-2 px-3 py-2 hover:bg-surface/50 transition-colors group border-b border-border/50`}
+            style={{ paddingLeft: `${depth * 24 + 12}px` }}
+          >
+            {hasChildren ? (
+              <button onClick={() => toggleExpand(cat.id)} className="text-premium-muted">
+                {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              </button>
+            ) : (
+              <span className="w-4" />
+            )}
+            <span className="flex-1 font-medium text-sm">{cat.name}</span>
+            <span className="text-xs text-premium-muted">{cat.slug}</span>
+            <span className={`text-xs px-2 py-0.5 rounded-full ${cat.is_active ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+              {cat.is_active ? 'Ativo' : 'Inativo'}
+            </span>
+            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button onClick={() => startEdit(cat)} className="p-1 text-premium-muted hover:text-gold"><Pencil className="h-3.5 w-3.5" /></button>
+              <button onClick={() => { if (confirm(`Excluir categoria "${cat.name}"?`)) deleteMutation.mutate(cat.id); }} className="p-1 text-premium-muted hover:text-red-400"><Trash2 className="h-3.5 w-3.5" /></button>
+            </div>
+          </div>
+          {hasChildren && isExpanded && renderTree(cat.children, depth + 1)}
+        </div>
+      );
+    });
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Categorias</h1>
+          <p className="text-premium-muted text-sm">Gerencie a árvore de categorias</p>
+        </div>
+        <button
+          onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
+          className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
+        >
+          <Plus className="h-4 w-4" /> Nova Categoria
+        </button>
+      </div>
+
+      {/* Create/Edit Modal */}
+      {(showCreate || editing) && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
+          <div className="card-admin p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Categoria' : 'Nova Categoria'}</h2>
+            {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-lg mb-4">{error}</div>}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm text-premium-muted mb-1">Nome *</label>
+                <input className="input-admin w-full" value={form.name} onChange={e => setForm({ ...form, name: e.target.value, slug: e.target.value.toLowerCase().replace(/\s+/g, '-') })} required />
+              </div>
+              <div>
+                <label className="block text-sm text-premium-muted mb-1">Slug</label>
+                <input className="input-admin w-full" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-sm text-premium-muted mb-1">Categoria Pai</label>
+                <select className="input-admin w-full" value={form.parent_id || ''} onChange={e => setForm({ ...form, parent_id: e.target.value || null })}>
+                  <option value="">Nenhuma (raiz)</option>
+                  {allCategories.filter(c => c.id !== editing?.id).map(c => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm text-premium-muted mb-1">Título SEO</label>
+                  <input className="input-admin w-full" value={form.seo_title} onChange={e => setForm({ ...form, seo_title: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-sm text-premium-muted mb-1">Ordem</label>
+                  <input className="input-admin w-full" type="number" value={form.sort_order} onChange={e => setForm({ ...form, sort_order: parseInt(e.target.value) || 0 })} />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm text-premium-muted mb-1">Descrição SEO</label>
+                <textarea className="input-admin w-full h-16" value={form.seo_description} onChange={e => setForm({ ...form, seo_description: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-sm text-premium-muted mb-1">URL da Imagem</label>
+                <input className="input-admin w-full" value={form.image_url} onChange={e => setForm({ ...form, image_url: e.target.value })} placeholder="https://..." />
+              </div>
+              <div className="flex gap-3 justify-end">
+                <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
+                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-gold px-4 py-2 rounded-lg text-sm">
+                  {editing ? 'Salvar' : 'Criar'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Tree */}
+      <div className="card-admin overflow-hidden">
+        {isLoading ? (
+          <div className="p-6 space-y-3 animate-pulse">
+            {[1,2,3,4,5].map(i => <div key={i} className="h-10 bg-surface rounded" />)}
+          </div>
+        ) : categories.length === 0 ? (
+          <div className="p-12 text-center text-premium-muted">
+            <FolderTree className="h-8 w-8 mx-auto mb-2 opacity-50" />
+            Nenhuma categoria cadastrada
+          </div>
+        ) : (
+          renderTree(categories)
+        )}
+      </div>
+    </div>
+  );
+}

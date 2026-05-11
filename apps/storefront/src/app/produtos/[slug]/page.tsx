@@ -16,6 +16,8 @@ import {
 import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
+import { JsonLdProduct } from '@/components/seo/JsonLdProduct';
+import { JsonLdBreadcrumb } from '@/components/seo/JsonLdBreadcrumb';
 import type { ApiResponse, Product } from '@thuram/types';
 
 export default function ProductDetailPage({
@@ -93,6 +95,19 @@ export default function ProductDetailPage({
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
+      {/* SEO Structured Data */}
+      <JsonLdProduct product={product} />
+      <JsonLdBreadcrumb
+        items={[
+          { name: 'Início', href: 'https://thuramcell.com.br' },
+          { name: 'Produtos', href: 'https://thuramcell.com.br/produtos' },
+          ...(product.category
+            ? [{ name: product.category.name, href: `https://thuramcell.com.br/produtos?categoria=${product.category.slug}` }]
+            : []),
+          { name: product.name, href: `https://thuramcell.com.br/produtos/${product.slug}` },
+        ]}
+      />
+
       <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
         {/* Image Gallery */}
         <div className="space-y-4">
