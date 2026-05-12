@@ -71,7 +71,7 @@ export default function ConfiguracoesPage() {
             <div>
               <label className="block text-sm text-premium-muted mb-1">CNPJ</label>
               <input className="input-admin w-full" value={store.cnpj}
-                onChange={e => setStore({ ...store, store_cnpj: e.target.value })} />
+                onChange={e => setStore({ ...store, cnpj: e.target.value })} />
             </div>
             <div>
               <label className="block text-sm text-premium-muted mb-1">WhatsApp (55+DDD+Número)</label>

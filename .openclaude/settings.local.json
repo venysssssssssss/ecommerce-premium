@@ -37,7 +37,17 @@
       "Bash(docker ps:*)",
       "Bash(netstat -tlnp)",
       "Bash(docker stop:*)",
-      "Bash(docker rm:*)"
+      "Bash(docker rm:*)",
+      "Bash(npx tsc:*)",
+      "Bash(grep:*)",
+      "Bash(sed -n '42,50p' apps/storefront/src/app/checkout/[cartId]/page.tsx)",
+      "Bash(sed -n '21p' apps/storefront/src/app/produtos/[slug]/page.tsx)",
+      "Bash(npm install:*)",
+      "Bash(ls:*)",
+      "Bash(echo \"ADMIN: $?\")",
+      "Bash(echo \"STOREFRONT: $?\")",
+      "Bash(npx next:*)",
+      "Bash(echo \"STORE: $?\")"
     ]
   }
 }
