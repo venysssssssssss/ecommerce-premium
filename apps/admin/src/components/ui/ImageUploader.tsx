@@ -63,7 +63,7 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const result = await api.upload(`/admin/media/products/${productId}/images`, formData);
+      const result = await api.upload<{ data: UploadedImage }>(`/admin/media/products/${productId}/images`, formData);
       stopProgress();
       onUploadComplete(result.data);
     } catch (err: any) {
@@ -82,7 +82,7 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
     try {
       const formData = new FormData();
       formData.append('image_url', urlInput.trim());
-      const result = await api.upload(`/admin/media/products/${productId}/images/url`, formData);
+      const result = await api.upload<{ data: UploadedImage }>(`/admin/media/products/${productId}/images/url`, formData);
       stopProgress();
       onUploadComplete(result.data);
     } catch (err: any) {
@@ -100,7 +100,7 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
     try {
       const formData = new FormData();
       formData.append('image_data', dataUri);
-      const result = await api.upload(`/admin/media/products/${productId}/images/base64`, formData);
+      const result = await api.upload<{ data: UploadedImage }>(`/admin/media/products/${productId}/images/base64`, formData);
       stopProgress();
       onUploadComplete(result.data);
     } catch (err: any) {
