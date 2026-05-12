@@ -9,6 +9,14 @@ const nextConfig = {
         port: '9000',
         pathname: '/thuram-media/**',
       },
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+      {
+        protocol: 'http',
+        hostname: '**',
+      },
     ],
   },
   async rewrites() {

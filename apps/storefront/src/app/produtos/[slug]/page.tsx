@@ -18,7 +18,7 @@ import { useCartStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { JsonLdProduct } from '@/components/seo/JsonLdProduct';
 import { JsonLdBreadcrumb } from '@/components/seo/JsonLdBreadcrumb';
-import type { ApiResponse, Product } from '@thuram/types';
+import type { ApiResponse, Product, Cart } from '@thuram/types';
 
 export default function ProductDetailPage({
   params,
