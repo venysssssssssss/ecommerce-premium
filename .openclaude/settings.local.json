@@ -47,7 +47,8 @@
       "Bash(echo \"ADMIN: $?\")",
       "Bash(echo \"STOREFRONT: $?\")",
       "Bash(npx next:*)",
-      "Bash(echo \"STORE: $?\")"
+      "Bash(echo \"STORE: $?\")",
+      "Bash(echo \"TSC: $?\")"
     ]
   }
 }

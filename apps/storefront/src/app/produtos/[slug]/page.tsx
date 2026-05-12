@@ -113,9 +113,11 @@ export default function ProductDetailPage({
         <div className="space-y-4">
           <div className="aspect-square bg-gradient-to-br from-surface to-surface-dark rounded-3xl border border-border flex items-center justify-center">
             {product.images.length > 0 ? (
-              <div className="text-center">
-                <Smartphone className="h-24 w-24 text-gold/40 mx-auto" />
-              </div>
+              <img
+                src={product.images[0].url}
+                alt={product.images[0].alt_text || product.name}
+                className="w-full h-full object-contain rounded-3xl"
+              />
             ) : (
               <div className="text-center">
                 <Smartphone className="h-24 w-24 text-gold/30 mx-auto" />
@@ -131,9 +133,11 @@ export default function ProductDetailPage({
                   key={img.id}
                   className="h-20 w-20 rounded-xl bg-surface border border-border overflow-hidden"
                 >
-                  <div className="h-full w-full flex items-center justify-center text-premium-muted text-xs">
-                    Thumb
-                  </div>
+                  <img
+                    src={img.url}
+                    alt={img.alt_text || product.name}
+                    className="h-full w-full object-cover"
+                  />
                 </div>
               ))}
             </div>
