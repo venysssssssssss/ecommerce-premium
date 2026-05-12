@@ -42,7 +42,8 @@ export default function CheckoutPage({
     phone: '',
   });
   const [shipping, setShipping] = useState<ShippingInfo>({
-    method: 'store_pickup',
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    method: 'store_pickup' as any,
     street: '',
     number: '',
     complement: '',
@@ -219,8 +220,8 @@ export default function CheckoutPage({
             </h3>
             <div className="flex gap-3 mb-4">
               {[
-                { value: 'store_pickup', label: 'Retirar na Loja', icon: Store },
-                { value: 'delivery', label: 'Entrega', icon: Truck },
+                { value: 'store_pickup' as const, label: 'Retirar na Loja', icon: Store },
+                { value: 'delivery' as const, label: 'Entrega', icon: Truck },
               ].map((opt) => (
                 <button
                   key={opt.value}

@@ -1,0 +1,43 @@
+import type { Metadata } from 'next';
+import type { ApiResponse, Product } from '@thuram/types';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  try {
+    const res = await fetch(`${API_BASE}/public/products/${params.slug}`, {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return { title: 'Produto | Thuram Cell' };
+    const json: ApiResponse<Product> = await res.json();
+    const product = json.data;
+
+    return {
+      title: product.seo_title || product.name,
+      description: product.seo_description || product.short_description,
+      alternates: {
+        canonical: `https://thuramcell.com.br/produtos/${product.slug}`,
+      },
+      openGraph: {
+        title: product.seo_title || product.name,
+        description: product.seo_description || product.short_description,
+        images: product.images?.[0]?.url ? [product.images[0].url] : [],
+        type: 'website',
+      } as Metadata['openGraph'],
+    };
+  } catch {
+    return { title: 'Produto | Thuram Cell' };
+  }
+}
+
+export default function ProductLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <>{children}</>;
+}
