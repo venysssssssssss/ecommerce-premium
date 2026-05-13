@@ -1,10 +1,5 @@
 from __future__ import annotations
 
-import hashlib
-import hmac
-
-import pytest
-
 from apps.api.src.core.security import (
     ROLES,
     anonymize_personal_data,
@@ -13,7 +8,6 @@ from apps.api.src.core.security import (
     sign_webhook_payload,
     verify_webhook_signature,
 )
-from apps.api.src.core.config import settings
 
 
 class TestRBAC:
@@ -39,22 +33,22 @@ class TestRBAC:
 
 
 class TestRateLimiter:
-    def test_allows_within_limit(self):
+    async def test_allows_within_limit(self):
         key = "test:key"
         for _ in range(5):
-            assert rate_limiter.is_allowed(key, max_requests=10) is True
+            assert await rate_limiter.is_allowed(key, max_requests=10) is True
 
-    def test_blocks_when_over_limit(self):
+    async def test_blocks_when_over_limit(self):
         key = "test:blocked"
         for _ in range(3):
-            assert rate_limiter.is_allowed(key, max_requests=3) is True
-        assert rate_limiter.is_allowed(key, max_requests=3) is False
+            assert await rate_limiter.is_allowed(key, max_requests=3) is True
+        assert await rate_limiter.is_allowed(key, max_requests=3) is False
 
-    def test_remaining_decreases(self):
+    async def test_remaining_decreases(self):
         key = "test:remaining"
-        assert rate_limiter.get_remaining(key, max_requests=10) == 10
-        rate_limiter.is_allowed(key, max_requests=10)
-        assert rate_limiter.get_remaining(key, max_requests=10) == 9
+        assert await rate_limiter.get_remaining(key, max_requests=10) == 10
+        await rate_limiter.is_allowed(key, max_requests=10)
+        assert await rate_limiter.get_remaining(key, max_requests=10) == 9
 
 
 class TestWebhooks:

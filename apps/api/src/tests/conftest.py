@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+
+# Override settings for test database
+import os
 from collections.abc import AsyncGenerator
 
 import pytest
@@ -8,8 +11,6 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-# Override settings for test database
-import os
 os.environ["DATABASE_URL"] = "postgresql+asyncpg://thuram:thuram_secret_2026@thuram-postgres:5432/thuram_cell"
 os.environ.setdefault("API_SECRET_KEY", "test-secret-key-for-unit-tests-32chars")
 
