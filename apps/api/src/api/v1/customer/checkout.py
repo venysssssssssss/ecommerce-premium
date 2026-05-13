@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from decimal import Decimal
+import json
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +14,7 @@ from apps.api.src.core.database import get_db
 from apps.api.src.domain.events.outbox import emit_event
 from apps.api.src.infrastructure.db.models import (
     Cart,
-    CartItem,
+    CheckoutSession,
     InventoryLevel,
     Order,
     OrderAddress,
@@ -22,6 +22,7 @@ from apps.api.src.infrastructure.db.models import (
     OrderPayment,
     OrderStatusHistory,
 )
+from apps.api.src.infrastructure.payments.fake import FakePaymentProvider
 
 router = APIRouter()
 
@@ -87,8 +88,22 @@ async def start_checkout(
                 f"Available: {available}, Requested: {item.quantity}",
             )
 
+    # Persist CheckoutSession with real customer/shipping data
+    session = CheckoutSession(
+        id=uuid4(),
+        cart_id=UUID(cart_id),
+        customer_name=body.customer.name,
+        customer_email=body.customer.email,
+        customer_phone=body.customer.phone,
+        shipping_method=body.shipping.method,
+        shipping_data=json.dumps(body.shipping.model_dump()),
+    )
+    db.add(session)
+    await db.commit()
+
     return {
         "data": {
+            "session_id": str(session.id),
             "cart_id": str(cart.id),
             "subtotal": float(cart.subtotal),
             "discount": float(cart.discount),
@@ -114,8 +129,27 @@ async def start_checkout(
 async def complete_checkout(
     cart_id: str,
     body: PaymentRequest,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
+    # Idempotency check
+    if idempotency_key:
+        existing_order = await db.execute(
+            select(Order).where(Order.idempotency_key == idempotency_key)
+        )
+        existing = existing_order.scalar_one_or_none()
+        if existing:
+            return {
+                "data": {
+                    "order_id": str(existing.id),
+                    "order_number": existing.order_number,
+                    "status": existing.status,
+                    "total": float(existing.total),
+                    "idempotent": True,
+                }
+            }
+
+    # Load cart
     result = await db.execute(
         select(Cart)
         .options(joinedload(Cart.items))
@@ -127,29 +161,52 @@ async def complete_checkout(
     if not cart.items:
         raise HTTPException(status_code=400, detail="Cart is empty")
 
+    # Read CheckoutSession for real customer/shipping data
+    session_result = await db.execute(
+        select(CheckoutSession)
+        .where(CheckoutSession.cart_id == UUID(cart_id))
+        .order_by(CheckoutSession.created_at.desc())
+    )
+    checkout_session = session_result.scalar_one_or_none()
+
+    customer_name = checkout_session.customer_name if checkout_session else "Guest"
+    customer_email = checkout_session.customer_email if checkout_session else "guest@example.com"
+    customer_phone = checkout_session.customer_phone if checkout_session else ""
+
+    shipping_data: dict[str, Any] = {}
+    if checkout_session and checkout_session.shipping_data:
+        try:
+            shipping_data = json.loads(checkout_session.shipping_data)
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+        default_method = checkout_session.shipping_method if checkout_session else "store_pickup"
+    shipping_method = shipping_data.get("method", default_method)
+
     # Generate order number
     order_number = f"THU-{uuid4().hex[:8].upper()}"
-    item_count = len(cart.items)  # Capture before DB writes
+    item_count = len(cart.items)
 
-    # Create order
+    # Create order with real customer data
     order = Order(
         id=uuid4(),
         order_number=order_number,
         customer_id=None,
-        customer_name="Guest",
-        customer_email="guest@example.com",
-        customer_phone="",
+        customer_name=customer_name,
+        customer_email=customer_email,
+        customer_phone=customer_phone,
         status="pending_payment",
         subtotal=cart.subtotal,
         discount=cart.discount,
         shipping_cost=cart.shipping_cost,
         total=cart.total,
         coupon_code=cart.coupon_code,
-        shipping_method=body.method,
+        shipping_method=shipping_method,
+        idempotency_key=idempotency_key or "",
     )
     db.add(order)
 
-    # Add order items + reserve stock
+    # Add order items + atomic stock reservation (SELECT FOR UPDATE)
     for cart_item in cart.items:
         order_item = OrderItem(
             id=uuid4(),
@@ -165,43 +222,57 @@ async def complete_checkout(
         )
         db.add(order_item)
 
-        # Reserve stock
+        # Atomic stock reservation with lock
         stock_result = await db.execute(
-            select(InventoryLevel).where(
-                InventoryLevel.variant_id == cart_item.variant_id
-            )
+            select(InventoryLevel)
+            .where(InventoryLevel.variant_id == cart_item.variant_id)
+            .with_for_update()
         )
         stock = stock_result.scalar_one_or_none()
         if stock:
+            if stock.available_quantity < cart_item.quantity:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Insufficient stock for {cart_item.product_name}",
+                )
             stock.reserved_quantity += cart_item.quantity
-            stock.quantity -= cart_item.quantity
 
-    # Add order address (empty for store pickup)
+    # Add order address from real shipping data
     address = OrderAddress(
         id=uuid4(),
         order_id=order.id,
         type="shipping",
-        street="",
-        number="",
-        neighborhood="",
-        city="",
-        state="",
-        zip_code="",
-        recipient_name="Guest",
-        recipient_phone="",
+        street=shipping_data.get("street", ""),
+        number=shipping_data.get("number", ""),
+        complement=shipping_data.get("complement", ""),
+        neighborhood=shipping_data.get("neighborhood", ""),
+        city=shipping_data.get("city", ""),
+        state=shipping_data.get("state", ""),
+        zip_code=shipping_data.get("zip_code", ""),
+        recipient_name=shipping_data.get("recipient_name", customer_name),
+        recipient_phone=shipping_data.get("recipient_phone", customer_phone),
     )
     db.add(address)
 
+    # Use PaymentProvider abstraction
+    provider = FakePaymentProvider()
+    payment_result = await provider.create_payment(
+        order_id=str(order.id),
+        amount=order.total,
+        method=body.method,
+        customer={"name": customer_name, "email": customer_email},
+    )
+
     # Add payment
-    pix_code = f"pix_{uuid4().hex[:16]}" if body.method == "pix" else ""
     payment = OrderPayment(
         id=uuid4(),
         order_id=order.id,
         method=body.method,
         amount=order.total,
         status="pending",
-        pix_code=pix_code,
-        pix_qr_code_url="" if body.method != "pix" else f"https://fake-qr/{pix_code}",
+        external_id=payment_result.provider_id,
+        pix_code=payment_result.pix_code or "",
+        pix_qr_code_url=payment_result.pix_qr_url or "",
     )
     db.add(payment)
 
@@ -248,8 +319,8 @@ async def complete_checkout(
             "status": order.status,
             "total": float(order.total),
             "payment_method": body.method,
-            "pix_code": pix_code if body.method == "pix" else None,
-            "pix_qr_code_url": f"https://fake-qr/{pix_code}" if body.method == "pix" else None,
+            "pix_code": payment_result.pix_code if body.method == "pix" else None,
+            "pix_qr_code_url": payment_result.pix_qr_url if body.method == "pix" else None,
             "created_at": order.created_at.isoformat(),
         }
     }
