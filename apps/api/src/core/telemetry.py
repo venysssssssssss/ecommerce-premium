@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Any
-
 from opentelemetry import metrics, trace
 from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
@@ -84,6 +82,26 @@ db_connections_active = meter.create_gauge(
 db_connections_idle = meter.create_gauge(
     "db_connections_idle",
     description="Idle database connections",
+)
+
+# Cache metrics
+cache_hits_total = meter.create_counter(
+    "cache_hits_total",
+    description="Total cache hits",
+)
+cache_misses_total = meter.create_counter(
+    "cache_misses_total",
+    description="Total cache misses",
+)
+
+# Outbox metrics
+outbox_events_total = meter.create_counter(
+    "outbox_events_total",
+    description="Total outbox events emitted",
+)
+outbox_events_failed = meter.create_counter(
+    "outbox_events_failed",
+    description="Total outbox events that failed",
 )
 
 # Initialize gauge values

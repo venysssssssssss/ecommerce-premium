@@ -1,3 +1,11 @@
+from apps.api.src.domain.notifications.channels import (
+    ChannelRouter,
+    EmailChannel,
+    NotificationChannelAdapter,
+    SMSChannel,
+    TelegramChannel,
+    WhatsAppChannel,
+)
 from apps.api.src.domain.notifications.models import (
     FakeNotificationProvider,
     NotificationChannel,
@@ -8,26 +16,18 @@ from apps.api.src.domain.notifications.models import (
     NotificationResult,
     NotificationTemplateModel,
 )
-from apps.api.src.domain.notifications.templates import (
-    DEFAULT_TEMPLATES,
-    NotificationTemplate,
-    TemplateEngine,
-    get_default_template,
-)
-from apps.api.src.domain.notifications.channels import (
-    ChannelRouter,
-    EmailChannel,
-    NotificationChannelAdapter,
-    SMSChannel,
-    TelegramChannel,
-    WhatsAppChannel,
-)
-from apps.api.src.domain.notifications.service import NotificationService
 from apps.api.src.domain.notifications.retry import (
     DeadLetterEntry,
     DeadLetterStore,
     RetryManager,
     RetryPolicy,
+)
+from apps.api.src.domain.notifications.service import NotificationService
+from apps.api.src.domain.notifications.templates import (
+    DEFAULT_TEMPLATES,
+    NotificationTemplate,
+    TemplateEngine,
+    get_default_template,
 )
 
 __all__ = [

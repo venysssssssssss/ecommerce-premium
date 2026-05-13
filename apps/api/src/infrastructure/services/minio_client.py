@@ -2,12 +2,10 @@ from __future__ import annotations
 
 import io
 import uuid as _uuid
-from typing import BinaryIO
-
-from minio import Minio
-from minio.error import S3Error
 
 from apps.api.src.core.config import settings
+from minio import Minio
+from minio.error import S3Error
 
 
 class MinioStorage:

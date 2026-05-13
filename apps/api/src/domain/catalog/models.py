@@ -4,11 +4,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
-
-if TYPE_CHECKING:
-    from apps.api.src.domain.catalog.models import Category
 
 
 class ProductStatus(StrEnum):

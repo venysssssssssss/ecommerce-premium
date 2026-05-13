@@ -27,4 +27,5 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
 EXPOSE 3001
 
-CMD ["sh", "-c", "node node_modules/.bin/next dev -p 3001"]
+RUN npx next build --no-lint
+CMD ["node_modules/.bin/next", "start", "-p", "3001"]

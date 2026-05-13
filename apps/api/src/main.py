@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os as _os
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -9,11 +10,11 @@ from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 
+from apps.api.src.api.v1.router import api_router
 from apps.api.src.core.config import settings
 from apps.api.src.core.exceptions import AppException
 from apps.api.src.core.logging import get_logger, setup_logging
 from apps.api.src.core.telemetry import setup_telemetry
-from apps.api.src.api.v1.router import api_router
 
 logger = get_logger(__name__)
 
@@ -27,13 +28,15 @@ async def lifespan(app: FastAPI) -> Any:
     logger.info("thuram_api_shutdown")
 
 
+_docs_enabled = _os.getenv("ENVIRONMENT", "development") != "production"
+
 app = FastAPI(
     title="Thuram Cell API",
     description="Premium Ecommerce API for Thuram Cell",
     version="0.1.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
-    openapi_url="/openapi.json",
+    docs_url="/docs" if _docs_enabled else None,
+    redoc_url="/redoc" if _docs_enabled else None,
+    openapi_url="/openapi.json" if _docs_enabled else None,
     lifespan=lifespan,
 )
 
@@ -42,8 +45,11 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Authorization", "Content-Type", "X-Store-Slug",
+        "X-Tenant-Id", "Idempotency-Key", "X-Correlation-Id",
+    ],
 )
 
 # Include API router
@@ -65,12 +71,47 @@ async def app_exception_handler(request: Request, exc: AppException) -> JSONResp
 
 # Health / Metrics
 @app.get("/health")
-async def health_check() -> dict:
-    return {"status": "healthy", "service": "thuram-cell-api"}
+async def health_check() -> dict[str, Any]:
+    status: dict[str, Any] = {"status": "healthy", "service": "thuram-cell-api", "checks": {}}
+
+    # DB
+    try:
+        from apps.api.src.core.database import engine
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+        status["checks"]["database"] = "ok"
+    except Exception as e:
+        status["checks"]["database"] = f"error: {e}"
+        status["status"] = "degraded"
+
+    # Redis
+    try:
+        import redis.asyncio as aioredis
+
+        from apps.api.src.core.config import settings
+        r = await aioredis.from_url(settings.redis_url)
+        await r.ping()
+        await r.aclose()
+        status["checks"]["redis"] = "ok"
+    except Exception as e:
+        status["checks"]["redis"] = f"error: {e}"
+        status["status"] = "degraded"
+
+    # Meilisearch
+    try:
+        from apps.api.src.core.config import settings
+        from apps.api.src.infrastructure.services.meili_client import meili_client
+        meili_client.client.get_indexes()
+        status["checks"]["meilisearch"] = "ok"
+    except Exception as e:
+        status["checks"]["meilisearch"] = f"error: {e}"
+        status["status"] = "degraded"
+
+    return status
 
 
 @app.get("/ready")
-async def readiness_check() -> dict:
+async def readiness_check() -> dict[str, Any] | JSONResponse:
     from apps.api.src.core.database import engine
 
     try:

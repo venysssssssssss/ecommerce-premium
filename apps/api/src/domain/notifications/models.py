@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import uuid as _uuid
-from datetime import UTC, datetime
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from sqlalchemy import Boolean, DateTime, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
@@ -46,8 +46,8 @@ class NotificationMessage:
     subject: str = ""
     body: str = ""
     template_name: str = ""
-    template_vars: dict = field(default_factory=dict)
-    metadata: dict = field(default_factory=dict)
+    template_vars: dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

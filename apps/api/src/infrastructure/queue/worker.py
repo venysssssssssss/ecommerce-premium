@@ -4,7 +4,6 @@ import json
 from typing import Any
 
 from arq.cron import CronJob
-from arq.worker import Worker
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -17,8 +16,8 @@ worker_session = async_sessionmaker(worker_engine, class_=AsyncSession, expire_o
 
 async def process_outbox_events(ctx: dict[str, Any]) -> None:
     """Process pending outbox events."""
-    from apps.api.src.infrastructure.db.models import OutboxEvent
     from apps.api.src.core.logging import get_logger
+    from apps.api.src.infrastructure.db.models import OutboxEvent
 
     logger = get_logger(__name__)
     logger.info("worker_process_outbox_start")
@@ -34,7 +33,7 @@ async def process_outbox_events(ctx: dict[str, Any]) -> None:
 
             for event in events:
                 try:
-                    payload = json.loads(event.payload) if event.payload else {}
+                    _ = json.loads(event.payload) if event.payload else {}
                     logger.info(
                         "worker_event_processing",
                         event_type=event.event_type,
@@ -62,8 +61,8 @@ async def cleanup_expired_carts(ctx: dict[str, Any]) -> None:
     """Remove expired anonymous carts."""
     from datetime import UTC, datetime
 
-    from apps.api.src.infrastructure.db.models import Cart
     from apps.api.src.core.logging import get_logger
+    from apps.api.src.infrastructure.db.models import Cart
 
     logger = get_logger(__name__)
 
@@ -93,12 +92,12 @@ async def process_notifications(ctx: dict[str, Any]) -> None:
     import json
 
     from apps.api.src.core.logging import get_logger
-    from apps.api.src.infrastructure.db.models import OutboxEvent
     from apps.api.src.domain.notifications import (
+        NotificationChannel,
         NotificationEvent,
         NotificationService,
-        NotificationChannel,
     )
+    from apps.api.src.infrastructure.db.models import OutboxEvent
 
     logger = get_logger(__name__)
     logger.info("worker_process_notifications_start")
@@ -196,11 +195,11 @@ async def release_expired_reservations(ctx: dict[str, Any]) -> None:
     """Release expired stock reservations."""
     from datetime import UTC, datetime
 
+    from apps.api.src.core.logging import get_logger
     from apps.api.src.infrastructure.db.models import (
         InventoryLevel,
         StockReservation,
     )
-    from apps.api.src.core.logging import get_logger
 
     logger = get_logger(__name__)
 
@@ -218,7 +217,11 @@ async def release_expired_reservations(ctx: dict[str, Any]) -> None:
                 await session.execute(
                     update(InventoryLevel)
                     .where(InventoryLevel.variant_id == reservation.variant_id)
-                    .values(reserved_quantity=InventoryLevel.reserved_quantity - reservation.quantity)
+                    .values(
+                        reserved_quantity=(
+                            InventoryLevel.reserved_quantity - reservation.quantity
+                        )
+                    )
                 )
                 await session.delete(reservation)
 
@@ -252,9 +255,11 @@ class WorkerSettings:
     ]
     on_startup = startup
     on_shutdown = shutdown
-    cron_jobs = [
-        CronJob(name="process_outbox_events", coroutine=process_outbox_events, minute="*"),
-        CronJob(name="process_notifications", coroutine=process_notifications, minute="*"),
-        CronJob(name="cleanup_expired_carts", coroutine=cleanup_expired_carts, hour="*/6"),
-        CronJob(name="release_expired_reservations", coroutine=release_expired_reservations, minute="*/5"),
+    cron_jobs: list[CronJob] = [
+        CronJob(name="process_outbox_events", coroutine=process_outbox_events),  # type: ignore[call-arg]
+        CronJob(name="process_notifications", coroutine=process_notifications),  # type: ignore[call-arg]
+        CronJob(name="cleanup_expired_carts", coroutine=cleanup_expired_carts,  # type: ignore[call-arg]
+                hour={0, 6, 12, 18}),
+        CronJob(name="release_expired_reservations", coroutine=release_expired_reservations,  # type: ignore[call-arg]
+                minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55}),
     ]

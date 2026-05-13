@@ -9,7 +9,6 @@ from contextvars import ContextVar
 from typing import Any
 
 import structlog
-from structlog.types import Processor
 
 # ============================================================
 # Correlation ID
@@ -92,7 +91,7 @@ def setup_logging(json_output: bool = False) -> None:
 
 
 def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
-    return structlog.get_logger(name or __name__)
+    return structlog.get_logger(name or __name__)  # type: ignore[no-any-return]
 
 
 # ============================================================
@@ -100,7 +99,9 @@ def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
 # ============================================================
 
 
-async def log_request_middleware(request, call_next):
+async def log_request_middleware(  # type: ignore[no-untyped-def]
+    request, call_next,
+):
     logger = get_logger("http")
 
     cid = request.headers.get("X-Correlation-ID", "")

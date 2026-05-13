@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from apps.api.src.domain.notifications.models import NotificationChannel, NotificationEvent
@@ -47,7 +47,7 @@ class TemplateEngine:
         self, template: NotificationTemplate, context: dict[str, Any]
     ) -> tuple[str, str]:
         try:
-            from jinja2 import Environment, BaseLoader, StrictUndefined
+            from jinja2 import BaseLoader, Environment, StrictUndefined
         except ImportError:
             return self._render_simple(template, context)
 

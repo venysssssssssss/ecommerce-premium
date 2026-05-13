@@ -16,7 +16,6 @@ from apps.api.src.infrastructure.db.models import (
     CartItem,
     InventoryLevel,
     Product,
-    ProductImage,
     ProductVariant,
 )
 
@@ -194,9 +193,9 @@ async def apply_coupon(
     cart = _recalc(cart, items)
 
     # Collect unique product IDs to fetch category/brand info
-    product_ids = list(set(
+    product_ids = list({
         str(item.product_id) for item in items if item.product_id
-    ))
+    })
     product_info: dict[str, dict] = {}
     if product_ids:
         from apps.api.src.infrastructure.db.models import Product
@@ -215,8 +214,14 @@ async def apply_coupon(
             CartItemInfo(
                 variant_id=str(item.variant_id) if item.variant_id else "",
                 product_id=str(item.product_id) if item.product_id else None,
-                category_id=product_info.get(str(item.product_id), {}).get("category_id") if item.product_id else None,
-                brand_id=product_info.get(str(item.product_id), {}).get("brand_id") if item.product_id else None,
+                category_id=(
+                    product_info.get(str(item.product_id), {}).get("category_id")
+                    if item.product_id else None
+                ),
+                brand_id=(
+                    product_info.get(str(item.product_id), {}).get("brand_id")
+                    if item.product_id else None
+                ),
                 unit_price=item.unit_price,
                 quantity=item.quantity,
                 total_price=item.total_price,

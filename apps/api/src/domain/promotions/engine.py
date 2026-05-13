@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime, UTC
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -65,7 +65,7 @@ class PromotionEngine:
         result = await db.execute(
             select(Promotion).where(
                 Promotion.coupon_code == coupon_code.upper(),
-                Promotion.is_active == True,
+                Promotion.is_active.is_(True),
                 Promotion.starts_at <= now,
                 Promotion.ends_at >= now,
             )
@@ -94,7 +94,10 @@ class PromotionEngine:
                 coupon_code=coupon_code,
                 discount_amount=Decimal("0"),
                 applied=False,
-                reason=f"Minimum cart total not met (min: R$ {float(promotion.min_cart_total):.2f})",
+                                reason=(
+                    f"Minimum cart total not met "
+                    f"(min: R$ {float(promotion.min_cart_total):.2f})"
+                ),
             )
 
         # Check product eligibility
@@ -174,7 +177,7 @@ class PromotionEngine:
         """
         # Split by stackable
         stackable = [p for p in applied_promotions if p.applied]
-        non_stackable = [p for p in applied_promotions if p.applied]
+        _non_stackable = [p for p in applied_promotions if not p.applied]
 
         if not stackable:
             return []
@@ -194,10 +197,10 @@ class PromotionEngine:
         """Calculate discount amount based on promotion type."""
         if promotion.type == "percentage_discount":
             discount = cart.subtotal * (promotion.discount_value / Decimal("100"))
-            return discount.quantize(Decimal("0.01"))
+            return Decimal(discount.quantize(Decimal("0.01")))
 
         elif promotion.type == "fixed_amount":
-            return min(promotion.discount_value, cart.subtotal)
+            return Decimal(min(promotion.discount_value, cart.subtotal))
 
         elif promotion.type == "free_shipping":
             # Handled separately in checkout

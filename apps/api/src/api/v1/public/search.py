@@ -4,7 +4,9 @@ from fastapi import APIRouter, Query
 from meilisearch import Client
 
 from apps.api.src.core.config import settings
+from apps.api.src.core.logging import get_logger
 
+logger = get_logger(__name__)
 router = APIRouter()
 
 
@@ -37,7 +39,11 @@ async def search_products(
             },
         }
     except Exception:
-        # If Meilisearch is unavailable, return empty results
+        logger.warning(
+            "meilisearch_search_failed",
+            query=q,
+            exc_info=True,
+        )
         return {
             "data": [],
             "meta": {
@@ -46,5 +52,6 @@ async def search_products(
                 "total": 0,
                 "query": q,
                 "processing_time_ms": 0,
+                "fallback": True,
             },
         }
