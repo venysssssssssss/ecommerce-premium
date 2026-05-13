@@ -9,11 +9,12 @@ from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.api.src.api.v1.dependencies.auth import require_auth
 from apps.api.src.core.database import get_db
 from apps.api.src.infrastructure.db.models import Product, ProductImage
 from apps.api.src.infrastructure.services.minio_client import minio_storage
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_auth)])
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/avif"}
 MAX_IMAGE_SIZE = 10 * 1024 * 1024  # 10MB
@@ -59,7 +60,7 @@ async def upload_product_image(
         existing = await db.execute(
             select(ProductImage).where(
                 ProductImage.product_id == UUID(product_id),
-                ProductImage.is_primary == True,
+                ProductImage.is_primary.is_(True),
             )
         )
         for img in existing.scalars().all():
@@ -108,7 +109,10 @@ async def upload_product_image_from_url(
             response = await client.get(image_url)
             response.raise_for_status()
     except httpx.HTTPError as e:
-        raise HTTPException(status_code=400, detail=f"Failed to download image: {str(e)}")
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Failed to download image: {str(e)}",
+                ) from e
 
     content_type = response.headers.get("content-type", "image/jpeg")
     if content_type.split(";")[0].strip() not in ALLOWED_IMAGE_TYPES:
@@ -150,7 +154,7 @@ async def upload_product_image_from_url(
         existing = await db.execute(
             select(ProductImage).where(
                 ProductImage.product_id == UUID(product_id),
-                ProductImage.is_primary == True,
+                ProductImage.is_primary.is_(True),
             )
         )
         for img in existing.scalars().all():
@@ -219,7 +223,7 @@ async def upload_product_image_base64(
     try:
         contents = base64.b64decode(b64_data)
     except Exception:
-        raise HTTPException(status_code=400, detail="Invalid base64 data")
+        raise HTTPException(status_code=400, detail="Invalid base64 data") from None
 
     if len(contents) > MAX_IMAGE_SIZE:
         raise HTTPException(status_code=400, detail="File too large (max 10MB)")
@@ -253,7 +257,7 @@ async def upload_product_image_base64(
         existing = await db.execute(
             select(ProductImage).where(
                 ProductImage.product_id == UUID(product_id),
-                ProductImage.is_primary == True,
+                ProductImage.is_primary.is_(True),
             )
         )
         for img in existing.scalars().all():
@@ -303,7 +307,7 @@ async def update_image(
         existing = await db.execute(
             select(ProductImage).where(
                 ProductImage.product_id == image.product_id,
-                ProductImage.is_primary == True,
+                ProductImage.is_primary.is_(True),
             )
         )
         for img in existing.scalars().all():

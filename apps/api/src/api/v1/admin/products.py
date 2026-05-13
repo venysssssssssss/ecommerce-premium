@@ -5,22 +5,25 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import selectinload
 
+from apps.api.src.api.v1.dependencies.auth import require_auth
+from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
+from apps.api.src.domain.inventory.service import get_stock_for_variants
+from apps.api.src.infrastructure.cache.catalog import catalog_cache
 from apps.api.src.infrastructure.db.models import (
-    Brand,
-    Category,
     InventoryLevel,
+    Order,
     Product,
     ProductImage,
     ProductVariant,
     StockLocation,
 )
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_auth)])
 
 
 def _parse_uuid(val: str, name: str = "id") -> UUID:
@@ -31,7 +34,7 @@ def _parse_uuid(val: str, name: str = "id") -> UUID:
         raise HTTPException(
             status_code=422,
             detail=f"Invalid UUID format for {name}: {val}",
-        )
+        ) from None
 
 
 class VariantCreate(BaseModel):
@@ -105,10 +108,10 @@ async def list_products(
     query = (
         select(Product)
         .options(
-            joinedload(Product.variants),
-            joinedload(Product.images),
-            joinedload(Product.brand),
-            joinedload(Product.category),
+            selectinload(Product.variants),
+            selectinload(Product.images),
+            selectinload(Product.brand),
+            selectinload(Product.category),
         )
         .order_by(Product.created_at.desc())
     )
@@ -121,7 +124,7 @@ async def list_products(
         )
 
     # Count
-    count_query = select(func.count()).select_from(Product)
+    count_query = select(func.count(Product.id)).select_from(Product)
     if status:
         count_query = count_query.where(Product.status == status)
     if search:
@@ -133,6 +136,10 @@ async def list_products(
     offset = (page - 1) * per_page
     result = await db.execute(query.offset(offset).limit(per_page))
     products = result.unique().scalars().all()
+
+    # Real stock aggregate from InventoryLevel
+    variant_ids = [v.id for p in products for v in p.variants if v.is_active]
+    stock_map = await get_stock_for_variants(db, variant_ids) if variant_ids else {}
 
     return {
         "data": [
@@ -153,8 +160,12 @@ async def list_products(
                 "min_price": float(
                     min((v.price for v in p.variants if v.is_active), default=0)
                 ),
-                "total_stock": len([v for v in p.variants if v.is_active]) * 5,  # Approximate from InventoryLevel,
+                "total_stock": sum(stock_map.get(v.id, 0) for v in p.variants if v.is_active),
                 "variant_count": len(p.variants),
+                "primary_image": next(
+                    (img.url for img in sorted(p.images, key=lambda x: x.sort_order) if img.is_primary),
+                    None,
+                ),
                 "created_at": p.created_at.isoformat(),
             }
             for p in products
@@ -242,6 +253,7 @@ async def create_product(
         db.add(loc)
 
     await db.commit()
+    await catalog_cache.invalidate(settings.store_slug)
 
     return {"data": {"id": str(product_id), "slug": slug}}
 
@@ -254,10 +266,10 @@ async def get_product(
     result = await db.execute(
         select(Product)
         .options(
-            joinedload(Product.variants),
-            joinedload(Product.images),
-            joinedload(Product.brand),
-            joinedload(Product.category),
+            selectinload(Product.variants),
+            selectinload(Product.images),
+            selectinload(Product.brand),
+            selectinload(Product.category),
         )
         .where(Product.id == _parse_uuid(product_id, "product_id"))
     )
@@ -414,6 +426,7 @@ async def update_product(
                 db.add(new_var)
 
     await db.commit()
+    await catalog_cache.invalidate(settings.store_slug)
     return {"data": {"id": str(product.id), "updated": True}}
 
 
@@ -431,6 +444,7 @@ async def delete_product(
 
     await db.delete(product)
     await db.commit()
+    await catalog_cache.invalidate(settings.store_slug)
 
     return {"data": {"id": product_id, "deleted": True}}
 

@@ -5,17 +5,18 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
+from apps.api.src.api.v1.dependencies.auth import require_auth
 from apps.api.src.core.database import get_db
 from apps.api.src.infrastructure.db.models import (
     InventoryLevel,
     InventoryMovement,
-    ProductVariant,
 )
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_auth)])
 
 
 class InventoryAdjustment(BaseModel):
@@ -31,36 +32,47 @@ async def list_inventory(
     low_stock_only: bool = False,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    query = select(InventoryLevel)
+    query = (
+        select(InventoryLevel)
+        .options(joinedload(InventoryLevel.variant))
+        .offset((page - 1) * per_page)
+        .limit(per_page)
+    )
     if low_stock_only:
         query = query.where(
             InventoryLevel.quantity - InventoryLevel.reserved_quantity
             <= InventoryLevel.low_stock_threshold
         )
-    query = query.offset((page - 1) * per_page).limit(per_page)
+
+    # Count
+    count_query = select(func.count(InventoryLevel.id)).select_from(InventoryLevel)
+    if low_stock_only:
+        count_query = count_query.where(
+            InventoryLevel.quantity - InventoryLevel.reserved_quantity
+            <= InventoryLevel.low_stock_threshold
+        )
+    total = (await db.execute(count_query)).scalar() or 0
 
     result = await db.execute(query)
-    levels = result.scalars().all()
+    levels = result.unique().scalars().all()
 
-    data = []
-    for level in levels:
-        variant_result = await db.execute(
-            select(ProductVariant).where(ProductVariant.id == level.variant_id)
-        )
-        variant = variant_result.scalar_one_or_none()
-        data.append({
-            "id": str(level.id),
-            "variant_id": str(level.variant_id),
-            "sku": variant.sku if variant else "N/A",
-            "name": variant.name if variant else "N/A",
-            "quantity": level.quantity,
-            "reserved_quantity": level.reserved_quantity,
-            "available_quantity": level.available_quantity,
-            "low_stock_threshold": level.low_stock_threshold,
-            "is_low_stock": level.is_low_stock,
-        })
-
-    return {"data": data, "meta": {"page": page, "per_page": per_page}}
+    return {
+        "data": [
+            {
+                "id": str(lvl.id),
+                "variant_id": str(lvl.variant_id),
+                "sku": lvl.variant.sku if lvl.variant else "N/A",
+                "name": lvl.variant.name if lvl.variant else "N/A",
+                "quantity": lvl.quantity,
+                "reserved_quantity": lvl.reserved_quantity,
+                "available_quantity": lvl.available_quantity,
+                "low_stock_threshold": lvl.low_stock_threshold,
+                "is_low_stock": lvl.is_low_stock,
+            }
+            for lvl in levels
+        ],
+        "meta": {"page": page, "per_page": per_page, "total": total},
+    }
 
 
 @router.post("/adjustments")

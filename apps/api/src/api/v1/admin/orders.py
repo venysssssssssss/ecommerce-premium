@@ -9,10 +9,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from apps.api.src.api.v1.dependencies.auth import require_auth
 from apps.api.src.core.database import get_db
 from apps.api.src.infrastructure.db.models import Order, OrderStatusHistory
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_auth)])
 
 
 class StatusUpdate(BaseModel):

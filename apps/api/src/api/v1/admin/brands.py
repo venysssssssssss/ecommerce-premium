@@ -5,15 +5,15 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.api.src.api.v1.dependencies.auth import require_auth
 from apps.api.src.core.database import get_db
-from apps.api.src.core.config import settings
 from apps.api.src.infrastructure.db.models import Brand
 from apps.api.src.infrastructure.services.minio_client import minio_storage
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_auth)])
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/avif"}
 MAX_IMAGE_SIZE = 10 * 1024 * 1024  # 10MB
@@ -52,7 +52,9 @@ async def list_brands(
 
     count_query = select(func.count()).select_from(Brand)
     if search:
-        count_query = count_query.where(Brand.name.ilike(f"%{search}%") | Brand.slug.ilike(f"%{search}%"))
+        count_query = count_query.where(
+                    Brand.name.ilike(f"%{search}%") | Brand.slug.ilike(f"%{search}%")
+                )
 
     total = (await db.execute(count_query)).scalar() or 0
     offset = (page - 1) * per_page
@@ -69,7 +71,7 @@ async def list_brands(
 async def list_all_brands(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     """Return all active brands (for dropdowns)."""
     result = await db.execute(
-        select(Brand).where(Brand.is_active == True).order_by(Brand.name)
+        select(Brand).where(Brand.is_active.is_(True)).order_by(Brand.name)
     )
     brands = result.scalars().all()
     return {"data": [_brand_to_dict(b) for b in brands]}

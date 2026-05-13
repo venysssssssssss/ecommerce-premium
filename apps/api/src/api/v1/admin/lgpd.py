@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from typing import Any
 from uuid import UUID
 
@@ -8,11 +7,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.api.src.api.v1.dependencies.auth import require_auth
 from apps.api.src.core.database import get_db
 from apps.api.src.core.security import anonymize_personal_data, build_user_data_export
 from apps.api.src.infrastructure.db.models import Order
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_auth)])
 
 
 @router.get("/export/{user_id}")
@@ -24,7 +24,7 @@ async def export_user_data(
     try:
         uid = UUID(user_id)
     except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid user ID format")
+        raise HTTPException(status_code=422, detail="Invalid user ID format") from None
 
     result = await db.execute(
         select(Order).where(Order.customer_id == uid)
@@ -63,7 +63,7 @@ async def anonymize_user_data(
     try:
         uid = UUID(user_id)
     except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid user ID format")
+        raise HTTPException(status_code=422, detail="Invalid user ID format") from None
 
     result = await db.execute(
         select(Order).where(Order.customer_id == uid)
