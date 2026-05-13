@@ -38,11 +38,11 @@ def create_access_token(
     }
     if extra_claims:
         claims.update(extra_claims)
-    return jwt.encode(claims, settings.api_secret_key, algorithm=ALGORITHM)
+    return str(jwt.encode(claims, settings.api_secret_key, algorithm=ALGORITHM))
 
 
-def verify_token(token: str) -> dict:
-    return jwt.decode(token, settings.api_secret_key, algorithms=[ALGORITHM])
+def verify_token(token: str) -> dict[str, Any]:
+    return dict(jwt.decode(token, settings.api_secret_key, algorithms=[ALGORITHM]))
 
 
 def generate_idempotency_key() -> str:
@@ -91,13 +91,13 @@ def has_permission(role: str, permission: str) -> bool:
 
 
 # ============================================================
-# Rate Limiting (in-memory, swap for Redis in production)
+# Rate Limiting (Redis-backed)
 # ============================================================
 
 
-class RateLimiter:
+class RateLimiterRedis:
     def __init__(self) -> None:
-        self._windows: dict[str, list[float]] = {}
+        self._redis: object | None = None
         self._limits: dict[str, int] = {
             "/admin": 200,
             "/cart": 60,
@@ -105,25 +105,45 @@ class RateLimiter:
             "/public": 300,
         }
 
-    def is_allowed(self, key: str, max_requests: int = 100, window_seconds: float = 60.0) -> bool:
-        now = time.time()
-        if key not in self._windows:
-            self._windows[key] = []
-        self._windows[key] = [t for t in self._windows[key] if now - t < window_seconds]
-        if len(self._windows[key]) >= max_requests:
-            return False
-        self._windows[key].append(now)
-        return True
+    async def _get_client(self) -> Any:  # type: ignore[misc]
+        if self._redis is None:
+            import redis.asyncio as aioredis
+            self._redis = await aioredis.from_url(  # type: ignore[no-untyped-call]
+                settings.redis_url, decode_responses=True
+            )
+        return self._redis
 
-    def get_remaining(self, key: str, max_requests: int = 100, window_seconds: float = 60.0) -> int:
-        now = time.time()
-        if key not in self._windows:
+    async def is_allowed(
+        self, key: str, max_requests: int = 100, window_seconds: float = 60.0
+    ) -> bool:
+        try:
+            r = await self._get_client()
+            now = time.time()
+            window_start = now - window_seconds
+            pipe = r.pipeline()
+            pipe.zremrangebyscore(key, 0, window_start)
+            pipe.zcard(key)
+            pipe.zadd(key, {str(now): now})
+            pipe.expire(key, int(window_seconds) + 1)
+            _, count, _, _ = await pipe.execute()
+            return bool(count < max_requests)
+        except Exception:
+            return True
+
+    async def get_remaining(
+        self, key: str, max_requests: int = 100, window_seconds: float = 60.0
+    ) -> int:
+        try:
+            r = await self._get_client()
+            now = time.time()
+            await r.zremrangebyscore(key, 0, now - window_seconds)
+            count = await r.zcard(key)
+            return int(max(0, max_requests - int(count)))
+        except Exception:
             return max_requests
-        active = [t for t in self._windows[key] if now - t < window_seconds]
-        return max(0, max_requests - len(active))
 
 
-rate_limiter = RateLimiter()
+rate_limiter = RateLimiterRedis()
 
 
 async def rate_limit_middleware(request: Request):
@@ -136,7 +156,9 @@ async def rate_limit_middleware(request: Request):
             max_requests = limit
             break
 
-    if not rate_limiter.is_allowed(f"{client_ip}:{path}", max_requests=max_requests):
+    if not await rate_limiter.is_allowed(
+        f"rl:{client_ip}:{path}", max_requests=max_requests
+    ):
         return JSONResponse(
             status_code=429,
             content={"detail": "Too many requests. Please try again later."},
@@ -183,7 +205,10 @@ CONSENT_CATEGORIES = {
 }
 
 
-ANONYMIZE_FIELDS = {"name", "email", "phone", "document", "address", "customer_name", "customer_email", "customer_phone"}
+ANONYMIZE_FIELDS = {
+    "name", "email", "phone", "document", "address",
+    "customer_name", "customer_email", "customer_phone",
+}
 
 
 def build_user_data_export(
@@ -212,11 +237,14 @@ def anonymize_personal_data(data: dict[str, Any]) -> dict[str, Any]:
         if key in ANONYMIZE_FIELDS:
             if isinstance(value, str) and "@" in value:
                 parts = value.split("@")
-                anonymized[key] = f"anon_{hashlib.md5(parts[0].encode()).hexdigest()[:8]}@{parts[1]}"
+                anonymized[key] = (
+                    f"anon_{hashlib.md5(parts[0].encode()).hexdigest()[:8]}"
+                    f"@{parts[1]}"
+                )
             elif isinstance(value, str):
                 anonymized[key] = f"anon_{hashlib.md5(value.encode()).hexdigest()[:8]}"
             else:
-                anonymized[key] = None
+                anonymized[key] = None  # type: ignore[assignment]
         else:
             anonymized[key] = value
     return anonymized

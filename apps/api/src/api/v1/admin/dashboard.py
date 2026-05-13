@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import asyncio
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select, func, text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.api.src.api.v1.dependencies.auth import require_auth
 from apps.api.src.core.database import get_db
 from apps.api.src.infrastructure.db.models import (
     InventoryLevel,
@@ -15,150 +18,164 @@ from apps.api.src.infrastructure.db.models import (
     Promotion,
 )
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_auth)])
 
 
 @router.get("/dashboard")
 async def get_dashboard(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
-    # Total orders
-    total_orders = (await db.execute(
-        select(func.count(Order.id)).select_from(Order)
-    )).scalar() or 0
+    thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
 
-    # Revenue (paid + confirmed + delivered orders)
-    revenue_result = await db.execute(
-        select(func.coalesce(func.sum(Order.total), 0)).where(
-            Order.status.in_(["paid", "confirmed", "picking", "ready_for_pickup",
-                               "shipped", "out_for_delivery", "delivered"])
+    async def kpi_queries() -> dict:
+        q_total_orders = select(func.count(Order.id)).select_from(Order)
+        q_revenue = select(func.coalesce(func.sum(Order.total), 0)).where(
+            Order.status.in_([
+                "paid", "confirmed", "picking", "ready_for_pickup",
+                "shipped", "out_for_delivery", "delivered",
+            ])
         )
-    )
-    gross_revenue = float((revenue_result.scalar() or Decimal("0")))
-
-    # Average ticket
-    avg_ticket = gross_revenue / total_orders if total_orders > 0 else 0
-
-    # Pending orders
-    pending = (await db.execute(
-        select(func.count(Order.id)).select_from(Order).where(
+        q_pending = select(func.count(Order.id)).select_from(Order).where(
             Order.status.in_(["pending_payment", "payment_under_review"])
         )
-    )).scalar() or 0
-
-    # Paid orders
-    paid = (await db.execute(
-        select(func.count(Order.id)).select_from(Order).where(Order.status == "paid")
-    )).scalar() or 0
-
-    # Canceled orders
-    canceled = (await db.execute(
-        select(func.count(Order.id)).select_from(Order).where(Order.status == "canceled")
-    )).scalar() or 0
-
-    # Total products
-    total_products = (await db.execute(
-        select(func.count(Product.id)).select_from(Product)
-    )).scalar() or 0
-
-    # Published products
-    published = (await db.execute(
-        select(func.count(Product.id)).select_from(Product).where(Product.status == "published")
-    )).scalar() or 0
-
-    # Low stock products
-    low_stock = (await db.execute(
-        select(func.count(InventoryLevel.id)).select_from(InventoryLevel).where(
+        q_paid = select(func.count(Order.id)).select_from(Order).where(Order.status == "paid")
+        q_canceled = (
+            select(func.count(Order.id))
+            .select_from(Order)
+            .where(Order.status == "canceled")
+        )
+        q_total_products = select(func.count(Product.id)).select_from(Product)
+        q_published = select(func.count(Product.id)).select_from(Product).where(
+            Product.status == "published"
+        )
+        q_low_stock = select(func.count(InventoryLevel.id)).select_from(InventoryLevel).where(
             InventoryLevel.quantity - InventoryLevel.reserved_quantity
             <= InventoryLevel.low_stock_threshold
         )
-    )).scalar() or 0
+        q_active_promos = select(func.count(Promotion.id)).select_from(Promotion).where(
+            Promotion.is_active.is_(True)
+        )
 
-    # Active promotions
-    active_promos = (await db.execute(
-        select(func.count(Promotion.id)).select_from(Promotion).where(Promotion.is_active == True)
-    )).scalar() or 0
-
-    # Orders by status (last 30 days)
-    from datetime import UTC, datetime, timedelta
-    thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
-    status_counts_result = await db.execute(
-        select(Order.status, func.count(Order.id))
-        .where(Order.created_at >= thirty_days_ago)
-        .group_by(Order.status)
-    )
-    orders_by_status = {row[0]: row[1] for row in status_counts_result.all()}
-
-    # Recent orders
-    recent_result = await db.execute(
-        select(Order)
-        .order_by(Order.created_at.desc())
-        .limit(5)
-    )
-    recent_orders = [
-        {
-            "id": str(o.id),
-            "order_number": o.order_number,
-            "customer_name": o.customer_name,
-            "status": o.status,
-            "total": float(o.total),
-            "created_at": o.created_at.isoformat(),
+        results = await asyncio.gather(
+            db.execute(q_total_orders),
+            db.execute(q_revenue),
+            db.execute(q_pending),
+            db.execute(q_paid),
+            db.execute(q_canceled),
+            db.execute(q_total_products),
+            db.execute(q_published),
+            db.execute(q_low_stock),
+            db.execute(q_active_promos),
+        )
+        return {
+            "total_orders": results[0].scalar() or 0,  # type: ignore[union-attr,attr-defined]
+            "gross_revenue": float(results[1].scalar() or Decimal("0")),  # type: ignore[union-attr,attr-defined]
+            "pending_orders": results[2].scalar() or 0,  # type: ignore[union-attr,attr-defined]
+            "paid_orders": results[3].scalar() or 0,  # type: ignore[union-attr,attr-defined]
+            "canceled_orders": results[4].scalar() or 0,  # type: ignore[union-attr,attr-defined]
+            "total_products": results[5].scalar() or 0,  # type: ignore[union-attr,attr-defined]
+            "published_products": results[6].scalar() or 0,  # type: ignore[union-attr,attr-defined]
+            "low_stock_products": results[7].scalar() or 0,  # type: ignore[union-attr,attr-defined]
+            "active_promotions": results[8].scalar() or 0,  # type: ignore[union-attr,attr-defined]
         }
-        for o in recent_result.scalars().all()
-    ]
 
-    # Revenue by day (last 30 days) — raw SQL to avoid date_trunc param issues
-    revenue_sql = text("""
-        SELECT
-            date_trunc('day', created_at)::text AS day,
-            COALESCE(SUM(total), 0) AS revenue,
-            COUNT(*) AS count
-        FROM orders
-        WHERE created_at >= :thirty_days_ago
-          AND status IN ('paid', 'confirmed', 'delivered', 'shipped')
-        GROUP BY date_trunc('day', created_at)
-        ORDER BY date_trunc('day', created_at)
-    """)
-    revenue_result = await db.execute(revenue_sql, {"thirty_days_ago": thirty_days_ago})
-    revenue_by_day = [
-        {"date": row[0], "revenue": float(row[1]), "orders": row[2]}
-        for row in revenue_result.all()
-    ]
+    async def status_counts() -> dict:
+        result = await db.execute(
+            select(Order.status, func.count(Order.id))
+            .where(Order.created_at >= thirty_days_ago)
+            .group_by(Order.status)
+        )
+        return {row[0]: row[1] for row in result.all()}
 
-    # Order funnel (last 30 days)
-    funnel_stages = [
-        ("pending_payment", "Ag. Pagamento"),
-        ("paid", "Pago"),
-        ("confirmed", "Confirmado"),
-        ("picking", "Separando"),
-        ("shipped", "Enviado"),
-        ("delivered", "Entregue"),
-    ]
-    funnel = []
-    for stage, label in funnel_stages:
-        count = (await db.execute(
-            select(func.count(Order.id)).select_from(Order).where(
-                Order.status == stage,
-                Order.created_at >= thirty_days_ago,
-            )
-        )).scalar() or 0
-        funnel.append({"stage": stage, "label": label, "count": count})
+    async def recent_orders() -> list:
+        result = await db.execute(
+            select(Order).order_by(Order.created_at.desc()).limit(5)
+        )
+        return [
+            {
+                "id": str(o.id),
+                "order_number": o.order_number,
+                "customer_name": o.customer_name,
+                "status": o.status,
+                "total": float(o.total),
+                "created_at": o.created_at.isoformat(),
+            }
+            for o in result.scalars().all()
+        ]
+
+    async def revenue_by_day() -> list:
+        sql = text("""
+            SELECT
+                date_trunc('day', created_at)::text AS day,
+                COALESCE(SUM(total), 0) AS revenue,
+                COUNT(*) AS count
+            FROM orders
+            WHERE created_at >= :thirty_days_ago
+              AND status IN ('paid', 'confirmed', 'delivered', 'shipped')
+            GROUP BY date_trunc('day', created_at)
+            ORDER BY date_trunc('day', created_at)
+        """)
+        result = await db.execute(sql, {"thirty_days_ago": thirty_days_ago})
+        return [
+            {"date": row[0], "revenue": float(row[1]), "orders": row[2]}
+            for row in result.all()
+        ]
+
+    async def funnel() -> list:
+        # Batch: single query grouped by status instead of N sequential queries
+        stages = [
+            "pending_payment", "paid", "confirmed", "picking",
+            "shipped", "delivered",
+        ]
+        labels = {
+            "pending_payment": "Ag. Pagamento",
+            "paid": "Pago",
+            "confirmed": "Confirmado",
+            "picking": "Separando",
+            "shipped": "Enviado",
+            "delivered": "Entregue",
+        }
+        result = await db.execute(
+            select(Order.status, func.count(Order.id))
+            .where(Order.status.in_(stages), Order.created_at >= thirty_days_ago)
+            .group_by(Order.status)
+        )
+        counts = {row[0]: row[1] for row in result.all()}
+        return [
+            {"stage": s, "label": labels.get(s, s), "count": counts.get(s, 0)}
+            for s in stages
+        ]
+
+    # Run all 5 groups concurrently
+    kpis, status, recent, revenue, fun = await asyncio.gather(
+        kpi_queries(),
+        status_counts(),
+        recent_orders(),
+        revenue_by_day(),
+        funnel(),
+    )
+
+    avg_ticket = (
+        kpis["gross_revenue"] / kpis["total_orders"]
+        if kpis["total_orders"] > 0
+        else 0
+    )
 
     return {
         "data": {
             "kpis": {
-                "gross_revenue": round(gross_revenue, 2),
-                "total_orders": total_orders,
+                "gross_revenue": round(kpis["gross_revenue"], 2),
+                "total_orders": kpis["total_orders"],
                 "average_ticket": round(avg_ticket, 2),
-                "pending_orders": pending,
-                "paid_orders": paid,
-                "canceled_orders": canceled,
-                "total_products": total_products,
-                "published_products": published,
-                "low_stock_products": low_stock,
-                "active_promotions": active_promos,
+                "pending_orders": kpis["pending_orders"],
+                "paid_orders": kpis["paid_orders"],
+                "canceled_orders": kpis["canceled_orders"],
+                "total_products": kpis["total_products"],
+                "published_products": kpis["published_products"],
+                "low_stock_products": kpis["low_stock_products"],
+                "active_promotions": kpis["active_promotions"],
             },
-            "orders_by_status": orders_by_status,
-            "revenue_by_day": revenue_by_day,
-            "funnel": funnel,
-            "recent_orders": recent_orders,
+            "orders_by_status": status,
+            "revenue_by_day": revenue,
+            "funnel": fun,
+            "recent_orders": recent,
         }
     }
