@@ -1,19 +1,25 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import selectinload
 
+from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
+from apps.api.src.core.exceptions import NotFoundError
+from apps.api.src.domain.inventory.service import get_stock_for_variants
+from apps.api.src.infrastructure.cache.catalog import catalog_cache
 from apps.api.src.infrastructure.db.models import (
+    Brand,
     Category,
     Product,
-    ProductImage,
     ProductVariant,
+    Promotion,
 )
 
 router = APIRouter()
@@ -34,13 +40,25 @@ async def list_products(
     featured: bool | None = Query(None),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
+    store_slug = settings.store_slug
+    cache_filters = {
+        "page": page, "per_page": per_page,
+        "category_slug": category_slug, "brand_slug": brand_slug,
+        "status": status, "featured": featured,
+    }
+
+    # Try Redis cache
+    cached = await catalog_cache.get(store_slug, cache_filters)
+    if cached is not None:
+        return cached  # type: ignore[no-any-return]
+
+    # Build query — selectinload brand/category for list, not variants/images
     query = (
         select(Product)
         .options(
-            joinedload(Product.variants),
-            joinedload(Product.images),
-            joinedload(Product.brand),
-            joinedload(Product.category),
+            selectinload(Product.brand),
+            selectinload(Product.category),
+            selectinload(Product.images),  # needed for primary_image
         )
         .where(Product.status == status)
     )
@@ -48,25 +66,65 @@ async def list_products(
     if category_slug:
         query = query.join(Category).where(Category.slug == category_slug)
     if brand_slug:
-        from apps.api.src.infrastructure.db.models import Brand
-        query = query.join(Brand).where(Brand.slug == brand_slug)
+        query = query.join(Product.brand).where(Brand.slug == brand_slug)
     if featured is not None:
         query = query.where(Product.is_featured == featured)
 
-    # Count
-    count_query = select(Product).where(Product.status == status)
+    # Real COUNT
+    count_query = select(func.count(Product.id)).select_from(Product).where(Product.status == status)
     if category_slug:
         count_query = count_query.join(Category).where(Category.slug == category_slug)
-    total_result = await db.execute(count_query)
-    total = len(total_result.scalars().all())
+    if brand_slug:
+        count_query = count_query.join(Product.brand).where(Brand.slug == brand_slug)
+    if featured is not None:
+        count_query = count_query.where(Product.is_featured == featured)
+    total = (await db.execute(count_query)).scalar() or 0
 
     # Paginate
     offset = (page - 1) * per_page
     result = await db.execute(query.offset(offset).limit(per_page).order_by(Product.created_at.desc()))
     products = result.unique().scalars().all()
 
-    return {
-        "data": [_product_to_dict(p) for p in products],
+    # Batch-fetch min price and variant count
+    product_ids = [p.id for p in products]
+    price_data = {}
+    if product_ids:
+        price_result = await db.execute(
+            select(
+                ProductVariant.product_id,
+                func.min(ProductVariant.price).label("min_price"),
+                func.min(ProductVariant.promotional_price).label("min_promo"),
+                func.count(ProductVariant.id).label("variant_count"),
+            )
+            .where(
+                ProductVariant.product_id.in_(product_ids),
+                ProductVariant.is_active.is_(True),
+            )
+            .group_by(ProductVariant.product_id)
+        )
+        price_data = {row.product_id: row for row in price_result.all()}
+
+    # Real stock from InventoryLevel
+    variant_ids: list[UUID] = []
+    for p in products:
+        if hasattr(p, "variants") and p.variants:
+            variant_ids.extend([v.id for v in p.variants if v.is_active])
+    if not variant_ids and hasattr(Product, "variants"):
+        # variants not loaded — query variant IDs directly
+        v_result = await db.execute(
+            select(ProductVariant.id).where(
+                ProductVariant.product_id.in_(product_ids),
+                ProductVariant.is_active.is_(True),
+            )
+        )
+        variant_ids = [row[0] for row in v_result.all()]
+    stock_map = await get_stock_for_variants(db, variant_ids)
+
+    response_data = {
+        "data": [
+            _product_to_list_item(p, price_data.get(p.id), stock_map)
+            for p in products
+        ],
         "meta": {
             "page": page,
             "per_page": per_page,
@@ -75,16 +133,19 @@ async def list_products(
         },
     }
 
+    await catalog_cache.set(store_slug, cache_filters, response_data, ttl=300)
+    return response_data
+
 
 @router.get("/products/{slug}")
 async def get_product(slug: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     result = await db.execute(
         select(Product)
         .options(
-            joinedload(Product.variants),
-            joinedload(Product.images),
-            joinedload(Product.brand),
-            joinedload(Product.category),
+            selectinload(Product.variants),
+            selectinload(Product.images),
+            selectinload(Product.brand),
+            selectinload(Product.category),
         )
         .where(Product.slug == slug)
         .where(Product.status == "published")
@@ -92,10 +153,89 @@ async def get_product(slug: str, db: AsyncSession = Depends(get_db)) -> dict[str
     product = result.unique().scalar_one_or_none()
 
     if not product:
-        from apps.api.src.core.exceptions import NotFoundError
         raise NotFoundError("Product", slug)
 
-    return {"data": _product_to_dict(product)}
+    # Real stock for detail
+    active_variant_ids = [v.id for v in product.variants if v.is_active]
+    stock_map = await get_stock_for_variants(db, active_variant_ids)
+
+    return {"data": _product_to_dict(product, stock_map)}
+
+
+# ============================================================
+# Home
+# ============================================================
+
+
+@router.get("/home")
+async def get_home(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    """Dynamic home page data: featured products, categories, active promotions."""
+    # Featured products (limit 8)
+    featured_result = await db.execute(
+        select(Product)
+        .options(
+            selectinload(Product.brand),
+            selectinload(Product.category),
+            selectinload(Product.images),
+        )
+        .where(Product.status == "published", Product.is_featured.is_(True))
+        .order_by(Product.created_at.desc())
+        .limit(8)
+    )
+    featured = featured_result.unique().scalars().all()
+
+    # Active categories
+    cat_result = await db.execute(
+        select(Category)
+        .where(Category.is_active.is_(True))
+        .order_by(Category.sort_order)
+        .limit(20)
+    )
+    categories = cat_result.scalars().all()
+
+    # Active promotions
+    now = datetime.now(UTC)
+    promo_result = await db.execute(
+        select(Promotion)
+        .where(
+            Promotion.is_active.is_(True),
+            Promotion.ends_at > now,
+        )
+        .order_by(Promotion.ends_at.asc())
+        .limit(5)
+    )
+    promotions = promo_result.scalars().all()
+
+    # Fetch stock for featured products
+    variant_ids = [v.id for p in featured for v in p.variants if v.is_active] if hasattr(featured[0], 'variants') and featured else []
+    stock_map = await get_stock_for_variants(db, variant_ids)
+
+    return {
+        "data": {
+            "featured_products": [
+                _product_to_list_item(p, None, stock_map)
+                for p in featured
+            ],
+            "categories": [
+                {
+                    "id": str(c.id), "name": c.name, "slug": c.slug,
+                    "description": c.description, "image_url": c.image_url,
+                }
+                for c in categories
+            ],
+            "promotions": [
+                {
+                    "id": str(p.id), "name": p.name,
+                    "description": p.description,
+                    "type": p.type,
+                    "discount_value": float(p.discount_value),
+                    "coupon_code": p.coupon_code,
+                    "ends_at": p.ends_at.isoformat() if p.ends_at else None,
+                }
+                for p in promotions
+            ],
+        }
+    }
 
 
 # ============================================================
@@ -108,7 +248,7 @@ async def list_categories(
     parent_id: UUID | None = Query(None),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    query = select(Category).where(Category.is_active == True)
+    query = select(Category).where(Category.is_active.is_(True))
     if parent_id is not None:
         query = query.where(Category.parent_id == parent_id)
     query = query.order_by(Category.sort_order)
@@ -137,12 +277,11 @@ async def list_categories(
 @router.get("/categories/{slug}")
 async def get_category(slug: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     result = await db.execute(
-        select(Category).where(Category.slug == slug).where(Category.is_active == True)
+        select(Category).where(Category.slug == slug).where(Category.is_active.is_(True))
     )
     category = result.scalar_one_or_none()
 
     if not category:
-        from apps.api.src.core.exceptions import NotFoundError
         raise NotFoundError("Category", slug)
 
     return {
@@ -164,7 +303,59 @@ async def get_category(slug: str, db: AsyncSession = Depends(get_db)) -> dict[st
 # ============================================================
 
 
-def _product_to_dict(product: Product) -> dict[str, Any]:
+def _product_to_list_item(
+    product: Product,
+    price_row: Any = None,
+    stock_map: dict[UUID, int] | None = None,
+) -> dict[str, Any]:
+    """Lean DTO for product list — no full variants/images."""
+    stock_map = stock_map or {}
+    min_price = float(getattr(price_row, "min_price", 0) or 0)
+    min_promo = getattr(price_row, "min_promo", None)
+    variant_count = getattr(price_row, "variant_count", 0) or 0
+    total_stock = sum(
+        stock_map.get(v.id, 0)
+        for v in (product.variants or [])
+        if v.is_active
+    )
+    primary_image = next(
+        (img.url for img in sorted(product.images or [], key=lambda x: x.sort_order) if img.is_primary),
+        None,
+    )
+
+    return {
+        "id": str(product.id),
+        "name": product.name,
+        "slug": product.slug,
+        "short_description": product.short_description,
+        "status": product.status,
+        "is_featured": product.is_featured,
+        "tags": product.tags.split(",") if product.tags else [],
+        "brand": {
+            "id": str(product.brand.id),
+            "name": product.brand.name,
+            "slug": product.brand.slug,
+        } if product.brand else None,
+        "category": {
+            "id": str(product.category.id),
+            "name": product.category.name,
+            "slug": product.category.slug,
+        } if product.category else None,
+        "min_price": min_price,
+        "min_promotional_price": float(min_promo) if min_promo else None,
+        "total_stock": total_stock,
+        "variant_count": variant_count,
+        "primary_image": primary_image,
+        "created_at": product.created_at.isoformat(),
+    }
+
+
+def _product_to_dict(
+    product: Product,
+    stock_map: dict[UUID, int] | None = None,
+) -> dict[str, Any]:
+    """Full DTO for product detail page."""
+    stock_map = stock_map or {}
     active_variants = [v for v in product.variants if v.is_active]
     prices = [float(v.price) for v in active_variants]
     promos = [float(v.promotional_price) for v in active_variants if v.promotional_price]
@@ -201,7 +392,7 @@ def _product_to_dict(product: Product) -> dict[str, Any]:
         } if product.category else None,
         "min_price": min(prices) if prices else 0,
         "min_promotional_price": min(promos) if promos else None,
-        "total_stock": len(active_variants) * 10,  # Estimated from active variants
+        "total_stock": sum(stock_map.get(v.id, 0) for v in active_variants),
         "variants": [
             {
                 "id": str(v.id),
