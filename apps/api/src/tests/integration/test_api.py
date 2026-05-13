@@ -1,8 +1,6 @@
 """Integration tests for API endpoints using ASGI transport (no Docker needed)."""
 from __future__ import annotations
 
-import pytest
-
 
 class TestPublicEndpoints:
     async def test_list_products(self, async_client):
