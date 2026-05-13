@@ -1,19 +1,19 @@
 from __future__ import annotations
 
 import uuid as _uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
     Text,
     UniqueConstraint,
-    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -46,6 +46,180 @@ class User(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
+    )
+
+
+# ============================================================
+# SaaS Multi-Tenancy
+# ============================================================
+
+
+class Tenant(Base):
+    __tablename__ = "tenants"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(String(255), index=True)
+    slug: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    settings: Mapped[str] = mapped_column(Text, default="{}")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    stores: Mapped[list[Store]] = relationship(
+        back_populates="tenant", cascade="all, delete-orphan"
+    )
+    members: Mapped[list[TenantMember]] = relationship(
+        back_populates="tenant", cascade="all, delete-orphan"
+    )
+    subscriptions: Mapped[list[Subscription]] = relationship(
+        back_populates="tenant", cascade="all, delete-orphan"
+    )
+
+
+class Store(Base):
+    __tablename__ = "stores"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    tenant_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(255))
+    slug: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    domain: Mapped[str] = mapped_column(String(255), default="")
+    currency: Mapped[str] = mapped_column(String(3), default="BRL")
+    timezone: Mapped[str] = mapped_column(String(50), default="America/Sao_Paulo")
+    settings: Mapped[str] = mapped_column(Text, default="{}")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+    tenant: Mapped[Tenant] = relationship(back_populates="stores")
+
+
+class TenantMember(Base):
+    __tablename__ = "tenant_members"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    tenant_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), index=True
+    )
+    user_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(50), default="customer")
+    permissions: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "user_id", name="uq_tenant_member"),
+    )
+
+    tenant: Mapped[Tenant] = relationship(back_populates="members")
+
+
+class Plan(Base):
+    __tablename__ = "plans"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(String(255))
+    slug: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    description: Mapped[str] = mapped_column(Text, default="")
+    price_monthly: Mapped[int] = mapped_column(Integer, default=0)
+    price_yearly: Mapped[int] = mapped_column(Integer, default=0)
+    features: Mapped[str] = mapped_column(Text, default="{}")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class Subscription(Base):
+    __tablename__ = "subscriptions"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    tenant_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), index=True
+    )
+    plan_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("plans.id")
+    )
+    status: Mapped[str] = mapped_column(String(50), default="active", index=True)
+    starts_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    ends_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    auto_renew: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+    tenant: Mapped[Tenant] = relationship(back_populates="subscriptions")
+    plan: Mapped[Plan] = relationship("Plan")
+    entitlements: Mapped[list[Entitlement]] = relationship(
+        back_populates="subscription", cascade="all, delete-orphan"
+    )
+
+
+class Entitlement(Base):
+    __tablename__ = "entitlements"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    subscription_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("subscriptions.id"), index=True
+    )
+    feature_key: Mapped[str] = mapped_column(String(100))
+    max_value: Mapped[int] = mapped_column(Integer, default=-1)
+    current_value: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    subscription: Mapped[Subscription] = relationship(back_populates="entitlements")
+
+
+class FeatureFlag(Base):
+    __tablename__ = "feature_flags"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    tenant_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), index=True
+    )
+    flag_key: Mapped[str] = mapped_column(String(100))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    rules: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "flag_key", name="uq_feature_flag_tenant"),
     )
 
 
@@ -159,6 +333,14 @@ class Product(Base):
         back_populates="product", cascade="all, delete-orphan"
     )
 
+    __table_args__ = (
+        Index("ix_products_status_store", "status", "store_id"),
+        Index("ix_products_category", "category_id"),
+        Index("ix_products_brand", "brand_id"),
+        Index("ix_products_featured", "is_featured"),
+        Index("ix_products_created", "created_at"),
+    )
+
 
 class ProductVariant(Base):
     __tablename__ = "product_variants"
@@ -192,6 +374,10 @@ class ProductVariant(Base):
     )
 
     product: Mapped[Product] = relationship(back_populates="variants")
+
+    __table_args__ = (
+        Index("ix_variants_product_active", "product_id", "is_active"),
+    )
 
 
 class ProductImage(Base):
@@ -251,6 +437,11 @@ class InventoryLevel(Base):
 
     __table_args__ = (
         UniqueConstraint("variant_id", "location_id", name="uq_inventory_variant_location"),
+        Index("ix_inventory_variant_loc", "variant_id", "location_id"),
+    )
+
+    variant: Mapped[ProductVariant | None] = relationship(
+        "ProductVariant", foreign_keys=[variant_id]
     )
 
     @property
@@ -314,6 +505,28 @@ class InventoryMovement(Base):
 # ============================================================
 
 
+class CheckoutSession(Base):
+    __tablename__ = "checkout_sessions"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    cart_id: Mapped[_uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True)
+    customer_name: Mapped[str] = mapped_column(String(255), default="")
+    customer_email: Mapped[str] = mapped_column(String(255), default="")
+    customer_phone: Mapped[str] = mapped_column(String(50), default="")
+    shipping_method: Mapped[str] = mapped_column(String(50), default="store_pickup")
+    shipping_data: Mapped[str] = mapped_column(Text, default="{}")
+    status: Mapped[str] = mapped_column(String(50), default="started")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC) + timedelta(hours=1),
+    )
+
+
 class Order(Base):
     __tablename__ = "orders"
 
@@ -334,6 +547,7 @@ class Order(Base):
     coupon_code: Mapped[str] = mapped_column(String(100), default="")
     shipping_method: Mapped[str] = mapped_column(String(50), default="delivery")
     tracking_code: Mapped[str] = mapped_column(String(100), default="")
+    idempotency_key: Mapped[str] = mapped_column(String(100), default="", index=True)
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -479,7 +693,7 @@ class Cart(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(UTC).replace(day=datetime.now(UTC).day + 7),
+        default=lambda: datetime.now(UTC) + timedelta(days=7),
     )
 
     items: Mapped[list[CartItem]] = relationship(

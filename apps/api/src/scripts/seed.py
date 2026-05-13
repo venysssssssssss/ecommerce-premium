@@ -7,21 +7,26 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
 from apps.api.src.core.config import settings
 from apps.api.src.infrastructure.db.models import (
     Brand,
     Category,
+    Entitlement,
+    FeatureFlag,
     InventoryLevel,
+    Plan,
     Product,
-    ProductImage,
     ProductVariant,
     Promotion,
     StockLocation,
+    Store,
+    Subscription,
+    Tenant,
+    TenantMember,
     User,
 )
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 
 async def seed() -> None:
@@ -30,7 +35,7 @@ async def seed() -> None:
 
     async with session_factory() as session:
         # Clean existing data
-        await session.execute(text("TRUNCATE outbox_events, audit_logs, order_status_history, order_payments, order_addresses, order_items, inventory_movements, stock_reservations, inventory_levels, cart_items, orders, carts, product_images, product_variants, products, categories, brands, stock_locations, promotions, users CASCADE"))
+        await session.execute(text("TRUNCATE outbox_events, audit_logs, order_status_history, order_payments, order_addresses, order_items, inventory_movements, stock_reservations, inventory_levels, cart_items, orders, carts, product_images, product_variants, products, categories, brands, stock_locations, promotions, checkout_sessions, price_history, feature_flags, entitlements, subscriptions, plans, tenant_members, stores, tenants, users CASCADE"))
         await session.commit()
         print("🌱 Seeding Thuram Cell database...")
 
@@ -402,13 +407,114 @@ async def seed() -> None:
 
         print(f"  ✅ {len(promotions_data)} promotions/coupons")
 
+        # --- SaaS: Tenant & Store ---
+        thuram_tenant = Tenant(
+            id=uuid4(),
+            name="Thuram Cell",
+            slug="thuram-cell",
+            is_active=True,
+        )
+        session.add(thuram_tenant)
+
+        thuram_store = Store(
+            id=uuid4(),
+            tenant_id=thuram_tenant.id,
+            name="Thuram Cell Store",
+            slug=settings.store_slug,
+            domain="thuramcell.com.br",
+            currency="BRL",
+            timezone="America/Sao_Paulo",
+            is_active=True,
+        )
+        session.add(thuram_store)
+        print(f"  ✅ Tenant: {thuram_tenant.name} (slug: {thuram_tenant.slug})")
+        print(f"  ✅ Store: {thuram_store.name} (slug: {thuram_store.slug})")
+
+        # --- Tenant Membership ---
+        member = TenantMember(
+            id=uuid4(),
+            tenant_id=thuram_tenant.id,
+            user_id=admin.id,
+            role="owner",
+            permissions="*",
+        )
+        session.add(member)
+        print("  ✅ TenantMember: admin as owner")
+
+        # --- Plans ---
+        plans_data = [
+            {"name": "Starter", "slug": "starter", "price_monthly": 97, "price_yearly": 970,
+             "description": "Até 1.000 produtos, 1 loja, suporte por email",
+             "features": '{"max_products": 1000, "max_stores": 1, "max_users": 3, "analytics": false, "custom_domain": false}'},
+            {"name": "Pro", "slug": "pro", "price_monthly": 297, "price_yearly": 2970,
+             "description": "Até 10.000 produtos, 3 lojas, suporte prioritário, analytics",
+             "features": '{"max_products": 10000, "max_stores": 3, "max_users": 10, "analytics": true, "custom_domain": true}'},
+            {"name": "Enterprise", "slug": "enterprise", "price_monthly": 997, "price_yearly": 9970,
+             "description": "Produtos ilimitados, lojas ilimitadas, suporte 24/7, white-label",
+             "features": '{"max_products": -1, "max_stores": -1, "max_users": -1, "analytics": true, "custom_domain": true, "white_label": true}'},
+        ]
+        plans = {}
+        for pdata in plans_data:
+            plan = Plan(**pdata)
+            session.add(plan)
+            plans[pdata["slug"]] = plan
+        print(f"  ✅ {len(plans_data)} plans")
+
+        # --- Subscription: Thuram Cell on Pro plan ---
+        sub = Subscription(
+            id=uuid4(),
+            tenant_id=thuram_tenant.id,
+            plan_id=plans["pro"].id,
+            status="active",
+            starts_at=datetime.now(UTC),
+            ends_at=None,
+            auto_renew=True,
+        )
+        session.add(sub)
+
+        # --- Entitlements ---
+        entitlements_data = [
+            {"feature_key": "max_products", "max_value": 10000, "current_value": 0},
+            {"feature_key": "max_stores", "max_value": 3, "current_value": 1},
+            {"feature_key": "max_users", "max_value": 10, "current_value": 1},
+            {"feature_key": "max_orders_per_month", "max_value": 5000, "current_value": 0},
+        ]
+        for edata in entitlements_data:
+            entitlement = Entitlement(
+                id=uuid4(),
+                subscription_id=sub.id,
+                **edata,
+            )
+            session.add(entitlement)
+        print("  ✅ Subscription: Pro plan (active, auto-renew)")
+        print(f"  ✅ {len(entitlements_data)} entitlements")
+
+        # --- Feature Flags ---
+        flags_data = [
+            ("checkout_pix", True, '{}'),
+            ("checkout_card", False, '{}'),
+            ("checkout_boleto", False, '{}'),
+            ("abandoned_cart_recovery", True, '{}'),
+            ("multi_currency", False, '{}'),
+        ]
+        for flag_key, enabled, rules in flags_data:
+            ff = FeatureFlag(
+                id=uuid4(),
+                tenant_id=thuram_tenant.id,
+                flag_key=flag_key,
+                enabled=enabled,
+                rules=rules,
+            )
+            session.add(ff)
+        print(f"  ✅ {len(flags_data)} feature flags")
+
         await session.commit()
         print("\n✨ Seed complete!")
         print("=" * 50)
         print("Admin login:")
         print(f"  Email: {settings.admin_email}")
-        print(f"  Senha: Admin@2026!")
-        print(f"\nCupons ativos:")
+        print("  Senha: Admin@2026!")
+        print("\nCupons ativos:")
         for p in promotions_data:
             print(f"  {p['coupon_code']}: {p['name']}")
         print("=" * 50)
