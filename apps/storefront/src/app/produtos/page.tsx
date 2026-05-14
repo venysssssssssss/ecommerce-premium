@@ -8,6 +8,7 @@ import { Smartphone } from 'lucide-react';
 import { useDebounce } from '@thuram/ui';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { ProductCard } from '@/components/products/ProductCard';
 import type { ListResponse, Product, Category } from '@thuram/types';
 
 const SORT_OPTIONS = [
@@ -168,55 +169,9 @@ export default function ProductsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {products.map((product) => {
-            const img = product.images?.[0];
-            const promo = product.min_promotional_price && product.min_promotional_price < product.min_price;
-            return (
-              <Link
-                key={product.id}
-                href={`/produtos/${product.slug}`}
-                className="card-premium overflow-hidden group"
-              >
-                <div className="aspect-square bg-gradient-to-br from-surface to-surface-dark flex items-center justify-center">
-                  {img?.url ? (
-                    <img
-                      src={img.url}
-                      alt={img.alt_text || product.name}
-                      className="object-contain w-full h-full p-4 group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <Smartphone className="h-16 w-16 text-gold/20" />
-                  )}
-                </div>
-                <div className="p-4">
-                  {product.brand && (
-                    <span className="text-xs text-gold font-medium uppercase tracking-wider">
-                      {product.brand.name}
-                    </span>
-                  )}
-                  <h3 className="text-sm font-medium text-premium-text line-clamp-2 mt-1 group-hover:text-gold transition-colors">
-                    {product.name}
-                  </h3>
-                  <div className="mt-2">
-                    {promo ? (
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg font-bold text-gold">
-                          {product.min_promotional_price!.toFixed(2).replace('.', ',')}
-                        </span>
-                        <span className="text-sm text-premium-muted line-through">
-                          {product.min_price.toFixed(2).replace('.', ',')}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-lg font-bold text-gold">
-                        R$ {product.min_price.toFixed(2).replace('.', ',')}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
         </div>
       )}
 

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Smartphone } from 'lucide-react';
 import { cn } from '@thuram/ui';
+import { formatPrice } from '@/lib/format';
 import type { Product } from '@thuram/types';
 
 interface ProductCardProps {
@@ -58,15 +59,15 @@ export function ProductCard({ product, className }: ProductCardProps) {
           {hasPromo ? (
             <>
               <span className="text-lg font-bold text-gold">
-                R$ {product.min_promotional_price!.toFixed(2).replace('.', ',')}
+                {formatPrice(product.min_promotional_price!)}
               </span>
               <span className="text-sm text-[#A0A0A0] line-through">
-                R$ {product.min_price.toFixed(2).replace('.', ',')}
+                {formatPrice(product.min_price)}
               </span>
             </>
           ) : (
             <span className="text-lg font-bold text-[#F5F5F5]">
-              R$ {product.min_price.toFixed(2).replace('.', ',')}
+              {formatPrice(product.min_price)}
             </span>
           )}
         </div>

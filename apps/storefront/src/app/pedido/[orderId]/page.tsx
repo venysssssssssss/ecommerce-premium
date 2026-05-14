@@ -10,9 +10,14 @@ import {
   Package,
   XCircle,
   ShoppingBag,
+  RefreshCw,
+  MapPin,
+  AlertTriangle,
+  Undo2,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { formatPrice } from '@/lib/format';
 import { OrderStatus } from '@thuram/types';
 import type { ApiResponse, Order } from '@thuram/types';
 
@@ -22,6 +27,12 @@ const statusConfig: Record<
 > = {
   [OrderStatus.PENDING_PAYMENT]: {
     label: 'Aguardando Pagamento',
+    icon: Clock,
+    color: 'text-warning',
+    bg: 'bg-warning/10 border-warning/20',
+  },
+  [OrderStatus.PAYMENT_UNDER_REVIEW]: {
+    label: 'Pagamento em Análise',
     icon: Clock,
     color: 'text-warning',
     bg: 'bg-warning/10 border-warning/20',
@@ -44,8 +55,20 @@ const statusConfig: Record<
     color: 'text-blue-400',
     bg: 'bg-blue-400/10 border-blue-400/20',
   },
+  [OrderStatus.READY_FOR_PICKUP]: {
+    label: 'Pronto para Retirada',
+    icon: MapPin,
+    color: 'text-blue-400',
+    bg: 'bg-blue-400/10 border-blue-400/20',
+  },
   [OrderStatus.SHIPPED]: {
     label: 'Enviado',
+    icon: Truck,
+    color: 'text-purple-400',
+    bg: 'bg-purple-400/10 border-purple-400/20',
+  },
+  [OrderStatus.OUT_FOR_DELIVERY]: {
+    label: 'Saiu para Entrega',
     icon: Truck,
     color: 'text-purple-400',
     bg: 'bg-purple-400/10 border-purple-400/20',
@@ -59,6 +82,30 @@ const statusConfig: Record<
   [OrderStatus.CANCELED]: {
     label: 'Cancelado',
     icon: XCircle,
+    color: 'text-danger',
+    bg: 'bg-danger/10 border-danger/20',
+  },
+  [OrderStatus.REFUNDED]: {
+    label: 'Reembolsado',
+    icon: Undo2,
+    color: 'text-emerald-400',
+    bg: 'bg-emerald-400/10 border-emerald-400/20',
+  },
+  [OrderStatus.RETURN_REQUESTED]: {
+    label: 'Devolução Solicitada',
+    icon: RefreshCw,
+    color: 'text-warning',
+    bg: 'bg-warning/10 border-warning/20',
+  },
+  [OrderStatus.RETURNED]: {
+    label: 'Devolvido',
+    icon: Undo2,
+    color: 'text-premium-muted',
+    bg: 'bg-premium-muted/10 border-premium-muted/20',
+  },
+  [OrderStatus.FAILED]: {
+    label: 'Falha no Pedido',
+    icon: AlertTriangle,
     color: 'text-danger',
     bg: 'bg-danger/10 border-danger/20',
   },
@@ -90,6 +137,9 @@ export default function OrderTrackingPage() {
       <div className="max-w-2xl mx-auto px-4 py-20 text-center">
         <ShoppingBag className="h-16 w-16 text-premium-muted mx-auto mb-4" />
         <h2 className="text-xl font-bold mb-2">Pedido não encontrado</h2>
+        <p className="text-premium-muted mb-4">
+          Verifique o número do pedido e tente novamente.
+        </p>
         <Link href="/">
           <Button variant="secondary">Voltar ao início</Button>
         </Link>
@@ -109,7 +159,7 @@ export default function OrderTrackingPage() {
       {/* Status Header */}
       <div className={`rounded-2xl border p-6 mb-6 ${status.bg}`}>
         <div className="flex items-center gap-3">
-          <StatusIcon className={`h-8 w-8 ${status.color}`} />
+          <StatusIcon className={`h-8 w-8 ${status.color}`} aria-hidden="true" />
           <div>
             <h1 className={`text-xl font-bold ${status.color}`}>{status.label}</h1>
             <p className="text-sm text-premium-muted">
@@ -126,10 +176,11 @@ export default function OrderTrackingPage() {
           {order.items.map((item) => (
             <div key={item.id} className="flex justify-between text-sm">
               <span className="text-premium-muted">
-                {item.product_name} x{item.quantity}
+                {item.product_name}{' '}
+                {item.variant_name ? `(${item.variant_name})` : ''} x{item.quantity}
               </span>
               <span className="text-premium-text">
-                R$ {item.total_price.toFixed(2)}
+                {formatPrice(item.total_price)}
               </span>
             </div>
           ))}
@@ -137,17 +188,17 @@ export default function OrderTrackingPage() {
         <div className="border-t border-border pt-3 mt-3 space-y-1">
           <div className="flex justify-between text-sm">
             <span className="text-premium-muted">Subtotal</span>
-            <span>R$ {order.subtotal.toFixed(2)}</span>
+            <span>{formatPrice(order.subtotal)}</span>
           </div>
           {order.discount > 0 && (
             <div className="flex justify-between text-sm">
               <span className="text-success">Desconto</span>
-              <span className="text-success">-R$ {order.discount.toFixed(2)}</span>
+              <span className="text-success">-{formatPrice(order.discount)}</span>
             </div>
           )}
           <div className="flex justify-between font-bold pt-1">
             <span>Total</span>
-            <span className="text-gold">R$ {order.total.toFixed(2)}</span>
+            <span className="text-gold">{formatPrice(order.total)}</span>
           </div>
         </div>
       </div>
@@ -163,7 +214,7 @@ export default function OrderTrackingPage() {
               return (
                 <div key={entry.id} className="flex gap-3">
                   <div className="flex flex-col items-center">
-                    <Icon className="h-5 w-5 text-gold" />
+                    <Icon className="h-5 w-5 text-gold" aria-hidden="true" />
                     {i < order.status_history.length - 1 && (
                       <div className="w-px flex-1 bg-border my-1" />
                     )}

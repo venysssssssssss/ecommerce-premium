@@ -16,6 +16,7 @@ import {
 import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
+import { formatPrice } from '@/lib/format';
 import { JsonLdProduct } from '@/components/seo/JsonLdProduct';
 import { JsonLdBreadcrumb } from '@/components/seo/JsonLdBreadcrumb';
 import type { ApiResponse, Product, Cart } from '@thuram/types';
@@ -27,6 +28,8 @@ export default function ProductDetailPage({
 }) {
   const [quantity, setQuantity] = useState(1);
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [addedFeedback, setAddedFeedback] = useState(false);
   const { cartId, setCartId, setCart, setError } = useCartStore();
 
   const { data, isLoading } = useQuery<ApiResponse<Product>>({
@@ -42,6 +45,7 @@ export default function ProductDetailPage({
     const variantId = selectedVariant || product.variants[0]?.id;
     if (!variantId) return;
 
+    setAddingToCart(true);
     try {
       let cId = cartId;
 
@@ -56,11 +60,15 @@ export default function ProductDetailPage({
         quantity,
       });
 
-      if ((res as any).data) {
-        setCart((res as any).data);
+      if (res.data) {
+        setCart(res.data);
+        setAddedFeedback(true);
+        setTimeout(() => setAddedFeedback(false), 2000);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao adicionar ao carrinho');
+    } finally {
+      setAddingToCart(false);
     }
   };
 
@@ -159,17 +167,17 @@ export default function ProductDetailPage({
               <>
                 <div className="flex items-baseline gap-3">
                   <span className="text-4xl font-bold text-gold">
-                    R$ {product.min_promotional_price.toFixed(2)}
+                    {formatPrice(product.min_promotional_price)}
                   </span>
                   <span className="text-lg text-premium-muted line-through">
-                    R$ {product.min_price.toFixed(2)}
+                    {formatPrice(product.min_price)}
                   </span>
                 </div>
                 <span className="badge-success mt-1 inline-block">Em oferta</span>
               </>
             ) : (
               <span className="text-4xl font-bold text-gold">
-                R$ {product.min_price.toFixed(2)}
+                {formatPrice(product.min_price)}
               </span>
             )}
             <p className="text-sm text-premium-muted mt-1">
@@ -186,6 +194,8 @@ export default function ProductDetailPage({
                   <button
                     key={variant.id}
                     onClick={() => setSelectedVariant(variant.id)}
+                    aria-pressed={(selectedVariant || product.variants[0]?.id) === variant.id}
+                    aria-label={`Variação: ${variant.name || variant.color || variant.sku}`}
                     className={`px-4 py-2 rounded-xl text-sm border transition-all ${
                       (selectedVariant || product.variants[0]?.id) === variant.id
                         ? 'border-gold bg-gold/10 text-gold'
@@ -205,15 +215,17 @@ export default function ProductDetailPage({
               <button
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 className="p-3 text-premium-muted hover:text-premium-text transition-colors"
+                aria-label="Diminuir quantidade"
               >
-                <Minus className="h-4 w-4" />
+                <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="px-4 font-medium text-premium-text">{quantity}</span>
+              <span className="px-4 font-medium text-premium-text" aria-live="polite">{quantity}</span>
               <button
                 onClick={() => setQuantity((q) => q + 1)}
                 className="p-3 text-premium-muted hover:text-premium-text transition-colors"
+                aria-label="Aumentar quantidade"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -221,10 +233,16 @@ export default function ProductDetailPage({
               onClick={handleAddToCart}
               size="lg"
               className="flex-1"
-              disabled={!product.variants.length || product.total_stock === 0}
+              disabled={!product.variants.length || product.total_stock === 0 || addingToCart}
             >
-              <ShoppingCart className="h-5 w-5" />
-              {product.total_stock === 0 ? 'Indisponível' : 'Adicionar ao Carrinho'}
+              <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+              {addingToCart
+                ? 'Adicionando...'
+                : addedFeedback
+                ? 'Adicionado! ✓'
+                : product.total_stock === 0
+                ? 'Indisponível'
+                : 'Adicionar ao Carrinho'}
             </Button>
           </div>
 

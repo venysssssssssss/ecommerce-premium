@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Trash2, Plus, Minus, ShoppingCart, ArrowRight, Tag } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingCart, ArrowRight, Tag, PackageOpen } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
+import { formatPrice } from '@/lib/format';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@thuram/ui';
 import type { ApiResponse, Cart } from '@thuram/types';
 
 export default function CartPage() {
@@ -53,22 +54,41 @@ export default function CartPage() {
     },
   });
 
+  const removeCouponMutation = useMutation({
+    mutationFn: async (code: string) => {
+      return api.delete(`/cart/${cartId}/coupons/${code}`);
+    },
+    onSuccess: (res: any) => {
+      if (res.data) setCart(res.data);
+      queryClient.invalidateQueries({ queryKey: ['cart', cartId] });
+    },
+  });
+
+  // Decrement quantity: remove item if quantity would go to 0
+  const handleDecrement = (itemId: string, currentQty: number) => {
+    if (currentQty <= 1) {
+      removeItemMutation.mutate(itemId);
+    } else {
+      updateItemMutation.mutate({ itemId, quantity: currentQty - 1 });
+    }
+  };
+
   if (!cartId) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-        <ShoppingCart className="h-16 w-16 text-premium-muted mx-auto mb-4" />
-        <h2 className="text-xl font-bold text-premium-text mb-2">
-          Carrinho vazio
-        </h2>
-        <p className="text-premium-muted mb-6">
-          Adicione produtos para começar suas compras.
-        </p>
-        <Link href="/produtos">
-          <Button>
-            Ver Produtos
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
+      <div className="max-w-3xl mx-auto px-4 py-20">
+        <EmptyState
+          icon={<PackageOpen className="h-16 w-16 text-premium-muted" />}
+          title="Carrinho vazio"
+          description="Adicione produtos para começar suas compras."
+          action={
+            <Link href="/produtos">
+              <Button>
+                Ver Produtos
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -85,17 +105,20 @@ export default function CartPage() {
 
   if (!cart || cart.items.length === 0) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-        <ShoppingCart className="h-16 w-16 text-premium-muted mx-auto mb-4" />
-        <h2 className="text-xl font-bold text-premium-text mb-2">
-          Carrinho vazio
-        </h2>
-        <Link href="/produtos">
-          <Button>
-            Ver Produtos
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
+      <div className="max-w-3xl mx-auto px-4 py-20">
+        <EmptyState
+          icon={<PackageOpen className="h-16 w-16 text-premium-muted" />}
+          title="Carrinho vazio"
+          description="Adicione produtos para começar suas compras."
+          action={
+            <Link href="/produtos">
+              <Button>
+                Ver Produtos
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -107,23 +130,39 @@ export default function CartPage() {
       {/* Items */}
       <div className="space-y-4 mb-6">
         {cart.items.map((item) => (
-          <div
-            key={item.id}
-            className="card-premium p-4 flex gap-4"
-          >
+          <div key={item.id} className="card-premium p-4 flex gap-4">
             {/* Image */}
-            <div className="h-24 w-24 bg-surface rounded-xl flex items-center justify-center shrink-0">
-              <ShoppingCart className="h-8 w-8 text-gold/30" />
+            <div className="h-24 w-24 bg-surface rounded-xl flex items-center justify-center shrink-0 overflow-hidden">
+              {item.image_url ? (
+                <img
+                  src={item.image_url}
+                  alt={item.product_name}
+                  className="h-full w-full object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = 'none';
+                    (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden');
+                  }}
+                />
+              ) : null}
+              <ShoppingCart
+                className={`h-8 w-8 text-gold/30 ${item.image_url ? 'hidden' : ''}`}
+                aria-hidden="true"
+              />
             </div>
 
             {/* Info */}
             <div className="flex-1 min-w-0">
-              <h3 className="font-medium text-premium-text truncate">{item.product_name}</h3>
+              <Link
+                href={`/produtos/${item.product_id || '#'}`}
+                className="font-medium text-premium-text truncate hover:text-gold transition-colors block"
+              >
+                {item.product_name}
+              </Link>
               {item.variant_name && (
                 <p className="text-sm text-premium-muted">{item.variant_name}</p>
               )}
               <p className="text-sm font-semibold text-gold mt-1">
-                R$ {item.unit_price.toFixed(2)}
+                {formatPrice(item.unit_price)}
               </p>
             </div>
 
@@ -131,18 +170,16 @@ export default function CartPage() {
             <div className="flex items-center gap-3">
               <div className="flex items-center border border-border rounded-lg">
                 <button
-                  onClick={() =>
-                    updateItemMutation.mutate({
-                      itemId: item.id,
-                      quantity: Math.max(0, item.quantity - 1),
-                    })
-                  }
+                  onClick={() => handleDecrement(item.id, item.quantity)}
                   className="p-2 text-premium-muted hover:text-premium-text disabled:opacity-30"
-                  disabled={updateItemMutation.isPending}
+                  disabled={updateItemMutation.isPending || removeItemMutation.isPending}
+                  aria-label={`Diminuir quantidade de ${item.product_name}`}
                 >
-                  <Minus className="h-3 w-3" />
+                  <Minus className="h-3 w-3" aria-hidden="true" />
                 </button>
-                <span className="px-3 text-sm font-medium">{item.quantity}</span>
+                <span className="px-3 text-sm font-medium min-w-[2ch] text-center">
+                  {item.quantity}
+                </span>
                 <button
                   onClick={() =>
                     updateItemMutation.mutate({
@@ -152,8 +189,9 @@ export default function CartPage() {
                   }
                   className="p-2 text-premium-muted hover:text-premium-text disabled:opacity-30"
                   disabled={updateItemMutation.isPending}
+                  aria-label={`Aumentar quantidade de ${item.product_name}`}
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="h-3 w-3" aria-hidden="true" />
                 </button>
               </div>
 
@@ -161,8 +199,9 @@ export default function CartPage() {
                 onClick={() => removeItemMutation.mutate(item.id)}
                 className="p-2 text-premium-muted hover:text-danger transition-colors"
                 disabled={removeItemMutation.isPending}
+                aria-label={`Remover ${item.product_name} do carrinho`}
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -172,7 +211,7 @@ export default function CartPage() {
       {/* Coupon */}
       <div className="card-premium p-4 mb-6">
         <div className="flex items-center gap-2 mb-3">
-          <Tag className="h-4 w-4 text-gold" />
+          <Tag className="h-4 w-4 text-gold" aria-hidden="true" />
           <span className="text-sm font-medium text-premium-text">Cupom de desconto</span>
         </div>
         <form
@@ -186,27 +225,38 @@ export default function CartPage() {
           }}
           className="flex gap-2"
         >
+          <label htmlFor="coupon-input" className="sr-only">
+            Código do cupom
+          </label>
           <input
+            id="coupon-input"
             name="coupon"
             placeholder="Digite o código"
             className="input-premium flex-1 text-sm"
           />
-          <Button type="submit" variant="secondary" size="sm" disabled={applyCouponMutation.isPending}>
-            Aplicar
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            disabled={applyCouponMutation.isPending}
+          >
+            {applyCouponMutation.isPending ? '...' : 'Aplicar'}
           </Button>
         </form>
+        {applyCouponMutation.isError && (
+          <p className="text-xs text-danger mt-2">
+            {(applyCouponMutation.error as Error)?.message || 'Cupom inválido'}
+          </p>
+        )}
         {cart.coupon_code && (
           <div className="mt-2 flex items-center justify-between">
             <span className="text-sm text-success">Cupom {cart.coupon_code} aplicado</span>
             <button
-              onClick={() => {
-                api.delete(`/cart/${cartId}/coupons/${cart.coupon_code}`).then((res: any) => {
-                  if (res.data) setCart(res.data);
-                });
-              }}
-              className="text-xs text-danger hover:underline"
+              onClick={() => removeCouponMutation.mutate(cart.coupon_code!)}
+              className="text-xs text-danger hover:underline disabled:opacity-50"
+              disabled={removeCouponMutation.isPending}
             >
-              Remover
+              {removeCouponMutation.isPending ? 'Removendo...' : 'Remover'}
             </button>
           </div>
         )}
@@ -217,23 +267,23 @@ export default function CartPage() {
         <div className="space-y-2 mb-4">
           <div className="flex justify-between text-sm">
             <span className="text-premium-muted">Subtotal</span>
-            <span className="text-premium-text">R$ {cart.subtotal.toFixed(2)}</span>
+            <span className="text-premium-text">{formatPrice(cart.subtotal)}</span>
           </div>
           {cart.discount > 0 && (
             <div className="flex justify-between text-sm">
               <span className="text-success">Desconto</span>
-              <span className="text-success">-R$ {cart.discount.toFixed(2)}</span>
+              <span className="text-success">-{formatPrice(cart.discount)}</span>
             </div>
           )}
           <div className="flex justify-between text-sm">
             <span className="text-premium-muted">Frete</span>
             <span className="text-premium-text">
-              {cart.shipping_cost > 0 ? `R$ ${cart.shipping_cost.toFixed(2)}` : 'A calcular'}
+              {cart.shipping_cost > 0 ? formatPrice(cart.shipping_cost) : 'A calcular'}
             </span>
           </div>
           <div className="border-t border-border pt-2 flex justify-between">
             <span className="text-base font-bold text-premium-text">Total</span>
-            <span className="text-base font-bold text-gold">R$ {cart.total.toFixed(2)}</span>
+            <span className="text-base font-bold text-gold">{formatPrice(cart.total)}</span>
           </div>
         </div>
 
@@ -241,9 +291,10 @@ export default function CartPage() {
           size="lg"
           className="w-full"
           onClick={() => router.push(`/checkout/${cartId}`)}
+          disabled={cart.items.length === 0}
         >
           Finalizar Compra
-          <ArrowRight className="h-5 w-5" />
+          <ArrowRight className="h-5 w-5" aria-hidden="true" />
         </Button>
       </div>
     </div>

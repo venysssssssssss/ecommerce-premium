@@ -86,7 +86,8 @@
       "Bash(../../venv/bin/python -c \"\nfrom apps.api.src.infrastructure.db.models import Tenant\nt = Tenant\\(name='Test', slug='test'\\)\nprint\\(f'is_active={t.is_active}, settings={t.settings}'\\)\n\" 2>&1)",
       "Bash(../../venv/bin/pytest src/tests/unit/ -v)",
       "Bash(../../venv/bin/pytest src/tests/unit/ -q 2>&1)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(npx playwright:*)"
     ]
   }
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Smartphone, Shield, Phone, Headphones, Cable, Car, Zap, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ProductCard } from '@/components/products/ProductCard';
 import type { ListResponse, Category, Product } from '@thuram/types';
 
 export const revalidate = 3600;
@@ -66,10 +67,6 @@ async function fetchFeaturedProducts(): Promise<Product[]> {
   } catch {
     return [];
   }
-}
-
-function formatPrice(value: number): string {
-  return `R$ ${value.toFixed(2).replace('.', ',')}`;
 }
 
 export default async function HomePage() {
@@ -157,59 +154,9 @@ export default async function HomePage() {
 
         {products.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {products.map((product) => {
-              const img = product.images?.[0];
-              const promo = product.min_promotional_price && product.min_promotional_price < product.min_price;
-              return (
-                <Link
-                  key={product.id}
-                  href={`/produtos/${product.slug}`}
-                  className="card-premium overflow-hidden group"
-                >
-                  <div className="aspect-square bg-gradient-to-br from-surface to-surface-dark flex items-center justify-center">
-                    {img?.url ? (
-                      <img
-                        src={img.url}
-                        alt={img.alt_text || product.name}
-                        className="object-contain w-full h-full p-4 group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="text-center">
-                        <Smartphone className="h-16 w-16 text-gold/30 mx-auto mb-2" />
-                        <span className="text-xs text-premium-muted">Imagem do produto</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-4">
-                    {product.brand && (
-                      <span className="text-xs text-gold font-medium uppercase tracking-wider">
-                        {product.brand.name}
-                      </span>
-                    )}
-                    <h3 className="font-medium text-premium-text group-hover:text-gold transition-colors line-clamp-2 mt-1">
-                      {product.name}
-                    </h3>
-                    <div className="mt-2 flex items-center justify-between">
-                      {promo ? (
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg font-bold text-gold">
-                            {formatPrice(product.min_promotional_price!)}
-                          </span>
-                          <span className="text-sm text-premium-muted line-through">
-                            {formatPrice(product.min_price)}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-lg font-bold text-gold">
-                          {formatPrice(product.min_price)}
-                        </span>
-                      )}
-                      <span className="text-xs text-premium-muted">ou 12x</span>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
           </div>
         ) : (
           <div className="card-premium p-12 text-center">
