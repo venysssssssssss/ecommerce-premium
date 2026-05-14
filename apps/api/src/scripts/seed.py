@@ -415,6 +415,7 @@ async def seed() -> None:
             is_active=True,
         )
         session.add(thuram_tenant)
+        await session.flush()  # ensure tenant row exists for FK references
 
         thuram_store = Store(
             id=uuid4(),
@@ -459,6 +460,7 @@ async def seed() -> None:
             session.add(plan)
             plans[pdata["slug"]] = plan
         print(f"  ✅ {len(plans_data)} plans")
+        await session.flush()  # ensure plan rows exist for FK references
 
         # --- Subscription: Thuram Cell on Pro plan ---
         sub = Subscription(
@@ -471,6 +473,7 @@ async def seed() -> None:
             auto_renew=True,
         )
         session.add(sub)
+        await session.flush()  # ensure subscription row exists for FK references
 
         # --- Entitlements ---
         entitlements_data = [

@@ -19,7 +19,8 @@ COPY apps/admin/tailwind.config.ts /app/
 COPY apps/admin/postcss.config.js /app/
 RUN mkdir -p /app/public \
   && mkdir -p node_modules/@thuram \
-  && ln -sf /app/packages/types node_modules/@thuram/types
+  && ln -sf /app/packages/types node_modules/@thuram/types \
+  && ln -sf /app/packages/ui node_modules/@thuram/ui
 
 RUN python3 /restore_package.py /app/package.json
 

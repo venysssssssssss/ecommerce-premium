@@ -110,7 +110,7 @@ async def health_check() -> dict[str, Any]:
     return status
 
 
-@app.get("/ready")
+@app.get("/ready", response_model=None)
 async def readiness_check() -> dict[str, Any] | JSONResponse:
     from apps.api.src.core.database import engine
 
