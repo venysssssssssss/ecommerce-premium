@@ -349,3 +349,31 @@ export interface CheckoutCompleteResponse {
   pix_qr_code_url: string | null;
   created_at: string;
 }
+
+// ---- Reviews ----
+
+export interface Review {
+  id: string;
+  product_id: string;
+  user_id: string;
+  user_name: string;
+  rating: number;
+  title: string;
+  comment: string;
+  is_approved: boolean;
+  created_at: string;
+}
+
+// ---- Audit ----
+
+export interface AuditLogEntry {
+  id: string;
+  user_name: string;
+  user_email: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  details: Record<string, unknown> | null;
+  ip_address: string;
+  created_at: string;
+}
