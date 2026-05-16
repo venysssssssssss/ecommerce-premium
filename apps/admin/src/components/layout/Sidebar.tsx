@@ -3,55 +3,61 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard,
-  Package,
-  FolderTree,
-  ShoppingBag,
-  Tag,
-  Warehouse,
-  Users,
-  Settings,
-  LogOut,
-  FileText,
+  LayoutDashboard, Package, FolderTree, ShoppingBag, Tag, Warehouse,
+  Users, Settings, LogOut, FileText, Ticket, Star,
 } from 'lucide-react';
 import { TenantBadge } from './TenantBadge';
 import { UsageBar } from './UsageBar';
 import { useAuth } from '@/lib/auth';
 
-function LogoutButton() {
-  const { logout } = useAuth();
-  return (
-    <button
-      onClick={logout}
-      className="flex items-center gap-2 text-sm text-[#A0A0A0] hover:text-red-400 transition-colors"
-    >
-      <LogOut className="h-4 w-4" />
-      Sair
-    </button>
-  );
+const ROLE_NAV_MAP: Record<string, string[]> = {
+  owner: ['dashboard', 'manage_products', 'manage_orders', 'manage_promotions', 'manage_inventory', 'manage_customers', 'manage_reviews', 'manage_settings', 'manage_audit', 'manage_users'],
+  manager: ['dashboard', 'manage_products', 'manage_orders', 'manage_promotions', 'manage_inventory', 'manage_customers', 'manage_reviews', 'manage_settings', 'manage_audit'],
+  viewer: ['dashboard'],
+};
+
+const PERM_ROLES: Record<string, string[]> = {
+  customer: [],
+  viewer: ['dashboard'],
+  manager: ['dashboard', 'manage_products', 'manage_orders', 'manage_promotions', 'manage_inventory', 'manage_customers', 'manage_reviews', 'manage_settings', 'manage_audit'],
+  owner: ['dashboard', 'manage_products', 'manage_orders', 'manage_promotions', 'manage_inventory', 'manage_customers', 'manage_reviews', 'manage_settings', 'manage_audit', 'manage_users'],
+};
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  permission: string;
 }
 
-const navItems = [
-  { label: 'Dashboard', href: '/', icon: LayoutDashboard, live: true },
-  { label: 'Produtos', href: '/produtos', icon: Package },
-  { label: 'Categorias', href: '/categorias', icon: FolderTree },
-  { label: 'Marcas', href: '/marcas', icon: Tag },
-  { label: 'Pedidos', href: '/pedidos', icon: ShoppingBag, live: true },
-  { label: 'Promocoes', href: '/promocoes', icon: Tag },
-  { label: 'Estoque', href: '/estoque', icon: Warehouse, live: true },
-  { label: 'Clientes', href: '/clientes', icon: Users },
-  { label: 'Configuracoes', href: '/configuracoes', icon: Settings },
-  { label: 'Auditoria', href: '/auditoria', icon: FileText },
+const allNavItems: NavItem[] = [
+  { label: 'Dashboard', href: '/', icon: LayoutDashboard, permission: 'dashboard' },
+  { label: 'Produtos', href: '/produtos', icon: Package, permission: 'manage_products' },
+  { label: 'Categorias', href: '/categorias', icon: FolderTree, permission: 'manage_products' },
+  { label: 'Marcas', href: '/marcas', icon: Tag, permission: 'manage_products' },
+  { label: 'Estoque', href: '/estoque', icon: Warehouse, permission: 'manage_inventory' },
+  { label: 'Pedidos', href: '/pedidos', icon: ShoppingBag, permission: 'manage_orders' },
+  { label: 'Promoções', href: '/promocoes', icon: Ticket, permission: 'manage_promotions' },
+  { label: 'Cupons', href: '/cupons', icon: Tag, permission: 'manage_promotions' },
+  { label: 'Clientes', href: '/clientes', icon: Users, permission: 'manage_customers' },
+  { label: 'Reviews', href: '/reviews', icon: Star, permission: 'manage_reviews' },
+  { label: 'Configurações', href: '/configuracoes', icon: Settings, permission: 'manage_settings' },
+  { label: 'Auditoria', href: '/auditoria', icon: FileText, permission: 'manage_audit' },
+  { label: 'Usuários', href: '/usuarios', icon: Users, permission: 'manage_users' },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { user } = useAuth();
+
+  const role = user?.role || 'viewer';
+  const allowedPermissions = PERM_ROLES[role] || PERM_ROLES.viewer;
+
+  const visibleItems = allNavItems.filter((item) => allowedPermissions.includes(item.permission));
 
   return (
     <aside className="w-64 bg-[#121212] border-r border-[#2E2E2E] flex flex-col shrink-0">
-      {/* Gold gradient accent line */}
       <div className="h-0.5 bg-gradient-to-r from-[#A8892E] via-[#C9A84C] to-[#D4B96A]" />
-      {/* Logo + Plan Badge */}
       <div className="h-16 flex items-center justify-between px-6 border-b border-[#2E2E2E]">
         <span className="text-lg font-bold">
           <span className="text-gold">THURAM</span>
@@ -60,11 +66,9 @@ export function Sidebar() {
         <TenantBadge />
       </div>
 
-      {/* Navigation */}
       <nav className="flex-1 py-4 overflow-y-auto">
-        {navItems.map(({ label, href, icon: Icon, live }) => {
-          const isActive = pathname === href ||
-            (href !== '/' && pathname.startsWith(href));
+        {visibleItems.map(({ label, href, icon: Icon }) => {
+          const isActive = pathname === href || (href !== '/' && pathname.startsWith(href));
           return (
             <Link
               key={href}
@@ -77,24 +81,30 @@ export function Sidebar() {
             >
               <Icon className="h-4 w-4" />
               <span className="flex-1">{label}</span>
-              {live && isActive && (
-                <span className="status-dot status-active" />
-              )}
             </Link>
           );
         })}
       </nav>
 
-      {/* Usage Limits */}
       <UsageBar />
 
-      {/* Footer */}
       <div className="p-4 border-t border-[#2E2E2E] space-y-3">
         <LogoutButton />
-        <div className="text-xs text-[#A0A0A0]">
-          Thuram Cell v0.1.0
-        </div>
+        <div className="text-xs text-[#A0A0A0]">Thuram Cell v0.1.0</div>
       </div>
     </aside>
+  );
+}
+
+function LogoutButton() {
+  const { logout } = useAuth();
+  return (
+    <button
+      onClick={logout}
+      className="flex items-center gap-2 text-sm text-[#A0A0A0] hover:text-red-400 transition-colors"
+    >
+      <LogOut className="h-4 w-4" />
+      Sair
+    </button>
   );
 }

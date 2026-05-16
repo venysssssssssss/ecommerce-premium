@@ -10,6 +10,7 @@ interface User {
   role: string;
   is_admin: boolean;
   is_active: boolean;
+  stores?: { id: string; name: string; slug: string }[];
 }
 
 interface AuthContextValue {
@@ -67,6 +68,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const data = await unauthFetch('/auth/login', { email, password });
 
+    // Auto-resolve available stores
+    let stores: { id: string; name: string; slug: string }[] = [];
+    try {
+      const storesRes = await fetch(`${API_BASE}/admin/stores`, {
+        headers: { Authorization: `Bearer ${data.access_token}` },
+      });
+      if (storesRes.ok) {
+        const storesData = await storesRes.json();
+        stores = storesData?.data || [];
+        if (stores.length > 0) {
+          localStorage.setItem(AUTH_STORE_SLUG_KEY, stores[0].slug || stores[0].id);
+        }
+      }
+    } catch {
+      // Non-blocking
+    }
+
     const loggedUser: User = {
       id: data.user.id,
       name: data.user.name,
@@ -74,28 +92,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       role: data.user.role || 'customer',
       is_admin: data.user.is_admin || false,
       is_active: data.user.is_active ?? true,
+      stores,
     };
 
     localStorage.setItem(AUTH_TOKEN_KEY, data.access_token);
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(loggedUser));
     setToken(data.access_token);
     setUser(loggedUser);
-
-    // Auto-resolve first available store for tenant isolation
-    try {
-      const storesRes = await fetch(`${API_BASE}/admin/stores`, {
-        headers: { Authorization: `Bearer ${data.access_token}` },
-      });
-      if (storesRes.ok) {
-        const storesData = await storesRes.json();
-        const stores = storesData?.data || [];
-        if (stores.length > 0) {
-          localStorage.setItem(AUTH_STORE_SLUG_KEY, stores[0].slug || stores[0].id);
-        }
-      }
-    } catch {
-      // Non-blocking: store header is optional for some endpoints
-    }
   }, []);
 
   const logout = useCallback(() => {

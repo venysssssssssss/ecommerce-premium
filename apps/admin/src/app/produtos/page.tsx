@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Package, Pencil, Archive, Trash2, CheckSquare, X } from 'lucide-react';
+import { Plus, Package, Pencil, Archive, Trash2, CheckSquare, X, Download, Upload, ArrowUp, ArrowDown } from 'lucide-react';
 import { api } from '@/lib/api';
 import { StatusBadge, EmptyState, ErrorState, DataToolbar, useDebounce } from '@thuram/ui';
 import type { ListResponse, AdminProductListItem, ProductStatus } from '@thuram/types';
@@ -21,17 +21,65 @@ const statusLabelMap: Record<string, string> = {
   archived: 'Arquivado',
 };
 
+function exportProductsCSV(products: AdminProductListItem[]) {
+  const rows = products.map((p) => ({
+    Nome: p.name,
+    SKU: p.variant_count > 0 ? 'Multiplas variantes' : '',
+    Status: statusLabelMap[p.status] || p.status,
+    Categoria: p.category?.name || '',
+    Marca: p.brand?.name || '',
+    Preco: p.min_price.toFixed(2),
+    Estoque: p.total_stock,
+    Criado_em: new Date(p.created_at).toLocaleDateString('pt-BR'),
+  }));
+  const headers = Object.keys(rows[0] || {});
+  const csv = ['\uFEFF' + headers.join(','), ...rows.map((r) => headers.map((h) => JSON.stringify((r as any)[h] ?? '')).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'produtos.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function parseCSV(text: string): { headers: string[]; rows: string[][] } {
+  const lines = text.trim().split('\n').filter(Boolean);
+  const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''));
+  const rows = lines.slice(1).map((line) => {
+    const parts: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    for (const ch of line) {
+      if (ch === '"') { inQuotes = !inQuotes; continue; }
+      if (ch === ',' && !inQuotes) { parts.push(current.trim()); current = ''; continue; }
+      current += ch;
+    }
+    parts.push(current.trim());
+    return parts;
+  });
+  return { headers, rows };
+}
+
 export default function AdminProductsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const qc = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [searchInput, setSearchInput] = useState(searchParams.get('q') || '');
   const debouncedSearch = useDebounce(searchInput, 300);
   const status = searchParams.get('status') || '';
   const page = parseInt(searchParams.get('page') || '1', 10);
+  const sortBy = searchParams.get('sort_by') || '';
+  const sortOrder = searchParams.get('sort_order') || 'asc';
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importPreview, setImportPreview] = useState<{ headers: string[]; rows: string[][] } | null>(null);
+  const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [importing, setImporting] = useState(false);
 
   function updateParams(updates: Record<string, string>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -43,13 +91,15 @@ export default function AdminProductsPage() {
   }
 
   const { data, isLoading, error, refetch } = useQuery<ListResponse<AdminProductListItem>>({
-    queryKey: ['admin-products', debouncedSearch, status, page],
+    queryKey: ['admin-products', debouncedSearch, status, page, sortBy, sortOrder],
     queryFn: () =>
       api.get('/admin/products', {
         per_page: 50,
         page,
         search: debouncedSearch || undefined,
         status: status || undefined,
+        sort_by: sortBy || undefined,
+        sort_order: sortOrder || undefined,
       }),
   });
 
@@ -57,14 +107,11 @@ export default function AdminProductsPage() {
 
   const archiveMutation = useMutation({
     mutationFn: (id: string) => api.patch(`/admin/products/${id}`, { status: 'archived' }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-products'] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-products'] }),
   });
 
   const bulkArchiveMutation = useMutation({
     mutationFn: async (ids: string[]) => {
-      // NOTE: Contract for bulk endpoint: POST /admin/products/bulk { action: "archive", ids: string[] }
       const results = [];
       for (const id of ids) {
         results.push(await api.patch(`/admin/products/${id}`, { status: 'archived' }));
@@ -108,6 +155,80 @@ export default function AdminProductsPage() {
     }
   }
 
+  function toggleSort(field: string) {
+    if (sortBy === field) {
+      updateParams({ sort_order: sortOrder === 'asc' ? 'desc' : 'asc', page: '1' });
+    } else {
+      updateParams({ sort_by: field, sort_order: 'asc', page: '1' });
+    }
+  }
+
+  // CSV Import handlers
+  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportFile(file);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = ev.target?.result as string;
+      const parsed = parseCSV(text);
+      setImportPreview(parsed);
+      setImportErrors([]);
+    };
+    reader.readAsText(file);
+  }
+
+  function handleDryRun() {
+    if (!importPreview) return;
+    const errors: string[] = [];
+    const expected = ['Nome', 'SKU', 'Status', 'Categoria', 'Marca', 'Preco', 'Estoque'];
+    const missing = expected.filter((h) => !importPreview.headers.includes(h));
+    if (missing.length > 0) {
+      errors.push(`Colunas ausentes: ${missing.join(', ')}`);
+    }
+    importPreview.rows.forEach((row, i) => {
+      if (!row[0]) errors.push(`Linha ${i + 2}: Nome vazio`);
+    });
+    setImportErrors(errors);
+  }
+
+  async function handleImport() {
+    if (!importPreview) return;
+    setImporting(true);
+    const errors: string[] = [];
+    for (let i = 0; i < importPreview.rows.length; i++) {
+      try {
+        const row = importPreview.rows[i];
+        const nameIdx = importPreview.headers.indexOf('Nome');
+        const priceIdx = importPreview.headers.indexOf('Preco');
+        await api.post('/admin/products', {
+          name: row[nameIdx] || 'Produto Importado',
+          slug: '',
+          status: 'published',
+          variants: [{ sku: `IMP-${Date.now()}-${i}`, name: 'Padrao', price: parseFloat(row[priceIdx]) || 0, condition: 'new', stock_quantity: 10 }],
+        });
+      } catch (err: any) {
+        errors.push(`Linha ${i + 2}: ${err.message}`);
+      }
+    }
+    setImporting(false);
+    if (errors.length > 0) {
+      setImportErrors(errors);
+    } else {
+      setShowImportModal(false);
+      setImportFile(null);
+      setImportPreview(null);
+      setImportErrors([]);
+      qc.invalidateQueries({ queryKey: ['admin-products'] });
+    }
+  }
+
+  function SortIcon({ field }: { field: string }) {
+    if (sortBy !== field) return <ArrowUp className="h-3 w-3 text-[#3E3E3E]" />;
+    if (sortOrder === 'asc') return <ArrowUp className="h-3 w-3 text-gold" />;
+    return <ArrowDown className="h-3 w-3 text-gold" />;
+  }
+
   if (error) {
     return (
       <ErrorState
@@ -128,13 +249,40 @@ export default function AdminProductsPage() {
             {data?.meta?.total ?? 0} produtos cadastrados
           </p>
         </div>
-        <Link
-          href="/produtos/novo"
-          className="inline-flex items-center gap-2 bg-gold text-[#0A0A0A] px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
-        >
-          <Plus className="h-4 w-4" />
-          Novo Produto
-        </Link>
+        <div className="flex items-center gap-2">
+          {/* CSV Export */}
+          <button
+            onClick={async () => {
+              try {
+                const res = await api.get('/admin/products', { per_page: 9999 });
+                exportProductsCSV(res.data || []);
+              } catch { /* fail silently */ }
+            }}
+            className="inline-flex items-center gap-2 px-3 py-2 border border-[#2E2E2E] rounded-xl text-sm text-[#A0A0A0] hover:text-gold hover:border-gold/30 transition-all"
+            title="Exportar CSV"
+          >
+            <Download className="h-4 w-4" />
+            Exportar
+          </button>
+
+          {/* CSV Import */}
+          <button
+            onClick={() => setShowImportModal(true)}
+            className="inline-flex items-center gap-2 px-3 py-2 border border-[#2E2E2E] rounded-xl text-sm text-[#A0A0A0] hover:text-gold hover:border-gold/30 transition-all"
+            title="Importar CSV"
+          >
+            <Upload className="h-4 w-4" />
+            Importar
+          </button>
+
+          <Link
+            href="/produtos/novo"
+            className="inline-flex items-center gap-2 bg-gold text-[#0A0A0A] px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
+          >
+            <Plus className="h-4 w-4" />
+            Novo Produto
+          </Link>
+        </div>
       </div>
 
       {/* Toolbar */}
@@ -161,10 +309,7 @@ export default function AdminProductsPage() {
       {selected.size > 0 && (
         <div className="flex items-center gap-3 mb-4 px-4 py-2 bg-[#C9A84C]/5 border border-[#C9A84C]/20 rounded-xl">
           <span className="text-sm text-gold font-medium">{selected.size} selecionado(s)</span>
-          <button
-            onClick={toggleAll}
-            className="text-xs text-[#A0A0A0] hover:text-[#F5F5F5] transition-colors flex items-center gap-1"
-          >
+          <button onClick={toggleAll} className="text-xs text-[#A0A0A0] hover:text-[#F5F5F5] transition-colors flex items-center gap-1">
             <X className="h-3 w-3" /> Limpar
           </button>
           <div className="flex-1" />
@@ -202,9 +347,21 @@ export default function AdminProductsPage() {
                     <CheckSquare className="h-4 w-4" />
                   </button>
                 </th>
-                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">Produto</th>
-                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">Status</th>
-                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">Preco</th>
+                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">
+                  <button onClick={() => toggleSort('name')} className="flex items-center gap-1 hover:text-gold transition-colors">
+                    Produto <SortIcon field="name" />
+                  </button>
+                </th>
+                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">
+                  <button onClick={() => toggleSort('status')} className="flex items-center gap-1 hover:text-gold transition-colors">
+                    Status <SortIcon field="status" />
+                  </button>
+                </th>
+                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">
+                  <button onClick={() => toggleSort('price')} className="flex items-center gap-1 hover:text-gold transition-colors">
+                    Preco <SortIcon field="price" />
+                  </button>
+                </th>
                 <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">Estoque</th>
                 <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">Acoes</th>
               </tr>
@@ -251,9 +408,7 @@ export default function AdminProductsPage() {
                       <td className="px-4 py-3">
                         <button
                           onClick={() => toggleSelect(product.id)}
-                          className={`transition-colors ${
-                            isSel ? 'text-gold' : 'text-[#A0A0A0] hover:text-gold'
-                          }`}
+                          className={`transition-colors ${isSel ? 'text-gold' : 'text-[#A0A0A0] hover:text-gold'}`}
                         >
                           <CheckSquare className="h-4 w-4" />
                         </button>
@@ -327,6 +482,69 @@ export default function AdminProductsPage() {
               {p}
             </button>
           ))}
+        </div>
+      )}
+
+      {/* Import Modal */}
+      {showImportModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+          <div className="card-admin w-full max-w-2xl max-h-[80vh] overflow-y-auto p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold">Importar Produtos (CSV)</h2>
+              <button onClick={() => { setShowImportModal(false); setImportFile(null); setImportPreview(null); setImportErrors([]); }} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mb-4">
+              <input ref={fileInputRef} type="file" accept=".csv" onChange={handleFileSelect} className="input-admin w-full text-sm" />
+            </div>
+
+            {importPreview && (
+              <>
+                <p className="text-sm text-[#A0A0A0] mb-2">
+                  {importPreview.rows.length} linhas encontradas. Colunas: {importPreview.headers.join(', ')}
+                </p>
+                <div className="max-h-40 overflow-y-auto mb-4 border border-[#2E2E2E] rounded-lg">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="bg-surface text-left">
+                        {importPreview.headers.map((h) => (
+                          <th key={h} className="px-2 py-1 text-[#A0A0A0] font-medium">{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {importPreview.rows.slice(0, 5).map((row, i) => (
+                        <tr key={i} className="border-t border-[#2E2E2E]">
+                          {row.map((cell, j) => (
+                            <td key={j} className="px-2 py-1">{cell}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            {importErrors.length > 0 && (
+              <div className="mb-4 px-3 py-2 bg-red-500/10 border border-red-500/20 rounded-lg text-xs text-red-400">
+                <ul className="list-disc list-inside space-y-1">
+                  {importErrors.map((e, i) => <li key={i}>{e}</li>)}
+                </ul>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button onClick={handleDryRun} disabled={!importPreview} className="px-4 py-2 bg-surface text-[#A0A0A0] rounded-lg text-sm hover:text-[#F5F5F5] transition-colors disabled:opacity-50">
+                Validar
+              </button>
+              <button onClick={handleImport} disabled={!importPreview || importing} className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50">
+                {importing ? 'Importando...' : 'Importar'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

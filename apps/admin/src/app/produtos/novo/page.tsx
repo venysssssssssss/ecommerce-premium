@@ -2,41 +2,61 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Save, Plus, Trash2 } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Save, Plus, Trash2, ImagePlus } from 'lucide-react';
+import { useForm, useFieldArray } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { api } from '@/lib/api';
-
-function validateForm(form: any, variants: any[]): string[] {
-  const errors: string[] = [];
-  if (!form.name.trim()) errors.push('Nome do produto e obrigatorio');
-  if (!variants.length || !variants.every((v: any) => v.sku.trim())) {
-    errors.push('Adicione pelo menos uma variante com SKU preenchido');
-  }
-  if (!variants.length || !variants.every((v: any) => v.price > 0)) {
-    errors.push('Todas as variantes precisam ter preco maior que zero');
-  }
-  return errors;
-}
+import { productFormSchema, type ProductFormValues } from '@/lib/validations';
+import ImageUploader from '@/components/ui/ImageUploader';
 
 export default function NovoProdutoPage() {
   const router = useRouter();
   const qc = useQueryClient();
-  const [error, setError] = useState('');
-  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [serverError, setServerError] = useState('');
+  const [uploadedImageIds, setUploadedImageIds] = useState<string[]>([]);
+  const [showUploader, setShowUploader] = useState(false);
 
-  const [form, setForm] = useState({
-    name: '', slug: '', short_description: '', description: '',
-    brand_id: '', category_id: '', status: 'published',
-    is_featured: false, tags: '', seo_title: '', seo_description: '',
-    warranty: '', model_compatible: '', material: '', protection_type: '',
-    reinforced_edge: false, accessories_included: '',
+  const { data: brandsData } = useQuery({
+    queryKey: ['brands-list'],
+    queryFn: () => api.get('/admin/brands', { per_page: 200 }),
+  });
+  const brands = brandsData?.data || [];
+
+  const { data: categoriesData } = useQuery({
+    queryKey: ['categories-list'],
+    queryFn: () => api.get('/admin/categories', { per_page: 200 }),
+  });
+  const categories = categoriesData?.data || [];
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<ProductFormValues>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues: {
+      name: '',
+      slug: '',
+      status: 'published',
+      short_description: '',
+      description: '',
+      category_id: undefined,
+      brand_id: undefined,
+      tags: '',
+      seo: { meta_title: '', meta_description: '', meta_keywords: '' },
+      warranty: '',
+      model_compatible: '',
+      material: '',
+      protection_type: '',
+      accessories_included: '',
+      min_stock: 0,
+      variants: [{ sku: '', name: '', color: '', storage: '', price: 0, promotional_price: 0, initial_stock: 10, condition: 'new' }],
+    },
   });
 
-  const [variants, setVariants] = useState([{
-    sku: '', name: '', color: '', storage: '', ram: '', condition: 'new',
-    price: 0, promotional_price: null as number | null,
-    cost_price: null as number | null, weight_grams: 0, stock_quantity: 10,
-  }]);
+  const { fields: variantFields, append, remove } = useFieldArray({ control, name: 'variants' });
 
   const createMutation = useMutation({
     mutationFn: (body: any) => api.post('/admin/products', body),
@@ -44,43 +64,24 @@ export default function NovoProdutoPage() {
       qc.invalidateQueries({ queryKey: ['admin-products'] });
       router.push('/produtos');
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err: Error) => setServerError(err.message),
   });
 
-  function addVariant() {
-    setVariants([...variants, { sku: '', name: '', color: '', storage: '', ram: '', condition: 'new', price: 0, promotional_price: null, cost_price: null, weight_grams: 0, stock_quantity: 10 }]);
-  }
-
-  function removeVariant(idx: number) {
-    if (variants.length <= 1) return;
-    setVariants(variants.filter((_, i) => i !== idx));
-  }
-
-  function updateVariant(idx: number, field: string, value: any) {
-    setVariants(variants.map((v, i) => i === idx ? { ...v, [field]: value } : v));
-    setValidationErrors([]);
-  }
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-
-    const errors = validateForm(form, variants);
-    if (errors.length > 0) {
-      setValidationErrors(errors);
-      return;
-    }
-
+  const onSubmit = (values: ProductFormValues) => {
+    setServerError('');
     createMutation.mutate({
-      ...form,
-      slug: form.slug || form.name.toLowerCase().replace(/\s+/g, '-'),
-      variants: variants.map(v => ({ ...v, price: Number(v.price) })),
+      ...values,
+      slug: values.slug || values.name.toLowerCase().replace(/\s+/g, '-'),
+      category_id: values.category_id || null,
+      brand_id: values.brand_id || null,
+      variants: values.variants.map((v) => ({ ...v, price: Number(v.price) })),
+      image_ids: uploadedImageIds,
     });
-  }
+  };
 
-  function updateField(field: string, value: any) {
-    setForm({ ...form, [field]: value });
-    setValidationErrors([]);
+  function handleUploadComplete(uploaded: any) {
+    setUploadedImageIds((prev) => [...prev, uploaded.id]);
+    setShowUploader(false);
   }
 
   return (
@@ -94,7 +95,7 @@ export default function NovoProdutoPage() {
           <p className="text-[#A0A0A0] text-sm">Preencha os dados do produto</p>
         </div>
         <button
-          onClick={handleSubmit}
+          onClick={handleSubmit(onSubmit)}
           disabled={createMutation.isPending}
           className="inline-flex items-center gap-2 bg-gold text-[#0A0A0A] px-6 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50"
         >
@@ -103,29 +104,58 @@ export default function NovoProdutoPage() {
         </button>
       </div>
 
-      {validationErrors.length > 0 && (
-        <div className="mb-4 px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-400">
-          <ul className="list-disc list-inside space-y-1">
-            {validationErrors.map((err, i) => <li key={i}>{err}</li>)}
-          </ul>
-        </div>
+      {serverError && (
+        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-4 rounded-xl mb-6">{serverError}</div>
       )}
 
-      {error && (
-        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-4 rounded-xl mb-6">{error}</div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Basic Info */}
         <div className="card-admin p-6">
           <h2 className="text-lg font-semibold mb-4">Informacoes Basicas</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Nome *</label><input className="input-admin w-full" value={form.name} onChange={e => updateField('name', e.target.value)} required /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Slug</label><input className="input-admin w-full" value={form.slug} onChange={e => updateField('slug', e.target.value)} placeholder={form.name.toLowerCase().replace(/\s+/g, '-')} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Status</label><select className="input-admin w-full" value={form.status} onChange={e => updateField('status', e.target.value)}><option value="draft">Rascunho</option><option value="published">Publicado</option><option value="archived">Arquivado</option></select></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Tags (separadas por virgula)</label><input className="input-admin w-full" value={form.tags} onChange={e => updateField('tags', e.target.value)} /></div>
-            <div className="col-span-2"><label className="block text-sm text-[#A0A0A0] mb-1">Descricao Curta</label><input className="input-admin w-full" value={form.short_description} onChange={e => updateField('short_description', e.target.value)} /></div>
-            <div className="col-span-2"><label className="block text-sm text-[#A0A0A0] mb-1">Descricao Completa</label><textarea className="input-admin w-full h-32" value={form.description} onChange={e => updateField('description', e.target.value)} /></div>
+            <div>
+              <label className="block text-sm text-[#A0A0A0] mb-1">Nome *</label>
+              <input className="input-admin w-full" {...register('name')} />
+              {errors.name && <p className="text-red-400 text-xs mt-1">{errors.name.message}</p>}
+            </div>
+            <div>
+              <label className="block text-sm text-[#A0A0A0] mb-1">Slug</label>
+              <input className="input-admin w-full" {...register('slug')} placeholder="auto-gerado" />
+            </div>
+            <div>
+              <label className="block text-sm text-[#A0A0A0] mb-1">Status</label>
+              <select className="input-admin w-full" {...register('status')}>
+                <option value="draft">Rascunho</option>
+                <option value="published">Publicado</option>
+                <option value="archived">Arquivado</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm text-[#A0A0A0] mb-1">Marca</label>
+              <select className="input-admin w-full" {...register('brand_id')}>
+                <option value="">Nenhuma</option>
+                {brands.map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm text-[#A0A0A0] mb-1">Categoria</label>
+              <select className="input-admin w-full" {...register('category_id')}>
+                <option value="">Nenhuma</option>
+                {categories.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm text-[#A0A0A0] mb-1">Tags (separadas por virgula)</label>
+              <input className="input-admin w-full" {...register('tags')} />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-sm text-[#A0A0A0] mb-1">Descricao Curta</label>
+              <input className="input-admin w-full" {...register('short_description')} />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-sm text-[#A0A0A0] mb-1">Descricao Completa</label>
+              <textarea className="input-admin w-full h-32" {...register('description')} />
+            </div>
           </div>
         </div>
 
@@ -133,8 +163,14 @@ export default function NovoProdutoPage() {
         <div className="card-admin p-6">
           <h2 className="text-lg font-semibold mb-4">SEO</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Titulo SEO</label><input className="input-admin w-full" value={form.seo_title} onChange={e => updateField('seo_title', e.target.value)} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Descricao SEO</label><input className="input-admin w-full" value={form.seo_description} onChange={e => updateField('seo_description', e.target.value)} /></div>
+            <div>
+              <label className="block text-sm text-[#A0A0A0] mb-1">Titulo SEO</label>
+              <input className="input-admin w-full" {...register('seo.meta_title')} />
+            </div>
+            <div>
+              <label className="block text-sm text-[#A0A0A0] mb-1">Descricao SEO</label>
+              <input className="input-admin w-full" {...register('seo.meta_description')} />
+            </div>
           </div>
         </div>
 
@@ -142,40 +178,74 @@ export default function NovoProdutoPage() {
         <div className="card-admin p-6">
           <h2 className="text-lg font-semibold mb-4">Especificacoes</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Garantia</label><input className="input-admin w-full" value={form.warranty} onChange={e => updateField('warranty', e.target.value)} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Modelo Compativel</label><input className="input-admin w-full" value={form.model_compatible} onChange={e => updateField('model_compatible', e.target.value)} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Material</label><input className="input-admin w-full" value={form.material} onChange={e => updateField('material', e.target.value)} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Tipo de Protecao</label><input className="input-admin w-full" value={form.protection_type} onChange={e => updateField('protection_type', e.target.value)} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Acessorios Inclusos</label><input className="input-admin w-full" value={form.accessories_included} onChange={e => updateField('accessories_included', e.target.value)} /></div>
+            <div><label className="block text-sm text-[#A0A0A0] mb-1">Garantia</label><input className="input-admin w-full" {...register('warranty')} /></div>
+            <div><label className="block text-sm text-[#A0A0A0] mb-1">Modelo Compativel</label><input className="input-admin w-full" {...register('model_compatible')} /></div>
+            <div><label className="block text-sm text-[#A0A0A0] mb-1">Material</label><input className="input-admin w-full" {...register('material')} /></div>
+            <div><label className="block text-sm text-[#A0A0A0] mb-1">Tipo de Protecao</label><input className="input-admin w-full" {...register('protection_type')} /></div>
+            <div><label className="block text-sm text-[#A0A0A0] mb-1">Acessorios Inclusos</label><input className="input-admin w-full" {...register('accessories_included')} /></div>
+            <div><label className="block text-sm text-[#A0A0A0] mb-1">Estoque Minimo</label><input type="number" className="input-admin w-full" {...register('min_stock')} /></div>
           </div>
+        </div>
+
+        {/* Images */}
+        <div className="card-admin p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold">Imagens ({uploadedImageIds.length})</h2>
+            <button type="button" onClick={() => setShowUploader(!showUploader)} className="inline-flex items-center gap-1 text-sm text-gold hover:underline">
+              <ImagePlus className="h-4 w-4" /> Adicionar Imagem
+            </button>
+          </div>
+          {showUploader && (
+            <div className="mb-4">
+              <ImageUploader productId="" onUploadComplete={handleUploadComplete} onCancel={() => setShowUploader(false)} />
+            </div>
+          )}
+          {uploadedImageIds.length === 0 && !showUploader && (
+            <p className="text-[#A0A0A0] text-sm text-center py-4 border border-dashed border-[#2E2E2E] rounded-xl">
+              As imagens podem ser adicionadas apos salvar o produto.
+            </p>
+          )}
         </div>
 
         {/* Variants */}
         <div className="card-admin p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold">Variantes</h2>
-            <button type="button" onClick={addVariant} className="inline-flex items-center gap-1 text-sm text-gold hover:underline">
+            <button type="button" onClick={() => append({ sku: '', name: '', color: '', storage: '', price: 0, promotional_price: 0, initial_stock: 10, condition: 'new' })} className="inline-flex items-center gap-1 text-sm text-gold hover:underline">
               <Plus className="h-4 w-4" /> Adicionar Variante
             </button>
           </div>
+          {errors.variants && !Array.isArray(errors.variants) && (
+            <p className="text-red-400 text-xs mb-3">{(errors.variants as any)?.root?.message || (errors.variants as any)?.message || 'Verifique as variantes'}</p>
+          )}
           <div className="space-y-4">
-            {variants.map((v, idx) => (
-              <div key={idx} className="bg-surface/50 rounded-xl p-4 border border-[#2E2E2E] relative">
+            {variantFields.map((field, idx) => (
+              <div key={field.id} className="bg-surface/50 rounded-xl p-4 border border-[#2E2E2E] relative">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-medium text-[#F5F5F5]">Variante {idx + 1}</span>
-                  {variants.length > 1 && (
-                    <button type="button" onClick={() => removeVariant(idx)} className="p-1 text-[#A0A0A0] hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
+                  {variantFields.length > 1 && (
+                    <button type="button" onClick={() => remove(idx)} className="p-1 text-[#A0A0A0] hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
                   )}
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">SKU *</label><input className="input-admin w-full text-sm" value={v.sku} onChange={e => updateVariant(idx, 'sku', e.target.value)} required /></div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Nome</label><input className="input-admin w-full text-sm" value={v.name} onChange={e => updateVariant(idx, 'name', e.target.value)} /></div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Cor</label><input className="input-admin w-full text-sm" value={v.color} onChange={e => updateVariant(idx, 'color', e.target.value)} /></div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Armazenamento</label><input className="input-admin w-full text-sm" value={v.storage} onChange={e => updateVariant(idx, 'storage', e.target.value)} placeholder="128GB" /></div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Preco *</label><input className="input-admin w-full text-sm" type="number" step="0.01" value={v.price} onChange={e => updateVariant(idx, 'price', Number(e.target.value))} required /></div>
+                  <div>
+                    <label className="block text-xs text-[#A0A0A0] mb-1">SKU *</label>
+                    <input className="input-admin w-full text-sm" {...register(`variants.${idx}.sku`)} />
+                    {errors.variants?.[idx]?.sku && <p className="text-red-400 text-[10px] mt-0.5">{errors.variants[idx]?.sku?.message}</p>}
+                  </div>
+                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Nome</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.name`)} /></div>
+                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Cor</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.color`)} /></div>
+                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Armazenamento</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.storage`)} /></div>
+                  <div>
+                    <label className="block text-xs text-[#A0A0A0] mb-1">Preco *</label>
+                    <input type="number" step="0.01" className="input-admin w-full text-sm" {...register(`variants.${idx}.price`)} />
+                    {errors.variants?.[idx]?.price && <p className="text-red-400 text-[10px] mt-0.5">{errors.variants[idx]?.price?.message}</p>}
+                  </div>
+                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Preco Promocional</label><input type="number" step="0.01" className="input-admin w-full text-sm" {...register(`variants.${idx}.promotional_price`)} /></div>
+                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Estoque Inicial</label><input type="number" className="input-admin w-full text-sm" {...register(`variants.${idx}.initial_stock`)} /></div>
                   <div>
                     <label className="block text-xs text-[#A0A0A0] mb-1">Condicao</label>
-                    <select className="input-admin w-full text-sm" value={v.condition} onChange={e => updateVariant(idx, 'condition', e.target.value)}>
+                    <select className="input-admin w-full text-sm" {...register(`variants.${idx}.condition`)}>
                       <option value="new">Novo</option>
                       <option value="seminovo">Seminovo</option>
                       <option value="vitrine">Vitrine</option>
@@ -183,8 +253,6 @@ export default function NovoProdutoPage() {
                       <option value="desbloqueado">Desbloqueado</option>
                     </select>
                   </div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Preco Promocional</label><input className="input-admin w-full text-sm" type="number" step="0.01" value={v.promotional_price ?? ''} onChange={e => updateVariant(idx, 'promotional_price', e.target.value ? Number(e.target.value) : null)} /></div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Estoque Inicial</label><input className="input-admin w-full text-sm" type="number" value={v.stock_quantity} onChange={e => updateVariant(idx, 'stock_quantity', parseInt(e.target.value) || 0)} /></div>
                 </div>
               </div>
             ))}

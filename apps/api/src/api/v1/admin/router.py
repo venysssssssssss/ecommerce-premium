@@ -8,6 +8,7 @@ from apps.api.src.api.v1.admin import (
     bulk,
     categories,
     coupons,
+    customers,
     dashboard,
     inventory,
     lgpd,
@@ -41,3 +42,4 @@ admin_router.include_router(stores.router, prefix="", tags=["admin-stores"])
 admin_router.include_router(usage.router, prefix="", tags=["admin-usage"])
 admin_router.include_router(coupons.router, prefix="/coupons", tags=["admin-coupons"])
 admin_router.include_router(bulk.router, prefix="/products", tags=["admin-bulk"])
+admin_router.include_router(customers.router, prefix="", tags=["admin-customers"])

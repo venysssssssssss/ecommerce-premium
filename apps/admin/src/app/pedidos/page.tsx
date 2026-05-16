@@ -1,30 +1,42 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, ShoppingBag, ArrowRight, GripVertical } from 'lucide-react';
+import { Search, ShoppingBag, ArrowRight, X, ChevronLeft, ChevronRight, Download, Mail, RotateCcw } from 'lucide-react';
 import { api } from '@/lib/api';
 
 const statusLabels: Record<string, string> = {
   pending_payment: 'Ag. Pagamento',
+  payment_under_review: 'Pag. em Revisão',
   paid: 'Pago',
   confirmed: 'Confirmado',
   picking: 'Separando',
+  ready_for_pickup: 'Pronto p/ Retirada',
   shipped: 'Enviado',
   out_for_delivery: 'Em Rota',
   delivered: 'Entregue',
   canceled: 'Cancelado',
+  refunded: 'Reembolsado',
+  return_requested: 'Devolução Solicitada',
+  returned: 'Devolvido',
+  failed: 'Falhou',
 };
 
 const statusColors: Record<string, string> = {
   pending_payment: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
+  payment_under_review: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
   paid: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
   confirmed: 'bg-green-500/10 text-green-400 border-green-500/20',
   picking: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+  ready_for_pickup: 'bg-teal-500/10 text-teal-400 border-teal-500/20',
   shipped: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
   out_for_delivery: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
   delivered: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
   canceled: 'bg-red-500/10 text-red-400 border-red-500/20',
+  refunded: 'bg-gray-500/10 text-gray-400 border-gray-500/20',
+  return_requested: 'bg-pink-500/10 text-pink-400 border-pink-500/20',
+  returned: 'bg-slate-500/10 text-slate-400 border-slate-500/20',
+  failed: 'bg-red-700/10 text-red-500 border-red-700/20',
 };
 
 const kanbanColumns = [
@@ -33,31 +45,43 @@ const kanbanColumns = [
   { key: 'confirmed', label: 'Confirmado', icon: '✅' },
   { key: 'picking', label: 'Separando', icon: '📦' },
   { key: 'shipped', label: 'Enviado', icon: '🚚' },
+  { key: 'out_for_delivery', label: 'Em Rota', icon: '🛵' },
   { key: 'delivered', label: 'Entregue', icon: '🏠' },
   { key: 'canceled', label: 'Cancelado', icon: '❌' },
 ];
 
 const nextStatus: Record<string, string[]> = {
-  pending_payment: ['paid', 'canceled'],
+  pending_payment: ['payment_under_review', 'paid', 'canceled', 'failed'],
+  payment_under_review: ['paid', 'canceled', 'failed'],
   paid: ['confirmed', 'canceled'],
   confirmed: ['picking', 'canceled'],
-  picking: ['shipped', 'canceled'],
-  shipped: ['out_for_delivery', 'delivered'],
+  picking: ['ready_for_pickup', 'canceled'],
+  ready_for_pickup: ['shipped', 'canceled'],
+  shipped: ['out_for_delivery'],
   out_for_delivery: ['delivered'],
 };
-
-const statusFilterLabels = Object.entries(statusLabels).map(([value, label]) => ({ value, label }));
 
 interface OrderItem {
   id: string;
   order_number: string;
   customer_name: string;
   customer_email: string;
+  customer_phone: string;
   status: string;
   total: number;
+  subtotal: number;
+  discount: number;
+  shipping_cost: number;
   items_count: number;
   created_at: string;
   items: any[];
+  addresses: any[];
+  payments: any[];
+  status_history: any[];
+  shipping_method: string;
+  tracking_code?: string;
+  notes?: string;
+  coupon_code?: string;
 }
 
 export default function AdminOrdersPage() {
@@ -65,16 +89,29 @@ export default function AdminOrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [refunding, setRefunding] = useState<{ order: OrderItem; amount: number; reason: string } | null>(null);
+
+  const perPage = 50;
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-orders', search],
+    queryKey: ['admin-orders', search, page, dateFrom, dateTo, statusFilter],
     queryFn: () => api.get<{ data: OrderItem[]; meta: any }>('/admin/orders', {
-      per_page: 100,
       search: search || undefined,
+      page,
+      per_page: perPage,
+      date_from: dateFrom || undefined,
+      date_to: dateTo || undefined,
+      status: statusFilter || undefined,
     }),
   });
 
   const orders = data?.data || [];
+  const meta = data?.meta;
+  const totalPages = meta ? Math.ceil(meta.total / perPage) : 1;
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status, note }: { id: string; status: string; note: string }) =>
@@ -82,13 +119,29 @@ export default function AdminOrdersPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-orders'] });
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
-      setSelectedOrder(null);
+      if (selectedOrder) setSelectedOrder(null);
     },
+  });
+
+  const refundMutation = useMutation({
+    mutationFn: ({ id, amount, reason }: { id: string; amount: number; reason: string }) =>
+      api.post(`/admin/orders/${id}/refund`, { amount, reason }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-orders'] });
+      setRefunding(null);
+      if (selectedOrder) setSelectedOrder(null);
+    },
+  });
+
+  const resendEmailMutation = useMutation({
+    mutationFn: (id: string) => api.post(`/admin/orders/${id}/resend-email`, {}),
+    onSuccess: () => alert('E-mail reenviado com sucesso.'),
+    onError: (err: Error) => alert('Erro: ' + err.message),
   });
 
   const formatCurrency = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
-  // Group orders by status for kanban
+  // Group orders by status for kanban (kanban shows all from current fetch)
   const ordersByStatus: Record<string, OrderItem[]> = {};
   kanbanColumns.forEach(col => ordersByStatus[col.key] = []);
   orders.forEach(o => {
@@ -99,14 +152,40 @@ export default function AdminOrdersPage() {
     return nextStatus[status] || [];
   }
 
+  function toggleStatusFilter(status: string) {
+    setStatusFilter(prev => prev === status ? '' : status);
+    setPage(1);
+  }
+
+  function exportCSV() {
+    const headers = ['Pedido', 'Cliente', 'Email', 'Status', 'Total', 'Data'];
+    const rows = orders.map(o => [
+      o.order_number,
+      o.customer_name,
+      o.customer_email,
+      statusLabels[o.status] || o.status,
+      o.total.toString(),
+      new Date(o.created_at).toLocaleDateString('pt-BR'),
+    ]);
+    const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `pedidos-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Pedidos</h1>
-          <p className="text-premium-muted text-sm">{orders.length} pedidos</p>
+          <p className="text-premium-muted text-sm">{meta?.total ?? orders.length} pedidos</p>
         </div>
         <div className="flex gap-2">
+          <button onClick={exportCSV} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-surface text-premium-muted border border-border hover:text-premium-text transition-colors">
+            <Download className="h-4 w-4" /> Exportar CSV
+          </button>
           <button
             onClick={() => setViewMode('kanban')}
             className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${viewMode === 'kanban' ? 'bg-gold/10 text-gold border border-gold/30' : 'bg-surface text-premium-muted border border-border'}`}
@@ -122,11 +201,38 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {/* Search */}
-      <div className="relative max-w-xs mb-6">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-premium-muted" />
-        <input placeholder="Buscar por cliente, email, pedido..." className="input-admin pl-10 w-full"
-          value={search} onChange={e => setSearch(e.target.value)} />
+      {/* Toolbar: Search + Date Filters + Status Filter */}
+      <div className="flex flex-wrap gap-3 mb-6 items-center">
+        <div className="relative max-w-xs">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-premium-muted" />
+          <input placeholder="Buscar cliente, email, pedido..." className="input-admin pl-10 w-full"
+            value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+        </div>
+        <input
+          type="date"
+          className="input-admin text-sm"
+          value={dateFrom}
+          onChange={e => { setDateFrom(e.target.value); setPage(1); }}
+          title="Data início"
+        />
+        <span className="text-premium-muted text-sm">até</span>
+        <input
+          type="date"
+          className="input-admin text-sm"
+          value={dateTo}
+          onChange={e => { setDateTo(e.target.value); setPage(1); }}
+          title="Data fim"
+        />
+        <select
+          className="input-admin text-sm"
+          value={statusFilter}
+          onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+        >
+          <option value="">Todos os status</option>
+          {Object.entries(statusLabels).map(([k, v]) => (
+            <option key={k} value={k}>{v}</option>
+          ))}
+        </select>
       </div>
 
       {/* Kanban View */}
@@ -160,7 +266,6 @@ export default function AdminOrdersPage() {
                         <span className="text-sm font-semibold text-gold">{formatCurrency(order.total)}</span>
                         <span className="text-xs text-premium-muted">{order.items_count} itens</span>
                       </div>
-                      {/* Move actions */}
                       {getNextStatuses(order.status).length > 0 && (
                         <div className="flex gap-1 mt-3 pt-3 border-t border-border">
                           {getNextStatuses(order.status).map(next => (
@@ -197,89 +302,275 @@ export default function AdminOrdersPage() {
                   <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Cliente</th>
                   <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Status</th>
                   <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Total</th>
+                  <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Data</th>
                   <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Ações</th>
                 </tr>
               </thead>
               <tbody>
-                {orders.map(order => (
-                  <tr key={order.id} className="border-b border-border hover:bg-surface/50 text-sm">
-                    <td className="px-4 py-3 font-mono text-gold">{order.order_number}</td>
-                    <td className="px-4 py-3">{order.customer_name}</td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[order.status] || ''}`}>
-                        {statusLabels[order.status] || order.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-semibold">{formatCurrency(order.total)}</td>
-                    <td className="px-4 py-3">
-                      <select
-                        className="input-admin text-xs py-1 px-2"
-                        value={order.status}
-                        onChange={e => {
-                          if (e.target.value !== order.status) {
-                            statusMutation.mutate({ id: order.id, status: e.target.value, note: 'Status update' });
-                          }
-                        }}
-                      >
-                        {Object.entries(statusLabels).map(([k, v]) => (
-                          <option key={k} value={k}>{v}</option>
-                        ))}
-                      </select>
+                {isLoading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i} className="border-b border-border animate-pulse">
+                      {Array.from({ length: 6 }).map((_, j) => (
+                        <td key={j} className="px-4 py-4"><div className="h-4 bg-surface rounded w-16" /></td>
+                      ))}
+                    </tr>
+                  ))
+                ) : orders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-12 text-center text-premium-muted">
+                      <ShoppingBag className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                      Nenhum pedido encontrado
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  orders.map(order => (
+                    <tr key={order.id} className="border-b border-border hover:bg-surface/50 text-sm cursor-pointer" onClick={() => setSelectedOrder(order)}>
+                      <td className="px-4 py-3 font-mono text-gold">{order.order_number}</td>
+                      <td className="px-4 py-3">
+                        <div>{order.customer_name}</div>
+                        <div className="text-xs text-premium-muted">{order.customer_email}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[order.status] || ''}`}>
+                          {statusLabels[order.status] || order.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-semibold">{formatCurrency(order.total)}</td>
+                      <td className="px-4 py-3 text-xs text-premium-muted">{new Date(order.created_at).toLocaleDateString('pt-BR')}</td>
+                      <td className="px-4 py-3">
+                        <button
+                          onClick={e => { e.stopPropagation(); setSelectedOrder(order); }}
+                          className="text-xs text-gold hover:underline"
+                        >
+                          Detalhes
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
         </div>
       )}
 
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 mt-6">
+          <button
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            disabled={page <= 1}
+            className="p-2 rounded-lg bg-surface text-premium-muted hover:text-gold disabled:opacity-30 transition-colors"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <span className="text-sm text-premium-muted">Página {page} de {totalPages}</span>
+          <button
+            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages}
+            className="p-2 rounded-lg bg-surface text-premium-muted hover:text-gold disabled:opacity-30 transition-colors"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       {/* Order Detail Modal */}
       {selectedOrder && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setSelectedOrder(null)}>
-          <div className="card-admin p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold">{selectedOrder.order_number}</h2>
-              <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[selectedOrder.status] || ''}`}>
-                {statusLabels[selectedOrder.status] || selectedOrder.status}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="card-admin p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-6">
               <div>
-                <p className="text-xs text-premium-muted">Cliente</p>
-                <p className="text-sm">{selectedOrder.customer_name}</p>
+                <h2 className="text-xl font-bold">{selectedOrder.order_number}</h2>
+                <p className="text-xs text-premium-muted">{new Date(selectedOrder.created_at).toLocaleString('pt-BR')}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[selectedOrder.status] || ''}`}>
+                  {statusLabels[selectedOrder.status] || selectedOrder.status}
+                </span>
+                <button onClick={() => setSelectedOrder(null)} className="p-1 text-premium-muted hover:text-premium-text">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              {/* Customer Info */}
+              <div>
+                <p className="text-xs text-premium-muted mb-1 uppercase font-medium">Cliente</p>
+                <p className="text-sm font-semibold">{selectedOrder.customer_name}</p>
                 <p className="text-sm text-premium-muted">{selectedOrder.customer_email}</p>
+                {selectedOrder.customer_phone && <p className="text-sm text-premium-muted">{selectedOrder.customer_phone}</p>}
               </div>
+              {/* Financial */}
               <div>
-                <p className="text-xs text-premium-muted">Total</p>
-                <p className="text-lg font-bold text-gold">{formatCurrency(selectedOrder.total)}</p>
+                <p className="text-xs text-premium-muted mb-1 uppercase font-medium">Financeiro</p>
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between"><span className="text-premium-muted">Subtotal</span><span>{formatCurrency(selectedOrder.subtotal)}</span></div>
+                  {selectedOrder.discount > 0 && (
+                    <div className="flex justify-between"><span className="text-premium-muted">Desconto</span><span className="text-red-400">-{formatCurrency(selectedOrder.discount)}</span></div>
+                  )}
+                  <div className="flex justify-between"><span className="text-premium-muted">Frete</span><span>{formatCurrency(selectedOrder.shipping_cost)}</span></div>
+                  <div className="flex justify-between font-bold text-gold pt-1 border-t border-border"><span>Total</span><span>{formatCurrency(selectedOrder.total)}</span></div>
+                </div>
               </div>
             </div>
-            <div className="mb-4">
-              <p className="text-xs text-premium-muted mb-2">Itens ({selectedOrder.items_count})</p>
+
+            {/* Items */}
+            <div className="mb-6">
+              <p className="text-xs text-premium-muted mb-2 uppercase font-medium">Itens ({selectedOrder.items_count})</p>
               <div className="space-y-2">
                 {selectedOrder.items?.map((item: any) => (
-                  <div key={item.id} className="flex items-center justify-between bg-surface/50 p-2 rounded-lg">
-                    <span className="text-sm">{item.product_name} {item.variant_name && `- ${item.variant_name}`}</span>
-                    <span className="text-sm font-mono text-premium-muted">{item.quantity}x {formatCurrency(item.unit_price)}</span>
+                  <div key={item.id} className="flex items-center justify-between bg-surface/50 p-3 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      {item.image_url && <img src={item.image_url} alt="" className="w-10 h-10 rounded object-cover bg-surface" />}
+                      <div>
+                        <p className="text-sm">{item.product_name}</p>
+                        {item.variant_name && <p className="text-xs text-premium-muted">{item.variant_name} — SKU: {item.sku}</p>}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-sm font-mono text-premium-muted">{item.quantity}x {formatCurrency(item.unit_price)}</span>
+                      <p className="text-sm font-semibold">{formatCurrency(item.total_price)}</p>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
-            {/* Transition buttons */}
-            {getNextStatuses(selectedOrder.status).length > 0 && (
-              <div className="flex gap-2">
-                {getNextStatuses(selectedOrder.status).map(next => (
-                  <button
-                    key={next}
-                    onClick={() => statusMutation.mutate({ id: selectedOrder.id, status: next, note: 'Transition' })}
-                    className="btn-gold px-4 py-2 rounded-lg text-sm flex items-center gap-2"
-                  >
-                    <ArrowRight className="h-4 w-4" /> Mover para {statusLabels[next]}
-                  </button>
+
+            {/* Status Timeline */}
+            {selectedOrder.status_history && selectedOrder.status_history.length > 0 && (
+              <div className="mb-6">
+                <p className="text-xs text-premium-muted mb-3 uppercase font-medium">Linha do Tempo</p>
+                <div className="relative pl-6">
+                  <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-border" />
+                  <div className="space-y-4">
+                    {[...selectedOrder.status_history].reverse().map((h: any, i: number) => (
+                      <div key={h.id || i} className="relative">
+                        <div className={`absolute left-[-18px] top-1.5 w-3 h-3 rounded-full border-2 ${
+                          i === 0 ? 'bg-blue-400 border-blue-400' : 'bg-surface border-premium-muted'
+                        }`} />
+                        <div>
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span className={`text-xs px-1.5 py-0.5 rounded-full border ${statusColors[h.new_status] || ''}`}>
+                              {statusLabels[h.new_status] || h.new_status}
+                            </span>
+                            <span className="text-xs text-premium-muted">
+                              {new Date(h.created_at).toLocaleString('pt-BR')}
+                            </span>
+                          </div>
+                          {h.note && <p className="text-xs text-premium-muted mt-1">{h.note}</p>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Payments */}
+            {selectedOrder.payments && selectedOrder.payments.length > 0 && (
+              <div className="mb-6">
+                <p className="text-xs text-premium-muted mb-2 uppercase font-medium">Pagamentos</p>
+                {selectedOrder.payments.map((p: any) => (
+                  <div key={p.id} className="flex items-center justify-between bg-surface/50 p-2 rounded-lg mb-1 text-sm">
+                    <span className="capitalize">{p.method}</span>
+                    <div className="flex items-center gap-3">
+                      <span>{formatCurrency(p.amount)}</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-surface text-premium-muted">{p.status}</span>
+                    </div>
+                  </div>
                 ))}
               </div>
             )}
+
+            {/* Address */}
+            {selectedOrder.addresses && selectedOrder.addresses.length > 0 && (
+              <div className="mb-6">
+                <p className="text-xs text-premium-muted mb-2 uppercase font-medium">Endereço de Entrega</p>
+                {selectedOrder.addresses.map((a: any) => (
+                  <div key={a.id} className="text-sm bg-surface/50 p-3 rounded-lg">
+                    <p className="font-medium">{a.recipient_name}</p>
+                    <p className="text-premium-muted">{a.street}, {a.number} — {a.neighborhood}</p>
+                    <p className="text-premium-muted">{a.city}/{a.state} — {a.zip_code}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap gap-2 pt-4 border-t border-border">
+              {getNextStatuses(selectedOrder.status).map(next => (
+                <button
+                  key={next}
+                  onClick={() => statusMutation.mutate({ id: selectedOrder.id, status: next, note: 'Manual transition' })}
+                  className="btn-gold px-4 py-2 rounded-lg text-sm flex items-center gap-2"
+                >
+                  <ArrowRight className="h-4 w-4" /> {statusLabels[next]}
+                </button>
+              ))}
+              {['paid', 'confirmed'].includes(selectedOrder.status) && (
+                <button
+                  onClick={() => setRefunding({ order: selectedOrder, amount: selectedOrder.total, reason: '' })}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors"
+                >
+                  <RotateCcw className="h-4 w-4" /> Reembolso
+                </button>
+              )}
+              <button
+                onClick={() => resendEmailMutation.mutate(selectedOrder.id)}
+                disabled={resendEmailMutation.isPending}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-surface text-premium-muted border border-border hover:text-premium-text transition-colors"
+              >
+                <Mail className="h-4 w-4" /> Reenviar E-mail
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Refund Modal */}
+      {refunding && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60]" onClick={() => setRefunding(null)}>
+          <div className="card-admin p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
+            <h2 className="text-lg font-bold mb-4">Confirmar Reembolso</h2>
+            <p className="text-sm text-premium-muted mb-4">
+              Pedido: <span className="font-mono text-premium-text">{refunding.order.order_number}</span>
+            </p>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm text-premium-muted mb-1">Valor do reembolso</label>
+                <input
+                  type="number"
+                  className="input-admin w-full"
+                  value={refunding.amount}
+                  onChange={e => setRefunding({ ...refunding, amount: parseFloat(e.target.value) || 0 })}
+                  min={0}
+                  max={refunding.order.total}
+                  step="0.01"
+                />
+                <p className="text-xs text-premium-muted mt-1">Valor total do pedido: {formatCurrency(refunding.order.total)}</p>
+              </div>
+              <div>
+                <label className="block text-sm text-premium-muted mb-1">Motivo *</label>
+                <textarea
+                  className="input-admin w-full h-20"
+                  value={refunding.reason}
+                  onChange={e => setRefunding({ ...refunding, reason: e.target.value })}
+                  placeholder="Descreva o motivo do reembolso..."
+                />
+              </div>
+              <div className="flex gap-3 justify-end">
+                <button onClick={() => setRefunding(null)} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
+                <button
+                  onClick={() => refundMutation.mutate({ id: refunding.order.id, amount: refunding.amount, reason: refunding.reason })}
+                  disabled={!refunding.reason.trim() || refunding.amount <= 0 || refundMutation.isPending}
+                  className="bg-red-500/10 text-red-400 border border-red-500/20 px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-500/20 transition-colors"
+                >
+                  Confirmar Reembolso
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Tag, Pencil, Trash2, Search, Upload } from 'lucide-react';
+import { Plus, Tag, Pencil, Trash2, Search, Upload, ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '@/lib/api';
 
 interface Brand {
@@ -12,26 +12,41 @@ interface Brand {
   description: string;
   logo_url: string;
   is_active: boolean;
+  product_count?: number;
   created_at: string;
+}
+
+interface BrandMeta {
+  page: number;
+  per_page: number;
+  total: number;
 }
 
 export default function MarcasPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<Brand | null>(null);
   const [form, setForm] = useState({ name: '', slug: '', description: '' });
   const [error, setError] = useState('');
 
+  const perPage = 12;
+
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-brands', search],
-    queryFn: () => api.get<{ data: Brand[]; meta: any }>('/admin/brands', {
+    queryKey: ['admin-brands', search, page, statusFilter],
+    queryFn: () => api.get<{ data: Brand[]; meta: BrandMeta }>('/admin/brands', {
       search: search || undefined,
-      per_page: 100,
+      page,
+      per_page: perPage,
+      is_active: statusFilter === 'all' ? undefined : statusFilter === 'active',
     }),
   });
 
   const brands = data?.data || [];
+  const meta = data?.meta;
+  const totalPages = meta ? Math.ceil(meta.total / perPage) : 1;
 
   const createMutation = useMutation({
     mutationFn: (body: any) => api.post('/admin/brands', body),
@@ -76,7 +91,7 @@ export default function MarcasPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Marcas</h1>
-          <p className="text-premium-muted text-sm">{brands.length} marcas</p>
+          <p className="text-premium-muted text-sm">{meta?.total ?? brands.length} marcas</p>
         </div>
         <button
           onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
@@ -116,11 +131,24 @@ export default function MarcasPage() {
         </div>
       )}
 
-      {/* Search */}
-      <div className="flex gap-3 mb-6">
+      {/* Search + Filters */}
+      <div className="flex flex-wrap gap-3 mb-6 items-center">
         <div className="relative flex-1 max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-premium-muted" />
-          <input placeholder="Buscar marcas..." className="input-admin pl-10 w-full" value={search} onChange={e => setSearch(e.target.value)} />
+          <input placeholder="Buscar marcas..." className="input-admin pl-10 w-full" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+        </div>
+        <div className="flex gap-1 bg-surface rounded-xl p-1">
+          {(['all', 'active', 'inactive'] as const).map(f => (
+            <button
+              key={f}
+              onClick={() => { setStatusFilter(f); setPage(1); }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                statusFilter === f ? 'bg-gold/10 text-gold' : 'text-premium-muted hover:text-premium-text'
+              }`}
+            >
+              {f === 'all' ? 'Todos' : f === 'active' ? 'Ativos' : 'Inativos'}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -151,7 +179,14 @@ export default function MarcasPage() {
                     </div>
                   )}
                   <div>
-                    <h3 className="font-semibold text-premium-text">{brand.name}</h3>
+                    <h3 className="font-semibold text-premium-text flex items-center gap-2">
+                      {brand.name}
+                      {brand.product_count != null && brand.product_count > 0 && (
+                        <span className="text-xs bg-gold/10 text-gold px-1.5 py-0.5 rounded-full font-normal">
+                          {brand.product_count}
+                        </span>
+                      )}
+                    </h3>
                     <p className="text-xs text-premium-muted">{brand.slug}</p>
                   </div>
                 </div>
@@ -172,6 +207,29 @@ export default function MarcasPage() {
           ))
         )}
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 mt-6">
+          <button
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            disabled={page <= 1}
+            className="p-2 rounded-lg bg-surface text-premium-muted hover:text-gold disabled:opacity-30 transition-colors"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <span className="text-sm text-premium-muted">
+            Página {page} de {totalPages}
+          </span>
+          <button
+            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages}
+            className="p-2 rounded-lg bg-surface text-premium-muted hover:text-gold disabled:opacity-30 transition-colors"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

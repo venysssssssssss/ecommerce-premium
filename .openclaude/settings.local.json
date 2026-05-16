@@ -139,7 +139,8 @@
       "Bash(echo \" -> admin index\")",
       "Bash(echo \" -> admin login via Caddy\")",
       "Bash(echo \" -> admin dashboard via Caddy\")",
-      "mcp__dual-graph__graph_register_edit"
+      "mcp__dual-graph__graph_register_edit",
+      "mcp__dual-graph__graph_read"
     ]
   }
 }

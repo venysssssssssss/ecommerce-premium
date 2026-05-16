@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   DollarSign,
@@ -10,14 +10,63 @@ import {
   AlertTriangle,
   Tag,
   ArrowUpRight,
+  Bell,
+  Download,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Skeleton, ErrorState } from '@thuram/ui';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from 'recharts';
+
+const PERIOD_OPTIONS = [
+  { label: '7 dias', value: '7' },
+  { label: '30 dias', value: '30' },
+  { label: '90 dias', value: '90' },
+  { label: 'Personalizado', value: 'custom' },
+] as const;
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+}
+
+function exportCSV(rows: any[], filename: string) {
+  if (rows.length === 0) return;
+  const headers = Object.keys(rows[0]);
+  const csv = [headers.join(','), ...rows.map((r) => headers.map((h) => JSON.stringify(r[h] ?? '')).join(','))].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 function DashboardContent() {
+  const [period, setPeriod] = useState('30');
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
+
+  const params: Record<string, string> = { period };
+  if (period === 'custom' && customStart && customEnd) {
+    params.start_date = customStart;
+    params.end_date = customEnd;
+  }
+
   const { data, isLoading, error, refetch } = useQuery<{ data: any }>({
-    queryKey: ['admin-dashboard'],
-    queryFn: () => api.get('/admin/dashboard'),
+    queryKey: ['admin-dashboard', period, customStart, customEnd],
+    queryFn: () => api.get('/admin/dashboard', { params }),
     refetchInterval: 30_000,
     staleTime: 60_000,
     gcTime: 5 * 60_000,
@@ -37,9 +86,7 @@ function DashboardContent() {
   const revenueByDay = data?.data?.revenue_by_day || [];
   const funnel = data?.data?.funnel || [];
   const recentOrders = data?.data?.recent_orders || [];
-
-  const formatCurrency = (value: number) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+  const alerts = data?.data?.alerts || { low_stock: 0, pending_orders: 0, pending_reviews: 0 };
 
   const kpis = [
     { label: 'Faturamento Bruto', value: stats?.gross_revenue != null ? formatCurrency(stats.gross_revenue) : '\u2014', sub: `${stats?.paid_orders ?? 0} pedidos pagos`, icon: DollarSign, color: 'text-green-400', bg: 'bg-green-500/10', dot: 'status-active', trend: stats?.gross_revenue > 0 ? 'up' : null },
@@ -68,7 +115,10 @@ function DashboardContent() {
     );
   }
 
-  const maxRevenue = Math.max(...revenueByDay.map((d: any) => d.revenue), 1);
+  const chartData = revenueByDay.map((d: any) => ({
+    date: formatDate(d.date),
+    revenue: d.revenue,
+  }));
 
   const statusColors: Record<string, string> = {
     pending_payment: 'bg-yellow-500',
@@ -92,15 +142,42 @@ function DashboardContent() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Dashboard</h1>
           <p className="text-[#A0A0A0] text-sm mt-1">Visao geral do negocio</p>
         </div>
+
+        {/* Date Range Picker */}
+        <div className="flex items-center gap-1 bg-surface rounded-xl p-1 border border-[#2E2E2E]">
+          {PERIOD_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              onClick={() => setPeriod(opt.value)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                period === opt.value
+                  ? 'bg-gold text-[#0A0A0A]'
+                  : 'text-[#A0A0A0] hover:text-[#F5F5F5]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
 
+      {/* Custom Date Range */}
+      {period === 'custom' && (
+        <div className="flex items-center gap-3 mb-4 px-4 py-3 bg-surface rounded-xl border border-[#2E2E2E]">
+          <label className="text-xs text-[#A0A0A0]">De:</label>
+          <input type="date" className="input-admin text-sm" value={customStart} onChange={(e) => setCustomStart(e.target.value)} />
+          <label className="text-xs text-[#A0A0A0]">Ate:</label>
+          <input type="date" className="input-admin text-sm" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} />
+        </div>
+      )}
+
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
         {kpis.map(({ label, value, sub, icon: Icon, color, bg, dot, trend }) => (
           <div key={label} className="card-admin p-5">
             <div className="flex items-center justify-between mb-3">
@@ -120,40 +197,73 @@ function DashboardContent() {
         ))}
       </div>
 
+      {/* Alerts Card */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        {[
+          { label: 'Estoque Baixo', count: alerts.low_stock ?? stats?.low_stock_products ?? 0, icon: AlertTriangle },
+          { label: 'Pedidos Pendentes >24h', count: alerts.pending_orders ?? 0, icon: Bell },
+          { label: 'Reviews Pendentes', count: alerts.pending_reviews ?? 0, icon: Bell },
+        ].map(({ label, count, icon: Icon }) => (
+          <div
+            key={label}
+            className={`card-admin p-4 flex items-center gap-3 border-l-4 ${
+              count > 0 ? 'border-l-red-500' : 'border-l-green-500'
+            }`}
+          >
+            <div className={`p-2 rounded-xl ${count > 0 ? 'bg-red-500/10' : 'bg-green-500/10'}`}>
+              <Icon className={`h-5 w-5 ${count > 0 ? 'text-red-400' : 'text-green-400'}`} />
+            </div>
+            <div>
+              <p className="text-xs text-[#A0A0A0]">{label}</p>
+              <p className={`text-lg font-bold ${count > 0 ? 'text-red-400' : 'text-green-400'}`}>{count}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        {/* Revenue Chart */}
+        {/* Revenue Chart with Recharts */}
         <div className="card-admin p-6">
-          <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-gold" /> Receita (30 dias)
-          </h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-gold" /> Receita ({period} dias)
+            </h3>
+            <button
+              onClick={() => exportCSV(chartData, `receita-${period}d.csv`)}
+              className="p-1.5 text-[#A0A0A0] hover:text-gold transition-colors"
+              title="Exportar CSV"
+            >
+              <Download className="h-4 w-4" />
+            </button>
+          </div>
           {revenueByDay.length === 0 ? (
             <p className="text-[#A0A0A0] text-sm text-center py-8">Sem dados</p>
           ) : (
-            <div className="flex items-end gap-1 h-32">
-              {revenueByDay.map((d: any) => (
-                <div key={d.date} className="flex-1 group relative" title={`${d.date.slice(0, 10)}: ${formatCurrency(d.revenue)}`}>
-                  <div
-                    className="w-full rounded-t transition-all duration-200"
-                    style={{
-                      height: `${(d.revenue / maxRevenue) * 100}%`,
-                      minHeight: d.revenue > 0 ? '4px' : '0',
-                      background: d.revenue > 0
-                        ? 'linear-gradient(to top, #A8892E, #C9A84C, #D4B96A)'
-                        : 'transparent',
-                      opacity: 0.85,
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#2E2E2E" />
+                <XAxis dataKey="date" tick={{ fill: '#A0A0A0', fontSize: 11 }} />
+                <YAxis tick={{ fill: '#A0A0A0', fontSize: 11 }} />
+                <Tooltip
+                  contentStyle={{
+                    background: '#1A1A1A',
+                    border: '1px solid #2E2E2E',
+                    borderRadius: '8px',
+                    color: '#F5F5F5',
+                  }}
+                  formatter={(value: number) => [formatCurrency(value), 'Receita']}
+                />
+                <Bar dataKey="revenue" fill="#C9A84C" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           )}
         </div>
 
         {/* Order Funnel */}
         <div className="card-admin p-6">
           <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-            <ShoppingBag className="h-4 w-4 text-gold" /> Funil de Pedidos (30 dias)
+            <ShoppingBag className="h-4 w-4 text-gold" /> Funil de Pedidos
           </h3>
           {funnel.length === 0 ? (
             <p className="text-[#A0A0A0] text-sm text-center py-8">Sem dados</p>
@@ -205,7 +315,11 @@ function DashboardContent() {
               <tbody>
                 {recentOrders.map((o: any) => (
                   <tr key={o.id} className="border-b border-border/50 hover:bg-surface/50 text-sm">
-                    <td className="px-4 py-3 font-mono text-gold">{o.order_number}</td>
+                    <td className="px-4 py-3 font-mono">
+                      <a href={`/pedidos?id=${o.id}`} className="text-gold hover:underline">
+                        {o.order_number}
+                      </a>
+                    </td>
                     <td className="px-4 py-3">{o.customer_name}</td>
                     <td className="px-4 py-3">
                       <span className={`text-xs px-2 py-0.5 rounded-full ${
