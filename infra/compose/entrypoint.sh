@@ -18,19 +18,24 @@ asyncio.run(check())
 done
 echo "PostgreSQL ready."
 
-echo "Creating tables..."
+echo "Resetting schema..."
 python3 -c "
 import asyncio
 from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy import text
 from apps.api.src.infrastructure.db.models import Base
 async def main():
     e = create_async_engine('${DB}')
     async with e.begin() as c:
-        await c.run_sync(Base.metadata.create_all)
-    print('Tables OK')
+        await c.run_sync(Base.metadata.drop_all)
+        await c.execute(text('DROP TABLE IF EXISTS alembic_version'))
     await e.dispose()
 asyncio.run(main())
 "
+
+echo "Running migrations..."
+cd /app/apps/api && DATABASE_URL="${DB}" alembic upgrade head
+cd /app
 
 echo "Seeding..."
 DATABASE_URL="${DB}" REDIS_URL="${REDIS_URL:-redis://redis:6379/0}" python3 apps/api/src/scripts/seed.py 2>&1 || echo "Seed warning (may already exist)"

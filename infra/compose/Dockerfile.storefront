@@ -25,7 +25,7 @@ RUN mkdir -p /app/public \
 RUN python3 /restore_package.py /app/package.json
 
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+ENV NEXT_PUBLIC_API_URL=/api/v1
 EXPOSE 3000
 
 RUN npx next build --no-lint

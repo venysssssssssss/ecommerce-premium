@@ -14,10 +14,12 @@ RUN pip install --no-cache-dir \
     "redis[hiredis]" arq structlog boto3 minio httpx \
     opentelemetry-api opentelemetry-sdk opentelemetry-instrumentation-fastapi \
     opentelemetry-exporter-otlp prometheus-client "python-jose[cryptography]" \
-    "passlib[bcrypt]" python-multipart meilisearch pyyaml asyncpg
+    "bcrypt" python-multipart meilisearch pyyaml asyncpg
 
 # Copy entire source tree (monorepo imports use apps.api.src.*)
 COPY apps/api/src /app/apps/api/src
+COPY apps/api/alembic /app/apps/api/alembic
+COPY apps/api/alembic.ini /app/apps/api/alembic.ini
 COPY apps/worker/src /app/apps/worker/src
 
 ENV PYTHONPATH=/app
