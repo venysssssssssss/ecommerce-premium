@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
+import { loginFormSchema } from '@/lib/validations';
 import { Eye, EyeOff, Loader2, LogIn, ShieldAlert } from 'lucide-react';
 
 export default function LoginPage() {
@@ -19,20 +20,15 @@ export default function LoginPage() {
     return null;
   }
 
-  function validate(): string | null {
-    if (!email.trim()) return 'Email é obrigatório';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Email inválido';
-    if (!password) return 'Senha é obrigatória';
-    if (password.length < 6) return 'Senha deve ter no mínimo 6 caracteres';
-    return null;
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const validationError = validate();
-    if (validationError) {
-      setError(validationError);
-      return;
+    const result = loginFormSchema.safeParse({ email, password });
+    if (!result.success) {
+      const firstError = result.error.errors[0];
+      if (firstError) {
+        setError(firstError.message);
+        return;
+      }
     }
     setError('');
     setLoading(true);

@@ -22,7 +22,7 @@ export const productSeoSchema = z.object({
 
 export const productFormSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório').max(255),
-  slug: z.string().min(1).max(255).optional().default(''),
+  slug: z.string().max(255).optional().default(''),
   status: z.enum(['draft', 'published', 'archived']).optional().default('published'),
   category_id: z.string().uuid('Categoria inválida').optional().nullable(),
   brand_id: z.string().uuid('Marca inválida').optional().nullable(),
@@ -45,9 +45,9 @@ export type ProductFormValues = z.infer<typeof productFormSchema>;
 
 export const categoryFormSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório').max(255),
-  slug: z.string().min(1).max(255).optional().default(''),
+  slug: z.string().max(255).optional().default(''),
   parent_id: z.string().uuid().nullable().optional().default(null),
-  image_url: z.string().url('URL inválida').optional().or(z.literal('')).default(''),
+  image_url: z.string().url('URL inválida').or(z.literal('')).optional().default(''),
   seo_title: z.string().max(255).optional().default(''),
   seo_description: z.string().max(500).optional().default(''),
   sort_order: z.coerce.number().int().min(0).optional().default(0),
@@ -60,7 +60,7 @@ export type CategoryFormValues = z.infer<typeof categoryFormSchema>;
 
 export const brandFormSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório').max(255),
-  slug: z.string().min(1).max(255).optional().default(''),
+  slug: z.string().max(255).optional().default(''),
   description: z.string().max(1000).optional().default(''),
   is_active: z.boolean().optional().default(true),
 });
