@@ -140,7 +140,21 @@
       "Bash(echo \" -> admin login via Caddy\")",
       "Bash(echo \" -> admin dashboard via Caddy\")",
       "mcp__dual-graph__graph_register_edit",
-      "mcp__dual-graph__graph_read"
+      "mcp__dual-graph__graph_read",
+      "Bash(git status:*)",
+      "Bash(git check-ignore:*)",
+      "Bash(git ls-tree:*)",
+      "Bash(wc:*)",
+      "Bash(git -C /home/vanys/BIG/ecommerce-premium status --short tests/)",
+      "Bash(pip list:*)",
+      "Bash(python -m ruff check apps/api/src/api/v1/admin/customers.py)",
+      "Bash(npx vitest:*)",
+      "Bash(node -e \":*)",
+      "Bash(npx tsx -e \":*)",
+      "Bash(node:*)",
+      "Bash(rtk npx:*)",
+      "mcp__dual-graph__graph_retrieve",
+      "Bash(git rm:*)"
     ]
   }
 }
