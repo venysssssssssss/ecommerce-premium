@@ -1,32 +1,88 @@
 'use client';
 
-import { Settings, Store, Mail, Shield, Bell, Globe, Save } from 'lucide-react';
-import { useState } from 'react';
+import { Settings, Store, Mail, Shield, Bell, Globe, Save, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+
+interface StoreSettings {
+  id: string;
+  name: string;
+  slug: string;
+  domain: string;
+  currency: string;
+  timezone: string;
+  is_active: boolean;
+  settings: Record<string, unknown>;
+}
 
 export default function ConfiguracoesPage() {
-  const [store, setStore] = useState({
-    store_name: 'Thuram Cell',
-    store_slug: 'thuram-cell',
-    store_email: 'contato@thuramcell.com.br',
-    store_phone: '(11) 99999-9999',
-    cnpj: '',
-    whatsapp_number: '5511999999999',
+  const queryClient = useQueryClient();
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const { data, isLoading } = useQuery<{ data: StoreSettings }>({
+    queryKey: ['store-settings'],
+    queryFn: () => api.get('/admin/settings'),
   });
 
-  const [notifications, setNotifications] = useState({
-    email_provider: 'mailpit',
-    whatsapp_active: false,
-    sms_active: false,
-    telegram_active: false,
-    order_confirmation_email: true,
-    order_shipped_email: true,
-    order_status_whatsapp: false,
+  const storeData = data?.data;
+
+  const [storeName, setStoreName] = useState('');
+  const [currency, setCurrency] = useState('BRL');
+  const [timezone, setTimezone] = useState('America/Sao_Paulo');
+  const [emailNotifs, setEmailNotifs] = useState(true);
+  const [whatsappNotifs, setWhatsappNotifs] = useState(false);
+  const [smsNotifs, setSmsNotifs] = useState(false);
+  const [telegramNotifs, setTelegramNotifs] = useState(false);
+
+  useEffect(() => {
+    if (storeData) {
+      setStoreName(storeData.name);
+      setCurrency(storeData.currency);
+      setTimezone(storeData.timezone);
+      setEmailNotifs(!!storeData.settings.email_notifications);
+      setWhatsappNotifs(!!storeData.settings.whatsapp_notifications);
+      setSmsNotifs(!!storeData.settings.sms_notifications);
+      setTelegramNotifs(!!storeData.settings.telegram_notifications);
+    }
+  }, [storeData]);
+
+  const saveMutation = useMutation({
+    mutationFn: (body: Record<string, unknown>) => api.patch('/admin/settings', body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['store-settings'] });
+      setSuccess('Configurações salvas!');
+      setError('');
+      setTimeout(() => setSuccess(''), 3000);
+    },
+    onError: (err: Error) => {
+      setError(err.message);
+      setSuccess('');
+    },
   });
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    // In production, send to API
-    alert('Configurações salvas!');
+    setError('');
+    saveMutation.mutate({
+      name: storeName,
+      currency,
+      timezone,
+      email_notifications: emailNotifs,
+      whatsapp_notifications: whatsappNotifs,
+      sms_notifications: smsNotifs,
+      telegram_notifications: telegramNotifs,
+    });
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-8 bg-gray-200 rounded w-48 animate-pulse" />
+        <div className="h-64 bg-gray-100 rounded-lg animate-pulse" />
+      </div>
+    );
   }
 
   return (
@@ -36,10 +92,30 @@ export default function ConfiguracoesPage() {
           <h1 className="text-2xl font-bold">Configurações</h1>
           <p className="text-premium-muted text-sm">Gerencie as configurações da loja</p>
         </div>
-        <button onClick={handleSave} className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all">
-          <Save className="h-4 w-4" /> Salvar Alterações
+        <button
+          onClick={handleSave}
+          disabled={saveMutation.isPending}
+          className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50"
+        >
+          {saveMutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4" />
+          )}
+          Salvar Alterações
         </button>
       </div>
+
+      {success && (
+        <div className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-md text-sm">
+          {success}
+        </div>
+      )}
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm">
+          {error}
+        </div>
+      )}
 
       <div className="grid gap-6">
         {/* Store */}
@@ -50,33 +126,43 @@ export default function ConfiguracoesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm text-premium-muted mb-1">Nome da Loja</label>
-              <input className="input-admin w-full" value={store.store_name}
-                onChange={e => setStore({ ...store, store_name: e.target.value })} />
+              <input
+                className="input-admin w-full"
+                value={storeName}
+                onChange={(e) => setStoreName(e.target.value)}
+              />
             </div>
             <div>
               <label className="block text-sm text-premium-muted mb-1">Slug</label>
-              <input className="input-admin w-full" value={store.store_slug}
-                onChange={e => setStore({ ...store, store_slug: e.target.value })} />
+              <input className="input-admin w-full" value={storeData?.slug || ''} disabled />
             </div>
             <div>
-              <label className="block text-sm text-premium-muted mb-1">Email de Contato</label>
-              <input className="input-admin w-full" type="email" value={store.store_email}
-                onChange={e => setStore({ ...store, store_email: e.target.value })} />
+              <label className="block text-sm text-premium-muted mb-1">Domínio</label>
+              <input className="input-admin w-full" value={storeData?.domain || ''} disabled />
             </div>
             <div>
-              <label className="block text-sm text-premium-muted mb-1">Telefone</label>
-              <input className="input-admin w-full" value={store.store_phone}
-                onChange={e => setStore({ ...store, store_phone: e.target.value })} />
+              <label className="block text-sm text-premium-muted mb-1">Moeda</label>
+              <select
+                className="input-admin w-full"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+              >
+                <option value="BRL">BRL (R$)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+              </select>
             </div>
             <div>
-              <label className="block text-sm text-premium-muted mb-1">CNPJ</label>
-              <input className="input-admin w-full" value={store.cnpj}
-                onChange={e => setStore({ ...store, cnpj: e.target.value })} />
-            </div>
-            <div>
-              <label className="block text-sm text-premium-muted mb-1">WhatsApp (55+DDD+Número)</label>
-              <input className="input-admin w-full" value={store.whatsapp_number}
-                onChange={e => setStore({ ...store, whatsapp_number: e.target.value })} />
+              <label className="block text-sm text-premium-muted mb-1">Timezone</label>
+              <select
+                className="input-admin w-full"
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+              >
+                <option value="America/Sao_Paulo">America/Sao Paulo</option>
+                <option value="America/New_York">America/New York</option>
+                <option value="Europe/London">Europe/London</option>
+              </select>
             </div>
           </div>
         </div>
@@ -86,45 +172,44 @@ export default function ConfiguracoesPage() {
           <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
             <Bell className="h-4 w-4 text-gold" /> Notificações
           </h2>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm text-premium-muted mb-1">Provedor de Email</label>
-              <select className="input-admin w-full max-w-xs" value={notifications.email_provider}
-                onChange={e => setNotifications({ ...notifications, email_provider: e.target.value })}>
-                <option value="mailpit">Mailpit (Desenvolvimento)</option>
-                <option value="smtp">SMTP</option>
-                <option value="sendgrid">SendGrid</option>
-                <option value="aws_ses">AWS SES</option>
-              </select>
-            </div>
-            <div className="space-y-2">
+          <div className="space-y-2">
               <label className="flex items-center gap-2">
-                <input type="checkbox" className="accent-gold" checked={notifications.order_confirmation_email}
-                  onChange={e => setNotifications({ ...notifications, order_confirmation_email: e.target.checked })} />
-                <span className="text-sm text-premium-muted">Email de confirmação de pedido</span>
+                <input
+                  type="checkbox"
+                  className="accent-gold"
+                  checked={emailNotifs}
+                  onChange={(e) => setEmailNotifs(e.target.checked)}
+                />
+                <span className="text-sm text-premium-muted">Ativar notificações por Email</span>
               </label>
               <label className="flex items-center gap-2">
-                <input type="checkbox" className="accent-gold" checked={notifications.order_shipped_email}
-                  onChange={e => setNotifications({ ...notifications, order_shipped_email: e.target.checked })} />
-                <span className="text-sm text-premium-muted">Email de pedido enviado</span>
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" className="accent-gold" checked={notifications.whatsapp_active}
-                  onChange={e => setNotifications({ ...notifications, whatsapp_active: e.target.checked })} />
+                <input
+                  type="checkbox"
+                  className="accent-gold"
+                  checked={whatsappNotifs}
+                  onChange={(e) => setWhatsappNotifs(e.target.checked)}
+                />
                 <span className="text-sm text-premium-muted">Ativar notificações por WhatsApp</span>
               </label>
               <label className="flex items-center gap-2">
-                <input type="checkbox" className="accent-gold" checked={notifications.sms_active}
-                  onChange={e => setNotifications({ ...notifications, sms_active: e.target.checked })} />
+                <input
+                  type="checkbox"
+                  className="accent-gold"
+                  checked={smsNotifs}
+                  onChange={(e) => setSmsNotifs(e.target.checked)}
+                />
                 <span className="text-sm text-premium-muted">Ativar notificações por SMS</span>
               </label>
               <label className="flex items-center gap-2">
-                <input type="checkbox" className="accent-gold" checked={notifications.telegram_active}
-                  onChange={e => setNotifications({ ...notifications, telegram_active: e.target.checked })} />
+                <input
+                  type="checkbox"
+                  className="accent-gold"
+                  checked={telegramNotifs}
+                  onChange={(e) => setTelegramNotifs(e.target.checked)}
+                />
                 <span className="text-sm text-premium-muted">Ativar notificações por Telegram</span>
               </label>
             </div>
-          </div>
         </div>
 
         {/* Security Placeholder */}

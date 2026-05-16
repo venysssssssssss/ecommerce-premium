@@ -26,7 +26,7 @@ export default function NovoProdutoPage() {
 
   const [form, setForm] = useState({
     name: '', slug: '', short_description: '', description: '',
-    brand_id: '', category_id: '', status: 'draft',
+    brand_id: '', category_id: '', status: 'published',
     is_featured: false, tags: '', seo_title: '', seo_description: '',
     warranty: '', model_compatible: '', material: '', protection_type: '',
     reinforced_edge: false, accessories_included: '',
