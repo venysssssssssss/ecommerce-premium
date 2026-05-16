@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-PORT=$(cat "/home/vanys/BIG/ecommerce-premium/.dual-graph/run/claude/mcp_port" 2>/dev/null || echo 8081)
+PORT=$(cat "/home/vanys/BIG/ecommerce-premium/.dual-graph/run/claude/mcp_port" 2>/dev/null || echo 8080)
 OUT=$(curl -sf --max-time 2 "http://127.0.0.1:$PORT/prime" 2>/dev/null || true)
 if [[ -n "$OUT" ]]; then
   echo "$OUT"
@@ -10,6 +10,17 @@ if [[ -f "/home/vanys/BIG/ecommerce-premium/CONTEXT.md" ]]; then
   echo "=== CONTEXT.md ==="
   cat "/home/vanys/BIG/ecommerce-premium/CONTEXT.md"
   echo "=== end CONTEXT.md ==="
+fi
+# Inject AUDIT_CONTEXT.md if recent (< 7 days) — tells Claude what to fix
+AUDIT_CTX="/home/vanys/BIG/ecommerce-premium/.dual-graph/AUDIT_CONTEXT.md"
+if [[ -f "$AUDIT_CTX" ]]; then
+  _AGE_SEC=$(( $(date +%s) - $(python3 -c "import os; print(int(os.path.getmtime('$AUDIT_CTX')))" 2>/dev/null || echo 0) ))
+  if [[ "$_AGE_SEC" -lt 604800 ]]; then
+    echo ""
+    echo "=== Audit Context ==="
+    cat "$AUDIT_CTX"
+    echo "=== end Audit Context ==="
+  fi
 fi
 # Inject context store entries (decisions, tasks, next steps) — max 15 lines, 7-day window
 STORE="/home/vanys/BIG/ecommerce-premium/.dual-graph/context-store.json"
