@@ -43,6 +43,7 @@ minio_data/
 htmlcov/
 .pytest_cache/
 .coverage.*
+test-results/
 
 # Misc
 *.log
