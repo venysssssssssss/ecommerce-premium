@@ -8,9 +8,9 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.src.api.v1.dependencies.auth import require_auth
+from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Category
+from apps.api.src.infrastructure.db.models import Category, Store
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 
@@ -39,9 +39,14 @@ class CategoryUpdate(BaseModel):
     is_active: bool | None = None
 
 
-@router.get("")
-async def list_categories(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
-    result = await db.execute(select(Category).order_by(Category.sort_order))
+@router.get("", dependencies=[Depends(require_permission("manage_categories"))])
+async def list_categories(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    result = await db.execute(
+        select(Category).where(Category.store_id == store.id).order_by(Category.sort_order)
+    )
     categories = result.scalars().all()
     return {
         "data": [
@@ -64,11 +69,16 @@ async def list_categories(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     }
 
 
-@router.get("/tree")
-async def category_tree(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+@router.get("/tree", dependencies=[Depends(require_permission("manage_categories"))])
+async def category_tree(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
     """Return full category tree for admin."""
     result = await db.execute(
-        select(Category).order_by(Category.sort_order, Category.name)
+        select(Category)
+        .where(Category.store_id == store.id)
+        .order_by(Category.sort_order, Category.name)
     )
     all_cats = result.scalars().all()
 
@@ -99,25 +109,31 @@ async def category_tree(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     return {"data": tree}
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_permission("manage_categories"))])
 async def create_category(
     body: CategoryCreate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     slug = body.slug or body.name.lower().replace(" ", "-").replace(".", "-")
 
-    existing = await db.execute(select(Category).where(Category.slug == slug))
+    existing = await db.execute(
+        select(Category).where(Category.slug == slug, Category.store_id == store.id)
+    )
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=409, detail=f"Category slug '{slug}' already exists")
 
     parent_id = UUID(body.parent_id) if body.parent_id else None
     if parent_id:
-        parent = await db.execute(select(Category).where(Category.id == parent_id))
+        parent = await db.execute(
+            select(Category).where(Category.id == parent_id, Category.store_id == store.id)
+        )
         if not parent.scalar_one_or_none():
             raise HTTPException(status_code=404, detail="Parent category not found")
 
     cat = Category(
         id=uuid4(),
+        store_id=store.id,
         name=body.name,
         slug=slug,
         description=body.description,
@@ -148,12 +164,15 @@ async def create_category(
     }
 
 
-@router.get("/{category_id}")
+@router.get("/{category_id}", dependencies=[Depends(require_permission("manage_categories"))])
 async def get_category(
     category_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    result = await db.execute(select(Category).where(Category.id == UUID(category_id)))
+    result = await db.execute(
+        select(Category).where(Category.id == UUID(category_id), Category.store_id == store.id)
+    )
     cat = result.scalar_one_or_none()
     if not cat:
         raise HTTPException(status_code=404, detail="Category not found")
@@ -173,14 +192,15 @@ async def get_category(
     }
 
 
-@router.patch("/{category_id}")
+@router.patch("/{category_id}", dependencies=[Depends(require_permission("manage_categories"))])
 async def update_category(
     category_id: str,
     body: CategoryUpdate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Category).where(Category.id == UUID(category_id))
+        select(Category).where(Category.id == UUID(category_id), Category.store_id == store.id)
     )
     cat = result.scalar_one_or_none()
     if not cat:
@@ -200,13 +220,14 @@ async def update_category(
     return {"data": {"id": str(cat.id), "updated": True}}
 
 
-@router.delete("/{category_id}")
+@router.delete("/{category_id}", dependencies=[Depends(require_permission("manage_categories"))])
 async def delete_category(
     category_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Category).where(Category.id == UUID(category_id))
+        select(Category).where(Category.id == UUID(category_id), Category.store_id == store.id)
     )
     cat = result.scalar_one_or_none()
     if not cat:
@@ -224,6 +245,7 @@ async def delete_category(
 
     # Check for products
     from apps.api.src.infrastructure.db.models import Product
+
     prod_count = await db.execute(
         select(func.count()).select_from(Product).where(Product.category_id == UUID(category_id))
     )

@@ -9,9 +9,9 @@ from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.src.api.v1.dependencies.auth import require_auth
+from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Product, ProductImage
+from apps.api.src.infrastructure.db.models import Product, ProductImage, Store
 from apps.api.src.infrastructure.services.minio_client import minio_storage
 
 router = APIRouter(dependencies=[Depends(require_auth)])
@@ -20,15 +20,20 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/avif"}
 MAX_IMAGE_SIZE = 10 * 1024 * 1024  # 10MB
 
 
-@router.post("/products/{product_id}/images")
+@router.post(
+    "/products/{product_id}/images", dependencies=[Depends(require_permission("manage_products"))]
+)
 async def upload_product_image(
     product_id: str,
     file: UploadFile,
     alt_text: str = "",
     is_primary: bool = False,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    result = await db.execute(select(Product).where(Product.id == UUID(product_id)))
+    result = await db.execute(
+        select(Product).where(Product.id == UUID(product_id), Product.store_id == store.id)
+    )
     product = result.scalar_one_or_none()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
@@ -89,16 +94,22 @@ async def upload_product_image(
     }
 
 
-@router.post("/products/{product_id}/images/url")
+@router.post(
+    "/products/{product_id}/images/url",
+    dependencies=[Depends(require_permission("manage_products"))],
+)
 async def upload_product_image_from_url(
     product_id: str,
     image_url: str = Form(...),
     alt_text: str = Form(""),
     is_primary: bool = Form(False),
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     """Upload a product image by downloading from a URL."""
-    result = await db.execute(select(Product).where(Product.id == UUID(product_id)))
+    result = await db.execute(
+        select(Product).where(Product.id == UUID(product_id), Product.store_id == store.id)
+    )
     product = result.scalar_one_or_none()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
@@ -109,10 +120,10 @@ async def upload_product_image_from_url(
             response = await client.get(image_url)
             response.raise_for_status()
     except httpx.HTTPError as e:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Failed to download image: {str(e)}",
-                ) from e
+        raise HTTPException(
+            status_code=400,
+            detail=f"Failed to download image: {str(e)}",
+        ) from e
 
     content_type = response.headers.get("content-type", "image/jpeg")
     if content_type.split(";")[0].strip() not in ALLOWED_IMAGE_TYPES:
@@ -183,16 +194,22 @@ async def upload_product_image_from_url(
     }
 
 
-@router.post("/products/{product_id}/images/base64")
+@router.post(
+    "/products/{product_id}/images/base64",
+    dependencies=[Depends(require_permission("manage_products"))],
+)
 async def upload_product_image_base64(
     product_id: str,
     image_data: str = Form(...),
     alt_text: str = Form(""),
     is_primary: bool = Form(False),
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     """Upload a product image from a base64-encoded data URI."""
-    result = await db.execute(select(Product).where(Product.id == UUID(product_id)))
+    result = await db.execute(
+        select(Product).where(Product.id == UUID(product_id), Product.store_id == store.id)
+    )
     product = result.scalar_one_or_none()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
@@ -286,15 +303,20 @@ async def upload_product_image_base64(
     }
 
 
-@router.patch("/images/{image_id}")
+@router.patch("/images/{image_id}", dependencies=[Depends(require_permission("manage_products"))])
 async def update_image(
     image_id: str,
     alt_text: str | None = None,
     is_primary: bool | None = None,
     sort_order: int | None = None,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    result = await db.execute(select(ProductImage).where(ProductImage.id == UUID(image_id)))
+    result = await db.execute(
+        select(ProductImage)
+        .join(ProductImage.product)
+        .where(ProductImage.id == UUID(image_id), Product.store_id == store.id)
+    )
     image = result.scalar_one_or_none()
     if not image:
         raise HTTPException(status_code=404, detail="Image not found")
@@ -331,12 +353,17 @@ async def update_image(
     }
 
 
-@router.delete("/images/{image_id}")
+@router.delete("/images/{image_id}", dependencies=[Depends(require_permission("manage_products"))])
 async def delete_image(
     image_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    result = await db.execute(select(ProductImage).where(ProductImage.id == UUID(image_id)))
+    result = await db.execute(
+        select(ProductImage)
+        .join(ProductImage.product)
+        .where(ProductImage.id == UUID(image_id), Product.store_id == store.id)
+    )
     image = result.scalar_one_or_none()
     if not image:
         raise HTTPException(status_code=404, detail="Image not found")
@@ -351,13 +378,25 @@ async def delete_image(
     return {"data": {"id": image_id, "deleted": True}}
 
 
-@router.post("/images/reorder")
+@router.post("/images/reorder", dependencies=[Depends(require_permission("manage_products"))])
 async def reorder_images(
     image_ids: list[str],
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     """Re-order product images by providing ordered list of image IDs."""
+    # Verify all images belong to products in this store
+    uuids = [UUID(img_id) for img_id in image_ids]
+    valid_images = await db.execute(
+        select(ProductImage.id)
+        .join(ProductImage.product)
+        .where(ProductImage.id.in_(uuids), Product.store_id == store.id)
+    )
+    valid_ids = {str(r[0]) for r in valid_images.all()}
+
     for idx, img_id in enumerate(image_ids):
+        if img_id not in valid_ids:
+            continue
         result = await db.execute(select(ProductImage).where(ProductImage.id == UUID(img_id)))
         image = result.scalar_one_or_none()
         if image:

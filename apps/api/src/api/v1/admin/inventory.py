@@ -9,11 +9,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from apps.api.src.api.v1.dependencies.auth import require_auth
+from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
 from apps.api.src.infrastructure.db.models import (
     InventoryLevel,
     InventoryMovement,
+    Product,
+    ProductVariant,
+    Store,
 )
 
 router = APIRouter(dependencies=[Depends(require_auth)])
@@ -25,16 +28,20 @@ class InventoryAdjustment(BaseModel):
     reason: str
 
 
-@router.get("")
+@router.get("", dependencies=[Depends(require_permission("manage_inventory"))])
 async def list_inventory(
     page: int = 1,
     per_page: int = 50,
     low_stock_only: bool = False,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     query = (
         select(InventoryLevel)
-        .options(joinedload(InventoryLevel.variant))
+        .options(joinedload(InventoryLevel.variant).joinedload(ProductVariant.product))
+        .join(InventoryLevel.variant)
+        .join(ProductVariant.product)
+        .where(Product.store_id == store.id)
         .offset((page - 1) * per_page)
         .limit(per_page)
     )
@@ -45,7 +52,13 @@ async def list_inventory(
         )
 
     # Count
-    count_query = select(func.count(InventoryLevel.id)).select_from(InventoryLevel)
+    count_query = (
+        select(func.count(InventoryLevel.id))
+        .select_from(InventoryLevel)
+        .join(InventoryLevel.variant)
+        .join(ProductVariant.product)
+        .where(Product.store_id == store.id)
+    )
     if low_stock_only:
         count_query = count_query.where(
             InventoryLevel.quantity - InventoryLevel.reserved_quantity
@@ -75,14 +88,19 @@ async def list_inventory(
     }
 
 
-@router.post("/adjustments")
+@router.post("/adjustments", dependencies=[Depends(require_permission("manage_inventory"))])
 async def adjust_inventory(
     body: InventoryAdjustment,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(InventoryLevel).where(
-            InventoryLevel.variant_id == UUID(body.variant_id)
+        select(InventoryLevel)
+        .join(InventoryLevel.variant)
+        .join(ProductVariant.product)
+        .where(
+            InventoryLevel.variant_id == UUID(body.variant_id),
+            Product.store_id == store.id,
         )
     )
     level = result.scalar_one_or_none()

@@ -9,9 +9,9 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.src.api.v1.dependencies.auth import require_auth
+from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Promotion
+from apps.api.src.infrastructure.db.models import Promotion, Store
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 
@@ -31,6 +31,8 @@ class PromotionCreate(BaseModel):
     usage_limit_per_customer: int = 0
     min_cart_total: float = 0
     eligible_category_ids: str = ""
+    eligible_product_ids: str = ""
+    eligible_brand_ids: str = ""
 
 
 class PromotionUpdate(BaseModel):
@@ -39,18 +41,30 @@ class PromotionUpdate(BaseModel):
     is_active: bool | None = None
     discount_value: float | None = None
     ends_at: str | None = None
+    eligible_category_ids: str | None = None
+    eligible_product_ids: str | None = None
+    eligible_brand_ids: str | None = None
 
 
-@router.get("")
+@router.get("", dependencies=[Depends(require_permission("manage_promotions"))])
 async def list_promotions(
     page: int = 1,
     per_page: int = 20,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    total = (await db.execute(select(func.count()).select_from(Promotion))).scalar() or 0
+    total = (
+        await db.execute(
+            select(func.count()).select_from(Promotion).where(Promotion.store_id == store.id)
+        )
+    ).scalar() or 0
     offset = (page - 1) * per_page
     result = await db.execute(
-        select(Promotion).order_by(Promotion.created_at.desc()).offset(offset).limit(per_page)
+        select(Promotion)
+        .where(Promotion.store_id == store.id)
+        .order_by(Promotion.created_at.desc())
+        .offset(offset)
+        .limit(per_page)
     )
     promotions = result.scalars().all()
 
@@ -77,10 +91,11 @@ async def list_promotions(
     }
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_permission("manage_promotions"))])
 async def create_promotion(
     body: PromotionCreate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     from datetime import UTC, datetime
 
@@ -92,6 +107,7 @@ async def create_promotion(
 
     promo = Promotion(
         id=uuid4(),
+        store_id=store.id,
         name=body.name,
         description=body.description,
         type=body.type,
@@ -106,20 +122,23 @@ async def create_promotion(
         usage_limit_per_customer=body.usage_limit_per_customer,
         min_cart_total=Decimal(str(body.min_cart_total)),
         eligible_category_ids=body.eligible_category_ids,
+        eligible_product_ids=body.eligible_product_ids,
+        eligible_brand_ids=body.eligible_brand_ids,
     )
     db.add(promo)
     await db.commit()
     return {"data": {"id": str(promo.id), "coupon_code": body.coupon_code or None}}
 
 
-@router.patch("/{promotion_id}")
+@router.patch("/{promotion_id}", dependencies=[Depends(require_permission("manage_promotions"))])
 async def update_promotion(
     promotion_id: str,
     body: PromotionUpdate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Promotion).where(Promotion.id == UUID(promotion_id))
+        select(Promotion).where(Promotion.id == UUID(promotion_id), Promotion.store_id == store.id)
     )
     promo = result.scalar_one_or_none()
     if not promo:
@@ -135,22 +154,31 @@ async def update_promotion(
         promo.is_active = body.is_active
     if body.ends_at:
         from datetime import UTC, datetime
+
         new_ends = datetime.fromisoformat(body.ends_at).replace(tzinfo=UTC)
         if new_ends <= promo.starts_at.replace(tzinfo=UTC):
             raise HTTPException(status_code=422, detail="ends_at must be after starts_at")
         promo.ends_at = new_ends
 
+    if body.eligible_category_ids is not None:
+        promo.eligible_category_ids = body.eligible_category_ids
+    if body.eligible_product_ids is not None:
+        promo.eligible_product_ids = body.eligible_product_ids
+    if body.eligible_brand_ids is not None:
+        promo.eligible_brand_ids = body.eligible_brand_ids
+
     await db.commit()
     return {"data": {"id": str(promo.id), "updated": True}}
 
 
-@router.delete("/{promotion_id}")
+@router.delete("/{promotion_id}", dependencies=[Depends(require_permission("manage_promotions"))])
 async def delete_promotion(
     promotion_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Promotion).where(Promotion.id == UUID(promotion_id))
+        select(Promotion).where(Promotion.id == UUID(promotion_id), Promotion.store_id == store.id)
     )
     promo = result.scalar_one_or_none()
     if not promo:

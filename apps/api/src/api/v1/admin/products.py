@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from apps.api.src.api.v1.dependencies.auth import require_auth
+from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
 from apps.api.src.domain.inventory.service import get_stock_for_variants
@@ -21,6 +21,7 @@ from apps.api.src.infrastructure.db.models import (
     ProductImage,
     ProductVariant,
     StockLocation,
+    Store,
 )
 
 router = APIRouter(dependencies=[Depends(require_auth)])
@@ -97,13 +98,14 @@ class ProductUpdate(BaseModel):
     variants: list[VariantUpdate] | None = None
 
 
-@router.get("")
+@router.get("", dependencies=[Depends(require_permission("manage_products"))])
 async def list_products(
     page: int = 1,
     per_page: int = 20,
     status: str | None = None,
     search: str | None = None,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     query = (
         select(Product)
@@ -113,18 +115,19 @@ async def list_products(
             selectinload(Product.brand),
             selectinload(Product.category),
         )
+        .where(Product.store_id == store.id)
         .order_by(Product.created_at.desc())
     )
 
     if status:
         query = query.where(Product.status == status)
     if search:
-        query = query.where(
-            Product.name.ilike(f"%{search}%") | Product.slug.ilike(f"%{search}%")
-        )
+        query = query.where(Product.name.ilike(f"%{search}%") | Product.slug.ilike(f"%{search}%"))
 
     # Count
-    count_query = select(func.count(Product.id)).select_from(Product)
+    count_query = (
+        select(func.count(Product.id)).select_from(Product).where(Product.store_id == store.id)
+    )
     if status:
         count_query = count_query.where(Product.status == status)
     if search:
@@ -152,45 +155,58 @@ async def list_products(
                 "category": {
                     "id": str(p.category.id),
                     "name": p.category.name,
-                } if p.category else None,
+                }
+                if p.category
+                else None,
                 "brand": {
                     "id": str(p.brand.id),
                     "name": p.brand.name,
-                } if p.brand else None,
-                "min_price": float(
-                    min((v.price for v in p.variants if v.is_active), default=0)
-                ),
+                }
+                if p.brand
+                else None,
+                "min_price": float(min((v.price for v in p.variants if v.is_active), default=0)),
                 "total_stock": sum(stock_map.get(v.id, 0) for v in p.variants if v.is_active),
                 "variant_count": len(p.variants),
                 "primary_image": next(
-                    (img.url for img in sorted(p.images, key=lambda x: x.sort_order) if img.is_primary),
+                    (
+                        img.url
+                        for img in sorted(p.images, key=lambda x: x.sort_order)
+                        if img.is_primary
+                    ),
                     None,
                 ),
                 "created_at": p.created_at.isoformat(),
             }
             for p in products
         ],
-        "meta": {"page": page, "per_page": per_page, "total": total},
+        "meta": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": max(1, (total + per_page - 1) // per_page),
+        },
     }
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_permission("manage_products"))])
 async def create_product(
     body: ProductCreate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     slug = body.slug or body.name.lower().replace(" ", "-")
     product_id = uuid4()
 
-    # Check slug uniqueness
-    existing_slug = (await db.execute(
-        select(Product).where(Product.slug == slug)
-    )).scalar_one_or_none()
+    # Check slug uniqueness within store
+    existing_slug = (
+        await db.execute(select(Product).where(Product.slug == slug, Product.store_id == store.id))
+    ).scalar_one_or_none()
     if existing_slug:
         raise HTTPException(status_code=409, detail=f"Product with slug '{slug}' already exists")
 
     product = Product(
         id=product_id,
+        store_id=store.id,
         name=body.name,
         slug=slug,
         short_description=body.short_description,
@@ -211,6 +227,15 @@ async def create_product(
     )
     db.add(product)
 
+    # Resolve stock location once (create default if none exists)
+    from apps.api.src.infrastructure.db.models import StockLocation
+
+    loc_result = await db.execute(select(StockLocation).limit(1))
+    location = loc_result.scalar_one_or_none()
+    if not location:
+        location = StockLocation(id=uuid4(), name="Loja Principal", code="MAIN")
+        db.add(location)
+
     for v_data in body.variants:
         variant = ProductVariant(
             id=uuid4(),
@@ -229,28 +254,14 @@ async def create_product(
         )
         db.add(variant)
 
-        # Create inventory level
-        from apps.api.src.infrastructure.db.models import StockLocation
-        loc_result = await db.execute(select(StockLocation).limit(1))
-        location = loc_result.scalar_one_or_none()
-
-        if location:
-            inventory = InventoryLevel(
-                id=uuid4(),
-                variant_id=variant.id,
-                location_id=location.id,
-                quantity=10,  # Default stock for new products
-                reserved_quantity=0,
-            )
-            db.add(inventory)
-
-    # Create default location if none exists
-    loc_result = await db.execute(select(StockLocation).limit(1))
-    location = loc_result.scalar_one_or_none()
-    if not location:
-        from apps.api.src.infrastructure.db.models import StockLocation
-        loc = StockLocation(id=uuid4(), name="Loja Principal", code="MAIN")
-        db.add(loc)
+        inventory = InventoryLevel(
+            id=uuid4(),
+            variant_id=variant.id,
+            location_id=location.id,
+            quantity=10,
+            reserved_quantity=0,
+        )
+        db.add(inventory)
 
     await db.commit()
     await catalog_cache.invalidate(settings.store_slug)
@@ -258,10 +269,11 @@ async def create_product(
     return {"data": {"id": str(product_id), "slug": slug}}
 
 
-@router.get("/{product_id}")
+@router.get("/{product_id}", dependencies=[Depends(require_permission("manage_products"))])
 async def get_product(
     product_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
         select(Product)
@@ -271,7 +283,7 @@ async def get_product(
             selectinload(Product.brand),
             selectinload(Product.category),
         )
-        .where(Product.id == _parse_uuid(product_id, "product_id"))
+        .where(Product.id == _parse_uuid(product_id, "product_id"), Product.store_id == store.id)
     )
     product = result.unique().scalar_one_or_none()
     if not product:
@@ -298,11 +310,15 @@ async def get_product(
             "brand": {
                 "id": str(product.brand.id),
                 "name": product.brand.name,
-            } if product.brand else None,
+            }
+            if product.brand
+            else None,
             "category": {
                 "id": str(product.category.id),
                 "name": product.category.name,
-            } if product.category else None,
+            }
+            if product.category
+            else None,
             "variants": [
                 {
                     "id": str(v.id),
@@ -313,7 +329,9 @@ async def get_product(
                     "ram": v.ram,
                     "condition": v.condition,
                     "price": float(v.price),
-                    "promotional_price": float(v.promotional_price) if v.promotional_price else None,
+                    "promotional_price": float(v.promotional_price)
+                    if v.promotional_price
+                    else None,
                     "cost_price": float(v.cost_price) if v.cost_price else None,
                     "weight_grams": v.weight_grams,
                     "is_active": v.is_active,
@@ -336,14 +354,17 @@ async def get_product(
     }
 
 
-@router.patch("/{product_id}")
+@router.patch("/{product_id}", dependencies=[Depends(require_permission("manage_products"))])
 async def update_product(
     product_id: str,
     body: ProductUpdate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Product).where(Product.id == _parse_uuid(product_id, "product_id"))
+        select(Product).where(
+            Product.id == _parse_uuid(product_id, "product_id"), Product.store_id == store.id
+        )
     )
     product = result.scalar_one_or_none()
     if not product:
@@ -401,9 +422,20 @@ async def update_product(
                 )
                 existing_var = var_result.scalar_one_or_none()
                 if existing_var:
-                    for field in ("sku", "name", "color", "storage", "ram", "condition",
-                                  "price", "promotional_price", "cost_price",
-                                  "weight_grams", "stock_quantity", "is_active"):
+                    for field in (
+                        "sku",
+                        "name",
+                        "color",
+                        "storage",
+                        "ram",
+                        "condition",
+                        "price",
+                        "promotional_price",
+                        "cost_price",
+                        "weight_grams",
+                        "stock_quantity",
+                        "is_active",
+                    ):
                         if field in var_data and var_data[field] is not None:
                             setattr(existing_var, field, var_data[field])
             else:
@@ -430,13 +462,16 @@ async def update_product(
     return {"data": {"id": str(product.id), "updated": True}}
 
 
-@router.delete("/{product_id}")
+@router.delete("/{product_id}", dependencies=[Depends(require_permission("manage_products"))])
 async def delete_product(
     product_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Product).where(Product.id == _parse_uuid(product_id, "product_id"))
+        select(Product).where(
+            Product.id == _parse_uuid(product_id, "product_id"), Product.store_id == store.id
+        )
     )
     product = result.scalar_one_or_none()
     if not product:
@@ -449,27 +484,40 @@ async def delete_product(
     return {"data": {"id": product_id, "deleted": True}}
 
 
-@router.get("/dashboard")
-async def dashboard(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+@router.get("/dashboard", dependencies=[Depends(require_permission("view_dashboard"))])
+async def dashboard(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
     # Total products
-    products_total = (await db.execute(
-        select(func.count()).select_from(Product)
-    )).scalar() or 0
+    products_total = (
+        await db.execute(
+            select(func.count()).select_from(Product).where(Product.store_id == store.id)
+        )
+    ).scalar() or 0
 
     # Products published
-    published = (await db.execute(
-        select(func.count()).select_from(Product).where(Product.status == "published")
-    )).scalar() or 0
+    published = (
+        await db.execute(
+            select(func.count())
+            .select_from(Product)
+            .where(Product.status == "published", Product.store_id == store.id)
+        )
+    ).scalar() or 0
 
     # Total orders
-    orders_total = (await db.execute(
-        select(func.count()).select_from(Order)
-    )).scalar() or 0
+    orders_total = (
+        await db.execute(select(func.count()).select_from(Order).where(Order.store_id == store.id))
+    ).scalar() or 0
 
     # Pending orders
-    pending = (await db.execute(
-        select(func.count()).select_from(Order).where(Order.status == "pending_payment")
-    )).scalar() or 0
+    pending = (
+        await db.execute(
+            select(func.count())
+            .select_from(Order)
+            .where(Order.status == "pending_payment", Order.store_id == store.id)
+        )
+    ).scalar() or 0
 
     return {
         "data": {
@@ -487,6 +535,7 @@ async def dashboard(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
 
 
 class VariantUpdate(BaseModel):
+    id: str | None = None
     sku: str | None = None
     name: str | None = None
     color: str | None = None
@@ -506,7 +555,9 @@ async def add_variant(
     body: VariantCreate,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    result = await db.execute(select(Product).where(Product.id == _parse_uuid(product_id, "product_id")))
+    result = await db.execute(
+        select(Product).where(Product.id == _parse_uuid(product_id, "product_id"))
+    )
     product = result.scalar_one_or_none()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
@@ -537,7 +588,7 @@ async def add_variant(
             id=uuid4(),
             variant_id=variant_id,
             location_id=location.id,
-            quantity=body.stock_quantity if hasattr(body, 'stock_quantity') and body.stock_quantity else 10,
+            quantity=body.stock_quantity if body.stock_quantity is not None else 10,
             reserved_quantity=0,
         )
         db.add(inventory)
@@ -554,7 +605,9 @@ async def add_variant(
             "ram": variant.ram,
             "condition": variant.condition,
             "price": float(variant.price),
-            "promotional_price": float(variant.promotional_price) if variant.promotional_price else None,
+            "promotional_price": float(variant.promotional_price)
+            if variant.promotional_price
+            else None,
             "cost_price": float(variant.cost_price) if variant.cost_price else None,
             "weight_grams": variant.weight_grams,
             "is_active": variant.is_active,
@@ -596,7 +649,9 @@ async def update_variant(
             "ram": variant.ram,
             "condition": variant.condition,
             "price": float(variant.price),
-            "promotional_price": float(variant.promotional_price) if variant.promotional_price else None,
+            "promotional_price": float(variant.promotional_price)
+            if variant.promotional_price
+            else None,
             "cost_price": float(variant.cost_price) if variant.cost_price else None,
             "weight_grams": variant.weight_grams,
             "is_active": variant.is_active,
@@ -633,7 +688,9 @@ async def list_variants(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(ProductVariant).where(ProductVariant.product_id == _parse_uuid(product_id, "product_id"))
+        select(ProductVariant).where(
+            ProductVariant.product_id == _parse_uuid(product_id, "product_id")
+        )
     )
     variants = result.scalars().all()
     return {

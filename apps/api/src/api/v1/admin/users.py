@@ -1,0 +1,200 @@
+"""Admin user management — CRUD for platform users."""
+
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID, uuid4
+
+import bcrypt
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
+from apps.api.src.core.database import get_db
+from apps.api.src.infrastructure.db.models import Store, User
+
+router = APIRouter(
+    dependencies=[Depends(require_auth), Depends(require_permission("manage_users"))]
+)
+
+
+class UserCreate(BaseModel):
+    name: str
+    email: str
+    password: str
+    role: str = "support"
+    is_active: bool = True
+    phone: str = ""
+
+
+class UserUpdate(BaseModel):
+    name: str | None = None
+    email: str | None = None
+    password: str | None = None
+    role: str | None = None
+    is_active: bool | None = None
+    phone: str | None = None
+
+
+class UserOut(BaseModel):
+    id: str
+    name: str
+    email: str
+    role: str
+    is_admin: bool
+    is_active: bool
+    phone: str
+    created_at: str
+    updated_at: str | None = None
+
+    model_config = {"from_attributes": True}
+
+
+def _user_to_out(user: User) -> dict[str, Any]:
+    return {
+        "id": str(user.id),
+        "name": user.name,
+        "email": user.email,
+        "role": user.role,
+        "is_admin": user.is_admin,
+        "is_active": user.is_active,
+        "phone": user.phone,
+        "created_at": user.created_at.isoformat() if user.created_at else "",
+        "updated_at": user.updated_at.isoformat() if user.updated_at else None,
+    }
+
+
+@router.get("")
+async def list_users(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    search: str | None = None,
+    role: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    query = select(User).order_by(User.created_at.desc())
+    if search:
+        query = query.where(User.name.ilike(f"%{search}%") | User.email.ilike(f"%{search}%"))
+    if role:
+        query = query.where(User.role == role)
+
+    count_q = select(func.count(User.id))
+    if search:
+        count_q = count_q.where(User.name.ilike(f"%{search}%") | User.email.ilike(f"%{search}%"))
+    if role:
+        count_q = count_q.where(User.role == role)
+    total = (await db.execute(count_q)).scalar() or 0
+
+    offset = (page - 1) * per_page
+    rows = (await db.execute(query.offset(offset).limit(per_page))).scalars().all()
+
+    return {
+        "data": [_user_to_out(u) for u in rows],
+        "meta": {"page": page, "per_page": per_page, "total": total},
+    }
+
+
+@router.get("/{user_id}")
+async def get_user(
+    user_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        uid = UUID(user_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid user ID") from None
+
+    row = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"data": _user_to_out(row)}
+
+
+@router.post("")
+async def create_user(
+    body: UserCreate,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    existing = (await db.execute(select(User).where(User.email == body.email))).scalar_one_or_none()
+    if existing:
+        raise HTTPException(status_code=409, detail="Email already registered")
+
+    user = User(
+        id=uuid4(),
+        name=body.name,
+        email=body.email,
+        hashed_password=bcrypt.hashpw(body.password.encode("utf-8"), bcrypt.gensalt()).decode(
+            "utf-8"
+        ),
+        role=body.role,
+        is_admin=(body.role == "admin"),
+        is_active=body.is_active,
+        phone=body.phone,
+    )
+    db.add(user)
+    await db.commit()
+    return {"data": _user_to_out(user)}
+
+
+@router.patch("/{user_id}")
+async def update_user(
+    user_id: str,
+    body: UserUpdate,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        uid = UUID(user_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid user ID") from None
+
+    row = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if body.email and body.email != row.email:
+        existing = (
+            await db.execute(select(User).where(User.email == body.email))
+        ).scalar_one_or_none()
+        if existing:
+            raise HTTPException(status_code=409, detail="Email already registered")
+        row.email = body.email
+
+    if body.name is not None:
+        row.name = body.name
+    if body.password:
+        row.hashed_password = bcrypt.hashpw(body.password.encode("utf-8"), bcrypt.gensalt()).decode(
+            "utf-8"
+        )
+    if body.role is not None:
+        row.role = body.role
+        row.is_admin = body.role == "admin"
+    if body.is_active is not None:
+        row.is_active = body.is_active
+    if body.phone is not None:
+        row.phone = body.phone
+
+    await db.commit()
+    return {"data": _user_to_out(row)}
+
+
+@router.delete("/{user_id}")
+async def delete_user(
+    user_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Soft-delete: set is_active=False."""
+    try:
+        uid = UUID(user_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid user ID") from None
+
+    row = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    row.is_active = False
+    await db.commit()
+    return {"data": _user_to_out(row)}

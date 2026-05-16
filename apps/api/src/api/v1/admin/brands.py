@@ -8,9 +8,9 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.src.api.v1.dependencies.auth import require_auth
+from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Brand
+from apps.api.src.infrastructure.db.models import Brand, Store
 from apps.api.src.infrastructure.services.minio_client import minio_storage
 
 router = APIRouter(dependencies=[Depends(require_auth)])
@@ -38,23 +38,24 @@ class BrandUpdate(BaseModel):
 # ============================================================
 
 
-@router.get("")
+@router.get("", dependencies=[Depends(require_permission("manage_brands"))])
 async def list_brands(
     page: int = 1,
     per_page: int = 20,
     search: str | None = None,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    query = select(Brand).order_by(Brand.name)
+    query = select(Brand).where(Brand.store_id == store.id).order_by(Brand.name)
 
     if search:
         query = query.where(Brand.name.ilike(f"%{search}%") | Brand.slug.ilike(f"%{search}%"))
 
-    count_query = select(func.count()).select_from(Brand)
+    count_query = select(func.count()).select_from(Brand).where(Brand.store_id == store.id)
     if search:
         count_query = count_query.where(
-                    Brand.name.ilike(f"%{search}%") | Brand.slug.ilike(f"%{search}%")
-                )
+            Brand.name.ilike(f"%{search}%") | Brand.slug.ilike(f"%{search}%")
+        )
 
     total = (await db.execute(count_query)).scalar() or 0
     offset = (page - 1) * per_page
@@ -67,29 +68,36 @@ async def list_brands(
     }
 
 
-@router.get("/all")
-async def list_all_brands(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+@router.get("/all", dependencies=[Depends(require_permission("manage_brands"))])
+async def list_all_brands(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
     """Return all active brands (for dropdowns)."""
     result = await db.execute(
-        select(Brand).where(Brand.is_active.is_(True)).order_by(Brand.name)
+        select(Brand)
+        .where(Brand.store_id == store.id, Brand.is_active.is_(True))
+        .order_by(Brand.name)
     )
     brands = result.scalars().all()
     return {"data": [_brand_to_dict(b) for b in brands]}
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_permission("manage_brands"))])
 async def create_brand(
     body: BrandCreate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     slug = body.slug or body.name.lower().replace(" ", "-").replace(".", "-")
 
-    existing = await db.execute(select(Brand).where(Brand.slug == slug))
+    existing = await db.execute(select(Brand).where(Brand.slug == slug, Brand.store_id == store.id))
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=409, detail=f"Brand slug '{slug}' already exists")
 
     brand = Brand(
         id=uuid4(),
+        store_id=store.id,
         name=body.name,
         slug=slug,
         description=body.description,
@@ -102,25 +110,31 @@ async def create_brand(
     return {"data": _brand_to_dict(brand)}
 
 
-@router.get("/{brand_id}")
+@router.get("/{brand_id}", dependencies=[Depends(require_permission("manage_brands"))])
 async def get_brand(
     brand_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    result = await db.execute(select(Brand).where(Brand.id == UUID(brand_id)))
+    result = await db.execute(
+        select(Brand).where(Brand.id == UUID(brand_id), Brand.store_id == store.id)
+    )
     brand = result.scalar_one_or_none()
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
     return {"data": _brand_to_dict(brand)}
 
 
-@router.patch("/{brand_id}")
+@router.patch("/{brand_id}", dependencies=[Depends(require_permission("manage_brands"))])
 async def update_brand(
     brand_id: str,
     body: BrandUpdate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    result = await db.execute(select(Brand).where(Brand.id == UUID(brand_id)))
+    result = await db.execute(
+        select(Brand).where(Brand.id == UUID(brand_id), Brand.store_id == store.id)
+    )
     brand = result.scalar_one_or_none()
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
@@ -135,18 +149,22 @@ async def update_brand(
     return {"data": _brand_to_dict(brand)}
 
 
-@router.delete("/{brand_id}")
+@router.delete("/{brand_id}", dependencies=[Depends(require_permission("manage_brands"))])
 async def delete_brand(
     brand_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    result = await db.execute(select(Brand).where(Brand.id == UUID(brand_id)))
+    result = await db.execute(
+        select(Brand).where(Brand.id == UUID(brand_id), Brand.store_id == store.id)
+    )
     brand = result.scalar_one_or_none()
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
 
     # Check if brand has products
     from apps.api.src.infrastructure.db.models import Product
+
     product_count = await db.execute(
         select(func.count()).select_from(Product).where(Product.brand_id == UUID(brand_id))
     )
@@ -166,13 +184,16 @@ async def delete_brand(
 # ============================================================
 
 
-@router.post("/{brand_id}/logo")
+@router.post("/{brand_id}/logo", dependencies=[Depends(require_permission("manage_brands"))])
 async def upload_brand_logo(
     brand_id: str,
     file: UploadFile,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    result = await db.execute(select(Brand).where(Brand.id == UUID(brand_id)))
+    result = await db.execute(
+        select(Brand).where(Brand.id == UUID(brand_id), Brand.store_id == store.id)
+    )
     brand = result.scalar_one_or_none()
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")

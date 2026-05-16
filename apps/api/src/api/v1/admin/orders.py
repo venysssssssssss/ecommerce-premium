@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -9,9 +9,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from apps.api.src.api.v1.dependencies.auth import require_auth
+from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Order, OrderStatusHistory
+from apps.api.src.infrastructure.db.models import (
+    Order,
+    OrderAddress,
+    OrderItem,
+    OrderPayment,
+    OrderStatusHistory,
+    ProductVariant,
+    Store,
+)
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 
@@ -26,13 +34,14 @@ class NoteCreate(BaseModel):
     content: str
 
 
-@router.get("/orders")
+@router.get("/orders", dependencies=[Depends(require_permission("manage_orders"))])
 async def list_orders(
     page: int = 1,
     per_page: int = 20,
     status: str | None = None,
     search: str | None = None,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     query = (
         select(Order)
@@ -41,6 +50,7 @@ async def list_orders(
             joinedload(Order.payments),
             joinedload(Order.status_history),
         )
+        .where(Order.store_id == store.id)
         .order_by(Order.created_at.desc())
     )
 
@@ -55,7 +65,8 @@ async def list_orders(
         )
 
     from sqlalchemy import func
-    count_query = select(func.count()).select_from(Order)
+
+    count_query = select(func.count()).select_from(Order).where(Order.store_id == store.id)
     if status:
         count_query = count_query.where(Order.status == status)
     total = (await db.execute(count_query)).scalar() or 0
@@ -84,10 +95,11 @@ async def list_orders(
     }
 
 
-@router.get("/orders/{order_id}")
+@router.get("/orders/{order_id}", dependencies=[Depends(require_permission("manage_orders"))])
 async def get_order(
     order_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
         select(Order)
@@ -97,7 +109,7 @@ async def get_order(
             joinedload(Order.payments),
             joinedload(Order.status_history),
         )
-        .where(Order.id == UUID(order_id))
+        .where(Order.id == UUID(order_id), Order.store_id == store.id)
     )
     order = result.unique().scalar_one_or_none()
     if not order:
@@ -173,14 +185,17 @@ async def get_order(
     }
 
 
-@router.patch("/orders/{order_id}/status")
+@router.patch(
+    "/orders/{order_id}/status", dependencies=[Depends(require_permission("manage_orders"))]
+)
 async def update_order_status(
     order_id: str,
     body: StatusUpdate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Order).where(Order.id == UUID(order_id))
+        select(Order).where(Order.id == UUID(order_id), Order.store_id == store.id)
     )
     order = result.scalar_one_or_none()
     if not order:
@@ -210,24 +225,149 @@ async def update_order_status(
     }
 
 
-@router.post("/orders/{order_id}/notes")
+@router.post(
+    "/orders/{order_id}/notes", dependencies=[Depends(require_permission("manage_orders"))]
+)
 async def add_note(
     order_id: str,
     body: NoteCreate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Order).where(Order.id == UUID(order_id))
+        select(Order).where(Order.id == UUID(order_id), Order.store_id == store.id)
     )
     order = result.scalar_one_or_none()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
 
-    order.notes = (
-        order.notes + "\n" + body.content
-        if order.notes
-        else body.content
-    )
+    order.notes = order.notes + "\n" + body.content if order.notes else body.content
     await db.commit()
 
     return {"data": {"id": str(order.id), "note_added": True}}
+
+
+class AdminOrderItem(BaseModel):
+    variant_id: str
+    quantity: int = 1
+
+
+class AdminOrderCreate(BaseModel):
+    customer_name: str
+    customer_email: str
+    customer_phone: str = ""
+    items: list[AdminOrderItem]
+    shipping_method: str = "delivery"
+    street: str = ""
+    number: str = ""
+    neighborhood: str = ""
+    city: str = ""
+    state: str = ""
+    zip_code: str = ""
+    payment_method: str = "pix"
+    notes: str = ""
+
+
+@router.post("/orders/create", dependencies=[Depends(require_permission("manage_orders"))])
+async def create_order(
+    body: AdminOrderCreate,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    import random
+    import string
+
+    order_id = uuid4()
+    order_number = "".join(random.choices(string.ascii_uppercase + string.digits, k=10))
+    subtotal = 0.0
+
+    items = []
+    for item_body in body.items:
+        variant = (
+            await db.execute(
+                select(ProductVariant).where(ProductVariant.id == UUID(item_body.variant_id))
+            )
+        ).scalar_one_or_none()
+        if not variant:
+            raise HTTPException(status_code=404, detail=f"Variant {item_body.variant_id} not found")
+
+        unit_price = float(variant.price)
+        total_price = unit_price * item_body.quantity
+        subtotal += total_price
+
+        item = OrderItem(
+            id=uuid4(),
+            order_id=order_id,
+            product_name=variant.name,
+            variant_name=variant.name,
+            sku=variant.sku,
+            quantity=item_body.quantity,
+            unit_price=unit_price,
+            total_price=total_price,
+        )
+        items.append(item)
+
+    order = Order(
+        id=order_id,
+        store_id=store.id,
+        order_number=order_number,
+        customer_name=body.customer_name,
+        customer_email=body.customer_email,
+        customer_phone=body.customer_phone,
+        status="confirmed",
+        subtotal=subtotal,
+        total=subtotal,
+        shipping_method=body.shipping_method,
+        notes=body.notes,
+    )
+    db.add(order)
+    for item in items:
+        db.add(item)
+
+    # Address
+    if body.street:
+        address = OrderAddress(
+            id=uuid4(),
+            order_id=order_id,
+            type="shipping",
+            street=body.street,
+            number=body.number,
+            neighborhood=body.neighborhood,
+            city=body.city,
+            state=body.state,
+            zip_code=body.zip_code,
+            recipient_name=body.customer_name,
+            recipient_phone=body.customer_phone,
+        )
+        db.add(address)
+
+    # Payment
+    payment = OrderPayment(
+        id=uuid4(),
+        order_id=order_id,
+        method=body.payment_method,
+        amount=subtotal,
+        status="pending",
+    )
+    db.add(payment)
+
+    # Status history
+    history = OrderStatusHistory(
+        order_id=order_id,
+        old_status="",
+        new_status="confirmed",
+        note="Created by admin",
+    )
+    db.add(history)
+
+    await db.commit()
+
+    return {
+        "data": {
+            "id": str(order_id),
+            "order_number": order_number,
+            "status": "confirmed",
+            "total": subtotal,
+            "item_count": len(items),
+        }
+    }

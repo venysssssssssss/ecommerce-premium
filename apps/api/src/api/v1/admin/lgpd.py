@@ -26,9 +26,7 @@ async def export_user_data(
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid user ID format") from None
 
-    result = await db.execute(
-        select(Order).where(Order.customer_id == uid)
-    )
+    result = await db.execute(select(Order).where(Order.customer_id == uid))
     orders = result.scalars().all()
 
     if not orders:
@@ -65,9 +63,7 @@ async def anonymize_user_data(
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid user ID format") from None
 
-    result = await db.execute(
-        select(Order).where(Order.customer_id == uid)
-    )
+    result = await db.execute(select(Order).where(Order.customer_id == uid))
     orders = result.scalars().all()
 
     if not orders:
