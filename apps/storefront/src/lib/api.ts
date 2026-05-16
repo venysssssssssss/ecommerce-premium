@@ -4,6 +4,20 @@ interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | undefined>;
 }
 
+function getAuthToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = localStorage.getItem('thuram-auth');
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return parsed?.state?.token || null;
+    }
+  } catch {
+    // ignore parse errors
+  }
+  return null;
+}
+
 async function apiRequest<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { params, ...fetchOptions } = options;
 
@@ -20,9 +34,11 @@ async function apiRequest<T>(endpoint: string, options: RequestOptions = {}): Pr
     if (qs) url += `?${qs}`;
   }
 
+  const token = getAuthToken();
   const response = await fetch(url, {
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...fetchOptions.headers,
     },
     ...fetchOptions,
