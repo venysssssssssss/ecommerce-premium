@@ -17,13 +17,13 @@ export default function NovoProdutoPage() {
   const [uploadedImageIds, setUploadedImageIds] = useState<string[]>([]);
   const [showUploader, setShowUploader] = useState(false);
 
-  const { data: brandsData } = useQuery({
+  const { data: brandsData } = useQuery<{ data: any[] }>({
     queryKey: ['brands-list'],
     queryFn: () => api.get('/admin/brands', { per_page: 200 }),
   });
   const brands = brandsData?.data || [];
 
-  const { data: categoriesData } = useQuery({
+  const { data: categoriesData } = useQuery<{ data: any[] }>({
     queryKey: ['categories-list'],
     queryFn: () => api.get('/admin/categories', { per_page: 200 }),
   });

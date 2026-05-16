@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Tag, Pencil, Trash2, Search } from 'lucide-react';
+import { Plus, Tag, Pencil, Trash2, Search, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '@/lib/api';
 
 interface Promotion {
@@ -21,12 +21,16 @@ interface Promotion {
   stackable: boolean;
   min_cart_total: number;
   created_at: string;
+  eligible_product_ids?: string[];
+  eligible_category_ids?: string[];
+  eligible_brand_ids?: string[];
 }
 
 const typeLabels: Record<string, string> = {
   percentage_discount: 'Desconto %',
-  fixed_amount: 'Valor Fixo',
+  fixed_discount: 'Valor Fixo',
   free_shipping: 'Frete Grátis',
+  buy_x_get_y: 'Compre X Leve Y',
 };
 
 export default function PromocoesPage() {
@@ -34,20 +38,51 @@ export default function PromocoesPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<Promotion | null>(null);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [preview, setPreview] = useState<{ subtotal: number; discount: number; final: number; label: string } | null>(null);
+  const [previewSubtotal, setPreviewSubtotal] = useState(200);
+
   const [form, setForm] = useState({
     name: '', description: '', type: 'percentage_discount',
     discount_value: 0, coupon_code: '', starts_at: '', ends_at: '',
     is_active: true, priority: 0, stackable: false,
     usage_limit_total: 0, usage_limit_per_customer: 0,
-    min_cart_total: 0, eligible_product_ids: '', eligible_category_ids: '', eligible_brand_ids: '',
+    min_cart_total: 0,
+    eligible_product_ids: [] as string[],
+    eligible_category_ids: [] as string[],
+    eligible_brand_ids: [] as string[],
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-promotions'],
-    queryFn: () => api.get<{ data: Promotion[]; meta: any }>('/admin/promotions', { per_page: 100 }),
+    queryKey: ['admin-promotions', search, page],
+    queryFn: () => api.get<{ data: Promotion[]; meta: { total: number } }>('/admin/promotions', { search, page, per_page: 20 }),
   });
 
   const promotions = data?.data || [];
+  const total = data?.meta?.total || 0;
+  const pages = Math.ceil(total / 20);
+
+  // Data for eligibility selects
+  const { data: productsData } = useQuery({
+    queryKey: ['admin-products-select'],
+    queryFn: () => api.get<{ data: { id: string; name: string }[] }>('/admin/products', { per_page: 200 }),
+    enabled: showCreate || !!editing,
+  });
+  const { data: categoriesData } = useQuery({
+    queryKey: ['admin-categories-select'],
+    queryFn: () => api.get<{ data: { id: string; name: string }[] }>('/admin/categories', { per_page: 100 }),
+    enabled: showCreate || !!editing,
+  });
+  const { data: brandsData } = useQuery({
+    queryKey: ['admin-brands-select'],
+    queryFn: () => api.get<{ data: { id: string; name: string }[] }>('/admin/brands', { per_page: 100 }),
+    enabled: showCreate || !!editing,
+  });
+
+  const products = productsData?.data || [];
+  const categories = categoriesData?.data || [];
+  const brands = brandsData?.data || [];
 
   const createMutation = useMutation({
     mutationFn: (body: any) => api.post('/admin/promotions', body),
@@ -67,7 +102,7 @@ export default function PromocoesPage() {
   });
 
   function resetForm() {
-    setForm({ name: '', description: '', type: 'percentage_discount', discount_value: 0, coupon_code: '', starts_at: '', ends_at: '', is_active: true, priority: 0, stackable: false, usage_limit_total: 0, usage_limit_per_customer: 0, min_cart_total: 0, eligible_product_ids: '', eligible_category_ids: '', eligible_brand_ids: '' });
+    setForm({ name: '', description: '', type: 'percentage_discount', discount_value: 0, coupon_code: '', starts_at: '', ends_at: '', is_active: true, priority: 0, stackable: false, usage_limit_total: 0, usage_limit_per_customer: 0, min_cart_total: 0, eligible_product_ids: [], eligible_category_ids: [], eligible_brand_ids: [] });
     setError('');
   }
 
@@ -80,7 +115,9 @@ export default function PromocoesPage() {
       is_active: p.is_active, priority: p.priority, stackable: p.stackable,
       usage_limit_total: p.usage_limit_total, usage_limit_per_customer: 0,
       min_cart_total: p.min_cart_total,
-      eligible_product_ids: '', eligible_category_ids: '', eligible_brand_ids: '',
+      eligible_product_ids: p.eligible_product_ids || [],
+      eligible_category_ids: p.eligible_category_ids || [],
+      eligible_brand_ids: p.eligible_brand_ids || [],
     });
   }
 
@@ -99,12 +136,36 @@ export default function PromocoesPage() {
     }
   }
 
+  function toggleArrayItem(arr: string[], item: string): string[] {
+    return arr.includes(item) ? arr.filter(x => x !== item) : [...arr, item];
+  }
+
+  function calculatePreview(promo?: Promotion) {
+    const p = promo || (editing || { ...form });
+    const subtotal = previewSubtotal;
+    let discount = 0;
+    if (p.type === 'percentage_discount') {
+      discount = subtotal * ((p.discount_value || form.discount_value) / 100);
+    } else if (p.type === 'fixed_discount') {
+      discount = Math.min(p.discount_value || form.discount_value, subtotal);
+    } else if (p.type === 'free_shipping') {
+      discount = 0; // shipping discount would show separately
+    }
+    const minCart = p.min_cart_total || form.min_cart_total;
+    if (minCart > 0 && subtotal < minCart) {
+      setPreview({ subtotal, discount: 0, final: subtotal, label: `Carrinho abaixo do mínimo (R$ ${minCart.toFixed(2)})` });
+      return;
+    }
+    const final = Math.max(0, subtotal - discount);
+    setPreview({ subtotal, discount, final, label: '' });
+  }
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Promoções</h1>
-          <p className="text-premium-muted text-sm">{promotions.length} promoções</p>
+          <p className="text-premium-muted text-sm">{total} promoções</p>
         </div>
         <button
           onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
@@ -114,10 +175,21 @@ export default function PromocoesPage() {
         </button>
       </div>
 
+      {/* Search */}
+      <div className="relative max-w-xs mb-4">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-premium-muted" />
+        <input
+          placeholder="Buscar promoções..."
+          className="input-admin pl-10 w-full"
+          value={search}
+          onChange={e => { setSearch(e.target.value); setPage(1); }}
+        />
+      </div>
+
       {/* Create/Edit Modal */}
       {(showCreate || editing) && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
-          <div className="card-admin p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <div className="card-admin p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Promoção' : 'Nova Promoção'}</h2>
             {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-lg mb-4">{error}</div>}
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -125,15 +197,16 @@ export default function PromocoesPage() {
                 <div>
                   <label className="block text-sm text-premium-muted mb-1">Nome *</label>
                   <input className="input-admin w-full" value={form.name}
-                    onChange={e => setForm({ ...form, name: e.target.value, coupon_code: e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '').toUpperCase().substring(0, 20) })} required />
+                    onChange={e => setForm({ ...form, name: e.target.value, coupon_code: form.coupon_code || e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '').toUpperCase().substring(0, 20) })} required />
                 </div>
                 <div>
                   <label className="block text-sm text-premium-muted mb-1">Tipo</label>
                   <select className="input-admin w-full" value={form.type}
                     onChange={e => setForm({ ...form, type: e.target.value })}>
                     <option value="percentage_discount">Desconto Percentual</option>
-                    <option value="fixed_amount">Valor Fixo</option>
+                    <option value="fixed_discount">Valor Fixo</option>
                     <option value="free_shipping">Frete Grátis</option>
+                    <option value="buy_x_get_y">Compre X Leve Y</option>
                   </select>
                 </div>
                 <div>
@@ -172,6 +245,66 @@ export default function PromocoesPage() {
                     onChange={e => setForm({ ...form, priority: parseInt(e.target.value) || 0 })} />
                 </div>
               </div>
+
+              {/* Eligibility multi-selects */}
+              <div className="space-y-3 pt-2 border-t border-border">
+                <p className="text-sm font-medium">Elegibilidade</p>
+
+                <div>
+                  <label className="block text-xs text-premium-muted mb-1">Produtos Elegíveis ({form.eligible_product_ids.length} selecionados)</label>
+                  <div className="max-h-32 overflow-y-auto border border-border rounded-lg p-2 space-y-1 bg-surface">
+                    {products.slice(0, 50).map(p => (
+                      <label key={p.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-white py-0.5">
+                        <input
+                          type="checkbox"
+                          className="accent-gold rounded"
+                          checked={form.eligible_product_ids.includes(p.id)}
+                          onChange={() => setForm({ ...form, eligible_product_ids: toggleArrayItem(form.eligible_product_ids, p.id) })}
+                        />
+                        {p.name}
+                      </label>
+                    ))}
+                    {products.length === 0 && <p className="text-xs text-premium-muted p-2">Carregando...</p>}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-premium-muted mb-1">Categorias Elegíveis ({form.eligible_category_ids.length} selecionadas)</label>
+                  <div className="max-h-24 overflow-y-auto border border-border rounded-lg p-2 space-y-1 bg-surface">
+                    {categories.map(c => (
+                      <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-white py-0.5">
+                        <input
+                          type="checkbox"
+                          className="accent-gold rounded"
+                          checked={form.eligible_category_ids.includes(c.id)}
+                          onChange={() => setForm({ ...form, eligible_category_ids: toggleArrayItem(form.eligible_category_ids, c.id) })}
+                        />
+                        {c.name}
+                      </label>
+                    ))}
+                    {categories.length === 0 && <p className="text-xs text-premium-muted p-2">Carregando...</p>}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-premium-muted mb-1">Marcas Elegíveis ({form.eligible_brand_ids.length} selecionadas)</label>
+                  <div className="max-h-24 overflow-y-auto border border-border rounded-lg p-2 space-y-1 bg-surface">
+                    {brands.map(b => (
+                      <label key={b.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-white py-0.5">
+                        <input
+                          type="checkbox"
+                          className="accent-gold rounded"
+                          checked={form.eligible_brand_ids.includes(b.id)}
+                          onChange={() => setForm({ ...form, eligible_brand_ids: toggleArrayItem(form.eligible_brand_ids, b.id) })}
+                        />
+                        {b.name}
+                      </label>
+                    ))}
+                    {brands.length === 0 && <p className="text-xs text-premium-muted p-2">Carregando...</p>}
+                  </div>
+                </div>
+              </div>
+
               <div className="flex items-center gap-6">
                 <label className="flex items-center gap-2 text-sm text-premium-muted">
                   <input type="checkbox" className="accent-gold" checked={form.is_active}
@@ -181,6 +314,9 @@ export default function PromocoesPage() {
                   <input type="checkbox" className="accent-gold" checked={form.stackable}
                     onChange={e => setForm({ ...form, stackable: e.target.checked })} /> Acumulável
                 </label>
+                <button type="button" onClick={() => calculatePreview()} className="text-sm text-gold hover:underline flex items-center gap-1">
+                  <Eye className="h-3.5 w-3.5" /> Preview
+                </button>
               </div>
               <div className="flex gap-3 justify-end">
                 <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
@@ -189,6 +325,27 @@ export default function PromocoesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Preview Modal */}
+      {preview && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setPreview(null)}>
+          <div className="card-admin p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>
+            <h2 className="text-lg font-bold mb-4">Simulação de Desconto</h2>
+            <div className="space-y-2 mb-4">
+              <label className="block text-sm text-premium-muted">Valor do Carrinho (R$)</label>
+              <input type="number" value={previewSubtotal} onChange={e => setPreviewSubtotal(Number(e.target.value))} className="input-admin w-full" />
+              <button onClick={() => calculatePreview()} className="text-xs text-gold hover:underline">Recalcular</button>
+            </div>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between"><span className="text-premium-muted">Subtotal</span><span>R$ {preview.subtotal.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span className="text-premium-muted">Desconto</span><span className="text-green-400">- R$ {preview.discount.toFixed(2)}</span></div>
+              <div className="flex justify-between font-bold text-base pt-2 border-t border-border"><span>Total</span><span className="text-gold">R$ {preview.final.toFixed(2)}</span></div>
+            </div>
+            {preview.label && <p className="text-xs text-yellow-400 mt-3">{preview.label}</p>}
+            <button onClick={() => setPreview(null)} className="btn-outline w-full mt-4 text-sm">Fechar</button>
           </div>
         </div>
       )}
@@ -251,8 +408,9 @@ export default function PromocoesPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
-                        <button onClick={() => startEdit(p)} className="p-1.5 text-premium-muted hover:text-gold"><Pencil className="h-4 w-4" /></button>
-                        <button onClick={() => { if (confirm('Excluir promoção?')) deleteMutation.mutate(p.id); }} className="p-1.5 text-premium-muted hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
+                        <button onClick={() => startEdit(p)} className="p-1.5 text-premium-muted hover:text-gold" title="Editar"><Pencil className="h-4 w-4" /></button>
+                        <button onClick={() => { if (confirm('Excluir promoção?')) deleteMutation.mutate(p.id); }} className="p-1.5 text-premium-muted hover:text-red-400" title="Excluir"><Trash2 className="h-4 w-4" /></button>
+                        <button onClick={() => { calculatePreview(p); }} className="p-1.5 text-premium-muted hover:text-gold" title="Preview"><Eye className="h-4 w-4" /></button>
                       </div>
                     </td>
                   </tr>
@@ -261,6 +419,19 @@ export default function PromocoesPage() {
             </tbody>
           </table>
         </div>
+        {pages > 1 && (
+          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+            <span className="text-xs text-premium-muted">Página {page} de {pages}</span>
+            <div className="flex gap-1">
+              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded text-premium-muted hover:text-white disabled:opacity-30">
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-1.5 rounded text-premium-muted hover:text-white disabled:opacity-30">
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

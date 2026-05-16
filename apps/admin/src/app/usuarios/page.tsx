@@ -121,7 +121,16 @@ export default function UsuariosPage() {
       {isLoading && <Skeleton className="h-64" />}
 
       {!isLoading && !isError && members.length === 0 && (
-        <EmptyState icon={<Shield className="h-12 w-12" />} title="Nenhum membro" description="Convide usuários para acessar o painel admin." action={{ label: 'Convidar', onClick: () => setShowInvite(true) }} />
+        <EmptyState
+          icon={<Shield className="h-12 w-12" />}
+          title="Nenhum membro"
+          description="Convide usuários para acessar o painel admin."
+          action={
+            <button onClick={() => setShowInvite(true)} className="btn-admin inline-flex items-center gap-2">
+              <UserPlus className="h-4 w-4" /> Convidar
+            </button>
+          }
+        />
       )}
 
       {!isLoading && members.length > 0 && (

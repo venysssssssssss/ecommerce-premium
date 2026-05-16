@@ -254,7 +254,7 @@ export default function AdminProductsPage() {
           <button
             onClick={async () => {
               try {
-                const res = await api.get('/admin/products', { per_page: 9999 });
+                const res: any = await api.get('/admin/products', { per_page: 9999 });
                 exportProductsCSV(res.data || []);
               } catch { /* fail silently */ }
             }}
