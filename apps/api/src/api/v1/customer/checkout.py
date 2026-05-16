@@ -62,9 +62,7 @@ async def start_checkout(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Cart)
-        .options(joinedload(Cart.items))
-        .where(Cart.id == UUID(cart_id))
+        select(Cart).options(joinedload(Cart.items)).where(Cart.id == UUID(cart_id))
     )
     cart = result.unique().scalar_one_or_none()
     if not cart:
@@ -75,9 +73,7 @@ async def start_checkout(
     # Validate stock for all items
     for item in cart.items:
         stock_result = await db.execute(
-            select(InventoryLevel).where(
-                InventoryLevel.variant_id == item.variant_id
-            )
+            select(InventoryLevel).where(InventoryLevel.variant_id == item.variant_id)
         )
         stock = stock_result.scalar_one_or_none()
         available = stock.available_quantity if stock else 0
@@ -151,9 +147,7 @@ async def complete_checkout(
 
     # Load cart
     result = await db.execute(
-        select(Cart)
-        .options(joinedload(Cart.items))
-        .where(Cart.id == UUID(cart_id))
+        select(Cart).options(joinedload(Cart.items)).where(Cart.id == UUID(cart_id))
     )
     cart = result.unique().scalar_one_or_none()
     if not cart:

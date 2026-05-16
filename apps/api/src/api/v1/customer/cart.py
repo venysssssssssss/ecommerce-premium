@@ -193,12 +193,11 @@ async def apply_coupon(
     cart = _recalc(cart, items)
 
     # Collect unique product IDs to fetch category/brand info
-    product_ids = list({
-        str(item.product_id) for item in items if item.product_id
-    })
+    product_ids = list({str(item.product_id) for item in items if item.product_id})
     product_info: dict[str, dict] = {}
     if product_ids:
         from apps.api.src.infrastructure.db.models import Product
+
         prod_result = await db.execute(
             select(Product).where(Product.id.in_([UUID(pid) for pid in product_ids]))
         )
@@ -216,11 +215,13 @@ async def apply_coupon(
                 product_id=str(item.product_id) if item.product_id else None,
                 category_id=(
                     product_info.get(str(item.product_id), {}).get("category_id")
-                    if item.product_id else None
+                    if item.product_id
+                    else None
                 ),
                 brand_id=(
                     product_info.get(str(item.product_id), {}).get("brand_id")
-                    if item.product_id else None
+                    if item.product_id
+                    else None
                 ),
                 unit_price=item.unit_price,
                 quantity=item.quantity,
@@ -278,16 +279,12 @@ async def _load_cart_with_items(
     cart_id: str, db: AsyncSession
 ) -> tuple[Cart | None, list[CartItem]]:
     """Load cart and its items via separate queries to avoid async lazy-load issues."""
-    cart_result = await db.execute(
-        select(Cart).where(Cart.id == UUID(cart_id))
-    )
+    cart_result = await db.execute(select(Cart).where(Cart.id == UUID(cart_id)))
     cart = cart_result.scalar_one_or_none()
     if not cart:
         return None, []
 
-    items_result = await db.execute(
-        select(CartItem).where(CartItem.cart_id == cart.id)
-    )
+    items_result = await db.execute(select(CartItem).where(CartItem.cart_id == cart.id))
     items = list(items_result.scalars().all())
     return cart, items
 

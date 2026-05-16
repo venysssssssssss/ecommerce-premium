@@ -32,19 +32,13 @@ async def list_orders(
     )
 
     if order_number:
-        result = await db.execute(
-            query.where(Order.order_number == order_number).limit(1)
-        )
+        result = await db.execute(query.where(Order.order_number == order_number).limit(1))
         orders = result.unique().scalars().all()
     elif email:
-        result = await db.execute(
-            query.where(Order.customer_email == email)
-        )
+        result = await db.execute(query.where(Order.customer_email == email))
         orders = result.unique().scalars().all()
     elif phone:
-        result = await db.execute(
-            query.where(Order.customer_phone == phone)
-        )
+        result = await db.execute(query.where(Order.customer_phone == phone))
         orders = result.unique().scalars().all()
     else:
         result = await db.execute(query.limit(20))
