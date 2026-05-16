@@ -34,8 +34,10 @@ async def seed() -> None:
     session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async with session_factory() as session:
-        # Clean existing data
-        await session.execute(text("TRUNCATE outbox_events, audit_logs, order_status_history, order_payments, order_addresses, order_items, inventory_movements, stock_reservations, inventory_levels, cart_items, orders, carts, product_images, product_variants, products, categories, brands, stock_locations, promotions, checkout_sessions, price_history, feature_flags, entitlements, subscriptions, plans, tenant_members, stores, tenants, users CASCADE"))
+        # Clean existing data — truncate all tables from models
+        from apps.api.src.infrastructure.db.models import Base
+        table_names = ", ".join(Base.metadata.tables.keys())
+        await session.execute(text(f"TRUNCATE {table_names} CASCADE"))
         await session.commit()
         print("🌱 Seeding Thuram Cell database...")
 
@@ -44,9 +46,10 @@ async def seed() -> None:
             id=uuid4(),
             name="Admin Thuram",
             email=settings.admin_email,
-            hashed_password="$2b$12$LJ3m4ys3GZfnYMz8kVsYKOXOBLzTx0PKejGFxKmQ1KMHI/KZOP.lm",  # Admin@2026!
+            hashed_password="$2b$12$tNZXAw5Y0cgm/gvgBxxO2O0w7T2CNHu5FChhnLGlu83c0DmoZsKx.",  # Admin@2026!
             is_active=True,
             is_admin=True,
+            role="admin",
         )
         session.add(admin)
         print(f"  ✅ Admin user: {settings.admin_email} / Admin@2026!")
@@ -56,6 +59,7 @@ async def seed() -> None:
             id=uuid4(),
             name="Loja Principal",
             code="MAIN",
+            store_id=None,  # assigned after SaaS block
             is_active=True,
         )
         session.add(main_location)
@@ -64,9 +68,51 @@ async def seed() -> None:
             id=uuid4(),
             name="Depósito",
             code="DEPO",
+            store_id=None,
             is_active=True,
         )
         session.add(secondary_location)
+
+        # --- SaaS: Tenant & Store (must be created before brands/categories for FK) ---
+        thuram_tenant = Tenant(
+            id=uuid4(),
+            name="Thuram Cell",
+            slug="thuram-cell",
+            is_active=True,
+        )
+        session.add(thuram_tenant)
+        await session.flush()
+
+        thuram_store = Store(
+            id=uuid4(),
+            tenant_id=thuram_tenant.id,
+            name="Thuram Cell Store",
+            slug=settings.store_slug,
+            domain="thuramcell.com.br",
+            currency="BRL",
+            timezone="America/Sao_Paulo",
+            is_active=True,
+        )
+        session.add(thuram_store)
+        await session.flush()  # ensure store row exists for FK references
+        print(f"  ✅ Tenant: {thuram_tenant.name} (slug: {thuram_tenant.slug})")
+        print(f"  ✅ Store: {thuram_store.name} (slug: {thuram_store.slug})")
+
+        # --- Tenant Membership ---
+        member = TenantMember(
+            id=uuid4(),
+            tenant_id=thuram_tenant.id,
+            user_id=admin.id,
+            role="owner",
+            permissions="*",
+        )
+        session.add(member)
+        print("  ✅ TenantMember: admin as owner")
+
+        # Backfill store_id on stock locations
+        main_location.store_id = thuram_store.id
+        secondary_location.store_id = thuram_store.id
+        await session.flush()
 
         # --- Brands ---
         brands_data = [
@@ -78,7 +124,7 @@ async def seed() -> None:
         ]
         brands = {}
         for name, slug, desc in brands_data:
-            b = Brand(id=uuid4(), name=name, slug=slug, description=desc, is_active=True)
+            b = Brand(id=uuid4(), store_id=thuram_store.id, name=name, slug=slug, description=desc, is_active=True)
             session.add(b)
             brands[slug] = b
         print(f"  ✅ {len(brands_data)} brands")
@@ -99,6 +145,7 @@ async def seed() -> None:
         for name, slug, desc, order in categories_data:
             c = Category(
                 id=uuid4(),
+                store_id=thuram_store.id,
                 name=name,
                 slug=slug,
                 description=desc,
@@ -282,6 +329,7 @@ async def seed() -> None:
         for pdata in products_to_create:
             product = Product(
                 id=uuid4(),
+                store_id=thuram_store.id,
                 name=pdata["name"],
                 slug=pdata["slug"],
                 short_description=pdata["short_description"],
@@ -389,6 +437,7 @@ async def seed() -> None:
         for pdata in promotions_data:
             promo = Promotion(
                 id=uuid4(),
+                store_id=thuram_store.id,
                 name=pdata["name"],
                 description=pdata["description"],
                 type=pdata["type"],
@@ -406,41 +455,6 @@ async def seed() -> None:
             session.add(promo)
 
         print(f"  ✅ {len(promotions_data)} promotions/coupons")
-
-        # --- SaaS: Tenant & Store ---
-        thuram_tenant = Tenant(
-            id=uuid4(),
-            name="Thuram Cell",
-            slug="thuram-cell",
-            is_active=True,
-        )
-        session.add(thuram_tenant)
-        await session.flush()  # ensure tenant row exists for FK references
-
-        thuram_store = Store(
-            id=uuid4(),
-            tenant_id=thuram_tenant.id,
-            name="Thuram Cell Store",
-            slug=settings.store_slug,
-            domain="thuramcell.com.br",
-            currency="BRL",
-            timezone="America/Sao_Paulo",
-            is_active=True,
-        )
-        session.add(thuram_store)
-        print(f"  ✅ Tenant: {thuram_tenant.name} (slug: {thuram_tenant.slug})")
-        print(f"  ✅ Store: {thuram_store.name} (slug: {thuram_store.slug})")
-
-        # --- Tenant Membership ---
-        member = TenantMember(
-            id=uuid4(),
-            tenant_id=thuram_tenant.id,
-            user_id=admin.id,
-            role="owner",
-            permissions="*",
-        )
-        session.add(member)
-        print("  ✅ TenantMember: admin as owner")
 
         # --- Plans ---
         plans_data = [
