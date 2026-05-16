@@ -25,8 +25,8 @@ export async function loginAs(page: Page, role: 'admin' | 'manager' | 'viewer' =
   const stores = user.stores || [{ id: 'default', name: 'Thuram Cell', slug: 'thuram-cell' }];
   const storeSlug = stores[0]?.slug || 'thuram-cell';
 
-  // Set localStorage before navigating
-  await page.goto('/login');
+  // Set localStorage BEFORE navigating so AuthProvider reads it on mount
+  await page.goto('about:blank');
   await page.evaluate(
     ({ token, user, storeSlug }) => {
       localStorage.setItem('thuram_admin_token', token);
@@ -46,6 +46,10 @@ export async function loginAs(page: Page, role: 'admin' | 'manager' | 'viewer' =
 export async function goToAdmin(page: Page, path: string) {
   await page.goto(path);
   await page.waitForLoadState('networkidle');
+  // Wait for sidebar to appear (indicates client hydration + auth resolved)
+  await page.locator('nav, aside, [class*="sidebar"]').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+  // Wait for page content to stabilize
+  await page.waitForTimeout(300);
 }
 
 /**

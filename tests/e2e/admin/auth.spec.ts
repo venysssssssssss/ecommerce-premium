@@ -9,6 +9,7 @@ test.describe('Authentication', () => {
 
   test('email validation shows error for invalid email', async ({ page }) => {
     await page.goto('/login');
+    await page.waitForSelector('input[type="email"]', { timeout: 15000 });
     const submit = page.locator('button[type="submit"]');
     await page.fill('input[type="email"]', 'not-an-email');
     await page.fill('input[type="password"]', 'Admin@2026!');
@@ -18,6 +19,7 @@ test.describe('Authentication', () => {
 
   test('password minimum length validation', async ({ page }) => {
     await page.goto('/login');
+    await page.waitForSelector('input[type="email"]', { timeout: 15000 });
     const submit = page.locator('button[type="submit"]');
     await page.fill('input[type="email"]', 'admin@thuramcell.com.br');
     await page.fill('input[type="password"]', '12');
