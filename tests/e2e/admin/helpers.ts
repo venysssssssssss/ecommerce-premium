@@ -10,9 +10,26 @@ interface AuthState {
 }
 
 /**
+ * Set up API proxy — intercept /api/** requests from the admin app and forward
+ * them to the real API at localhost:8000. This is needed because the admin
+ * container's Next.js rewrite (basePath: '/admin') doesn't match bare /api/** paths
+ * when accessing the app directly on port 3001.
+ */
+export async function setupApiProxy(page: Page) {
+  await page.route('**/api/**', async (route) => {
+    const url = route.request().url();
+    // Rewrite localhost:3001/api/** -> localhost:8000/api/**
+    const apiUrl = url.replace('localhost:3001', 'localhost:8000');
+    await route.continue({ url: apiUrl });
+  });
+}
+
+/**
  * Login via API and inject auth state into the browser page.
  */
 export async function loginAs(page: Page, role: 'admin' | 'manager' | 'viewer' = 'admin'): Promise<AuthState> {
+  // Set up API proxy before any navigation
+  await setupApiProxy(page);
   // Login via API
   const apiCtx = await request.newContext({ baseURL: API_URL });
   const loginRes = await apiCtx.post('/auth/login', {
