@@ -11,9 +11,25 @@ import {
   Warehouse,
   Users,
   Settings,
+  LogOut,
+  FileText,
 } from 'lucide-react';
 import { TenantBadge } from './TenantBadge';
 import { UsageBar } from './UsageBar';
+import { useAuth } from '@/lib/auth';
+
+function LogoutButton() {
+  const { logout } = useAuth();
+  return (
+    <button
+      onClick={logout}
+      className="flex items-center gap-2 text-sm text-[#A0A0A0] hover:text-red-400 transition-colors"
+    >
+      <LogOut className="h-4 w-4" />
+      Sair
+    </button>
+  );
+}
 
 const navItems = [
   { label: 'Dashboard', href: '/', icon: LayoutDashboard, live: true },
@@ -25,6 +41,7 @@ const navItems = [
   { label: 'Estoque', href: '/estoque', icon: Warehouse, live: true },
   { label: 'Clientes', href: '/clientes', icon: Users },
   { label: 'Configuracoes', href: '/configuracoes', icon: Settings },
+  { label: 'Auditoria', href: '/auditoria', icon: FileText },
 ];
 
 export function Sidebar() {
@@ -72,7 +89,8 @@ export function Sidebar() {
       <UsageBar />
 
       {/* Footer */}
-      <div className="p-4 border-t border-[#2E2E2E]">
+      <div className="p-4 border-t border-[#2E2E2E] space-y-3">
+        <LogoutButton />
         <div className="text-xs text-[#A0A0A0]">
           Thuram Cell v0.1.0
         </div>

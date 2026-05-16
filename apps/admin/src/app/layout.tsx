@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
-import { Sidebar } from '@/components/layout/Sidebar';
 import { Providers } from '@/components/layout/Providers';
+import { AuthWrapper } from '@/components/layout/AuthWrapper';
 
 const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
@@ -24,10 +24,9 @@ export default function RootLayout({
     <html lang="pt-BR" className={inter.className}>
       <body>
         <Providers>
-          <div className="flex h-screen">
-            <Sidebar />
-            <main className="flex-1 overflow-auto p-6">{children}</main>
-          </div>
+          <AuthWrapper>
+            {children}
+          </AuthWrapper>
         </Providers>
       </body>
     </html>

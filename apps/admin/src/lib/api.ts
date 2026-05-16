@@ -1,5 +1,15 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
+function getToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('thuram_admin_token');
+}
+
+function getStoreSlug(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('thuram_admin_store_slug');
+}
+
 function buildUrl(endpoint: string, params?: Record<string, unknown>): string {
   const url = `${API_BASE_URL}${endpoint}`;
   if (!params) return url;
@@ -13,14 +23,35 @@ function buildUrl(endpoint: string, params?: Record<string, unknown>): string {
   return qs ? `${url}?${qs}` : url;
 }
 
-async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+async function apiRequest<T>(endpoint: string, { headers: optionHeaders, ...rest }: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const storeSlug = getStoreSlug();
+  const headers: Record<string, string> = {
+    ...(optionHeaders as Record<string, string> | undefined),
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  if (storeSlug) {
+    headers['X-Store-Slug'] = storeSlug;
+  }
+  if (!(rest.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+
   const response = await fetch(endpoint, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-    ...options,
+    ...rest,
+    headers,
   });
+
+  if (response.status === 401) {
+    localStorage.removeItem('thuram_admin_token');
+    localStorage.removeItem('thuram_admin_user');
+    if (typeof window !== 'undefined') {
+      window.location.href = '/admin/login';
+    }
+    throw new Error('Sessão expirada. Faça login novamente.');
+  }
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: 'Erro na requisição' }));
@@ -46,7 +77,6 @@ export const api = {
   upload: <T>(endpoint: string, formData: FormData) =>
     apiRequest<T>(buildUrl(endpoint), {
       method: 'POST',
-      headers: {}, // Let browser set Content-Type with boundary
       body: formData,
     }),
 };
