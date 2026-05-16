@@ -25,9 +25,9 @@ export async function loginAs(page: Page, role: 'admin' | 'manager' | 'viewer' =
   const stores = user.stores || [{ id: 'default', name: 'Thuram Cell', slug: 'thuram-cell' }];
   const storeSlug = stores[0]?.slug || 'thuram-cell';
 
-  // Set localStorage BEFORE navigating so AuthProvider reads it on mount
-  await page.goto('about:blank');
-  await page.evaluate(
+  // Set localStorage BEFORE navigating so AuthProvider reads it on mount.
+  // addInitScript runs before any page JavaScript, so AuthProvider will find the tokens.
+  await page.addInitScript(
     ({ token, user, storeSlug }) => {
       localStorage.setItem('thuram_admin_token', token);
       localStorage.setItem('thuram_admin_user', JSON.stringify(user));

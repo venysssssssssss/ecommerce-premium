@@ -8,23 +8,22 @@ test.describe('Authentication', () => {
   });
 
   test('email validation shows error for invalid email', async ({ page }) => {
-    await page.goto('/login');
-    await page.waitForSelector('input[type="email"]', { timeout: 15000 });
-    const submit = page.locator('button[type="submit"]');
-    await page.fill('input[type="email"]', 'not-an-email');
-    await page.fill('input[type="password"]', 'Admin@2026!');
-    await submit.click();
-    await expect(page.locator('text=Email inválido').first()).toBeVisible({ timeout: 5000 });
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    // Wait for client hydration - the login form title appears when React renders
+    await expect(page.locator('text=Painel Administrativo')).toBeVisible({ timeout: 15000 });
+    await page.fill('input#email', 'not-an-email');
+    await page.fill('input#password', 'Admin@2026!');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('text=Email inválido')).toBeVisible({ timeout: 5000 });
   });
 
   test('password minimum length validation', async ({ page }) => {
-    await page.goto('/login');
-    await page.waitForSelector('input[type="email"]', { timeout: 15000 });
-    const submit = page.locator('button[type="submit"]');
-    await page.fill('input[type="email"]', 'admin@thuramcell.com.br');
-    await page.fill('input[type="password"]', '12');
-    await submit.click();
-    await expect(page.locator('text=Senha deve ter no mínimo 6 caracteres').first()).toBeVisible({ timeout: 5000 });
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('text=Painel Administrativo')).toBeVisible({ timeout: 15000 });
+    await page.fill('input#email', 'admin@thuramcell.com.br');
+    await page.fill('input#password', '12');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('text=Senha deve ter no mínimo 6 caracteres')).toBeVisible({ timeout: 5000 });
   });
 
   test('login via API and navigate to dashboard', async ({ page }) => {
