@@ -99,9 +99,12 @@ async def health_check() -> dict[str, Any]:
 
     # Meilisearch
     try:
+        from meilisearch import Client as MeiliClient
+
         from apps.api.src.core.config import settings
-        from apps.api.src.infrastructure.services.meili_client import meili_client
-        meili_client.client.get_indexes()
+
+        client = MeiliClient(settings.meili_host, settings.meili_master_key)
+        client.health()
         status["checks"]["meilisearch"] = "ok"
     except Exception as e:
         status["checks"]["meilisearch"] = f"error: {e}"

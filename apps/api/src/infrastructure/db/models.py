@@ -39,6 +39,11 @@ class User(Base):
     hashed_password: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    role: Mapped[str] = mapped_column(String(50), default="customer")
+    phone: Mapped[str] = mapped_column(String(20), default="")
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -234,6 +239,9 @@ class Brand(Base):
     id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
     )
+    store_id: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=True, index=True
+    )
     name: Mapped[str] = mapped_column(String(255), index=True)
     slug: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     description: Mapped[str] = mapped_column(Text, default="")
@@ -256,6 +264,9 @@ class Category(Base):
 
     id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    store_id: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=True, index=True
     )
     name: Mapped[str] = mapped_column(String(255), index=True)
     slug: Mapped[str] = mapped_column(String(255), unique=True, index=True)
@@ -330,6 +341,9 @@ class Product(Base):
         back_populates="product", cascade="all, delete-orphan"
     )
     images: Mapped[list[ProductImage]] = relationship(
+        back_populates="product", cascade="all, delete-orphan"
+    )
+    reviews: Mapped[list[Review]] = relationship(
         back_populates="product", cascade="all, delete-orphan"
     )
 
@@ -676,6 +690,9 @@ class Cart(Base):
     id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
     )
+    store_id: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=True, index=True
+    )
     customer_id: Mapped[_uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True, index=True
     )
@@ -773,6 +790,42 @@ class Promotion(Base):
 # ============================================================
 
 
+class Review(Base):
+    __tablename__ = "reviews"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    product_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("products.id"), index=True
+    )
+    user_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id")
+    )
+    store_id: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True, index=True
+    )
+    rating: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(255), default="")
+    comment: Mapped[str] = mapped_column(Text, default="")
+    is_approved: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    product: Mapped[Product] = relationship(back_populates="reviews")
+    user: Mapped[User] = relationship()
+
+    __table_args__ = (
+        UniqueConstraint("product_id", "user_id", name="uq_review_product_user"),
+    )
+
+
 class PriceHistory(Base):
     __tablename__ = "price_history"
 
@@ -808,6 +861,9 @@ class AuditLog(Base):
     id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
     )
+    store_id: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True, index=True
+    )
     user_id: Mapped[_uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True
     )
@@ -822,6 +878,8 @@ class AuditLog(Base):
         default=lambda: datetime.now(UTC),
         index=True,
     )
+
+    user: Mapped[User | None] = relationship(foreign_keys=[user_id])
 
 
 # ============================================================

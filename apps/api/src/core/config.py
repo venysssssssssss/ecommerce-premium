@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     app_name: str = "Thuram Cell API"
     debug: bool = False
     api_secret_key: str = "dev-secret-key-change-in-production-min-32-chars!!"
-    cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001"]
+    cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001", "http://localhost"]
 
     # Database
     database_url: str = (

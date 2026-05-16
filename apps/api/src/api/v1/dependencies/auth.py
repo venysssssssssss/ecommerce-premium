@@ -35,9 +35,7 @@ async def get_current_tenant(
         tid = UUID(x_tenant_id)
     except ValueError:
         return None
-    result = await db.execute(
-        select(Tenant).where(Tenant.id == tid, Tenant.is_active.is_(True))
-    )
+    result = await db.execute(select(Tenant).where(Tenant.id == tid, Tenant.is_active.is_(True)))
     return result.scalar_one_or_none()
 
 
@@ -52,9 +50,7 @@ async def get_current_user(
         token = authorization.removeprefix("Bearer ")
         claims = verify_token(token)
         user_id = UUID(claims["sub"])
-        result = await db.execute(
-            select(User).where(User.id == user_id, User.is_active.is_(True))
-        )
+        result = await db.execute(select(User).where(User.id == user_id, User.is_active.is_(True)))
         return result.scalar_one_or_none()
     except Exception:
         return None
@@ -81,8 +77,15 @@ def require_permission(permission: str):
             return current_user
         if current_user.is_admin:
             return current_user
-        raise HTTPException(
-            status_code=403, detail=f"Missing permission: {permission}"
-        )
+        raise HTTPException(status_code=403, detail=f"Missing permission: {permission}")
 
     return _check
+
+
+async def require_store(
+    current_store: Store | None = Depends(get_current_store),
+) -> Store:
+    """Require a store for admin routes. Raises 400 if X-Store-Slug header missing."""
+    if current_store is None:
+        raise HTTPException(status_code=400, detail="X-Store-Slug header is required")
+    return current_store
