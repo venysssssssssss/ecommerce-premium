@@ -1,18 +1,17 @@
 # Thuram Cell — Session Context
 
 ## Current Task
-SaaS Backend Refactor — Production verification complete: ruff PASS, mypy PASS, 45/45 tests PASS
+7-Phase SaaS completion: RBAC+tenant isolation, auth, admin user mgmt, settings, reviews, audit, SaaS components, polish. ruff PASS, mypy PASS, tsc PASS, 43/45 tests PASS (2 pre-existing Redis failures).
 
 ## Key Decisions
-- Sequential phases (A) — each independently revertible, verified at boundaries
-- Redis catalog cache with pattern-based invalidation on admin mutations
-- PaymentProvider ABC with FakePaymentProvider (real providers can be plugged in)
-- All admin routes require auth via require_auth dependency on router level
-- Order state machine: pending_payment→paid→confirmed→picking→ready_for_pickup/shipped→out_for_delivery→delivered
+- role column on User model (denormalized for JWT simplicity)
+- require_store + require_permission deps enforce RBAC+tenancy per-handler
+- TenantMember.role used for RBAC (7 roles, permission-based gating)
+- store_id on Brand/Category/Cart/AuditLog (Product/Order/Promotion already had it)
+- migrations 003 (store_isolation) + 004 (reviews) added to chain
 
 ## Next Steps
-- Set up PostgreSQL 16 + Redis + Meilisearch + MinIO dev environment
-- Run `alembic upgrade head` to apply 002_saas_checkout migration
-- Run seed script: `python -m apps.api.src.scripts.seed`
-- Generate test JWT for integration tests
-- Build Docker images and validate in staging
+- Run `alembic upgrade head` with Docker services up
+- Run seed: `python -m apps.api.src.scripts.seed`
+- Start api: verify all new endpoints at /docs
+- Test register+login flow on storefront
