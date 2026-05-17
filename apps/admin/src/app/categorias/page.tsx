@@ -5,6 +5,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, FolderTree, Pencil, Trash2, ChevronRight, ChevronDown, Eye, EyeOff, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { SkeletonForm } from '@/components/ui/Skeletons';
+import { AdminEmptyState } from '@/components/ui/AdminEmptyState';
 
 interface Category {
   id: string;
@@ -319,14 +321,21 @@ export default function CategoriasPage() {
       {/* Tree */}
       <div className="card-admin overflow-hidden">
         {isLoading ? (
-          <div className="p-6 space-y-3 animate-pulse">
-            {[1,2,3,4,5].map(i => <div key={i} className="h-10 bg-surface rounded" />)}
-          </div>
+          <SkeletonForm fields={5} />
         ) : categories.length === 0 ? (
-          <div className="p-12 text-center text-premium-muted">
-            <FolderTree className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            Nenhuma categoria cadastrada
-          </div>
+          <AdminEmptyState
+            icon={<FolderTree className="h-12 w-12" />}
+            title="Nenhuma categoria cadastrada"
+            description="Crie sua primeira categoria para organizar os produtos."
+            action={
+              <button
+                onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
+                className="bg-gold text-[#0A0A0A] px-4 py-2 rounded-xl text-sm font-semibold"
+              >
+                Nova Categoria
+              </button>
+            }
+          />
         ) : (
           renderTree(categories)
         )}

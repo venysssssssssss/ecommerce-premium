@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Tag, Pencil, Trash2, Search, Upload, ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '@/lib/api';
+import { SkeletonCards } from '@/components/ui/Skeletons';
+import { AdminEmptyState } from '@/components/ui/AdminEmptyState';
+import { useToast } from '@/hooks/useToast';
 
 interface Brand {
   id: string;
@@ -155,16 +158,22 @@ export default function MarcasPage() {
       {/* Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {isLoading ? (
-          Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="card-admin p-6 animate-pulse">
-              <div className="h-16 bg-surface rounded-lg mb-3" />
-              <div className="h-4 bg-surface rounded w-3/4" />
-            </div>
-          ))
+          <SkeletonCards count={6} columns={3} />
         ) : brands.length === 0 ? (
-          <div className="col-span-full card-admin p-12 text-center text-premium-muted">
-            <Tag className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            Nenhuma marca encontrada
+          <div className="col-span-full">
+            <AdminEmptyState
+              icon={<Tag className="h-12 w-12" />}
+              title="Nenhuma marca encontrada"
+              description="Cadastre a primeira marca da sua loja."
+              action={
+                <button
+                  onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
+                  className="bg-gold text-[#0A0A0A] px-4 py-2 rounded-xl text-sm font-semibold"
+                >
+                  Nova Marca
+                </button>
+              }
+            />
           </div>
         ) : (
           brands.map(brand => (

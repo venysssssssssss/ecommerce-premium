@@ -5,6 +5,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, Warehouse, AlertTriangle, Plus, Minus, ChevronLeft, ChevronRight, Clock, X, Download, Pencil, Save, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { SkeletonTable } from '@/components/ui/Skeletons';
+import { AdminEmptyState } from '@/components/ui/AdminEmptyState';
 
 interface InventoryLevel {
   id: string;
@@ -276,18 +278,15 @@ export default function EstoquePage() {
             </thead>
             <tbody>
               {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="border-b border-border animate-pulse">
-                    {Array.from({ length: 8 }).map((_, j) => (
-                      <td key={j} className="px-4 py-4"><div className="h-4 bg-surface rounded w-16" /></td>
-                    ))}
-                  </tr>
-                ))
+                <tr><td colSpan={8}><SkeletonTable rows={5} columns={8} /></td></tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-premium-muted">
-                    <Warehouse className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    Nenhum item encontrado
+                  <td colSpan={8}>
+                    <AdminEmptyState
+                      icon={<Warehouse className="h-12 w-12" />}
+                      title="Nenhum item encontrado"
+                      description="O estoque será preenchido automaticamente com as variantes dos produtos."
+                    />
                   </td>
                 </tr>
               ) : (

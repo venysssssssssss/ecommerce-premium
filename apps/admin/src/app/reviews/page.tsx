@@ -6,6 +6,8 @@ import { Search, Star, Check, X, MessageSquare, Trash2, ChevronLeft, ChevronRigh
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { PermissionGate } from '@/hooks/usePermission';
+import { SkeletonTable } from '@/components/ui/Skeletons';
+import { AdminEmptyState } from '@/components/ui/AdminEmptyState';
 
 interface Review {
   id: string;
@@ -147,17 +149,15 @@ export default function ReviewsPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="border-b border-border animate-pulse">
-                    {Array.from({ length: 7 }).map((_, j) => (
-                      <td key={j} className="px-4 py-4"><div className="h-4 bg-surface rounded w-16" /></td>
-                    ))}
-                  </tr>
-                ))
+                <tr><td colSpan={7}><SkeletonTable rows={5} columns={7} /></td></tr>
               ) : reviews.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-premium-muted">
-                    <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" /> Nenhuma review encontrada
+                  <td colSpan={7}>
+                    <AdminEmptyState
+                      icon={<MessageSquare className="h-12 w-12" />}
+                      title="Nenhuma review encontrada"
+                      description="As avaliações dos clientes aparecerão aqui."
+                    />
                   </td>
                 </tr>
               ) : (
