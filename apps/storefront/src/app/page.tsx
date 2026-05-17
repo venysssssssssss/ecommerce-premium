@@ -6,6 +6,8 @@ import type { ListResponse, Category, Product } from '@thuram/types';
 
 export const revalidate = 3600;
 
+const DEFAULT_WHATSAPP = '5511999999999';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -58,7 +60,7 @@ async function fetchCategories(): Promise<Category[]> {
 async function fetchFeaturedProducts(): Promise<Product[]> {
   try {
     const res = await fetch(
-      `${API_BASE}/public/products?is_featured=true&per_page=8&status=published`,
+      `${API_BASE}/public/products?featured=true&per_page=8&status=published`,
       { next: { revalidate: 3600 } }
     );
     if (!res.ok) return [];
@@ -100,7 +102,7 @@ export default async function HomePage() {
                   <ArrowRight className="h-5 w-5" />
                 </Button>
               </Link>
-              <a href="https://wa.me/5511999999999" target="_blank" rel="noopener noreferrer">
+              <a href={`https://wa.me/${DEFAULT_WHATSAPP}`} target="_blank" rel="noopener noreferrer">
                 <Button variant="whatsapp" size="lg">
                   <Phone className="h-5 w-5" />
                   Chamar no WhatsApp
@@ -181,7 +183,7 @@ export default async function HomePage() {
           <p className="text-premium-muted mb-8">
             Nossa equipe está pronta para te atender. Escolha o produto ideal pelo WhatsApp.
           </p>
-          <a href="https://wa.me/5511999999999" target="_blank" rel="noopener noreferrer">
+          <a href={`https://wa.me/${DEFAULT_WHATSAPP}`} target="_blank" rel="noopener noreferrer">
             <Button variant="whatsapp" size="xl">
               <Phone className="h-5 w-5" />
               Falar com Atendente
