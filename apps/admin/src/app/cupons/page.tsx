@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Tag, Pencil, Trash2, Search, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Tag, Pencil, Trash2, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '@/lib/api';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 
 interface Coupon {
   id: string;
@@ -31,6 +32,7 @@ export default function CuponsPage() {
   const [editing, setEditing] = useState<Coupon | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [preview, setPreview] = useState<{ subtotal: number; discount: number; final: number } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-coupons', search, page],
@@ -134,7 +136,7 @@ export default function CuponsPage() {
                         <button onClick={() => setEditing(c)} className="p-1.5 text-premium-muted hover:text-gold" title="Editar">
                           <Pencil className="h-4 w-4" />
                         </button>
-                        <button onClick={() => { if (confirm('Excluir cupom?')) deleteMutation.mutate(c.id); }} className="p-1.5 text-premium-muted hover:text-red-400" title="Excluir">
+                        <button onClick={() => setDeleteTarget(c.id)} className="p-1.5 text-premium-muted hover:text-red-400" title="Excluir" aria-label="Excluir cupom">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
@@ -159,6 +161,20 @@ export default function CuponsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        title="Excluir cupom"
+        description="Tem certeza que deseja excluir este cupom? Esta ação é irreversível."
+        variant="danger"
+        confirmLabel="Sim, excluir"
+        loading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget);
+          setDeleteTarget(null);
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

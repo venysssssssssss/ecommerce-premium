@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Store, ChevronDown } from 'lucide-react';
-import { useAuth, getStoredStoreSlug } from '@/lib/auth';
+import { useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/lib/auth';
 
 interface StoreSwitcherProps {
   collapsed?: boolean;
@@ -18,6 +19,7 @@ const STORE_SLUG_KEY = 'thuram_admin_store_slug';
 
 export function StoreSwitcher({ collapsed = false }: StoreSwitcherProps) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -37,6 +39,8 @@ export function StoreSwitcher({ collapsed = false }: StoreSwitcherProps) {
   function switchStore(slug: string) {
     localStorage.setItem(STORE_SLUG_KEY, slug);
     setOpen(false);
+    // Clear all cached data from previous tenant before reloading
+    queryClient.clear();
     window.location.reload();
   }
 
