@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth';
+import { canAccessRoute } from '@/lib/rbac';
 import {
   Search, LayoutDashboard, Package, FolderTree, Tag, Warehouse,
   ShoppingBag, Users, Settings, Star, FileText, Ticket, Shield,
@@ -16,12 +18,14 @@ interface PaletteItem {
   icon: React.ReactNode;
   action: () => void;
   section: string;
+  path?: string;
   keywords?: string[];
 }
 
 // ── Component ──────────────────────────────────────────────────
 export function CommandPalette() {
   const router = useRouter();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -66,11 +70,12 @@ export function CommandPalette() {
   }, [router]);
 
   // ── All items ──────────────────────────────────────────────
-  const items: PaletteItem[] = useMemo(() => [
+  const items: PaletteItem[] = useMemo(() => {
+    const all: PaletteItem[] = [
     // Navigation
-    { id: 'nav-dashboard', label: 'Dashboard', description: 'Visão geral da loja', icon: <LayoutDashboard className="h-4 w-4" />, action: () => navigate('/'), section: 'Navegação', keywords: ['home', 'inicio', 'kpi'] },
-    { id: 'nav-products', label: 'Produtos', description: 'Gerenciar catálogo', icon: <Package className="h-4 w-4" />, action: () => navigate('/produtos'), section: 'Navegação', keywords: ['catalogo', 'itens'] },
-    { id: 'nav-products-new', label: 'Novo Produto', description: 'Criar novo produto', icon: <Package className="h-4 w-4" />, action: () => navigate('/produtos/novo'), section: 'Ações', keywords: ['criar', 'adicionar', 'produto'] },
+    { id: 'nav-dashboard', label: 'Dashboard', description: 'Visão geral da loja', icon: <LayoutDashboard className="h-4 w-4" />, action: () => navigate('/'), path: '/', section: 'Navegação', keywords: ['home', 'inicio', 'kpi'] },
+    { id: 'nav-products', label: 'Produtos', description: 'Gerenciar catálogo', icon: <Package className="h-4 w-4" />, action: () => navigate('/produtos'), path: '/produtos', section: 'Navegação', keywords: ['catalogo', 'itens'] },
+    { id: 'nav-products-new', label: 'Novo Produto', description: 'Criar novo produto', icon: <Package className="h-4 w-4" />, action: () => navigate('/produtos/novo'), path: '/produtos/novo', section: 'Ações', keywords: ['criar', 'adicionar', 'produto'] },
     { id: 'nav-categories', label: 'Categorias', description: 'Árvore de categorias', icon: <FolderTree className="h-4 w-4" />, action: () => navigate('/categorias'), section: 'Navegação', keywords: ['arvore', 'organizar'] },
     { id: 'nav-brands', label: 'Marcas', description: 'Gerenciar marcas', icon: <Tag className="h-4 w-4" />, action: () => navigate('/marcas'), section: 'Navegação', keywords: ['fabricantes'] },
     { id: 'nav-inventory', label: 'Estoque', description: 'Controle de inventário', icon: <Warehouse className="h-4 w-4" />, action: () => navigate('/estoque'), section: 'Navegação', keywords: ['inventario', 'quantidade'] },
@@ -85,8 +90,12 @@ export function CommandPalette() {
     { id: 'nav-settings', label: 'Configurações', description: 'Ajustes da loja', icon: <Settings className="h-4 w-4" />, action: () => navigate('/configuracoes'), section: 'Navegação', keywords: ['ajustes', 'preferencias'] },
     { id: 'nav-audit', label: 'Auditoria', description: 'Logs de atividade', icon: <FileText className="h-4 w-4" />, action: () => navigate('/auditoria'), section: 'Navegação', keywords: ['logs', 'atividade', 'historico'] },
     { id: 'nav-users', label: 'Usuários', description: 'Gerenciar equipe', icon: <Users className="h-4 w-4" />, action: () => navigate('/usuarios'), section: 'Navegação', keywords: ['equipe', 'admin'] },
-    { id: 'nav-permissions', label: 'Permissões', description: 'RBAC e roles', icon: <Shield className="h-4 w-4" />, action: () => navigate('/usuarios/permissoes'), section: 'Navegação', keywords: ['roles', 'rbac', 'acesso'] },
-  ], [navigate]);
+    { id: 'nav-permissions', label: 'Permissões', description: 'RBAC e roles', icon: <Shield className="h-4 w-4" />, action: () => navigate('/usuarios/permissoes'), path: '/usuarios/permissoes', section: 'Navegação', keywords: ['roles', 'rbac', 'acesso'] },
+  ];
+    return all.filter(
+      (item) => !item.path || canAccessRoute(user?.role, item.path),
+    );
+  }, [navigate, user?.role]);
 
   // ── Filtered items ─────────────────────────────────────────
   const filtered = useMemo(() => {

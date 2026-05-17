@@ -5,6 +5,11 @@ function getToken(): string | null {
   return localStorage.getItem('thuram_admin_token');
 }
 
+function getRefreshToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('thuram_admin_refresh_token');
+}
+
 function getStoreSlug(): string | null {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem('thuram_admin_store_slug');
@@ -23,7 +28,30 @@ function buildUrl(endpoint: string, params?: Record<string, unknown>): string {
   return qs ? `${url}?${qs}` : url;
 }
 
-async function apiRequest<T>(endpoint: string, { headers: optionHeaders, ...rest }: RequestInit = {}): Promise<T> {
+async function tryRefreshToken(): Promise<boolean> {
+  const refresh = getRefreshToken();
+  if (!refresh) return false;
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refresh }),
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    localStorage.setItem('thuram_admin_token', data.access_token);
+    localStorage.setItem('thuram_admin_refresh_token', data.refresh_token);
+    localStorage.setItem('thuram_admin_user', JSON.stringify(data.user));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function apiRequest<T>(
+  endpoint: string,
+  { headers: optionHeaders, _retry, ...rest }: RequestInit & { _retry?: boolean } = {},
+): Promise<T> {
   const token = getToken();
   const storeSlug = getStoreSlug();
   const headers: Record<string, string> = {
@@ -44,8 +72,13 @@ async function apiRequest<T>(endpoint: string, { headers: optionHeaders, ...rest
     headers,
   });
 
-  if (response.status === 401) {
+  if (response.status === 401 && !_retry) {
+    const refreshed = await tryRefreshToken();
+    if (refreshed) {
+      return apiRequest<T>(endpoint, { headers: optionHeaders, ...rest, _retry: true });
+    }
     localStorage.removeItem('thuram_admin_token');
+    localStorage.removeItem('thuram_admin_refresh_token');
     localStorage.removeItem('thuram_admin_user');
     if (typeof window !== 'undefined') {
       window.location.href = '/admin/login';

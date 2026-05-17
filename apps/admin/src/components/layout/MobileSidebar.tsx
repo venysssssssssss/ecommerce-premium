@@ -41,7 +41,7 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
       {/* Hamburger button — only visible on mobile */}
       <button
         onClick={() => setOpen(true)}
-        className="mobile-hamburger fixed top-3 left-3 z-[90] p-2 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-[#A0A0A0] hover:text-gold transition-colors"
+        className="mobile-hamburger fixed top-3 left-3 z-[90] p-2 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-[#A0A0A0] hover:text-gold transition-colors md:hidden"
         aria-label="Abrir menu"
       >
         <Menu className="h-5 w-5" />

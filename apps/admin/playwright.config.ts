@@ -10,7 +10,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: process.env.ADMIN_BASE_URL || 'http://localhost:3001',
+    baseURL: process.env.ADMIN_BASE_URL || 'http://localhost:3001/admin',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

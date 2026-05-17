@@ -243,6 +243,25 @@ body {
     max-width: 100%;
     flex: 1;
   }
+
+  /* Ensure touch targets for interactive elements */
+  .input-admin,
+  .btn-outline,
+  .btn-admin,
+  .btn-gold,
+  select,
+  button:not(.mobile-hamburger) {
+    min-height: 44px;
+  }
+
+  /* Icon buttons inside tables specifically */
+  td button {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }
 
 /* Tablet breakpoint */

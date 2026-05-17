@@ -1,7 +1,15 @@
 'use client';
 
+import { isStaffRole } from '@/lib/rbac';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+
+interface StoreInfo {
+  id: string;
+  name: string;
+  slug: string;
+  tenant_id?: string;
+}
 
 interface User {
   id: string;
@@ -10,7 +18,7 @@ interface User {
   role: string;
   is_admin: boolean;
   is_active: boolean;
-  stores?: { id: string; name: string; slug: string }[];
+  stores?: StoreInfo[];
 }
 
 interface AuthContextValue {
@@ -20,25 +28,29 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
+  refreshSession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const AUTH_TOKEN_KEY = 'thuram_admin_token';
+const AUTH_REFRESH_KEY = 'thuram_admin_refresh_token';
 const AUTH_USER_KEY = 'thuram_admin_user';
 const AUTH_STORE_SLUG_KEY = 'thuram_admin_store_slug';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
-async function unauthFetch(path: string, body: Record<string, unknown>) {
+async function authFetch(path: string, init?: RequestInit) {
   const res = await fetch(`${API_BASE}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers as Record<string, string>),
+    },
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: 'Erro na requisição' }));
-    throw new Error(err.detail || 'Credenciais inválidas');
+    throw new Error(err.detail || err.message || 'Erro na requisição');
   }
   return res.json();
 }
@@ -49,60 +61,145 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  useEffect(() => {
-    const storedToken = localStorage.getItem(AUTH_TOKEN_KEY);
-    const storedUser = localStorage.getItem(AUTH_USER_KEY);
-    if (storedToken && storedUser) {
-      try {
-        setToken(storedToken);
-        setUser(JSON.parse(storedUser));
-      } catch {
-        localStorage.removeItem(AUTH_TOKEN_KEY);
-        localStorage.removeItem(AUTH_USER_KEY);
-        localStorage.removeItem(AUTH_STORE_SLUG_KEY);
+  const persistSession = useCallback(
+    (accessToken: string, refreshToken: string, loggedUser: User, stores: StoreInfo[]) => {
+      const userWithStores = { ...loggedUser, stores };
+      localStorage.setItem(AUTH_TOKEN_KEY, accessToken);
+      localStorage.setItem(AUTH_REFRESH_KEY, refreshToken);
+      localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userWithStores));
+      if (stores.length > 0 && !localStorage.getItem(AUTH_STORE_SLUG_KEY)) {
+        localStorage.setItem(AUTH_STORE_SLUG_KEY, stores[0].slug);
       }
+      setToken(accessToken);
+      setUser(userWithStores);
+    },
+    [],
+  );
+
+  const refreshSession = useCallback(async () => {
+    const storedRefresh = localStorage.getItem(AUTH_REFRESH_KEY);
+    if (!storedRefresh) {
+      throw new Error('No refresh token');
     }
-    setLoading(false);
-  }, []);
+    const data = await authFetch('/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refresh_token: storedRefresh }),
+    });
+    const stores: StoreInfo[] = data.user.stores || [];
+    persistSession(data.access_token, data.refresh_token, data.user, stores);
+  }, [persistSession]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const data = await unauthFetch('/auth/login', { email, password });
+  const validateSession = useCallback(async () => {
+    const storedToken = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (!storedToken) {
+      setLoading(false);
+      return;
+    }
 
-    // Auto-resolve available stores
-    let stores: { id: string; name: string; slug: string }[] = [];
     try {
+      const me = await fetch(`${API_BASE}/auth/me`, {
+        headers: { Authorization: `Bearer ${storedToken}` },
+      });
+      if (me.ok) {
+        const data = await me.json();
+        const stores: StoreInfo[] = (data.stores || []).map((s: StoreInfo) => ({
+          id: s.id,
+          name: s.name,
+          slug: s.slug,
+          tenant_id: s.tenant_id,
+        }));
+        const loggedUser: User = {
+          id: data.id,
+          name: data.name,
+          email: data.email,
+          role: data.role,
+          is_admin: data.is_admin,
+          is_active: data.is_active,
+          stores,
+        };
+        setToken(storedToken);
+        setUser(loggedUser);
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(loggedUser));
+        if (stores.length > 0 && !localStorage.getItem(AUTH_STORE_SLUG_KEY)) {
+          localStorage.setItem(AUTH_STORE_SLUG_KEY, stores[0].slug);
+        }
+      } else if (me.status === 401) {
+        try {
+          await refreshSession();
+        } catch {
+          localStorage.removeItem(AUTH_TOKEN_KEY);
+          localStorage.removeItem(AUTH_REFRESH_KEY);
+          localStorage.removeItem(AUTH_USER_KEY);
+          localStorage.removeItem(AUTH_STORE_SLUG_KEY);
+        }
+      }
+    } catch {
+      // offline — keep cached user
+      const storedUser = localStorage.getItem(AUTH_USER_KEY);
+      if (storedUser) {
+        try {
+          setToken(storedToken);
+          setUser(JSON.parse(storedUser));
+        } catch {
+          localStorage.clear();
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [refreshSession]);
+
+  useEffect(() => {
+    validateSession();
+  }, [validateSession]);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const data = await authFetch('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (!data.user.is_admin && !isStaffRole(data.user.role)) {
+        throw new Error('Acesso restrito à equipe administrativa');
+      }
+
       const storesRes = await fetch(`${API_BASE}/admin/stores`, {
         headers: { Authorization: `Bearer ${data.access_token}` },
       });
+      let stores: StoreInfo[] = [];
       if (storesRes.ok) {
         const storesData = await storesRes.json();
         stores = storesData?.data || [];
         if (stores.length > 0) {
-          localStorage.setItem(AUTH_STORE_SLUG_KEY, stores[0].slug || stores[0].id);
+          localStorage.setItem(AUTH_STORE_SLUG_KEY, stores[0].slug);
         }
       }
+
+      persistSession(data.access_token, data.refresh_token, data.user, stores);
+    },
+    [persistSession],
+  );
+
+  const logout = useCallback(async () => {
+    const refresh = localStorage.getItem(AUTH_REFRESH_KEY);
+    const access = localStorage.getItem(AUTH_TOKEN_KEY);
+    try {
+      if (access) {
+        await fetch(`${API_BASE}/auth/logout`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${access}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(refresh ? { refresh_token: refresh } : {}),
+        });
+      }
     } catch {
-      // Non-blocking
+      // ignore
     }
-
-    const loggedUser: User = {
-      id: data.user.id,
-      name: data.user.name,
-      email: data.user.email,
-      role: data.user.role || 'customer',
-      is_admin: data.user.is_admin || false,
-      is_active: data.user.is_active ?? true,
-      stores,
-    };
-
-    localStorage.setItem(AUTH_TOKEN_KEY, data.access_token);
-    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(loggedUser));
-    setToken(data.access_token);
-    setUser(loggedUser);
-  }, []);
-
-  const logout = useCallback(() => {
     localStorage.removeItem(AUTH_TOKEN_KEY);
+    localStorage.removeItem(AUTH_REFRESH_KEY);
     localStorage.removeItem(AUTH_USER_KEY);
     localStorage.removeItem(AUTH_STORE_SLUG_KEY);
     setToken(null);
@@ -117,9 +214,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       login,
       logout,
+      refreshSession,
       isAuthenticated: !!token && !!user,
     }),
-    [user, token, loading, login, logout],
+    [user, token, loading, login, logout, refreshSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

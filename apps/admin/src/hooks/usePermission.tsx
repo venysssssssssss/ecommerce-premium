@@ -1,44 +1,18 @@
 'use client';
 
 import { createContext, useCallback, useContext } from 'react';
+import {
+  ALL_PERMISSIONS,
+  type Permission,
+  type Role,
+  can as rbacCan,
+  canAny as rbacCanAny,
+  normalizeRole,
+  ROLE_PERMISSIONS,
+} from '@/lib/rbac';
 
-// ── Permission definitions ───────────────────────────────────
-
-export const ALL_PERMISSIONS = [
-  'dashboard',
-  'manage_products',
-  'manage_orders',
-  'manage_promotions',
-  'manage_inventory',
-  'manage_customers',
-  'manage_reviews',
-  'manage_settings',
-  'manage_audit',
-  'manage_users',
-] as const;
-
-export type Permission = (typeof ALL_PERMISSIONS)[number];
-
-export type Role = 'owner' | 'manager' | 'viewer' | 'customer';
-
-export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  owner: ALL_PERMISSIONS,
-  manager: [
-    'dashboard',
-    'manage_products',
-    'manage_orders',
-    'manage_promotions',
-    'manage_inventory',
-    'manage_customers',
-    'manage_reviews',
-    'manage_settings',
-    'manage_audit',
-  ],
-  viewer: ['dashboard'],
-  customer: [],
-};
-
-// ── Context ──────────────────────────────────────────────────
+export { ALL_PERMISSIONS, ROLE_PERMISSIONS };
+export type { Permission, Role };
 
 interface PermissionContextValue {
   role: Role;
@@ -49,34 +23,33 @@ interface PermissionContextValue {
 
 const PermissionContext = createContext<PermissionContextValue | null>(null);
 
-// ── Provider ─────────────────────────────────────────────────
-
 interface PermissionProviderProps {
-  role: Role;
+  role: string;
   children: React.ReactNode;
 }
 
 export function PermissionProvider({ role, children }: PermissionProviderProps) {
-  const permissions = ROLE_PERMISSIONS[role] ?? ROLE_PERMISSIONS.customer;
+  const normalized = normalizeRole(role);
+  const permissions = ROLE_PERMISSIONS[normalized];
 
   const hasPermission = useCallback(
-    (permission: Permission) => permissions.includes(permission),
-    [permissions],
+    (permission: Permission) => rbacCan(normalized, permission),
+    [normalized],
   );
 
   const hasAnyPermission = useCallback(
-    (perms: Permission[]) => perms.some((p) => permissions.includes(p)),
-    [permissions],
+    (perms: Permission[]) => rbacCanAny(normalized, perms),
+    [normalized],
   );
 
   return (
-    <PermissionContext.Provider value={{ role, permissions, hasPermission, hasAnyPermission }}>
+    <PermissionContext.Provider
+      value={{ role: normalized, permissions, hasPermission, hasAnyPermission }}
+    >
       {children}
     </PermissionContext.Provider>
   );
 }
-
-// ── Hook ─────────────────────────────────────────────────────
 
 export function usePermission(): PermissionContextValue {
   const ctx = useContext(PermissionContext);
@@ -86,20 +59,19 @@ export function usePermission(): PermissionContextValue {
   return ctx;
 }
 
-// ── Gate Component ───────────────────────────────────────────
-
 interface PermissionGateProps {
-  /** Single permission required */
   permission?: Permission;
-  /** Any of these permissions grants access */
   anyOf?: Permission[];
-  /** Content shown when permitted */
   children: React.ReactNode;
-  /** Optional fallback when NOT permitted (default: null) */
   fallback?: React.ReactNode;
 }
 
-export function PermissionGate({ permission, anyOf, children, fallback = null }: PermissionGateProps) {
+export function PermissionGate({
+  permission,
+  anyOf,
+  children,
+  fallback = null,
+}: PermissionGateProps) {
   const { hasPermission, hasAnyPermission } = usePermission();
 
   let allowed = false;
@@ -108,7 +80,6 @@ export function PermissionGate({ permission, anyOf, children, fallback = null }:
   } else if (anyOf && anyOf.length > 0) {
     allowed = hasAnyPermission(anyOf);
   } else {
-    // No permission specified = always show
     allowed = true;
   }
 

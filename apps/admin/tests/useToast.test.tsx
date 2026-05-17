@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { ToastProvider, useToast, __resetIdCounter, type ToastVariant } from '@/hooks/useToast';
 
@@ -54,7 +53,7 @@ function renderWithProvider(ui: React.ReactElement = <ToastTester />) {
 
 describe('useToast', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     __resetIdCounter();
   });
 
@@ -74,104 +73,78 @@ describe('useToast', () => {
     expect(screen.getByTestId('toast-count').textContent).toBe('0');
   });
 
-  it('adds a toast via addToast', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it('adds a toast via addToast', () => {
     renderWithProvider();
-
-    await user.click(screen.getByTestId('add-toast'));
+    fireEvent.click(screen.getByTestId('add-toast'));
     expect(screen.getByTestId('toast-count').textContent).toBe('1');
     expect(screen.getByText('Test message')).toBeInTheDocument();
   });
 
-  it('adds success toast', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it('adds success toast', () => {
     renderWithProvider();
-
-    await user.click(screen.getByTestId('add-success'));
+    fireEvent.click(screen.getByTestId('add-success'));
     expect(screen.getByText('Success!')).toBeInTheDocument();
     expect(screen.getAllByTestId('toast-variant')[0].textContent).toBe('success');
   });
 
-  it('adds error toast', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it('adds error toast', () => {
     renderWithProvider();
-
-    await user.click(screen.getByTestId('add-error'));
+    fireEvent.click(screen.getByTestId('add-error'));
     expect(screen.getByText('Error!')).toBeInTheDocument();
     expect(screen.getAllByTestId('toast-variant')[0].textContent).toBe('error');
   });
 
-  it('adds info toast', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it('adds info toast', () => {
     renderWithProvider();
-
-    await user.click(screen.getByTestId('add-info'));
+    fireEvent.click(screen.getByTestId('add-info'));
     expect(screen.getByText('Info!')).toBeInTheDocument();
     expect(screen.getAllByTestId('toast-variant')[0].textContent).toBe('info');
   });
 
-  it('adds warning toast', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it('adds warning toast', () => {
     renderWithProvider();
-
-    await user.click(screen.getByTestId('add-warning'));
+    fireEvent.click(screen.getByTestId('add-warning'));
     expect(screen.getByText('Warning!')).toBeInTheDocument();
     expect(screen.getAllByTestId('toast-variant')[0].textContent).toBe('warning');
   });
 
-  it('auto-removes toast after default duration (4000ms)', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it('auto-removes toast after default duration (4000ms)', () => {
     renderWithProvider();
-
-    await user.click(screen.getByTestId('add-toast'));
+    fireEvent.click(screen.getByTestId('add-toast'));
     expect(screen.getByTestId('toast-count').textContent).toBe('1');
-
     act(() => {
       vi.advanceTimersByTime(4001);
     });
-
     expect(screen.getByTestId('toast-count').textContent).toBe('0');
   });
 
-  it('does NOT auto-remove toast with duration=0', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it('does NOT auto-remove toast with duration=0', () => {
     renderWithProvider();
-
-    await user.click(screen.getByTestId('add-persistent'));
+    fireEvent.click(screen.getByTestId('add-persistent'));
     expect(screen.getByTestId('toast-count').textContent).toBe('1');
-
     act(() => {
       vi.advanceTimersByTime(10000);
     });
-
-    // Still there!
     expect(screen.getByTestId('toast-count').textContent).toBe('1');
   });
 
-  it('manually removes a toast', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it('manually removes a toast', () => {
     renderWithProvider();
-
-    await user.click(screen.getByTestId('add-persistent'));
+    fireEvent.click(screen.getByTestId('add-persistent'));
     expect(screen.getByTestId('toast-count').textContent).toBe('1');
-
-    // Find the remove button for the first toast
-    const removeButtons = screen.getAllByText('Remove');
-    await user.click(removeButtons[0]);
+    fireEvent.click(screen.getAllByText('Remove')[0]);
     expect(screen.getByTestId('toast-count').textContent).toBe('0');
   });
 
-  it('stacks multiple toasts', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it('stacks multiple toasts', () => {
     renderWithProvider();
-
-    await user.click(screen.getByTestId('add-success'));
-    await user.click(screen.getByTestId('add-error'));
-    await user.click(screen.getByTestId('add-info'));
+    fireEvent.click(screen.getByTestId('add-success'));
+    fireEvent.click(screen.getByTestId('add-error'));
+    fireEvent.click(screen.getByTestId('add-info'));
     expect(screen.getByTestId('toast-count').textContent).toBe('3');
   });
 
-  it('returns toast id from addToast', async () => {
+  it('returns toast id from addToast', () => {
     let returnedId: string | undefined;
     function Tester() {
       const toast = useToast();
@@ -181,9 +154,8 @@ describe('useToast', () => {
         </button>
       );
     }
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<ToastProvider><Tester /></ToastProvider>);
-    await user.click(screen.getByText('Go'));
+    fireEvent.click(screen.getByText('Go'));
     expect(returnedId).toBeDefined();
     expect(typeof returnedId).toBe('string');
   });
