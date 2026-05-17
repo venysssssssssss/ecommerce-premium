@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Save, Plus, Trash2, Star, X, ChevronUp, ChevronDown, Info, Search, Settings as SettingsIcon, Layers, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, Save, Plus, Trash2, Star, X, ChevronUp, ChevronDown, Info, Search, Settings as SettingsIcon, Layers, Image as ImageIcon, Clock } from 'lucide-react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { api } from '@/lib/api';
@@ -12,6 +12,7 @@ import { productFormSchema, type ProductFormValues } from '@/lib/validations';
 import type { ApiResponse, Product } from '@thuram/types';
 import { TabsNav, TabPanel, type Tab } from '@/components/ui/TabsNav';
 import { useToast } from '@/hooks/useToast';
+import { ProductHistoryTab } from '@/components/products/ProductHistoryTab';
 
 const PRODUCT_TABS: Tab[] = [
   { key: 'detalhes', label: 'Detalhes', icon: Info },
@@ -19,6 +20,7 @@ const PRODUCT_TABS: Tab[] = [
   { key: 'specs', label: 'Especificações', icon: SettingsIcon },
   { key: 'variantes', label: 'Variantes', icon: Layers },
   { key: 'midia', label: 'Mídia', icon: ImageIcon },
+  { key: 'historico', label: 'Histórico', icon: Clock },
 ];
 
 export default function EditProductPage() {
@@ -494,6 +496,10 @@ export default function EditProductPage() {
             ))}
           </div>
         </div>
+        </TabPanel>
+
+        <TabPanel tabKey="historico" activeTab={activeTab}>
+          <ProductHistoryTab productId={id} />
         </TabPanel>
       </form>
     </div>
