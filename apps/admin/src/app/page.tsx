@@ -85,6 +85,7 @@ function DashboardContent() {
   const stats = data?.data?.kpis;
   const revenueByDay = data?.data?.revenue_by_day || [];
   const funnel = data?.data?.funnel || [];
+  const topProducts = data?.data?.top_products || [];
   const recentOrders = data?.data?.recent_orders || [];
   const alerts = data?.data?.alerts || { low_stock: 0, pending_orders: 0, pending_reviews: 0 };
 
@@ -302,6 +303,38 @@ function DashboardContent() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Top Products */}
+      <div className="card-admin p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Package className="h-4 w-4 text-gold" /> Top Produtos ({period} dias)
+          </h3>
+          <button
+            onClick={() => exportCSV(topProducts, `top-produtos-${period}d.csv`)}
+            className="p-1.5 text-[#A0A0A0] hover:text-gold transition-colors"
+            title="Exportar CSV"
+          >
+            <Download className="h-4 w-4" />
+          </button>
+        </div>
+        {topProducts.length === 0 ? (
+          <p className="text-[#A0A0A0] text-sm text-center py-8">Sem vendas no período</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={topProducts} layout="vertical" margin={{ left: 80 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#2E2E2E" />
+              <XAxis type="number" tick={{ fill: '#A0A0A0', fontSize: 11 }} />
+              <YAxis dataKey="name" type="category" tick={{ fill: '#A0A0A0', fontSize: 11 }} width={140} />
+              <Tooltip
+                contentStyle={{ background: '#1A1A1A', border: '1px solid #2E2E2E', borderRadius: '8px', color: '#F5F5F5' }}
+                formatter={(value: number, key: string) => key === 'revenue' ? [formatCurrency(value), 'Receita'] : [value, 'Unidades']}
+              />
+              <Bar dataKey="revenue" fill="#C9A84C" radius={[0, 4, 4, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
 
       {/* Recent Orders */}

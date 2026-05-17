@@ -189,13 +189,35 @@ async def get_dashboard(
         counts = {row[0]: row[1] for row in result.all()}
         return [{"stage": s, "label": labels.get(s, s), "count": counts.get(s, 0)} for s in stages]
 
-    # Run all 5 groups concurrently
-    kpis, status, recent, revenue, fun = await asyncio.gather(
+    async def top_products() -> list:
+        sql = text("""
+            SELECT
+                oi.product_name AS name,
+                SUM(oi.quantity) AS units,
+                SUM(oi.total_price) AS revenue
+            FROM order_items oi
+            JOIN orders o ON o.id = oi.order_id
+            WHERE o.store_id = :store_id
+              AND o.created_at >= :thirty_days_ago
+              AND o.status IN ('paid', 'confirmed', 'delivered', 'shipped')
+            GROUP BY oi.product_name
+            ORDER BY revenue DESC
+            LIMIT 8
+        """)
+        result = await db.execute(sql, {"thirty_days_ago": thirty_days_ago, "store_id": store.id})
+        return [
+            {"name": row[0], "units": int(row[1]), "revenue": float(row[2])}
+            for row in result.all()
+        ]
+
+    # Run all 6 groups concurrently
+    kpis, status, recent, revenue, fun, tops = await asyncio.gather(
         kpi_queries(),
         status_counts(),
         recent_orders(),
         revenue_by_day(),
         funnel(),
+        top_products(),
     )
 
     avg_ticket = kpis["gross_revenue"] / kpis["total_orders"] if kpis["total_orders"] > 0 else 0
@@ -217,6 +239,7 @@ async def get_dashboard(
             "orders_by_status": status,
             "revenue_by_day": revenue,
             "funnel": fun,
+            "top_products": tops,
             "recent_orders": recent,
         }
     }

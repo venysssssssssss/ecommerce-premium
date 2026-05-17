@@ -4,7 +4,7 @@ import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Package, Pencil, Archive, Trash2, CheckSquare, X, Download, Upload, ArrowUp, ArrowDown, Copy } from 'lucide-react';
+import { Plus, Package, Pencil, Archive, Trash2, CheckSquare, X, Download, Upload, ArrowUp, ArrowDown, Copy, DollarSign, CheckCircle2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { StatusBadge, EmptyState, ErrorState, DataToolbar, useDebounce } from '@thuram/ui';
 import type { ListResponse, AdminProductListItem, ProductStatus } from '@thuram/types';
@@ -94,6 +94,9 @@ export default function AdminProductsPage() {
   const brandOptions = brandsData?.data || [];
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [showPriceModal, setShowPriceModal] = useState(false);
+  const [priceMode, setPriceMode] = useState<'set' | 'pct'>('pct');
+  const [priceValue, setPriceValue] = useState<string>('');
   const [showImportModal, setShowImportModal] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importPreview, setImportPreview] = useState<{ headers: string[]; rows: string[][] } | null>(null);
@@ -169,6 +172,40 @@ export default function AdminProductsPage() {
       qc.invalidateQueries({ queryKey: ['admin-products'] });
       setSelected(new Set());
     },
+  });
+
+  const bulkStatusMutation = useMutation({
+    mutationFn: async ({ ids, status }: { ids: string[]; status: ProductStatus }) => {
+      for (const id of ids) {
+        await api.patch(`/admin/products/${id}`, { status });
+      }
+    },
+    onSuccess: (_d, vars) => {
+      toast.success(`${vars.ids.length} produto(s) atualizado(s) para ${statusLabelMap[vars.status]}`);
+      qc.invalidateQueries({ queryKey: ['admin-products'] });
+      setSelected(new Set());
+    },
+    onError: (err: Error) => toast.error('Falha em massa: ' + err.message),
+  });
+
+  const bulkPriceMutation = useMutation({
+    mutationFn: async ({ ids, mode, value }: { ids: string[]; mode: 'set' | 'pct'; value: number }) => {
+      for (const id of ids) {
+        const detail = await api.get<{ data: { variants: { id: string; price: number }[] } }>(`/admin/products/${id}`);
+        const variants = detail?.data?.variants || [];
+        for (const v of variants) {
+          const newPrice = mode === 'set' ? value : Math.max(0, Number((v.price * (1 + value / 100)).toFixed(2)));
+          await api.patch(`/admin/products/${id}/variants/${v.id}`, { price: newPrice });
+        }
+      }
+    },
+    onSuccess: (_d, vars) => {
+      toast.success(`Preços atualizados em ${vars.ids.length} produto(s)`);
+      qc.invalidateQueries({ queryKey: ['admin-products'] });
+      setSelected(new Set());
+      setShowPriceModal(false);
+    },
+    onError: (err: Error) => toast.error('Falha ao atualizar preços: ' + err.message),
   });
 
   function toggleSelect(id: string) {
@@ -401,12 +438,38 @@ export default function AdminProductsPage() {
           <div className="flex-1" />
           <PermissionGate permission="manage_products">
             <button
+              onClick={() => bulkStatusMutation.mutate({ ids: Array.from(selected), status: 'published' as ProductStatus })}
+              disabled={bulkStatusMutation.isPending}
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-lg text-xs font-semibold hover:bg-emerald-500/20 transition-all disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-3 w-3" /> Publicar
+            </button>
+          </PermissionGate>
+          <PermissionGate permission="manage_products">
+            <button
+              onClick={() => bulkStatusMutation.mutate({ ids: Array.from(selected), status: 'draft' as ProductStatus })}
+              disabled={bulkStatusMutation.isPending}
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-orange-500/10 text-orange-400 border border-orange-500/20 rounded-lg text-xs font-semibold hover:bg-orange-500/20 transition-all disabled:opacity-50"
+            >
+              Rascunho
+            </button>
+          </PermissionGate>
+          <PermissionGate permission="manage_products">
+            <button
+              onClick={() => setShowPriceModal(true)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-lg text-xs font-semibold hover:bg-blue-500/20 transition-all"
+            >
+              <DollarSign className="h-3 w-3" /> Ajustar preço
+            </button>
+          </PermissionGate>
+          <PermissionGate permission="manage_products">
+            <button
               onClick={() => bulkArchiveMutation.mutate(Array.from(selected))}
               disabled={bulkArchiveMutation.isPending}
               className="inline-flex items-center gap-1 px-3 py-1.5 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded-lg text-xs font-semibold hover:bg-yellow-500/20 transition-all disabled:opacity-50"
             >
               <Archive className="h-3 w-3" />
-              Arquivar em massa
+              Arquivar
             </button>
           </PermissionGate>
           <PermissionGate permission="manage_products">
@@ -646,6 +709,63 @@ export default function AdminProductsPage() {
               </button>
               <button onClick={handleImport} disabled={!importPreview || importing} className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50">
                 {importing ? 'Importando...' : 'Importar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showPriceModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="card-admin w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold">Ajustar preço em massa</h2>
+              <button onClick={() => setShowPriceModal(false)} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-sm text-[#A0A0A0] mb-4">{selected.size} produto(s) selecionado(s)</p>
+            <div className="space-y-3 mb-4">
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setPriceMode('pct')}
+                  className={`flex-1 px-3 py-2 rounded-lg text-sm font-semibold border transition-all ${priceMode === 'pct' ? 'bg-gold text-[#0A0A0A] border-gold' : 'bg-[#1A1A1A] text-[#A0A0A0] border-[#2E2E2E]'}`}
+                >
+                  Percentual
+                </button>
+                <button
+                  onClick={() => setPriceMode('set')}
+                  className={`flex-1 px-3 py-2 rounded-lg text-sm font-semibold border transition-all ${priceMode === 'set' ? 'bg-gold text-[#0A0A0A] border-gold' : 'bg-[#1A1A1A] text-[#A0A0A0] border-[#2E2E2E]'}`}
+                >
+                  Valor fixo
+                </button>
+              </div>
+              <label className="block text-xs text-[#A0A0A0]">
+                {priceMode === 'pct' ? 'Variação (%) — use - para desconto' : 'Novo preço (R$)'}
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                value={priceValue}
+                onChange={(e) => setPriceValue(e.target.value)}
+                placeholder={priceMode === 'pct' ? 'ex: 10 para +10%, -15 para -15%' : 'ex: 99.90'}
+                className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm focus:border-gold focus:outline-none"
+              />
+            </div>
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setShowPriceModal(false)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]">
+                Cancelar
+              </button>
+              <button
+                onClick={() => {
+                  const v = parseFloat(priceValue);
+                  if (isNaN(v)) { toast.error('Valor inválido'); return; }
+                  bulkPriceMutation.mutate({ ids: Array.from(selected), mode: priceMode, value: v });
+                }}
+                disabled={bulkPriceMutation.isPending || !priceValue}
+                className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50"
+              >
+                {bulkPriceMutation.isPending ? 'Aplicando...' : 'Aplicar'}
               </button>
             </div>
           </div>

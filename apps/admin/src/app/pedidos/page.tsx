@@ -100,6 +100,8 @@ export default function AdminOrdersPage() {
   const [refunding, setRefunding] = useState<{ order: OrderItem; amount: number; reason: string } | null>(null);
   const [trackingInput, setTrackingInput] = useState('');
   const [editingTracking, setEditingTracking] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkStatus, setBulkStatus] = useState('');
 
   const perPage = 50;
 
@@ -144,6 +146,54 @@ export default function AdminOrdersPage() {
     onSuccess: () => toast.success('E-mail reenviado com sucesso.'),
     onError: (err: Error) => toast.error('Erro: ' + err.message),
   });
+
+  const bulkStatusMutation = useMutation({
+    mutationFn: async ({ ids, status }: { ids: string[]; status: string }) => {
+      for (const id of ids) {
+        await api.patch(`/admin/orders/${id}/status`, { status, note: 'Bulk transition' });
+      }
+    },
+    onSuccess: (_d, vars) => {
+      toast.success(`${vars.ids.length} pedido(s) atualizado(s)`);
+      qc.invalidateQueries({ queryKey: ['admin-orders'] });
+      qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      setSelectedIds(new Set());
+      setBulkStatus('');
+    },
+    onError: (err: Error) => toast.error('Erro em massa: ' + err.message),
+  });
+
+  function bulkPrintLabels() {
+    if (selectedIds.size === 0) return;
+    const html = Array.from(selectedIds).map((id) => {
+      const o = orders.find((x) => x.id === id);
+      if (!o) return '';
+      return `<div style="page-break-after:always;padding:24px;font-family:sans-serif;border:1px solid #ccc;margin-bottom:8px;">
+        <h2 style="margin:0 0 8px">Pedido ${o.order_number}</h2>
+        <p><strong>Cliente:</strong> ${o.customer_name}<br/>${o.customer_email}</p>
+        <p><strong>Status:</strong> ${statusLabels[o.status] || o.status}</p>
+        <p><strong>Total:</strong> ${formatCurrency(o.total)}</p>
+        <p><strong>Rastreio:</strong> ${o.tracking_code || '—'}</p>
+      </div>`;
+    }).join('');
+    const w = window.open('', '_blank');
+    if (!w) { toast.error('Bloqueador de pop-up ativo'); return; }
+    w.document.write(`<!doctype html><html><head><title>Etiquetas</title></head><body>${html}<script>window.print();</script></body></html>`);
+    w.document.close();
+  }
+
+  function toggleOrderSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllOrders() {
+    if (selectedIds.size === orders.length) setSelectedIds(new Set());
+    else setSelectedIds(new Set(orders.map((o) => o.id)));
+  }
 
   const trackingMutation = useMutation({
     mutationFn: ({ id, tracking_code }: { id: string; tracking_code: string }) =>
@@ -311,6 +361,38 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
+      {/* Bulk Toolbar */}
+      {viewMode === 'list' && selectedIds.size > 0 && (
+        <div className="flex flex-wrap items-center gap-3 mb-4 px-4 py-2 bg-[#C9A84C]/5 border border-[#C9A84C]/20 rounded-xl">
+          <span className="text-sm text-gold font-medium">{selectedIds.size} selecionado(s)</span>
+          <button onClick={() => setSelectedIds(new Set())} className="text-xs text-[#A0A0A0] hover:text-[#F5F5F5] flex items-center gap-1">
+            <X className="h-3 w-3" /> Limpar
+          </button>
+          <div className="flex-1" />
+          <select
+            value={bulkStatus}
+            onChange={(e) => setBulkStatus(e.target.value)}
+            className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2 py-1.5 text-xs"
+          >
+            <option value="">Mudar status para…</option>
+            {Object.entries(statusLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <button
+            onClick={() => bulkStatus && bulkStatusMutation.mutate({ ids: Array.from(selectedIds), status: bulkStatus })}
+            disabled={!bulkStatus || bulkStatusMutation.isPending}
+            className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-lg text-xs font-semibold hover:bg-blue-500/20 transition-all disabled:opacity-50"
+          >
+            Aplicar
+          </button>
+          <button
+            onClick={bulkPrintLabels}
+            className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-lg text-xs font-semibold hover:bg-emerald-500/20 transition-all"
+          >
+            <Printer className="h-3 w-3" /> Imprimir etiquetas
+          </button>
+        </div>
+      )}
+
       {/* List View */}
       {viewMode === 'list' && (
         <div className="card-admin overflow-hidden">
@@ -318,6 +400,14 @@ export default function AdminOrdersPage() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border text-left">
+                  <th className="px-3 py-3 w-10">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.size > 0 && selectedIds.size === orders.length}
+                      onChange={toggleAllOrders}
+                      className="rounded"
+                    />
+                  </th>
                   <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Pedido</th>
                   <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Cliente</th>
                   <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Status</th>
@@ -337,15 +427,23 @@ export default function AdminOrdersPage() {
                   ))
                 ) : orders.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-12 text-center text-premium-muted">
+                    <td colSpan={7} className="px-4 py-12 text-center text-premium-muted">
                       <ShoppingBag className="h-8 w-8 mx-auto mb-2 opacity-50" />
                       Nenhum pedido encontrado
                     </td>
                   </tr>
                 ) : (
                   orders.map(order => (
-                    <tr key={order.id} className="border-b border-border hover:bg-surface/50 text-sm cursor-pointer" onClick={() => setSelectedOrder(order)}>
-                      <td className="px-4 py-3 font-mono text-gold">{order.order_number}</td>
+                    <tr key={order.id} className="border-b border-border hover:bg-surface/50 text-sm">
+                      <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(order.id)}
+                          onChange={() => toggleOrderSelect(order.id)}
+                          className="rounded"
+                        />
+                      </td>
+                      <td className="px-4 py-3 font-mono text-gold cursor-pointer" onClick={() => setSelectedOrder(order)}>{order.order_number}</td>
                       <td className="px-4 py-3">
                         <div>{order.customer_name}</div>
                         <div className="text-xs text-premium-muted">{order.customer_email}</div>
