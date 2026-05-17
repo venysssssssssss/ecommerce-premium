@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Store, User
+from apps.api.src.infrastructure.db.models import Store, TenantMember, User
 
 router = APIRouter(
     dependencies=[Depends(require_auth), Depends(require_permission("manage_users"))]
@@ -75,13 +75,22 @@ async def list_users(
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    query = select(User).order_by(User.created_at.desc())
+    member_user_ids = (
+        await db.execute(
+            select(TenantMember.user_id).where(TenantMember.tenant_id == store.tenant_id)
+        )
+    ).scalars().all()
+
+    if not member_user_ids:
+        return {"data": [], "meta": {"page": page, "per_page": per_page, "total": 0}}
+
+    query = select(User).where(User.id.in_(member_user_ids)).order_by(User.created_at.desc())
     if search:
         query = query.where(User.name.ilike(f"%{search}%") | User.email.ilike(f"%{search}%"))
     if role:
         query = query.where(User.role == role)
 
-    count_q = select(func.count(User.id))
+    count_q = select(func.count(User.id)).where(User.id.in_(member_user_ids))
     if search:
         count_q = count_q.where(User.name.ilike(f"%{search}%") | User.email.ilike(f"%{search}%"))
     if role:
@@ -94,6 +103,75 @@ async def list_users(
     return {
         "data": [_user_to_out(u) for u in rows],
         "meta": {"page": page, "per_page": per_page, "total": total},
+    }
+
+
+class InviteBody(BaseModel):
+    email: str
+    role: str = "support"
+    name: str = ""
+
+
+@router.post("/invite")
+async def invite_user(
+    body: InviteBody,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    import secrets
+    from datetime import UTC, datetime, timedelta
+
+    from apps.api.src.domain.entitlements import check_user_limit
+
+    await check_user_limit(db, store.tenant_id)
+
+    existing = (await db.execute(select(User).where(User.email == body.email))).scalar_one_or_none()
+    temp_password = secrets.token_urlsafe(12)
+
+    if existing:
+        user = existing
+        member = (
+            await db.execute(
+                select(TenantMember).where(
+                    TenantMember.user_id == user.id,
+                    TenantMember.tenant_id == store.tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if member:
+            raise HTTPException(status_code=409, detail="User already member of this tenant")
+    else:
+        user = User(
+            id=uuid4(),
+            name=body.name or body.email.split("@")[0],
+            email=body.email,
+            hashed_password=bcrypt.hashpw(temp_password.encode(), bcrypt.gensalt()).decode(),
+            role=body.role,
+            is_admin=False,
+            is_active=True,
+        )
+        db.add(user)
+        await db.flush()
+
+    member = TenantMember(
+        id=uuid4(),
+        tenant_id=store.tenant_id,
+        user_id=user.id,
+        role=body.role,
+    )
+    db.add(member)
+    await db.commit()
+
+    invite_token = secrets.token_urlsafe(32)
+    print(f"[DEV] Invite for {body.email}: /login?invite={invite_token} temp_pass={temp_password}")
+
+    return {
+        "data": {
+            "user_id": str(user.id),
+            "email": body.email,
+            "role": body.role,
+            "expires_at": (datetime.now(UTC) + timedelta(days=7)).isoformat(),
+        }
     }
 
 
@@ -117,7 +195,11 @@ async def get_user(
 async def create_user(
     body: UserCreate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
+    from apps.api.src.domain.entitlements import check_user_limit
+
+    await check_user_limit(db, store.tenant_id)
     existing = (await db.execute(select(User).where(User.email == body.email))).scalar_one_or_none()
     if existing:
         raise HTTPException(status_code=409, detail="Email already registered")
@@ -135,6 +217,14 @@ async def create_user(
         phone=body.phone,
     )
     db.add(user)
+    db.add(
+        TenantMember(
+            id=uuid4(),
+            tenant_id=store.tenant_id,
+            user_id=user.id,
+            role=body.role,
+        )
+    )
     await db.commit()
     return {"data": _user_to_out(user)}
 

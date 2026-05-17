@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import time
+from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
@@ -15,12 +16,20 @@ from jose import jwt
 from apps.api.src.core.config import settings
 
 # ============================================================
-# JWT Auth (existing)
+# JWT Auth
 # ============================================================
 
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 REFRESH_TOKEN_EXPIRE_DAYS = 7
+
+STAFF_ROLES = frozenset({"owner", "admin", "manager", "editor", "support", "viewer"})
+
+# Permission aliases (admin panel ↔ API)
+PERMISSION_ALIASES: dict[str, str] = {
+    "dashboard": "view_dashboard",
+    "manage_audit": "view_audit_logs",
+}
 
 
 def create_access_token(
@@ -35,14 +44,33 @@ def create_access_token(
         "iat": now,
         "exp": expire,
         "jti": uuid4().hex,
+        "type": "access",
     }
     if extra_claims:
         claims.update(extra_claims)
     return str(jwt.encode(claims, settings.api_secret_key, algorithm=ALGORITHM))
 
 
-def verify_token(token: str) -> dict[str, Any]:
-    return dict(jwt.decode(token, settings.api_secret_key, algorithms=[ALGORITHM]))
+def create_refresh_token(subject: str, extra_claims: dict | None = None) -> str:
+    now = datetime.now(UTC)
+    expire = now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+    claims = {
+        "sub": subject,
+        "iat": now,
+        "exp": expire,
+        "jti": uuid4().hex,
+        "type": "refresh",
+    }
+    if extra_claims:
+        claims.update(extra_claims)
+    return str(jwt.encode(claims, settings.api_secret_key, algorithm=ALGORITHM))
+
+
+def verify_token(token: str, expected_type: str | None = None) -> dict[str, Any]:
+    claims = dict(jwt.decode(token, settings.api_secret_key, algorithms=[ALGORITHM]))
+    if expected_type and claims.get("type") != expected_type:
+        raise ValueError(f"Invalid token type: expected {expected_type}")
+    return claims
 
 
 def generate_idempotency_key() -> str:
@@ -50,44 +78,93 @@ def generate_idempotency_key() -> str:
 
 
 # ============================================================
-# RBAC
+# RBAC — 7 admin roles (Sprint 9)
 # ============================================================
 
+ALL_PERMISSIONS = frozenset({
+    "view_dashboard",
+    "manage_products",
+    "manage_categories",
+    "manage_brands",
+    "manage_orders",
+    "manage_promotions",
+    "manage_inventory",
+    "manage_customers",
+    "manage_reviews",
+    "manage_settings",
+    "manage_users",
+    "view_audit_logs",
+    "export_data",
+    "manage_billing",
+})
+
 ROLES: dict[str, set[str]] = {
-    "admin": {"manage_products", "manage_categories", "manage_brands", "manage_orders",
-              "manage_promotions", "manage_inventory", "manage_users", "manage_settings",
-              "view_audit_logs", "export_data", "view_dashboard", "view_customers"},
-    "manager": {"manage_products", "manage_categories", "manage_brands", "manage_orders",
-                "manage_promotions", "manage_inventory", "view_dashboard", "view_customers",
-                "export_data"},
-    "operator": {"manage_orders", "manage_inventory", "view_dashboard"},
-    "analyst": {"view_dashboard", "view_customers", "export_data", "view_audit_logs"},
-    "support": {"view_customers", "manage_orders"},
-    "marketing": {"manage_promotions", "view_dashboard"},
+    "owner": set(ALL_PERMISSIONS),
+    "admin": ALL_PERMISSIONS - {"manage_billing"},
+    "manager": {
+        "view_dashboard",
+        "manage_products",
+        "manage_categories",
+        "manage_brands",
+        "manage_orders",
+        "manage_promotions",
+        "manage_inventory",
+        "manage_customers",
+        "manage_reviews",
+        "manage_settings",
+        "view_audit_logs",
+        "export_data",
+    },
+    "editor": {
+        "view_dashboard",
+        "manage_products",
+        "manage_categories",
+        "manage_brands",
+        "manage_orders",
+    },
+    "support": {
+        "view_dashboard",
+        "manage_orders",
+        "manage_customers",
+    },
+    "viewer": {"view_dashboard"},
     "customer": set(),
+    # Legacy API roles (backward compat)
+    "operator": {"manage_orders", "manage_inventory", "view_dashboard"},
+    "analyst": {"view_dashboard", "manage_customers", "export_data", "view_audit_logs"},
+    "marketing": {"manage_promotions", "view_dashboard"},
 }
 
 ROLE_HIERARCHY: dict[str, list[str]] = {
-    "admin": ["manager", "operator", "analyst", "support", "marketing", "customer"],
-    "manager": ["operator", "analyst", "support", "marketing", "customer"],
-    "operator": ["customer"],
-    "analyst": ["customer"],
-    "support": ["customer"],
-    "marketing": ["customer"],
+    "owner": ["admin", "manager", "editor", "support", "viewer", "customer"],
+    "admin": ["manager", "editor", "support", "viewer", "customer"],
+    "manager": ["editor", "support", "viewer", "customer"],
+    "editor": ["viewer", "customer"],
+    "support": ["viewer", "customer"],
+    "viewer": ["customer"],
     "customer": [],
 }
 
 
+def normalize_permission(permission: str) -> str:
+    return PERMISSION_ALIASES.get(permission, permission)
+
+
 def has_permission(role: str, permission: str) -> bool:
     """Check if a role has a specific permission (including inherited roles)."""
+    perm = normalize_permission(permission)
     if role not in ROLES:
         return False
-    if permission in ROLES[role]:
+    if perm in ROLES[role]:
         return True
     for inherited in ROLE_HIERARCHY.get(role, []):
-        if permission in ROLES.get(inherited, set()):
+        if perm in ROLES.get(inherited, set()):
             return True
     return False
+
+
+def is_staff_role(role: str) -> bool:
+    return role in STAFF_ROLES or has_permission(role, "view_dashboard")
 
 
 # ============================================================
@@ -98,6 +175,7 @@ def has_permission(role: str, permission: str) -> bool:
 class RateLimiterRedis:
     def __init__(self) -> None:
         self._redis: object | None = None
+        self._memory: dict[str, list[float]] = defaultdict(list)
         self._limits: dict[str, int] = {
             "/admin": 200,
             "/cart": 60,
@@ -123,12 +201,12 @@ class RateLimiterRedis:
             pipe = r.pipeline()
             pipe.zremrangebyscore(key, 0, window_start)
             pipe.zcard(key)
-            pipe.zadd(key, {str(now): now})
+            pipe.zadd(key, {f"{now}:{uuid4().hex}": now})
             pipe.expire(key, int(window_seconds) + 1)
             _, count, _, _ = await pipe.execute()
             return bool(count < max_requests)
         except Exception:
-            return True
+            return self._is_allowed_memory(key, max_requests, window_seconds)
 
     async def get_remaining(
         self, key: str, max_requests: int = 100, window_seconds: float = 60.0
@@ -140,7 +218,25 @@ class RateLimiterRedis:
             count = await r.zcard(key)
             return int(max(0, max_requests - int(count)))
         except Exception:
-            return max_requests
+            return self._get_remaining_memory(key, max_requests, window_seconds)
+
+    def _cleanup_memory(self, key: str, window_seconds: float) -> list[float]:
+        now = time.time()
+        window_start = now - window_seconds
+        values = [ts for ts in self._memory[key] if ts >= window_start]
+        self._memory[key] = values
+        return values
+
+    def _is_allowed_memory(self, key: str, max_requests: int, window_seconds: float) -> bool:
+        values = self._cleanup_memory(key, window_seconds)
+        if len(values) >= max_requests:
+            return False
+        self._memory[key].append(time.time())
+        return True
+
+    def _get_remaining_memory(self, key: str, max_requests: int, window_seconds: float) -> int:
+        values = self._cleanup_memory(key, window_seconds)
+        return int(max(0, max_requests - len(values)))
 
 
 rate_limiter = RateLimiterRedis()

@@ -4,21 +4,25 @@ from fastapi import APIRouter
 
 from apps.api.src.api.v1.admin import (
     audit,
+    billing,
     brands,
     bulk,
     categories,
     coupons,
     customers,
     dashboard,
+    integrations,
     inventory,
     lgpd,
     media,
+    notifications_admin,
     orders,
     products,
     promotions,
     reviews,
     settings,
     stores,
+    tenant,
     usage,
     users,
 )
@@ -39,7 +43,11 @@ admin_router.include_router(users.router, prefix="/users", tags=["admin-users"])
 admin_router.include_router(settings.router, prefix="/settings", tags=["admin-settings"])
 admin_router.include_router(reviews.router, prefix="/reviews", tags=["admin-reviews"])
 admin_router.include_router(stores.router, prefix="", tags=["admin-stores"])
+admin_router.include_router(tenant.router, prefix="", tags=["admin-tenant"])
 admin_router.include_router(usage.router, prefix="", tags=["admin-usage"])
 admin_router.include_router(coupons.router, prefix="/coupons", tags=["admin-coupons"])
 admin_router.include_router(bulk.router, prefix="/products", tags=["admin-bulk"])
 admin_router.include_router(customers.router, prefix="", tags=["admin-customers"])
+admin_router.include_router(billing.router, prefix="", tags=["admin-billing"])
+admin_router.include_router(integrations.router, prefix="", tags=["admin-integrations"])
+admin_router.include_router(notifications_admin.router, prefix="", tags=["admin-notifications"])

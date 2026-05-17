@@ -16,7 +16,7 @@ from apps.api.src.core.database import get_db
 from apps.api.src.infrastructure.db.models import Review, Store
 
 router = APIRouter(
-    dependencies=[Depends(require_auth), Depends(require_permission("manage_products"))]
+    dependencies=[Depends(require_auth), Depends(require_permission("manage_reviews"))]
 )
 
 
@@ -74,13 +74,16 @@ async def update_review_status(
     review_id: str,
     body: ApproveBody,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     try:
         rid = UUID(review_id)
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid review ID") from None
 
-    review = (await db.execute(select(Review).where(Review.id == rid))).scalar_one_or_none()
+    review = (
+        await db.execute(select(Review).where(Review.id == rid, Review.store_id == store.id))
+    ).scalar_one_or_none()
     if not review:
         raise HTTPException(status_code=404, detail="Review not found")
 
@@ -93,13 +96,16 @@ async def update_review_status(
 async def delete_review(
     review_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     try:
         rid = UUID(review_id)
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid review ID") from None
 
-    review = (await db.execute(select(Review).where(Review.id == rid))).scalar_one_or_none()
+    review = (
+        await db.execute(select(Review).where(Review.id == rid, Review.store_id == store.id))
+    ).scalar_one_or_none()
     if not review:
         raise HTTPException(status_code=404, detail="Review not found")
 

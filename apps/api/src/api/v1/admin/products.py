@@ -226,6 +226,9 @@ async def create_product(
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
+    from apps.api.src.domain.entitlements import check_product_limit
+
+    await check_product_limit(db, store)
     slug = body.slug or body.name.lower().replace(" ", "-")
     product_id = uuid4()
 
@@ -494,6 +497,44 @@ async def update_product(
     return {"data": {"id": str(product.id), "updated": True}}
 
 
+@router.get(
+    "/{product_id}/history",
+    dependencies=[Depends(require_permission("manage_products"))],
+)
+async def product_history(
+    product_id: str,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    from apps.api.src.infrastructure.db.models import AuditLog
+
+    pid = str(_parse_uuid(product_id, "product_id"))
+    rows = (
+        await db.execute(
+            select(AuditLog)
+            .where(
+                AuditLog.store_id == store.id,
+                AuditLog.entity_type == "product",
+                AuditLog.entity_id == pid,
+            )
+            .order_by(AuditLog.created_at.desc())
+            .limit(50)
+        )
+    ).scalars().all()
+    return {
+        "data": [
+            {
+                "id": str(r.id),
+                "action": r.action,
+                "changes": r.changes,
+                "user_id": str(r.user_id) if r.user_id else None,
+                "created_at": r.created_at.isoformat() if r.created_at else "",
+            }
+            for r in rows
+        ]
+    }
+
+
 @router.delete("/{product_id}", dependencies=[Depends(require_permission("manage_products"))])
 async def delete_product(
     product_id: str,
@@ -678,14 +719,21 @@ class VariantUpdate(BaseModel):
     is_active: bool | None = None
 
 
-@router.post("/{product_id}/variants")
+@router.post(
+    "/{product_id}/variants",
+    dependencies=[Depends(require_permission("manage_products"))],
+)
 async def add_variant(
     product_id: str,
     body: VariantCreate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(Product).where(Product.id == _parse_uuid(product_id, "product_id"))
+        select(Product).where(
+            Product.id == _parse_uuid(product_id, "product_id"),
+            Product.store_id == store.id,
+        )
     )
     product = result.scalar_one_or_none()
     if not product:
@@ -744,17 +792,24 @@ async def add_variant(
     }
 
 
-@router.patch("/{product_id}/variants/{variant_id}")
+@router.patch(
+    "/{product_id}/variants/{variant_id}",
+    dependencies=[Depends(require_permission("manage_products"))],
+)
 async def update_variant(
     product_id: str,
     variant_id: str,
     body: VariantUpdate,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(ProductVariant).where(
+        select(ProductVariant)
+        .join(Product)
+        .where(
             ProductVariant.id == _parse_uuid(variant_id, "variant_id"),
             ProductVariant.product_id == _parse_uuid(product_id, "product_id"),
+            Product.store_id == store.id,
         )
     )
     variant = result.scalar_one_or_none()
@@ -788,16 +843,23 @@ async def update_variant(
     }
 
 
-@router.delete("/{product_id}/variants/{variant_id}")
+@router.delete(
+    "/{product_id}/variants/{variant_id}",
+    dependencies=[Depends(require_permission("manage_products"))],
+)
 async def delete_variant(
     product_id: str,
     variant_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(ProductVariant).where(
+        select(ProductVariant)
+        .join(Product)
+        .where(
             ProductVariant.id == _parse_uuid(variant_id, "variant_id"),
             ProductVariant.product_id == _parse_uuid(product_id, "product_id"),
+            Product.store_id == store.id,
         )
     )
     variant = result.scalar_one_or_none()
@@ -811,14 +873,21 @@ async def delete_variant(
     return {"data": {"id": variant_id, "deactivated": True}}
 
 
-@router.get("/{product_id}/variants")
+@router.get(
+    "/{product_id}/variants",
+    dependencies=[Depends(require_permission("manage_products"))],
+)
 async def list_variants(
     product_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     result = await db.execute(
-        select(ProductVariant).where(
-            ProductVariant.product_id == _parse_uuid(product_id, "product_id")
+        select(ProductVariant)
+        .join(Product)
+        .where(
+            ProductVariant.product_id == _parse_uuid(product_id, "product_id"),
+            Product.store_id == store.id,
         )
     )
     variants = result.scalars().all()

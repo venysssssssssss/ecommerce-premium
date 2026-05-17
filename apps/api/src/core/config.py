@@ -59,5 +59,13 @@ class Settings(BaseSettings):
     # OpenTelemetry
     otel_exporter_otlp_endpoint: str = "http://localhost:4317"
 
+    # Stripe
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+    stripe_price_starter: str = ""
+    stripe_price_pro: str = ""
+    stripe_price_premium: str = ""
+    admin_app_url: str = "http://localhost:3001/admin"
+
 
 settings = Settings()

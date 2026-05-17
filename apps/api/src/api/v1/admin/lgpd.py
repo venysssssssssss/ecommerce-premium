@@ -7,18 +7,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.src.api.v1.dependencies.auth import require_auth
+from apps.api.src.api.v1.dependencies.auth import require_permission, require_store
 from apps.api.src.core.database import get_db
 from apps.api.src.core.security import anonymize_personal_data, build_user_data_export
-from apps.api.src.infrastructure.db.models import Order
+from apps.api.src.infrastructure.db.models import Order, Store
 
-router = APIRouter(dependencies=[Depends(require_auth)])
+router = APIRouter(dependencies=[Depends(require_permission("manage_settings"))])
 
 
 @router.get("/export/{user_id}")
 async def export_user_data(
     user_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     """LGPD Art. 18 — Right of access: export all user data."""
     try:
@@ -26,7 +27,9 @@ async def export_user_data(
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid user ID format") from None
 
-    result = await db.execute(select(Order).where(Order.customer_id == uid))
+    result = await db.execute(
+        select(Order).where(Order.customer_id == uid, Order.store_id == store.id)
+    )
     orders = result.scalars().all()
 
     if not orders:
@@ -56,6 +59,7 @@ async def export_user_data(
 async def anonymize_user_data(
     user_id: str,
     db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     """LGPD Art. 18 — Right of deletion: anonymize personal data."""
     try:
@@ -63,7 +67,9 @@ async def anonymize_user_data(
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid user ID format") from None
 
-    result = await db.execute(select(Order).where(Order.customer_id == uid))
+    result = await db.execute(
+        select(Order).where(Order.customer_id == uid, Order.store_id == store.id)
+    )
     orders = result.scalars().all()
 
     if not orders:

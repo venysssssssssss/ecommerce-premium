@@ -7,6 +7,7 @@ from apps.api.src.api.v1.admin.router import admin_router
 from apps.api.src.api.v1.customer import cart, checkout, orders, reviews
 from apps.api.src.api.v1.public import catalog, search
 from apps.api.src.api.v1.webhooks import payment as payment_webhooks
+from apps.api.src.api.v1.webhooks import stripe as stripe_webhooks
 
 api_router = APIRouter()
 
@@ -28,3 +29,4 @@ api_router.include_router(admin_router, prefix="/admin", tags=["admin"])
 
 # Webhooks (external payment providers)
 api_router.include_router(payment_webhooks.router, prefix="/webhooks", tags=["webhooks"])
+api_router.include_router(stripe_webhooks.router, prefix="/webhooks", tags=["webhooks-stripe"])

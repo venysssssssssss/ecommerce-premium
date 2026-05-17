@@ -52,6 +52,17 @@ app.add_middleware(
     ],
 )
 
+# Rate limiting middleware
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):  # type: ignore[no-untyped-def]
+    from apps.api.src.core.security import rate_limit_middleware
+
+    blocked = await rate_limit_middleware(request)
+    if blocked is not None:
+        return blocked
+    return await call_next(request)
+
+
 # Include API router
 app.include_router(api_router, prefix="/api/v1")
 
