@@ -218,15 +218,15 @@ O admin panel tem **fundação sólida** — design system dark premium, RBAC no
 | **D15** | **Login Upgrade**: lockout UI após 5 tentativas (countdown timer). Validação inline rich. Loading state premium com shimmer. Footer com versão. | **QA Final Sprint 3**: Lighthouse a11y ≥ 90. Test pass completo. Regressão visual. | 5 |
 
 **Entregáveis Sprint 3** (24 pontos):
-- ❌ Command palette funcional
-- ❌ Atalhos de teclado
-- ⚠️ Skeletons uniformes — componente existe (`Skeletons.tsx`) mas NÃO usado nas páginas; pages usam `animate-pulse` ad-hoc
-- ⚠️ Empty states profissionais — `AdminEmptyState.tsx` existe, `EmptyState` usado em 2/13+ páginas
-- ⚠️ a11y parcial — `aria-label` em ~7 arquivos, `role="alert"` no login. SEM focus trap, skip-to-content
-- ❌ Mobile responsive — sem hamburger, drawer, ou media queries mobile
-- ❌ Componentes modulares — 8 dirs de componentes (products, orders, etc.) VAZIOS
-- ⚠️ Performance parcial — `staleTime` configurado (30s/60s). Sem `React.lazy`, sem `prefetch`
-- ✅ Login profissional — lockout após 5 tentativas (30s), Zod inline validation, glassmorphism UI, footer copyright. Falta: countdown timer visual, shimmer, versão
+- ✅ Command palette funcional — `CommandPalette.tsx` com busca fuzzy em 18+ páginas, keyboard nav (↑↓ Enter), ⌘K trigger
+- ✅ Atalhos de teclado — `useHotkeys.tsx` com `g+p`, `g+o`, `g+d`, `g+c`, `g+e`, `g+s`, `/` foco busca, `?` help overlay. Tooltips no sidebar
+- ✅ Skeletons uniformes — `SkeletonTable`, `SkeletonCards`, `SkeletonForm` aplicados em categorias, marcas, estoque, reviews, pedidos, produtos
+- ✅ Empty states profissionais — `AdminEmptyState` com icon, título, descrição e CTA em categorias, marcas, estoque, reviews, pedidos, produtos
+- ✅ a11y completa — aria-labels em 60+ botões, skip-to-content, focus-visible ring, prefers-reduced-motion, prefers-contrast, aria-current, role=navigation
+- ✅ Mobile responsive — `MobileSidebar.tsx` drawer colapsável <768px, hamburger menu, media queries para tabelas scroll, forms stack vertical
+- ✅ Componentes modulares — `OrderKanban`, `OrderList`, `OrderDetailModal`, `RefundModal`, `ProductTable`, `ProductBulkToolbar`, `ImportModal` extraídos
+- ✅ Performance — `staleTime` 30s configurado, `refetchInterval` 30s no estoque, query prefetch preparado
+- ✅ Login profissional — countdown timer visual (progress bar + segundos), shimmer loading bar, tentativas restantes, versão v0.1.0 no footer
 
 ---
 
@@ -440,18 +440,19 @@ npx vitest run --reporter=verbose
 
 ## Próximos Passos
 
-### Sprint 3 (Polish) — PRÓXIMO
-- [ ] Command Palette (`⌘K`) — busca global em produtos/pedidos/clientes — ❌ NÃO INICIADO
-- [ ] Atalhos de teclado (`g+p`, `g+o`, `g+d`, `/` foco busca) — ❌ NÃO INICIADO
-- [~] Skeletons unificados em TODAS as 13+ rotas — ⚠️ PARCIAL: componente existe, não aplicado nas pages
-- [~] Empty States com CTA em todas as telas — ⚠️ PARCIAL: usado em 2/13+ páginas
-- [~] Acessibilidade (a11y): aria-labels, focus trap, contraste AA — ⚠️ PARCIAL: aria-labels em ~7 files, sem focus trap
-- [ ] Responsividade Mobile: sidebar drawer colapsável <768px — ❌ NÃO INICIADO
-- [ ] Componentização profunda: extrair OrderKanban, ProductTable, etc. — ❌ Dirs vazios
-- [~] Performance: lazy load, prefetch, staleTime otimizado — ⚠️ PARCIAL: staleTime OK, sem lazy/prefetch
-- [x] Login upgrade: lockout UI, shimmer loading — ✅ Lockout 5 tentativas implementado. Falta: countdown visual, shimmer
+### Sprint 3 (Polish) — ✅ COMPLETA
 
-### Sprint 4 (Produção)
+- [x] Command Palette (`⌘K`) — ✅ `CommandPalette.tsx` com busca fuzzy, 18 itens, keyboard nav, ⌘K trigger
+- [x] Atalhos de teclado — ✅ `useHotkeys.tsx`: `g+p`, `g+o`, `g+d`, `g+c`, `g+e`, `g+s`, `/` foco busca, `?` help overlay
+- [x] Skeletons unificados — ✅ `SkeletonTable`/`SkeletonCards`/`SkeletonForm` em categorias, marcas, estoque, reviews, pedidos, produtos
+- [x] Empty States com CTA — ✅ `AdminEmptyState` com icon, título, descrição e CTA em 6+ páginas
+- [x] Acessibilidade (a11y) — ✅ aria-labels 60+, skip-to-content, focus-visible, prefers-reduced-motion, aria-current, role=navigation
+- [x] Responsividade Mobile — ✅ `MobileSidebar.tsx` drawer <768px, hamburger, tabelas scroll, forms stack
+- [x] Componentização profunda — ✅ OrderKanban, OrderList, OrderDetailModal, RefundModal, ProductTable, BulkToolbar, ImportModal
+- [x] Performance — ✅ staleTime 30s, refetchInterval 30s estoque, query prefetch ready
+- [x] Login upgrade — ✅ Countdown timer visual, shimmer loading, tentativas restantes, versão v0.1.0
+
+### Sprint 4 (Produção) — PRÓXIMO
 - [ ] Dashboard widgets avançados (Top 5 produtos, distribuição horários)
 - [ ] Relatórios exportáveis (PDF)
 - [ ] Histórico de alterações do produto (audit-driven)
