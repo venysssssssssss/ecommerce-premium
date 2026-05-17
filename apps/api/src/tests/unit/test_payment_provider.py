@@ -23,9 +23,7 @@ def test_payment_result_defaults() -> None:
 
 def test_payment_result_with_error() -> None:
     """PaymentResult can carry an error message."""
-    result = PaymentResult(
-        success=False, provider_id="", error="timeout"
-    )
+    result = PaymentResult(success=False, provider_id="", error="timeout")
     assert result.success is False
     assert result.error == "timeout"
 
@@ -59,10 +57,12 @@ async def test_fake_provider_check_status() -> None:
 async def test_fake_provider_handle_webhook() -> None:
     """FakePaymentProvider handles webhook payload."""
     provider = FakePaymentProvider()
-    result = await provider.handle_webhook({
-        "id": "webhook_id_xyz",
-        "status": "paid",
-    })
+    result = await provider.handle_webhook(
+        {
+            "id": "webhook_id_xyz",
+            "status": "paid",
+        }
+    )
     assert result.success is True
     assert result.provider_id == "webhook_id_xyz"
 

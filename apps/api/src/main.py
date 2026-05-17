@@ -23,7 +23,13 @@ logger = get_logger(__name__)
 async def lifespan(app: FastAPI) -> Any:
     setup_logging()
     setup_telemetry()
-    logger.info("thuram_api_started", version="0.1.0")
+
+    # Validate production settings (fail-fast on default secrets)
+    from apps.api.src.core.production_checks import validate_production_settings
+
+    validate_production_settings(settings)
+
+    logger.info("thuram_api_started", version="0.1.0", environment=settings.environment)
     yield
     logger.info("thuram_api_shutdown")
 
@@ -47,10 +53,15 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=[
-        "Authorization", "Content-Type", "X-Store-Slug",
-        "X-Tenant-Id", "Idempotency-Key", "X-Correlation-Id",
+        "Authorization",
+        "Content-Type",
+        "X-Store-Slug",
+        "X-Tenant-Id",
+        "Idempotency-Key",
+        "X-Correlation-Id",
     ],
 )
+
 
 # Rate limiting middleware
 @app.middleware("http")
@@ -88,6 +99,7 @@ async def health_check() -> dict[str, Any]:
     # DB
     try:
         from apps.api.src.core.database import engine
+
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
         status["checks"]["database"] = "ok"
@@ -100,6 +112,7 @@ async def health_check() -> dict[str, Any]:
         import redis.asyncio as aioredis
 
         from apps.api.src.core.config import settings
+
         r = await aioredis.from_url(settings.redis_url)
         await r.ping()
         await r.aclose()
@@ -133,9 +146,7 @@ async def readiness_check() -> dict[str, Any] | JSONResponse:
             await conn.execute(text("SELECT 1"))
         return {"status": "ready", "database": "connected"}
     except Exception as e:
-        return JSONResponse(
-            status_code=503, content={"status": "not_ready", "error": str(e)}
-        )
+        return JSONResponse(status_code=503, content={"status": "not_ready", "error": str(e)})
 
 
 @app.get("/metrics")

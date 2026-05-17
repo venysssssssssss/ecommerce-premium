@@ -18,9 +18,7 @@ async def get_stock_for_variants(
     result = await db.execute(
         select(
             InventoryLevel.variant_id,
-            func.sum(
-                InventoryLevel.quantity - InventoryLevel.reserved_quantity
-            ).label("available"),
+            func.sum(InventoryLevel.quantity - InventoryLevel.reserved_quantity).label("available"),
         )
         .where(InventoryLevel.variant_id.in_(variant_ids))
         .group_by(InventoryLevel.variant_id)

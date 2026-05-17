@@ -45,7 +45,15 @@ class JSONFormatter(logging.Formatter):
             "module": record.module,
             "line": record.lineno,
         }
-        for key in ("request_id", "user_id", "ip_address", "method", "path", "status_code", "duration_ms"):
+        for key in (
+            "request_id",
+            "user_id",
+            "ip_address",
+            "method",
+            "path",
+            "status_code",
+            "duration_ms",
+        ):
             if hasattr(record, key):
                 entry[key] = getattr(record, key)
         if record.exc_info and record.exc_info != (None, None, None):
@@ -100,7 +108,8 @@ def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
 
 
 async def log_request_middleware(  # type: ignore[no-untyped-def]
-    request, call_next,
+    request,
+    call_next,
 ):
     logger = get_logger("http")
 

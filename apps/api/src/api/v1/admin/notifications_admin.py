@@ -86,13 +86,17 @@ async def mark_all_read(
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     rows = (
-        await db.execute(
-            select(AdminNotification).where(
-                AdminNotification.store_id == store.id,
-                AdminNotification.is_read.is_(False),
+        (
+            await db.execute(
+                select(AdminNotification).where(
+                    AdminNotification.store_id == store.id,
+                    AdminNotification.is_read.is_(False),
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for n in rows:
         n.is_read = True
     await db.commit()
@@ -111,10 +115,14 @@ async def list_templates(
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     rows = (
-        await db.execute(
-            select(NotificationTemplate).where(NotificationTemplate.store_id == store.id)
+        (
+            await db.execute(
+                select(NotificationTemplate).where(NotificationTemplate.store_id == store.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return {
         "data": [
             {

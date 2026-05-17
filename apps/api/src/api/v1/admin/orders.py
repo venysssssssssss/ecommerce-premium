@@ -17,6 +17,7 @@ from apps.api.src.infrastructure.db.models import (
     OrderItem,
     OrderPayment,
     OrderStatusHistory,
+    Product,
     ProductVariant,
     Store,
 )
@@ -285,7 +286,12 @@ async def create_order(
     for item_body in body.items:
         variant = (
             await db.execute(
-                select(ProductVariant).where(ProductVariant.id == UUID(item_body.variant_id))
+                select(ProductVariant)
+                .join(Product)
+                .where(
+                    ProductVariant.id == UUID(item_body.variant_id),
+                    Product.store_id == store.id,
+                )
             )
         ).scalar_one_or_none()
         if not variant:

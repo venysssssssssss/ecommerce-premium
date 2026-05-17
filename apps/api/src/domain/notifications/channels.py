@@ -171,7 +171,9 @@ class TelegramChannel(NotificationChannelAdapter):
 class ChannelRouter:
     """Routes a notification to one or more channel adapters."""
 
-    def __init__(self, adapters: dict[NotificationChannel, NotificationChannelAdapter] | None = None) -> None:
+    def __init__(
+        self, adapters: dict[NotificationChannel, NotificationChannelAdapter] | None = None
+    ) -> None:
         self._adapters: dict[NotificationChannel, NotificationChannelAdapter] = adapters or {}
         self._init_defaults()
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """End-to-end test: full vertical slice transaction via ASGI transport."""
+
 from __future__ import annotations
 
 import asyncio

@@ -40,9 +40,7 @@ class Cart:
     )
 
     def recalculate(self) -> None:
-        self.subtotal = sum(
-            (item.total_price for item in self.items), Decimal("0")
-        )
+        self.subtotal = sum((item.total_price for item in self.items), Decimal("0"))
         self.total = self.subtotal - self.discount + self.shipping_cost
         if self.total < Decimal("0"):
             self.total = Decimal("0")

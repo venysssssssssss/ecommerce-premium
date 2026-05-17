@@ -233,9 +233,14 @@ async def delete_category(
     if not cat:
         raise HTTPException(status_code=404, detail="Category not found")
 
-    # Check for subcategories
+    # Check for subcategories (scoped to same store)
     child_count = await db.execute(
-        select(func.count()).select_from(Category).where(Category.parent_id == UUID(category_id))
+        select(func.count())
+        .select_from(Category)
+        .where(
+            Category.parent_id == UUID(category_id),
+            Category.store_id == store.id,
+        )
     )
     if (child_count.scalar() or 0) > 0:
         raise HTTPException(
@@ -247,7 +252,12 @@ async def delete_category(
     from apps.api.src.infrastructure.db.models import Product
 
     prod_count = await db.execute(
-        select(func.count()).select_from(Product).where(Product.category_id == UUID(category_id))
+        select(func.count())
+        .select_from(Product)
+        .where(
+            Product.category_id == UUID(category_id),
+            Product.store_id == store.id,
+        )
     )
     if (prod_count.scalar() or 0) > 0:
         raise HTTPException(

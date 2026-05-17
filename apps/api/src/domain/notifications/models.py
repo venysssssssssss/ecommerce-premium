@@ -60,8 +60,7 @@ class NotificationResult:
 
 @runtime_checkable
 class NotificationProvider(Protocol):
-    async def send(self, message: NotificationMessage) -> NotificationResult:
-        ...
+    async def send(self, message: NotificationMessage) -> NotificationResult: ...
 
 
 class FakeNotificationProvider:
@@ -69,6 +68,7 @@ class FakeNotificationProvider:
 
     async def send(self, message: NotificationMessage) -> NotificationResult:
         import structlog
+
         logger = structlog.get_logger(__name__)
         logger.info(
             "fake_notification_sent",

@@ -76,10 +76,14 @@ async def list_users(
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     member_user_ids = (
-        await db.execute(
-            select(TenantMember.user_id).where(TenantMember.tenant_id == store.tenant_id)
+        (
+            await db.execute(
+                select(TenantMember.user_id).where(TenantMember.tenant_id == store.tenant_id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     if not member_user_ids:
         return {"data": [], "meta": {"page": page, "per_page": per_page, "total": 0}}
@@ -178,12 +182,25 @@ async def invite_user(
 @router.get("/{user_id}")
 async def get_user(
     user_id: str,
+    store: Store = Depends(require_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     try:
         uid = UUID(user_id)
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid user ID") from None
+
+    # Cross-tenant guard: target user must be member of current tenant
+    membership = (
+        await db.execute(
+            select(TenantMember).where(
+                TenantMember.user_id == uid,
+                TenantMember.tenant_id == store.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not membership:
+        raise HTTPException(status_code=404, detail="User not found")
 
     row = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
     if not row:
@@ -233,12 +250,25 @@ async def create_user(
 async def update_user(
     user_id: str,
     body: UserUpdate,
+    store: Store = Depends(require_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     try:
         uid = UUID(user_id)
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid user ID") from None
+
+    # Cross-tenant guard: target user must be member of current tenant
+    membership = (
+        await db.execute(
+            select(TenantMember).where(
+                TenantMember.user_id == uid,
+                TenantMember.tenant_id == store.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not membership:
+        raise HTTPException(status_code=404, detail="User not found")
 
     row = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
     if not row:
@@ -273,6 +303,7 @@ async def update_user(
 @router.delete("/{user_id}")
 async def delete_user(
     user_id: str,
+    store: Store = Depends(require_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Soft-delete: set is_active=False."""
@@ -280,6 +311,18 @@ async def delete_user(
         uid = UUID(user_id)
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid user ID") from None
+
+    # Cross-tenant guard: target user must be member of current tenant
+    membership = (
+        await db.execute(
+            select(TenantMember).where(
+                TenantMember.user_id == uid,
+                TenantMember.tenant_id == store.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not membership:
+        raise HTTPException(status_code=404, detail="User not found")
 
     row = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
     if not row:

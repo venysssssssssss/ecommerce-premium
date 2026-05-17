@@ -206,8 +206,7 @@ async def get_dashboard(
         """)
         result = await db.execute(sql, {"thirty_days_ago": thirty_days_ago, "store_id": store.id})
         return [
-            {"name": row[0], "units": int(row[1]), "revenue": float(row[2])}
-            for row in result.all()
+            {"name": row[0], "units": int(row[1]), "revenue": float(row[2])} for row in result.all()
         ]
 
     # Run all 6 groups concurrently

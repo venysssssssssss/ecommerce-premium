@@ -8,8 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from apps.api.src.api.v1.dependencies.auth import require_public_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Order
+from apps.api.src.infrastructure.db.models import Order, Store
 
 router = APIRouter()
 
@@ -19,6 +20,7 @@ async def list_orders(
     email: str = Query(None),
     phone: str = Query(None),
     order_number: str = Query(None),
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     query = (
@@ -28,6 +30,7 @@ async def list_orders(
             joinedload(Order.payments),
             joinedload(Order.status_history),
         )
+        .where(Order.store_id == store.id)
         .order_by(Order.created_at.desc())
     )
 
@@ -50,6 +53,7 @@ async def list_orders(
 @router.get("/{order_id}")
 async def get_order(
     order_id: str,
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     result = await db.execute(
@@ -60,7 +64,7 @@ async def get_order(
             joinedload(Order.payments),
             joinedload(Order.status_history),
         )
-        .where(Order.id == UUID(order_id))
+        .where(Order.id == UUID(order_id), Order.store_id == store.id)
     )
     order = result.unique().scalar_one_or_none()
     if not order:

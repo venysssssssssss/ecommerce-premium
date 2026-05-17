@@ -28,6 +28,7 @@ def test_tenant_creation_defaults() -> None:
 def test_store_tenant_fk_required() -> None:
     """Store requires tenant_id."""
     from uuid import uuid4
+
     store = Store(
         tenant_id=uuid4(),
         name="Main Store",
@@ -45,8 +46,15 @@ def test_store_tenant_fk_required() -> None:
 
 def test_plan_defaults() -> None:
     """Plan has sensible pricing defaults."""
-    plan = Plan(name="Starter", slug="starter", price_monthly=0, price_yearly=0,
-                is_active=True, features="{}", description="")
+    plan = Plan(
+        name="Starter",
+        slug="starter",
+        price_monthly=0,
+        price_yearly=0,
+        is_active=True,
+        features="{}",
+        description="",
+    )
     assert plan.price_monthly == 0
     assert plan.price_yearly == 0
     assert plan.is_active is True
@@ -56,6 +64,7 @@ def test_plan_defaults() -> None:
 def test_subscription_active_default() -> None:
     """Subscription defaults to active."""
     from uuid import uuid4
+
     sub = Subscription(
         tenant_id=uuid4(),
         plan_id=uuid4(),
@@ -69,6 +78,7 @@ def test_subscription_active_default() -> None:
 def test_entitlement_unlimited_default() -> None:
     """Entitlement with max_value=-1 means unlimited."""
     from uuid import uuid4
+
     ent = Entitlement(
         subscription_id=uuid4(),
         feature_key="max_products",
@@ -82,6 +92,7 @@ def test_entitlement_unlimited_default() -> None:
 def test_entitlement_tracks_usage() -> None:
     """Entitlement tracks current vs max usage."""
     from uuid import uuid4
+
     ent = Entitlement(
         subscription_id=uuid4(),
         feature_key="max_orders",
@@ -95,6 +106,7 @@ def test_entitlement_tracks_usage() -> None:
 def test_feature_flag_default_disabled() -> None:
     """FeatureFlag defaults to disabled."""
     from uuid import uuid4
+
     flag = FeatureFlag(
         tenant_id=uuid4(),
         flag_key="experimental_ui",
@@ -108,6 +120,7 @@ def test_feature_flag_default_disabled() -> None:
 def test_feature_flag_unique_tenant_key() -> None:
     """FeatureFlag has unique constraint on tenant_id + flag_key."""
     from uuid import uuid4
+
     tid = uuid4()
     flag = FeatureFlag(tenant_id=tid, flag_key="checkout_pix", enabled=True)
     assert flag.tenant_id == tid
@@ -117,6 +130,7 @@ def test_feature_flag_unique_tenant_key() -> None:
 def test_tenant_member_role_default() -> None:
     """TenantMember defaults to customer role."""
     from uuid import uuid4
+
     member = TenantMember(
         tenant_id=uuid4(),
         user_id=uuid4(),

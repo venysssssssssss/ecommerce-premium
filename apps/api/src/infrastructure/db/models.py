@@ -131,9 +131,7 @@ class TenantMember(Base):
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "user_id", name="uq_tenant_member"),
-    )
+    __table_args__ = (UniqueConstraint("tenant_id", "user_id", name="uq_tenant_member"),)
 
     tenant: Mapped[Tenant] = relationship(back_populates="members")
 
@@ -165,16 +163,12 @@ class Subscription(Base):
     tenant_id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tenants.id"), index=True
     )
-    plan_id: Mapped[_uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("plans.id")
-    )
+    plan_id: Mapped[_uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("plans.id"))
     status: Mapped[str] = mapped_column(String(50), default="active", index=True)
     starts_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
-    ends_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     auto_renew: Mapped[bool] = mapped_column(Boolean, default=True)
     stripe_subscription_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     stripe_price_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -226,9 +220,7 @@ class FeatureFlag(Base):
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "flag_key", name="uq_feature_flag_tenant"),
-    )
+    __table_args__ = (UniqueConstraint("tenant_id", "flag_key", name="uq_feature_flag_tenant"),)
 
 
 # ============================================================
@@ -292,9 +284,7 @@ class Category(Base):
     )
 
     products: Mapped[list[Product]] = relationship(back_populates="category")
-    children: Mapped[list[Category]] = relationship(
-        "Category", backref="parent", remote_side=[id]
-    )
+    children: Mapped[list[Category]] = relationship("Category", backref="parent", remote_side=[id])
 
 
 class Product(Base):
@@ -375,9 +365,7 @@ class ProductVariant(Base):
     ram: Mapped[str] = mapped_column(String(50), default="")
     condition: Mapped[str] = mapped_column(String(50), default="new")
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
-    promotional_price: Mapped[Decimal | None] = mapped_column(
-        Numeric(10, 2), nullable=True
-    )
+    promotional_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
     cost_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
     weight_grams: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -392,9 +380,7 @@ class ProductVariant(Base):
 
     product: Mapped[Product] = relationship(back_populates="variants")
 
-    __table_args__ = (
-        Index("ix_variants_product_active", "product_id", "is_active"),
-    )
+    __table_args__ = (Index("ix_variants_product_active", "product_id", "is_active"),)
 
 
 class ProductImage(Base):
@@ -486,9 +472,7 @@ class StockReservation(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(UTC).replace(
-            minute=datetime.now(UTC).minute + 15
-        ),
+        default=lambda: datetime.now(UTC).replace(minute=datetime.now(UTC).minute + 15),
     )
 
 
@@ -705,7 +689,9 @@ class Cart(Base):
     shipping_cost: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
     coupon_code: Mapped[str] = mapped_column(String(100), default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
@@ -743,7 +729,9 @@ class CartItem(Base):
     unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     total_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     image_url: Mapped[str] = mapped_column(String(1000), default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
 
     cart: Mapped[Cart] = relationship("Cart", back_populates="items")
 
@@ -780,7 +768,9 @@ class Promotion(Base):
     created_by: Mapped[_uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
@@ -802,9 +792,7 @@ class Review(Base):
     product_id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("products.id"), index=True
     )
-    user_id: Mapped[_uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id")
-    )
+    user_id: Mapped[_uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
     store_id: Mapped[_uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True, index=True
     )
@@ -824,9 +812,7 @@ class Review(Base):
     product: Mapped[Product] = relationship(back_populates="reviews")
     user: Mapped[User] = relationship()
 
-    __table_args__ = (
-        UniqueConstraint("product_id", "user_id", name="uq_review_product_user"),
-    )
+    __table_args__ = (UniqueConstraint("product_id", "user_id", name="uq_review_product_user"),)
 
 
 class PriceHistory(Base):
@@ -892,9 +878,7 @@ class ApiKey(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
-    last_used_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class NotificationTemplate(Base):
@@ -995,9 +979,7 @@ class OutboxEvent(Base):
         default=lambda: datetime.now(UTC),
         index=True,
     )
-    processed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 # ============================================================

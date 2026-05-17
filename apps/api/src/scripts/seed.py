@@ -36,6 +36,7 @@ async def seed() -> None:
     async with session_factory() as session:
         # Clean existing data — truncate all tables from models
         from apps.api.src.infrastructure.db.models import Base
+
         table_names = ", ".join(Base.metadata.tables.keys())
         await session.execute(text(f"TRUNCATE {table_names} CASCADE"))
         await session.commit()
@@ -124,7 +125,14 @@ async def seed() -> None:
         ]
         brands = {}
         for name, slug, desc in brands_data:
-            b = Brand(id=uuid4(), store_id=thuram_store.id, name=name, slug=slug, description=desc, is_active=True)
+            b = Brand(
+                id=uuid4(),
+                store_id=thuram_store.id,
+                name=name,
+                slug=slug,
+                description=desc,
+                is_active=True,
+            )
             session.add(b)
             brands[slug] = b
         print(f"  ✅ {len(brands_data)} brands")
@@ -163,7 +171,7 @@ async def seed() -> None:
             {
                 "name": "iPhone 11 128GB Seminovo",
                 "slug": "iphone-11-128gb-seminovo",
-                "short_description": "iPhone 11 com 128GB, tela 6.1\", câmera dupla 12MP, Face ID, bateria acima de 85%.",
+                "short_description": 'iPhone 11 com 128GB, tela 6.1", câmera dupla 12MP, Face ID, bateria acima de 85%.',
                 "description": "iPhone 11 em excelente estado de conservação. Tela Liquid Retina HD de 6.1 polegadas, chip A13 Bionic, câmera dupla de 12MP (ultra-angular e wide), Face ID, resistência à água IP68. Bateria com saúde acima de 85%. Acompanha carregador e cabo.",
                 "brand_slug": "apple",
                 "category_slug": "celulares",
@@ -174,15 +182,33 @@ async def seed() -> None:
                 "battery_health": 87,
                 "tags": "iphone,apple,seminovo,128gb",
                 "variants": [
-                    {"sku": "IP11-128-PRETO-SN", "name": "iPhone 11 128GB - Preto", "color": "Preto", "storage": "128GB", "condition": "seminovo", "price": 1899.00, "promo_price": 1699.00, "stock": 5},
-                    {"sku": "IP11-128-BRANCO-SN", "name": "iPhone 11 128GB - Branco", "color": "Branco", "storage": "128GB", "condition": "seminovo", "price": 1899.00, "promo_price": None, "stock": 3},
+                    {
+                        "sku": "IP11-128-PRETO-SN",
+                        "name": "iPhone 11 128GB - Preto",
+                        "color": "Preto",
+                        "storage": "128GB",
+                        "condition": "seminovo",
+                        "price": 1899.00,
+                        "promo_price": 1699.00,
+                        "stock": 5,
+                    },
+                    {
+                        "sku": "IP11-128-BRANCO-SN",
+                        "name": "iPhone 11 128GB - Branco",
+                        "color": "Branco",
+                        "storage": "128GB",
+                        "condition": "seminovo",
+                        "price": 1899.00,
+                        "promo_price": None,
+                        "stock": 3,
+                    },
                 ],
             },
             {
                 "name": "Samsung Galaxy A15 128GB",
                 "slug": "samsung-galaxy-a15-128gb",
-                "short_description": "Galaxy A15 com 128GB, 4GB RAM, tela Super AMOLED 6.5\", câmera tripla 50MP.",
-                "description": "Samsung Galaxy A15 com tela Super AMOLED de 6.5\", processador MediaTek Helio G99, 4GB RAM, 128GB de armazenamento expansível, câmera tripla de 50MP + 5MP + 2MP, bateria de 5000mAh, carregamento rápido 25W, Android 14, Dual SIM.",
+                "short_description": 'Galaxy A15 com 128GB, 4GB RAM, tela Super AMOLED 6.5", câmera tripla 50MP.',
+                "description": 'Samsung Galaxy A15 com tela Super AMOLED de 6.5", processador MediaTek Helio G99, 4GB RAM, 128GB de armazenamento expansível, câmera tripla de 50MP + 5MP + 2MP, bateria de 5000mAh, carregamento rápido 25W, Android 14, Dual SIM.',
                 "brand_slug": "samsung",
                 "category_slug": "celulares",
                 "is_featured": True,
@@ -191,15 +217,35 @@ async def seed() -> None:
                 "invoice_available": True,
                 "tags": "samsung,galaxy,android,128gb",
                 "variants": [
-                    {"sku": "A15-128-AZUL", "name": "Galaxy A15 - Azul", "color": "Azul", "storage": "128GB", "ram": "4GB", "condition": "new", "price": 1099.00, "promo_price": 999.00, "stock": 10},
-                    {"sku": "A15-128-PRETO", "name": "Galaxy A15 - Preto", "color": "Preto", "storage": "128GB", "ram": "4GB", "condition": "new", "price": 1099.00, "promo_price": None, "stock": 8},
+                    {
+                        "sku": "A15-128-AZUL",
+                        "name": "Galaxy A15 - Azul",
+                        "color": "Azul",
+                        "storage": "128GB",
+                        "ram": "4GB",
+                        "condition": "new",
+                        "price": 1099.00,
+                        "promo_price": 999.00,
+                        "stock": 10,
+                    },
+                    {
+                        "sku": "A15-128-PRETO",
+                        "name": "Galaxy A15 - Preto",
+                        "color": "Preto",
+                        "storage": "128GB",
+                        "ram": "4GB",
+                        "condition": "new",
+                        "price": 1099.00,
+                        "promo_price": None,
+                        "stock": 8,
+                    },
                 ],
             },
             {
                 "name": "Xiaomi Redmi Note 13 256GB",
                 "slug": "xiaomi-redmi-note-13-256gb",
                 "short_description": "Redmi Note 13 com 256GB, 8GB RAM, tela AMOLED 120Hz, câmera 108MP.",
-                "description": "Xiaomi Redmi Note 13 com tela AMOLED de 6.67\" 120Hz, Snapdragon 685, 8GB RAM, 256GB de armazenamento, câmera principal de 108MP, bateria 5000mAh com carregamento rápido 33W, MIUI 14 baseado no Android 13.",
+                "description": 'Xiaomi Redmi Note 13 com tela AMOLED de 6.67" 120Hz, Snapdragon 685, 8GB RAM, 256GB de armazenamento, câmera principal de 108MP, bateria 5000mAh com carregamento rápido 33W, MIUI 14 baseado no Android 13.',
                 "brand_slug": "xiaomi",
                 "category_slug": "celulares",
                 "is_featured": True,
@@ -208,7 +254,17 @@ async def seed() -> None:
                 "invoice_available": True,
                 "tags": "xiaomi,redmi,android,256gb",
                 "variants": [
-                    {"sku": "RN13-256-PRETO", "name": "Redmi Note 13 - Preto", "color": "Preto", "storage": "256GB", "ram": "8GB", "condition": "new", "price": 1499.00, "promo_price": 1299.00, "stock": 7},
+                    {
+                        "sku": "RN13-256-PRETO",
+                        "name": "Redmi Note 13 - Preto",
+                        "color": "Preto",
+                        "storage": "256GB",
+                        "ram": "8GB",
+                        "condition": "new",
+                        "price": 1499.00,
+                        "promo_price": 1299.00,
+                        "stock": 7,
+                    },
                 ],
             },
             {
@@ -226,9 +282,33 @@ async def seed() -> None:
                 "reinforced_edge": True,
                 "tags": "capinha,iphone,proteção,capa",
                 "variants": [
-                    {"sku": "CAP-IP11-PRETO", "name": "Capinha Anti-impacto iPhone 11 - Preta", "color": "Preta", "condition": "new", "price": 49.90, "promo_price": None, "stock": 30},
-                    {"sku": "CAP-IP11-TRANS", "name": "Capinha Anti-impacto iPhone 11 - Transparente", "color": "Transparente", "condition": "new", "price": 44.90, "promo_price": None, "stock": 25},
-                    {"sku": "CAP-IP11-DOURADO", "name": "Capinha Anti-impacto iPhone 11 - Dourada", "color": "Dourada", "condition": "new", "price": 54.90, "promo_price": None, "stock": 15},
+                    {
+                        "sku": "CAP-IP11-PRETO",
+                        "name": "Capinha Anti-impacto iPhone 11 - Preta",
+                        "color": "Preta",
+                        "condition": "new",
+                        "price": 49.90,
+                        "promo_price": None,
+                        "stock": 30,
+                    },
+                    {
+                        "sku": "CAP-IP11-TRANS",
+                        "name": "Capinha Anti-impacto iPhone 11 - Transparente",
+                        "color": "Transparente",
+                        "condition": "new",
+                        "price": 44.90,
+                        "promo_price": None,
+                        "stock": 25,
+                    },
+                    {
+                        "sku": "CAP-IP11-DOURADO",
+                        "name": "Capinha Anti-impacto iPhone 11 - Dourada",
+                        "color": "Dourada",
+                        "condition": "new",
+                        "price": 54.90,
+                        "promo_price": None,
+                        "stock": 15,
+                    },
                 ],
             },
             {
@@ -245,7 +325,15 @@ async def seed() -> None:
                 "protection_type": "3D Full Coverage",
                 "tags": "pelicula,vidro,iphone,proteção",
                 "variants": [
-                    {"sku": "PEL-IP13-VIDRO", "name": "Película 3D iPhone 13", "color": "Transparente", "condition": "new", "price": 29.90, "promo_price": 24.90, "stock": 50},
+                    {
+                        "sku": "PEL-IP13-VIDRO",
+                        "name": "Película 3D iPhone 13",
+                        "color": "Transparente",
+                        "condition": "new",
+                        "price": 29.90,
+                        "promo_price": 24.90,
+                        "stock": 50,
+                    },
                 ],
             },
             {
@@ -260,7 +348,15 @@ async def seed() -> None:
                 "material": "Nylon Trançado",
                 "tags": "cabo,usb-c,carregamento,turbo",
                 "variants": [
-                    {"sku": "CAB-USBC-1.5M", "name": "Cabo USB-C Turbo 1.5m", "color": "Preto", "condition": "new", "price": 34.90, "promo_price": None, "stock": 40},
+                    {
+                        "sku": "CAB-USBC-1.5M",
+                        "name": "Cabo USB-C Turbo 1.5m",
+                        "color": "Preto",
+                        "condition": "new",
+                        "price": 34.90,
+                        "promo_price": None,
+                        "stock": 40,
+                    },
                 ],
             },
             {
@@ -274,8 +370,24 @@ async def seed() -> None:
                 "warranty": "6 meses",
                 "tags": "carregador,turbo,20w,usb-c",
                 "variants": [
-                    {"sku": "CARR-20W-BRANCO", "name": "Carregador 20W - Branco", "color": "Branco", "condition": "new", "price": 59.90, "promo_price": 44.90, "stock": 35},
-                    {"sku": "CARR-20W-PRETO", "name": "Carregador 20W - Preto", "color": "Preto", "condition": "new", "price": 59.90, "promo_price": None, "stock": 30},
+                    {
+                        "sku": "CARR-20W-BRANCO",
+                        "name": "Carregador 20W - Branco",
+                        "color": "Branco",
+                        "condition": "new",
+                        "price": 59.90,
+                        "promo_price": 44.90,
+                        "stock": 35,
+                    },
+                    {
+                        "sku": "CARR-20W-PRETO",
+                        "name": "Carregador 20W - Preto",
+                        "color": "Preto",
+                        "condition": "new",
+                        "price": 59.90,
+                        "promo_price": None,
+                        "stock": 30,
+                    },
                 ],
             },
             {
@@ -289,8 +401,24 @@ async def seed() -> None:
                 "warranty": "3 meses",
                 "tags": "fone,bluetooth,tws,sem-fio",
                 "variants": [
-                    {"sku": "FONE-TWS-PRETO", "name": "Fone TWS Premium - Preto", "color": "Preto", "condition": "new", "price": 149.90, "promo_price": 129.90, "stock": 20},
-                    {"sku": "FONE-TWS-BRANCO", "name": "Fone TWS Premium - Branco", "color": "Branco", "condition": "new", "price": 149.90, "promo_price": None, "stock": 15},
+                    {
+                        "sku": "FONE-TWS-PRETO",
+                        "name": "Fone TWS Premium - Preto",
+                        "color": "Preto",
+                        "condition": "new",
+                        "price": 149.90,
+                        "promo_price": 129.90,
+                        "stock": 20,
+                    },
+                    {
+                        "sku": "FONE-TWS-BRANCO",
+                        "name": "Fone TWS Premium - Branco",
+                        "color": "Branco",
+                        "condition": "new",
+                        "price": 149.90,
+                        "promo_price": None,
+                        "stock": 15,
+                    },
                 ],
             },
             {
@@ -304,7 +432,15 @@ async def seed() -> None:
                 "warranty": "30 dias",
                 "tags": "suporte,veicular,magnetico,carro",
                 "variants": [
-                    {"sku": "SUP-VEIC-PRETO", "name": "Suporte Veicular - Preto", "color": "Preto", "condition": "new", "price": 39.90, "promo_price": None, "stock": 25},
+                    {
+                        "sku": "SUP-VEIC-PRETO",
+                        "name": "Suporte Veicular - Preto",
+                        "color": "Preto",
+                        "condition": "new",
+                        "price": 39.90,
+                        "promo_price": None,
+                        "stock": 25,
+                    },
                 ],
             },
             {
@@ -321,7 +457,15 @@ async def seed() -> None:
                 "protection_type": "Anti-amarelamento",
                 "tags": "capinha,transparente,samsung,capa",
                 "variants": [
-                    {"sku": "CAP-A15-TRANS", "name": "Capinha Transparente A15", "color": "Transparente", "condition": "new", "price": 34.90, "promo_price": None, "stock": 40},
+                    {
+                        "sku": "CAP-A15-TRANS",
+                        "name": "Capinha Transparente A15",
+                        "color": "Transparente",
+                        "condition": "new",
+                        "price": 34.90,
+                        "promo_price": None,
+                        "stock": 40,
+                    },
                 ],
             },
         ]
@@ -364,7 +508,9 @@ async def seed() -> None:
                     ram=vdata.get("ram", ""),
                     condition=vdata.get("condition", "new"),
                     price=Decimal(str(vdata["price"])),
-                    promotional_price=Decimal(str(vdata["promo_price"])) if vdata.get("promo_price") else None,
+                    promotional_price=Decimal(str(vdata["promo_price"]))
+                    if vdata.get("promo_price")
+                    else None,
                     weight_grams=vdata.get("weight_grams", 0),
                     is_active=True,
                 )
@@ -458,15 +604,30 @@ async def seed() -> None:
 
         # --- Plans ---
         plans_data = [
-            {"name": "Starter", "slug": "starter", "price_monthly": 97, "price_yearly": 970,
-             "description": "Até 1.000 produtos, 1 loja, suporte por email",
-             "features": '{"max_products": 1000, "max_stores": 1, "max_users": 3, "analytics": false, "custom_domain": false}'},
-            {"name": "Pro", "slug": "pro", "price_monthly": 297, "price_yearly": 2970,
-             "description": "Até 10.000 produtos, 3 lojas, suporte prioritário, analytics",
-             "features": '{"max_products": 10000, "max_stores": 3, "max_users": 10, "analytics": true, "custom_domain": true}'},
-            {"name": "Enterprise", "slug": "enterprise", "price_monthly": 997, "price_yearly": 9970,
-             "description": "Produtos ilimitados, lojas ilimitadas, suporte 24/7, white-label",
-             "features": '{"max_products": -1, "max_stores": -1, "max_users": -1, "analytics": true, "custom_domain": true, "white_label": true}'},
+            {
+                "name": "Starter",
+                "slug": "starter",
+                "price_monthly": 97,
+                "price_yearly": 970,
+                "description": "Até 1.000 produtos, 1 loja, suporte por email",
+                "features": '{"max_products": 1000, "max_stores": 1, "max_users": 3, "analytics": false, "custom_domain": false}',
+            },
+            {
+                "name": "Pro",
+                "slug": "pro",
+                "price_monthly": 297,
+                "price_yearly": 2970,
+                "description": "Até 10.000 produtos, 3 lojas, suporte prioritário, analytics",
+                "features": '{"max_products": 10000, "max_stores": 3, "max_users": 10, "analytics": true, "custom_domain": true}',
+            },
+            {
+                "name": "Enterprise",
+                "slug": "enterprise",
+                "price_monthly": 997,
+                "price_yearly": 9970,
+                "description": "Produtos ilimitados, lojas ilimitadas, suporte 24/7, white-label",
+                "features": '{"max_products": -1, "max_stores": -1, "max_users": -1, "analytics": true, "custom_domain": true, "white_label": true}',
+            },
         ]
         plans = {}
         for pdata in plans_data:
@@ -508,11 +669,11 @@ async def seed() -> None:
 
         # --- Feature Flags ---
         flags_data = [
-            ("checkout_pix", True, '{}'),
-            ("checkout_card", False, '{}'),
-            ("checkout_boleto", False, '{}'),
-            ("abandoned_cart_recovery", True, '{}'),
-            ("multi_currency", False, '{}'),
+            ("checkout_pix", True, "{}"),
+            ("checkout_card", False, "{}"),
+            ("checkout_boleto", False, "{}"),
+            ("abandoned_cart_recovery", True, "{}"),
+            ("multi_currency", False, "{}"),
         ]
         for flag_key, enabled, rules in flags_data:
             ff = FeatureFlag(

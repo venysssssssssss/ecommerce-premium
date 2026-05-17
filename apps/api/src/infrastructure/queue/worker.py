@@ -25,9 +25,7 @@ async def process_outbox_events(ctx: dict[str, Any]) -> None:
     try:
         async with worker_session() as session:
             result = await session.execute(
-                select(OutboxEvent)
-                .where(OutboxEvent.status == "pending")
-                .limit(50)
+                select(OutboxEvent).where(OutboxEvent.status == "pending").limit(50)
             )
             events = result.scalars().all()
 
@@ -68,9 +66,7 @@ async def cleanup_expired_carts(ctx: dict[str, Any]) -> None:
 
     try:
         async with worker_session() as session:
-            result = await session.execute(
-                select(Cart).where(Cart.expires_at < datetime.now(UTC))
-            )
+            result = await session.execute(select(Cart).where(Cart.expires_at < datetime.now(UTC)))
             expired = result.scalars().all()
 
             for cart in expired:
@@ -130,11 +126,7 @@ async def process_notifications(ctx: dict[str, Any]) -> None:
                     )
 
                     # Determine recipient and channels from payload
-                    recipient = (
-                        payload.get("customer_email")
-                        or payload.get("recipient")
-                        or ""
-                    )
+                    recipient = payload.get("customer_email") or payload.get("recipient") or ""
                     if not recipient:
                         logger.warning(
                             "worker_notification_no_recipient",
@@ -206,9 +198,7 @@ async def release_expired_reservations(ctx: dict[str, Any]) -> None:
     try:
         async with worker_session() as session:
             result = await session.execute(
-                select(StockReservation).where(
-                    StockReservation.expires_at < datetime.now(UTC)
-                )
+                select(StockReservation).where(StockReservation.expires_at < datetime.now(UTC))
             )
             expired = result.scalars().all()
 
@@ -218,9 +208,7 @@ async def release_expired_reservations(ctx: dict[str, Any]) -> None:
                     update(InventoryLevel)
                     .where(InventoryLevel.variant_id == reservation.variant_id)
                     .values(
-                        reserved_quantity=(
-                            InventoryLevel.reserved_quantity - reservation.quantity
-                        )
+                        reserved_quantity=(InventoryLevel.reserved_quantity - reservation.quantity)
                     )
                 )
                 await session.delete(reservation)
@@ -258,8 +246,14 @@ class WorkerSettings:
     cron_jobs: list[CronJob] = [
         CronJob(name="process_outbox_events", coroutine=process_outbox_events),  # type: ignore[call-arg]
         CronJob(name="process_notifications", coroutine=process_notifications),  # type: ignore[call-arg]
-        CronJob(name="cleanup_expired_carts", coroutine=cleanup_expired_carts,  # type: ignore[call-arg]
-                hour={0, 6, 12, 18}),
-        CronJob(name="release_expired_reservations", coroutine=release_expired_reservations,  # type: ignore[call-arg]
-                minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55}),
+        CronJob(
+            name="cleanup_expired_carts",
+            coroutine=cleanup_expired_carts,  # type: ignore[call-arg]
+            hour={0, 6, 12, 18},
+        ),
+        CronJob(
+            name="release_expired_reservations",
+            coroutine=release_expired_reservations,  # type: ignore[call-arg]
+            minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55},
+        ),
     ]

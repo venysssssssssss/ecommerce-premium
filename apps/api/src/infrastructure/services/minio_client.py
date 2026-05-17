@@ -72,7 +72,7 @@ class MinioStorage:
         """Extract object path (bucket/key) from a public URL."""
         prefix = f"{self._public_url}/{self._bucket}/"
         if url.startswith(prefix):
-            return url[len(prefix):]
+            return url[len(prefix) :]
         return url
 
 

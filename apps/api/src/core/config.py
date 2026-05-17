@@ -10,6 +10,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # Environment
+    environment: str = "development"  # development | test | staging | production
+
     # Application
     app_name: str = "Thuram Cell API"
     debug: bool = False
@@ -17,9 +20,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001", "http://localhost"]
 
     # Database
-    database_url: str = (
-        "postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell"
-    )
+    database_url: str = "postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell"
 
     # Redis
     redis_url: str = "redis://localhost:6379/0"
@@ -58,6 +59,13 @@ class Settings(BaseSettings):
 
     # OpenTelemetry
     otel_exporter_otlp_endpoint: str = "http://localhost:4317"
+
+    # Payments
+    payment_provider: str = "fake"  # fake | mercado_pago | stripe
+
+    # Mercado Pago
+    mercado_pago_access_token: str = ""
+    mercado_pago_webhook_secret: str = ""
 
     # Stripe
     stripe_secret_key: str = ""

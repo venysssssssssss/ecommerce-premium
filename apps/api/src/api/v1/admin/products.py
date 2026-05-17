@@ -132,10 +132,7 @@ async def list_products(
     if brand_id:
         query = query.where(Product.brand_id == _parse_uuid(brand_id, "brand_id"))
     if min_price is not None or max_price is not None:
-        price_subq = (
-            select(ProductVariant.product_id)
-            .where(ProductVariant.is_active.is_(True))
-        )
+        price_subq = select(ProductVariant.product_id).where(ProductVariant.is_active.is_(True))
         if min_price is not None:
             price_subq = price_subq.where(ProductVariant.price >= min_price)
         if max_price is not None:
@@ -153,14 +150,13 @@ async def list_products(
             Product.name.ilike(f"%{search}%") | Product.slug.ilike(f"%{search}%")
         )
     if category_id:
-        count_query = count_query.where(Product.category_id == _parse_uuid(category_id, "category_id"))
+        count_query = count_query.where(
+            Product.category_id == _parse_uuid(category_id, "category_id")
+        )
     if brand_id:
         count_query = count_query.where(Product.brand_id == _parse_uuid(brand_id, "brand_id"))
     if min_price is not None or max_price is not None:
-        price_subq2 = (
-            select(ProductVariant.product_id)
-            .where(ProductVariant.is_active.is_(True))
-        )
+        price_subq2 = select(ProductVariant.product_id).where(ProductVariant.is_active.is_(True))
         if min_price is not None:
             price_subq2 = price_subq2.where(ProductVariant.price >= min_price)
         if max_price is not None:
@@ -510,17 +506,21 @@ async def product_history(
 
     pid = str(_parse_uuid(product_id, "product_id"))
     rows = (
-        await db.execute(
-            select(AuditLog)
-            .where(
-                AuditLog.store_id == store.id,
-                AuditLog.entity_type == "product",
-                AuditLog.entity_id == pid,
+        (
+            await db.execute(
+                select(AuditLog)
+                .where(
+                    AuditLog.store_id == store.id,
+                    AuditLog.entity_type == "product",
+                    AuditLog.entity_id == pid,
+                )
+                .order_by(AuditLog.created_at.desc())
+                .limit(50)
             )
-            .order_by(AuditLog.created_at.desc())
-            .limit(50)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return {
         "data": [
             {
@@ -583,9 +583,7 @@ async def duplicate_product(
     slug = base_slug
     counter = 1
     while (
-        await db.execute(
-            select(Product).where(Product.slug == slug, Product.store_id == store.id)
-        )
+        await db.execute(select(Product).where(Product.slug == slug, Product.store_id == store.id))
     ).scalar_one_or_none():
         counter += 1
         slug = f"{base_slug}-{counter}"

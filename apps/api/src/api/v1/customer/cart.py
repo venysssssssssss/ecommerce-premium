@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from apps.api.src.api.v1.dependencies.auth import require_public_store
 from apps.api.src.core.database import get_db
 from apps.api.src.infrastructure.db.models import (
     Cart,
@@ -17,6 +18,7 @@ from apps.api.src.infrastructure.db.models import (
     InventoryLevel,
     Product,
     ProductVariant,
+    Store,
 )
 
 router = APIRouter()
@@ -32,10 +34,14 @@ class ApplyCouponRequest(BaseModel):
 
 
 @router.post("")
-async def create_cart(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+async def create_cart(
+    store: Store = Depends(require_public_store),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
     cart = Cart(
         id=uuid4(),
         session_id=f"session_{uuid4().hex[:12]}",
+        store_id=store.id,
     )
     db.add(cart)
     await db.commit()
@@ -43,9 +49,13 @@ async def create_cart(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
 
 
 @router.get("/{cart_id}")
-async def get_cart(cart_id: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+async def get_cart(
+    cart_id: str,
+    store: Store = Depends(require_public_store),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
     cart, items = await _load_cart_with_items(cart_id, db)
-    if not cart:
+    if not cart or cart.store_id != store.id:
         raise HTTPException(status_code=404, detail="Cart not found")
     return _cart_to_dict(cart, _items=items)
 
@@ -54,18 +64,22 @@ async def get_cart(cart_id: str, db: AsyncSession = Depends(get_db)) -> dict[str
 async def add_item(
     cart_id: str,
     body: AddItemRequest,
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     cart, items = await _load_cart_with_items(cart_id, db)
-    if not cart:
+    if not cart or cart.store_id != store.id:
         raise HTTPException(status_code=404, detail="Cart not found")
 
-    # Get variant with product
+    # Get variant with product (must belong to the same store as the cart)
     variant_result = await db.execute(
         select(ProductVariant)
         .join(Product)
         .options(joinedload(ProductVariant.product).joinedload(Product.images))
-        .where(ProductVariant.id == UUID(body.variant_id))
+        .where(
+            ProductVariant.id == UUID(body.variant_id),
+            Product.store_id == cart.store_id,
+        )
     )
     variant = variant_result.unique().scalar_one_or_none()
     if not variant:
@@ -128,10 +142,11 @@ async def update_item(
     cart_id: str,
     item_id: str,
     body: AddItemRequest,
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     cart, items = await _load_cart_with_items(cart_id, db)
-    if not cart:
+    if not cart or cart.store_id != store.id:
         raise HTTPException(status_code=404, detail="Cart not found")
 
     item = next((i for i in items if str(i.id) == item_id), None)
@@ -155,10 +170,11 @@ async def update_item(
 async def remove_item(
     cart_id: str,
     item_id: str,
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     cart, items = await _load_cart_with_items(cart_id, db)
-    if not cart:
+    if not cart or cart.store_id != store.id:
         raise HTTPException(status_code=404, detail="Cart not found")
 
     item = next((i for i in items if str(i.id) == item_id), None)
@@ -174,6 +190,7 @@ async def remove_item(
 async def apply_coupon(
     cart_id: str,
     body: ApplyCouponRequest,
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     from apps.api.src.domain.promotions.engine import (
@@ -183,7 +200,7 @@ async def apply_coupon(
     )
 
     cart, items = await _load_cart_with_items(cart_id, db)
-    if not cart:
+    if not cart or cart.store_id != store.id:
         raise HTTPException(status_code=404, detail="Cart not found")
 
     if not items:
@@ -257,10 +274,11 @@ async def apply_coupon(
 async def remove_coupon(
     cart_id: str,
     code: str,
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     cart, items = await _load_cart_with_items(cart_id, db)
-    if not cart:
+    if not cart or cart.store_id != store.id:
         raise HTTPException(status_code=404, detail="Cart not found")
 
     cart.coupon_code = ""

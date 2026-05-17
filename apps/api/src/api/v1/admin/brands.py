@@ -166,7 +166,12 @@ async def delete_brand(
     from apps.api.src.infrastructure.db.models import Product
 
     product_count = await db.execute(
-        select(func.count()).select_from(Product).where(Product.brand_id == UUID(brand_id))
+        select(func.count())
+        .select_from(Product)
+        .where(
+            Product.brand_id == UUID(brand_id),
+            Product.store_id == store.id,
+        )
     )
     if (product_count.scalar() or 0) > 0:
         raise HTTPException(

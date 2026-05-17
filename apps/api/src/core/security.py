@@ -81,26 +81,28 @@ def generate_idempotency_key() -> str:
 # RBAC — 7 admin roles (Sprint 9)
 # ============================================================
 
-ALL_PERMISSIONS = frozenset({
-    "view_dashboard",
-    "manage_products",
-    "manage_categories",
-    "manage_brands",
-    "manage_orders",
-    "manage_promotions",
-    "manage_inventory",
-    "manage_customers",
-    "manage_reviews",
-    "manage_settings",
-    "manage_users",
-    "view_audit_logs",
-    "export_data",
-    "manage_billing",
-})
+ALL_PERMISSIONS = frozenset(
+    {
+        "view_dashboard",
+        "manage_products",
+        "manage_categories",
+        "manage_brands",
+        "manage_orders",
+        "manage_promotions",
+        "manage_inventory",
+        "manage_customers",
+        "manage_reviews",
+        "manage_settings",
+        "manage_users",
+        "view_audit_logs",
+        "export_data",
+        "manage_billing",
+    }
+)
 
 ROLES: dict[str, set[str]] = {
     "owner": set(ALL_PERMISSIONS),
-    "admin": ALL_PERMISSIONS - {"manage_billing"},
+    "admin": set(ALL_PERMISSIONS - {"manage_billing"}),
     "manager": {
         "view_dashboard",
         "manage_products",
@@ -186,6 +188,7 @@ class RateLimiterRedis:
     async def _get_client(self) -> Any:  # type: ignore[misc]
         if self._redis is None:
             import redis.asyncio as aioredis
+
             self._redis = await aioredis.from_url(  # type: ignore[no-untyped-call]
                 settings.redis_url, decode_responses=True
             )
@@ -252,9 +255,7 @@ async def rate_limit_middleware(request: Request):
             max_requests = limit
             break
 
-    if not await rate_limiter.is_allowed(
-        f"rl:{client_ip}:{path}", max_requests=max_requests
-    ):
+    if not await rate_limiter.is_allowed(f"rl:{client_ip}:{path}", max_requests=max_requests):
         return JSONResponse(
             status_code=429,
             content={"detail": "Too many requests. Please try again later."},
@@ -302,8 +303,14 @@ CONSENT_CATEGORIES = {
 
 
 ANONYMIZE_FIELDS = {
-    "name", "email", "phone", "document", "address",
-    "customer_name", "customer_email", "customer_phone",
+    "name",
+    "email",
+    "phone",
+    "document",
+    "address",
+    "customer_name",
+    "customer_email",
+    "customer_phone",
 }
 
 
@@ -334,8 +341,7 @@ def anonymize_personal_data(data: dict[str, Any]) -> dict[str, Any]:
             if isinstance(value, str) and "@" in value:
                 parts = value.split("@")
                 anonymized[key] = (
-                    f"anon_{hashlib.md5(parts[0].encode()).hexdigest()[:8]}"
-                    f"@{parts[1]}"
+                    f"anon_{hashlib.md5(parts[0].encode()).hexdigest()[:8]}@{parts[1]}"
                 )
             elif isinstance(value, str):
                 anonymized[key] = f"anon_{hashlib.md5(value.encode()).hexdigest()[:8]}"

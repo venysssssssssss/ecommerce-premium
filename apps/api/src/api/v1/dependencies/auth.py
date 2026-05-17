@@ -6,7 +6,6 @@ from fastapi import Depends, Header, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.src.api.v1.dependencies.tenant import get_tenant_member, require_store_access
 from apps.api.src.core.database import get_db
 from apps.api.src.core.security import has_permission, verify_token
 from apps.api.src.infrastructure.db.models import Store, Tenant, User
@@ -65,12 +64,29 @@ async def require_auth(
     return current_user
 
 
+async def _require_store_access_proxy(
+    current_user: User = Depends(require_auth),
+    current_store: Store | None = Depends(get_current_store),
+    db: AsyncSession = Depends(get_db),
+) -> Store:
+    """Lazy proxy to avoid circular imports with tenant dependencies."""
+    from apps.api.src.api.v1.dependencies.tenant import require_store_access
+
+    return await require_store_access(
+        current_user=current_user,
+        current_store=current_store,
+        db=db,
+    )
+
+
 def require_permission(permission: str):
     async def _check(
         current_user: User = Depends(require_auth),
-        store: Store = Depends(require_store_access),
+        store: Store = Depends(_require_store_access_proxy),
         db: AsyncSession = Depends(get_db),
     ) -> User:
+        from apps.api.src.api.v1.dependencies.tenant import get_tenant_member
+
         if current_user.is_admin:
             return current_user
 
@@ -86,7 +102,28 @@ def require_permission(permission: str):
 
 
 async def require_store(
-    store: Store = Depends(require_store_access),
+    store: Store = Depends(_require_store_access_proxy),
 ) -> Store:
     """Require a store with validated tenant access."""
+    return store
+
+
+async def require_public_store(
+    x_store_slug: str | None = Header(None, alias="X-Store-Slug"),
+    db: AsyncSession = Depends(get_db),
+) -> Store:
+    """Require X-Store-Slug header and resolve to active Store.
+
+    For public/customer endpoints that need store-scoped data but
+    do not require authentication. Returns 400 if header is missing
+    or store is not found.
+    """
+    if not x_store_slug:
+        raise HTTPException(status_code=400, detail="X-Store-Slug header is required")
+    result = await db.execute(
+        select(Store).where(Store.slug == x_store_slug, Store.is_active.is_(True))
+    )
+    store = result.scalar_one_or_none()
+    if store is None:
+        raise HTTPException(status_code=404, detail="Store not found")
     return store

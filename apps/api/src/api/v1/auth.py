@@ -102,9 +102,7 @@ def _user_to_response(user: User, role: str | None = None) -> UserResponse:
 async def _resolve_effective_role(user: User, db: AsyncSession) -> str:
     if user.is_admin:
         return "admin"
-    result = await db.execute(
-        select(TenantMember).where(TenantMember.user_id == user.id).limit(1)
-    )
+    result = await db.execute(select(TenantMember).where(TenantMember.user_id == user.id).limit(1))
     member = result.scalar_one_or_none()
     if member:
         return member.role
@@ -119,8 +117,10 @@ async def _get_user_stores(user: User, db: AsyncSession) -> list[MeStoreResponse
         stores = result.scalars().all()
     else:
         memberships = (
-            await db.execute(select(TenantMember).where(TenantMember.user_id == user.id))
-        ).scalars().all()
+            (await db.execute(select(TenantMember).where(TenantMember.user_id == user.id)))
+            .scalars()
+            .all()
+        )
         tenant_ids = [m.tenant_id for m in memberships]
         if not tenant_ids:
             return []

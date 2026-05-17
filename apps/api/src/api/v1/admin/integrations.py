@@ -43,8 +43,10 @@ async def list_webhooks(
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     rows = (
-        await db.execute(select(WebhookConfig).where(WebhookConfig.store_id == store.id))
-    ).scalars().all()
+        (await db.execute(select(WebhookConfig).where(WebhookConfig.store_id == store.id)))
+        .scalars()
+        .all()
+    )
     return {
         "data": [
             {

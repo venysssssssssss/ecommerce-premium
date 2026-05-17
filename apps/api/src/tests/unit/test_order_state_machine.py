@@ -60,9 +60,17 @@ def test_non_terminal_statuses() -> None:
 def test_transitions_is_complete() -> None:
     """All defined transitions have valid keys."""
     valid_statuses = {
-        "pending_payment", "payment_under_review", "paid",
-        "confirmed", "processing", "ready_for_pickup",
-        "shipped", "out_for_delivery", "delivered", "canceled", "picking",
+        "pending_payment",
+        "payment_under_review",
+        "paid",
+        "confirmed",
+        "processing",
+        "ready_for_pickup",
+        "shipped",
+        "out_for_delivery",
+        "delivered",
+        "canceled",
+        "picking",
     }
     for current, next_statuses in ORDER_TRANSITIONS.items():
         assert current in valid_statuses, f"Unknown status: {current}"

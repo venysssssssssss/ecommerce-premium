@@ -22,7 +22,7 @@ def _stripe():
     if not settings.stripe_secret_key:
         return None
     try:
-        import stripe
+        import stripe  # type: ignore[import-not-found,import-untyped]
 
         stripe.api_key = settings.stripe_secret_key
         return stripe

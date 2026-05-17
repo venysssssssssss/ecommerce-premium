@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -14,7 +14,7 @@ from sqlalchemy.orm import joinedload
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import AuditLog, Order, OrderAddress, Store
+from apps.api.src.infrastructure.db.models import AuditLog, Order, Store
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 
@@ -37,10 +37,7 @@ async def list_customers(
         )
 
     # Count unique emails
-    count_q = (
-        select(func.count(func.distinct(Order.customer_email)))
-        .where(base_where)
-    )
+    count_q = select(func.count(func.distinct(Order.customer_email))).where(base_where)
     total = (await db.execute(count_q)).scalar() or 0
 
     # Subquery: per-email aggregates
@@ -79,7 +76,10 @@ async def list_customers(
     }
 
 
-@router.get("/customers/{customer_email:path}", dependencies=[Depends(require_permission("manage_customers"))])
+@router.get(
+    "/customers/{customer_email:path}",
+    dependencies=[Depends(require_permission("manage_customers"))],
+)
 async def get_customer(
     customer_email: str,
     db: AsyncSession = Depends(get_db),
@@ -87,7 +87,11 @@ async def get_customer(
 ) -> dict[str, Any]:
     orders_q = await db.execute(
         select(Order)
-        .options(joinedload(Order.items), joinedload(Order.addresses), joinedload(Order.status_history))
+        .options(
+            joinedload(Order.items),
+            joinedload(Order.addresses),
+            joinedload(Order.status_history),
+        )
         .where(Order.store_id == store.id, Order.customer_email == customer_email)
         .order_by(Order.created_at.desc())
     )
@@ -148,7 +152,10 @@ class AnonymizeBody(BaseModel):
     reason: str = "LGPD request"
 
 
-@router.post("/customers/{customer_email:path}/anonymize", dependencies=[Depends(require_permission("manage_customers"))])
+@router.post(
+    "/customers/{customer_email:path}/anonymize",
+    dependencies=[Depends(require_permission("manage_customers"))],
+)
 async def anonymize_customer(
     customer_email: str,
     body: AnonymizeBody,

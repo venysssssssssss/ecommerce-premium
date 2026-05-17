@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from apps.api.src.core.config import settings
+from apps.api.src.api.v1.dependencies.auth import require_public_store
 from apps.api.src.core.database import get_db
 from apps.api.src.core.exceptions import NotFoundError
 from apps.api.src.domain.inventory.service import get_stock_for_variants
@@ -20,6 +20,7 @@ from apps.api.src.infrastructure.db.models import (
     Product,
     ProductVariant,
     Promotion,
+    Store,
 )
 
 router = APIRouter()
@@ -38,16 +39,38 @@ async def list_products(
     brand_slug: str | None = Query(None),
     status: str = Query("published"),
     featured: bool | None = Query(None),
+    # Aliases for frontend compatibility
+    is_featured: bool | None = Query(None, description="Alias for featured"),
+    category: str | None = Query(None, description="Alias for category_slug"),
+    # Search / sort / price filters
+    q: str | None = Query(None, description="Full-text search query"),
+    search: str | None = Query(None, description="Alias for q"),
+    sort: str | None = Query(
+        None,
+        description="Sort: newest, price_asc, price_desc, name_asc, name_desc",
+    ),
+    min_price: float | None = Query(None, ge=0),
+    max_price: float | None = Query(None, ge=0),
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    store_slug = settings.store_slug
+    # Resolve aliases
+    effective_featured = featured if featured is not None else is_featured
+    effective_category_slug = category_slug or category
+    effective_q = q or search
+
+    store_slug = store.slug
     cache_filters = {
         "page": page,
         "per_page": per_page,
-        "category_slug": category_slug,
+        "category_slug": effective_category_slug,
         "brand_slug": brand_slug,
         "status": status,
-        "featured": featured,
+        "featured": effective_featured,
+        "q": effective_q,
+        "sort": sort,
+        "min_price": min_price,
+        "max_price": max_price,
     }
 
     # Try Redis cache
@@ -65,32 +88,89 @@ async def list_products(
             selectinload(Product.variants),
         )
         .where(Product.status == status)
+        .where(Product.store_id == store.id)
     )
 
-    if category_slug:
-        query = query.join(Category).where(Category.slug == category_slug)
+    if effective_category_slug:
+        query = query.join(Category).where(Category.slug == effective_category_slug)
     if brand_slug:
         query = query.join(Product.brand).where(Brand.slug == brand_slug)
-    if featured is not None:
-        query = query.where(Product.is_featured == featured)
+    if effective_featured is not None:
+        query = query.where(Product.is_featured == effective_featured)
+    if effective_q:
+        search_term = f"%{effective_q}%"
+        query = query.where(
+            Product.name.ilike(search_term) | Product.short_description.ilike(search_term)
+        )
+
+    # Price filters (subquery on variants)
+    if min_price is not None or max_price is not None:
+        price_subq = (
+            select(func.min(ProductVariant.price))
+            .where(ProductVariant.product_id == Product.id, ProductVariant.is_active.is_(True))
+            .correlate(Product)
+            .scalar_subquery()
+        )
+        if min_price is not None:
+            query = query.where(price_subq >= min_price)
+        if max_price is not None:
+            query = query.where(price_subq <= max_price)
+
+    # Sorting
+    sort_map = {
+        "newest": Product.created_at.desc(),
+        "price_asc": func.coalesce(
+            select(func.min(ProductVariant.price))
+            .where(ProductVariant.product_id == Product.id, ProductVariant.is_active.is_(True))
+            .correlate(Product)
+            .scalar_subquery(),
+            999999,
+        ).asc(),
+        "price_desc": func.coalesce(
+            select(func.min(ProductVariant.price))
+            .where(ProductVariant.product_id == Product.id, ProductVariant.is_active.is_(True))
+            .correlate(Product)
+            .scalar_subquery(),
+            0,
+        ).desc(),
+        "name_asc": Product.name.asc(),
+        "name_desc": Product.name.desc(),
+    }
+    order_clause: Any = sort_map.get(sort or "", Product.created_at.desc())
 
     # Real COUNT
     count_query = (
-        select(func.count(Product.id)).select_from(Product).where(Product.status == status)
+        select(func.count(Product.id))
+        .select_from(Product)
+        .where(Product.status == status)
+        .where(Product.store_id == store.id)
     )
-    if category_slug:
-        count_query = count_query.join(Category).where(Category.slug == category_slug)
+    if effective_category_slug:
+        count_query = count_query.join(Category).where(Category.slug == effective_category_slug)
     if brand_slug:
         count_query = count_query.join(Product.brand).where(Brand.slug == brand_slug)
-    if featured is not None:
-        count_query = count_query.where(Product.is_featured == featured)
+    if effective_featured is not None:
+        count_query = count_query.where(Product.is_featured == effective_featured)
+    if effective_q:
+        count_query = count_query.where(
+            Product.name.ilike(search_term) | Product.short_description.ilike(search_term)
+        )
+    if min_price is not None or max_price is not None:
+        count_price_subq = (
+            select(func.min(ProductVariant.price))
+            .where(ProductVariant.product_id == Product.id, ProductVariant.is_active.is_(True))
+            .correlate(Product)
+            .scalar_subquery()
+        )
+        if min_price is not None:
+            count_query = count_query.where(count_price_subq >= min_price)
+        if max_price is not None:
+            count_query = count_query.where(count_price_subq <= max_price)
     total = (await db.execute(count_query)).scalar() or 0
 
     # Paginate
     offset = (page - 1) * per_page
-    result = await db.execute(
-        query.offset(offset).limit(per_page).order_by(Product.created_at.desc())
-    )
+    result = await db.execute(query.offset(offset).limit(per_page).order_by(order_clause))
     products = result.unique().scalars().all()
 
     # Batch-fetch min price and variant count
@@ -131,7 +211,11 @@ async def list_products(
 
 
 @router.get("/products/{slug}")
-async def get_product(slug: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+async def get_product(
+    slug: str,
+    store: Store = Depends(require_public_store),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
     result = await db.execute(
         select(Product)
         .options(
@@ -142,6 +226,7 @@ async def get_product(slug: str, db: AsyncSession = Depends(get_db)) -> dict[str
         )
         .where(Product.slug == slug)
         .where(Product.status == "published")
+        .where(Product.store_id == store.id)
     )
     product = result.unique().scalar_one_or_none()
 
@@ -161,7 +246,10 @@ async def get_product(slug: str, db: AsyncSession = Depends(get_db)) -> dict[str
 
 
 @router.get("/home")
-async def get_home(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+async def get_home(
+    store: Store = Depends(require_public_store),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
     """Dynamic home page data: featured products, categories, active promotions."""
     # Featured products (limit 8)
     featured_result = await db.execute(
@@ -172,7 +260,11 @@ async def get_home(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
             selectinload(Product.images),
             selectinload(Product.variants),
         )
-        .where(Product.status == "published", Product.is_featured.is_(True))
+        .where(
+            Product.status == "published",
+            Product.is_featured.is_(True),
+            Product.store_id == store.id,
+        )
         .order_by(Product.created_at.desc())
         .limit(8)
     )
@@ -180,7 +272,10 @@ async def get_home(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
 
     # Active categories
     cat_result = await db.execute(
-        select(Category).where(Category.is_active.is_(True)).order_by(Category.sort_order).limit(20)
+        select(Category)
+        .where(Category.is_active.is_(True), Category.store_id == store.id)
+        .order_by(Category.sort_order)
+        .limit(20)
     )
     categories = cat_result.scalars().all()
 
@@ -191,6 +286,7 @@ async def get_home(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
         .where(
             Promotion.is_active.is_(True),
             Promotion.ends_at > now,
+            Promotion.store_id == store.id,
         )
         .order_by(Promotion.ends_at.asc())
         .limit(5)
@@ -238,9 +334,10 @@ async def get_home(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
 @router.get("/categories")
 async def list_categories(
     parent_id: UUID | None = Query(None),
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    query = select(Category).where(Category.is_active.is_(True))
+    query = select(Category).where(Category.is_active.is_(True), Category.store_id == store.id)
     if parent_id is not None:
         query = query.where(Category.parent_id == parent_id)
     query = query.order_by(Category.sort_order)
@@ -267,9 +364,17 @@ async def list_categories(
 
 
 @router.get("/categories/{slug}")
-async def get_category(slug: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+async def get_category(
+    slug: str,
+    store: Store = Depends(require_public_store),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
     result = await db.execute(
-        select(Category).where(Category.slug == slug).where(Category.is_active.is_(True))
+        select(Category).where(
+            Category.slug == slug,
+            Category.is_active.is_(True),
+            Category.store_id == store.id,
+        )
     )
     category = result.scalar_one_or_none()
 

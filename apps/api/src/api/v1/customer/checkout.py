@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from apps.api.src.api.v1.dependencies.auth import require_public_store
 from apps.api.src.core.database import get_db
 from apps.api.src.domain.events.outbox import emit_event
 from apps.api.src.infrastructure.db.models import (
@@ -21,8 +22,9 @@ from apps.api.src.infrastructure.db.models import (
     OrderItem,
     OrderPayment,
     OrderStatusHistory,
+    Store,
 )
-from apps.api.src.infrastructure.payments.fake import FakePaymentProvider
+from apps.api.src.infrastructure.payments.factory import get_payment_provider
 
 router = APIRouter()
 
@@ -59,13 +61,14 @@ class PaymentRequest(BaseModel):
 async def start_checkout(
     cart_id: str,
     body: CheckoutRequest,
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     result = await db.execute(
         select(Cart).options(joinedload(Cart.items)).where(Cart.id == UUID(cart_id))
     )
     cart = result.unique().scalar_one_or_none()
-    if not cart:
+    if not cart or cart.store_id != store.id:
         raise HTTPException(status_code=404, detail="Cart not found")
     if not cart.items:
         raise HTTPException(status_code=400, detail="Cart is empty")
@@ -126,6 +129,7 @@ async def complete_checkout(
     cart_id: str,
     body: PaymentRequest,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
+    store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     # Idempotency check
@@ -150,7 +154,7 @@ async def complete_checkout(
         select(Cart).options(joinedload(Cart.items)).where(Cart.id == UUID(cart_id))
     )
     cart = result.unique().scalar_one_or_none()
-    if not cart:
+    if not cart or cart.store_id != store.id:
         raise HTTPException(status_code=404, detail="Cart not found")
     if not cart.items:
         raise HTTPException(status_code=400, detail="Cart is empty")
@@ -197,6 +201,7 @@ async def complete_checkout(
         coupon_code=cart.coupon_code,
         shipping_method=shipping_method,
         idempotency_key=idempotency_key or "",
+        store_id=cart.store_id,
     )
     db.add(order)
 
@@ -248,8 +253,8 @@ async def complete_checkout(
     )
     db.add(address)
 
-    # Use PaymentProvider abstraction
-    provider = FakePaymentProvider()
+    # Use PaymentProvider abstraction via factory
+    provider = get_payment_provider()
     payment_result = await provider.create_payment(
         order_id=str(order.id),
         amount=order.total,

@@ -50,6 +50,7 @@ class TestPromotionEngine:
     def test_empty_cart_discount_is_zero(self, engine, empty_cart):
         """Percentage discount on empty cart (subtotal=0) produces zero discount."""
         from unittest.mock import MagicMock
+
         promotion = MagicMock()
         promotion.type = "percentage_discount"
         promotion.discount_value = Decimal("10")
@@ -58,6 +59,7 @@ class TestPromotionEngine:
 
     async def test_empty_cart_returns_none(self, engine, empty_cart):
         from unittest.mock import AsyncMock, MagicMock
+
         mock_db = AsyncMock()
         mock_result = MagicMock()
         mock_result.scalar_one_or_none.return_value = None
@@ -68,6 +70,7 @@ class TestPromotionEngine:
     def test_discount_calculation_percentage(self, engine, cart_with_items):
         """10% off 200 = 20"""
         from unittest.mock import MagicMock
+
         promotion = MagicMock()
         promotion.type = "percentage_discount"
         promotion.discount_value = Decimal("10")
@@ -76,6 +79,7 @@ class TestPromotionEngine:
 
     def test_discount_calculation_fixed(self, engine, cart_with_items):
         from unittest.mock import MagicMock
+
         promotion = MagicMock()
         promotion.type = "fixed_amount"
         promotion.discount_value = Decimal("30")
@@ -84,6 +88,7 @@ class TestPromotionEngine:
 
     def test_discount_capped_at_subtotal(self, engine, cart_with_items):
         from unittest.mock import MagicMock
+
         promotion = MagicMock()
         promotion.type = "fixed_amount"
         promotion.discount_value = Decimal("300")
@@ -92,6 +97,7 @@ class TestPromotionEngine:
 
     def test_free_shipping_no_discount(self, engine, cart_with_items):
         from unittest.mock import MagicMock
+
         promotion = MagicMock()
         promotion.type = "free_shipping"
         promotion.discount_value = Decimal("0")
@@ -101,12 +107,18 @@ class TestPromotionEngine:
     def test_conflict_resolution_highest_discount(self, engine):
         results = [
             PromotionResult(
-                promotion_id=1, promotion_name="P1", coupon_code="A",
-                discount_amount=Decimal("20"), applied=True,
+                promotion_id=1,
+                promotion_name="P1",
+                coupon_code="A",
+                discount_amount=Decimal("20"),
+                applied=True,
             ),
             PromotionResult(
-                promotion_id=2, promotion_name="P2", coupon_code="B",
-                discount_amount=Decimal("50"), applied=True,
+                promotion_id=2,
+                promotion_name="P2",
+                coupon_code="B",
+                discount_amount=Decimal("50"),
+                applied=True,
             ),
         ]
         resolved = engine.resolve_conflicts(results)
@@ -116,8 +128,11 @@ class TestPromotionEngine:
     def test_single_promotion_no_conflict(self, engine):
         results = [
             PromotionResult(
-                promotion_id=1, promotion_name="P1", coupon_code="A",
-                discount_amount=Decimal("30"), applied=True,
+                promotion_id=1,
+                promotion_name="P1",
+                coupon_code="A",
+                discount_amount=Decimal("30"),
+                applied=True,
             ),
         ]
         resolved = engine.resolve_conflicts(results)

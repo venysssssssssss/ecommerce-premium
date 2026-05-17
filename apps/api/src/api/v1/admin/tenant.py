@@ -31,9 +31,7 @@ async def get_tenant_info(
     store: Store = Depends(require_store_access),
     current_user: User = Depends(require_auth),
 ) -> dict[str, Any]:
-    tenant = (
-        await db.execute(select(Tenant).where(Tenant.id == store.tenant_id))
-    ).scalar_one()
+    tenant = (await db.execute(select(Tenant).where(Tenant.id == store.tenant_id))).scalar_one()
 
     subscription = (
         await db.execute(

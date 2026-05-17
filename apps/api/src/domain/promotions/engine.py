@@ -14,6 +14,7 @@ from apps.api.src.infrastructure.db.models import Promotion
 @dataclass
 class PromotionResult:
     """Result of applying a single promotion to a cart."""
+
     promotion_id: UUID
     promotion_name: str
     coupon_code: str | None
@@ -25,6 +26,7 @@ class PromotionResult:
 @dataclass
 class CartItemInfo:
     """Simplified cart item for promotion evaluation."""
+
     variant_id: str
     product_id: str | None
     category_id: str | None
@@ -37,6 +39,7 @@ class CartItemInfo:
 @dataclass
 class CartContext:
     """Cart context needed for promotion evaluation."""
+
     items: list[CartItemInfo]
     subtotal: Decimal
     total: Decimal
@@ -94,9 +97,8 @@ class PromotionEngine:
                 coupon_code=coupon_code,
                 discount_amount=Decimal("0"),
                 applied=False,
-                                reason=(
-                    f"Minimum cart total not met "
-                    f"(min: R$ {float(promotion.min_cart_total):.2f})"
+                reason=(
+                    f"Minimum cart total not met (min: R$ {float(promotion.min_cart_total):.2f})"
                 ),
             )
 
@@ -104,9 +106,7 @@ class PromotionEngine:
         if promotion.eligible_product_ids:
             eligible_ids = set(promotion.eligible_product_ids.split(","))
             has_eligible = any(
-                item.product_id
-                and item.product_id in eligible_ids
-                for item in cart.items
+                item.product_id and item.product_id in eligible_ids for item in cart.items
             )
             if not has_eligible:
                 return PromotionResult(
@@ -122,9 +122,7 @@ class PromotionEngine:
         if promotion.eligible_category_ids:
             eligible_ids = set(promotion.eligible_category_ids.split(","))
             has_eligible = any(
-                item.category_id
-                and item.category_id in eligible_ids
-                for item in cart.items
+                item.category_id and item.category_id in eligible_ids for item in cart.items
             )
             if not has_eligible:
                 return PromotionResult(
@@ -140,9 +138,7 @@ class PromotionEngine:
         if promotion.eligible_brand_ids:
             eligible_ids = set(promotion.eligible_brand_ids.split(","))
             has_eligible = any(
-                item.brand_id
-                and item.brand_id in eligible_ids
-                for item in cart.items
+                item.brand_id and item.brand_id in eligible_ids for item in cart.items
             )
             if not has_eligible:
                 return PromotionResult(
@@ -166,9 +162,7 @@ class PromotionEngine:
             reason="",
         )
 
-    def resolve_conflicts(
-        self, applied_promotions: list[PromotionResult]
-    ) -> list[PromotionResult]:
+    def resolve_conflicts(self, applied_promotions: list[PromotionResult]) -> list[PromotionResult]:
         """
         Resolve conflicts between promotions.
         - Non-stackable: keep only highest-priority promotion
@@ -191,9 +185,7 @@ class PromotionEngine:
         highest = max(stackable, key=lambda p: p.discount_amount)
         return [highest]
 
-    def _calculate_discount(
-        self, promotion: Promotion, cart: CartContext
-    ) -> Decimal:
+    def _calculate_discount(self, promotion: Promotion, cart: CartContext) -> Decimal:
         """Calculate discount amount based on promotion type."""
         if promotion.type == "percentage_discount":
             discount = cart.subtotal * (promotion.discount_value / Decimal("100"))
@@ -208,9 +200,7 @@ class PromotionEngine:
 
         return Decimal("0")
 
-    async def track_usage(
-        self, promotion: Promotion, db: AsyncSession
-    ) -> None:
+    async def track_usage(self, promotion: Promotion, db: AsyncSession) -> None:
         """Increment usage counter for a promotion."""
         promotion.usage_count = (promotion.usage_count or 0) + 1
         db.add(promotion)

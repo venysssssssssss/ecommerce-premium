@@ -10,6 +10,7 @@ from typing import Any
 class PaymentResult:
     success: bool
     provider_id: str
+    status: str = "pending"  # pending | approved | rejected | cancelled | refunded | failed
     pix_code: str | None = None
     pix_qr_url: str | None = None
     boleto_url: str | None = None

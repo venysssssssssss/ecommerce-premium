@@ -9,9 +9,12 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-os.environ["DATABASE_URL"] = "postgresql+asyncpg://thuram:thuram_secret_2026@thuram-postgres:5432/thuram_cell"
+os.environ["DATABASE_URL"] = (
+    "postgresql+asyncpg://thuram:thuram_secret_2026@thuram-postgres:5432/thuram_cell"
+)
 os.environ.setdefault("API_SECRET_KEY", "test-secret-key-for-unit-tests-32chars")
 
 
@@ -25,19 +28,74 @@ def event_loop():
 @pytest_asyncio.fixture
 async def async_client() -> AsyncGenerator[AsyncClient, None]:
     from apps.api.src.main import app
+
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
 
 
 @pytest_asyncio.fixture
+async def test_store(db_session: AsyncSession) -> str:
+    """Seed a test store and return its slug. Uses db_session for idempotency."""
+    from uuid import uuid4
+
+    from apps.api.src.infrastructure.db.models import Store, Tenant
+
+    # Check if test store already exists (from previous fixture call in same session)
+    result = await db_session.execute(select(Store).where(Store.slug == "test-store"))
+    store = result.scalar_one_or_none()
+    if store:
+        return "test-store"
+
+    # Create tenant
+    tenant = Tenant(
+        id=uuid4(),
+        name="Test Tenant",
+        domain="test.local",
+        api_secret_key="test-key-32chars-min-length-here",
+    )
+    db_session.add(tenant)
+    await db_session.flush()
+
+    # Create store
+    store = Store(
+        id=uuid4(),
+        name="Test Store",
+        slug="test-store",
+        tenant_id=tenant.id,
+        is_active=True,
+    )
+    db_session.add(store)
+    await db_session.commit()
+    return "test-store"
+
+
+@pytest_asyncio.fixture
+async def async_client_with_store(
+    test_store: str,
+) -> AsyncGenerator[AsyncClient, None]:
+    """AsyncClient with X-Store-Slug header pre-set."""
+    from apps.api.src.main import app
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+        headers={"X-Store-Slug": test_store},
+    ) as client:
+        yield client
+
+
+@pytest_asyncio.fixture
 async def db_session() -> AsyncGenerator[AsyncSession, None]:
     from apps.api.src.core.config import settings
+
     engine = create_async_engine(settings.database_url, echo=False)
     async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     # Create all tables
     from apps.api.src.infrastructure.db.models import Base
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 

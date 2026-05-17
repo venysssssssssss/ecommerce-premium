@@ -15,9 +15,7 @@ class CatalogCache:
 
     async def _get_client(self) -> redis.Redis:
         if self._redis is None:
-            self._redis = redis.from_url(
-                settings.redis_cache_url, decode_responses=True
-            )
+            self._redis = redis.from_url(settings.redis_cache_url, decode_responses=True)
         return self._redis
 
     def _build_key(self, store_slug: str, filters: dict[str, Any]) -> str:
