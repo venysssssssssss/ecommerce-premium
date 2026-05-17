@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { loginFormSchema } from '@/lib/validations';
 import { Eye, EyeOff, Loader2, LogIn, ShieldAlert } from 'lucide-react';
@@ -14,6 +15,10 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [failCount, setFailCount] = useState(0);
+  const [lockUntil, setLockUntil] = useState<number | null>(null);
+
+  const isLocked = lockUntil !== null && Date.now() < lockUntil;
 
   if (isAuthenticated) {
     router.push('/');
@@ -22,6 +27,11 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isLocked) {
+      const secsLeft = Math.ceil(((lockUntil || 0) - Date.now()) / 1000);
+      setError(`Muitas tentativas. Tente novamente em ${secsLeft}s.`);
+      return;
+    }
     const result = loginFormSchema.safeParse({ email, password });
     if (!result.success) {
       const firstError = result.error.errors[0];
@@ -34,10 +44,18 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email.trim(), password);
+      setFailCount(0);
       router.push('/');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erro ao fazer login';
-      setError(msg);
+      const newCount = failCount + 1;
+      setFailCount(newCount);
+      if (newCount >= 5) {
+        setLockUntil(Date.now() + 30_000); // 30s lockout
+        setError('Conta bloqueada temporariamente. Tente novamente em 30 segundos.');
+      } else {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -133,6 +151,15 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+
+          <div className="mt-4 text-center">
+            <Link
+              href="/login/forgot"
+              className="text-sm text-gray-400 hover:text-blue-400 transition-colors"
+            >
+              Esqueceu sua senha?
+            </Link>
+          </div>
         </div>
 
         <p className="text-center text-gray-500 text-xs mt-6">
