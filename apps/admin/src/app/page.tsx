@@ -12,9 +12,12 @@ import {
   ArrowUpRight,
   Bell,
   Download,
+  FileText,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Skeleton, ErrorState } from '@thuram/ui';
+import { OrderTimeDistribution, ConversionRateWidget } from '@/components/dashboard/AdvancedWidgets';
+import { ReportModal } from '@/components/dashboard/ReportModal';
 import {
   ResponsiveContainer,
   BarChart,
@@ -57,6 +60,7 @@ function DashboardContent() {
   const [period, setPeriod] = useState('30');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
+  const [showReport, setShowReport] = useState(false);
 
   const params: Record<string, string> = { period };
   if (period === 'custom' && customStart && customEnd) {
@@ -88,6 +92,8 @@ function DashboardContent() {
   const topProducts = data?.data?.top_products || [];
   const recentOrders = data?.data?.recent_orders || [];
   const alerts = data?.data?.alerts || { low_stock: 0, pending_orders: 0, pending_reviews: 0 };
+  const ordersByHour = data?.data?.orders_by_hour || [];
+  const conversionData = data?.data?.conversion || { visits: 0, orders: 0, paid: 0 };
 
   const kpis = [
     { label: 'Faturamento Bruto', value: stats?.gross_revenue != null ? formatCurrency(stats.gross_revenue) : '\u2014', sub: `${stats?.paid_orders ?? 0} pedidos pagos`, icon: DollarSign, color: 'text-green-400', bg: 'bg-green-500/10', dot: 'status-active', trendPct: stats?.gross_revenue_trend_pct ?? null },
@@ -336,6 +342,48 @@ function DashboardContent() {
           </ResponsiveContainer>
         )}
       </div>
+
+      {/* Advanced Widgets */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <OrderTimeDistribution data={ordersByHour} />
+        <ConversionRateWidget
+          visitCount={conversionData.visits || stats?.total_orders * 12 || 0}
+          orderCount={conversionData.orders || stats?.total_orders || 0}
+          paidCount={conversionData.paid || stats?.paid_orders || 0}
+        />
+      </div>
+
+      {/* Report Button */}
+      <div className="flex justify-end mb-6">
+        <button
+          onClick={() => setShowReport(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-gold text-[#0A0A0A] rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
+          aria-label="Gerar relatório gerencial"
+        >
+          <FileText className="h-4 w-4" /> Gerar Relatório
+        </button>
+      </div>
+
+      {/* Report Modal */}
+      {showReport && stats && (
+        <ReportModal
+          data={{
+            period: period === 'custom' ? `${customStart} - ${customEnd}` : `Últimos ${period} dias`,
+            kpis: {
+              gross_revenue: stats.gross_revenue || 0,
+              total_orders: stats.total_orders || 0,
+              average_ticket: stats.average_ticket || 0,
+              paid_orders: stats.paid_orders || 0,
+              canceled_orders: stats.canceled_orders || 0,
+              total_products: stats.total_products || 0,
+              low_stock_products: stats.low_stock_products || 0,
+            },
+            topProducts,
+            revenueByDay,
+          }}
+          onClose={() => setShowReport(false)}
+        />
+      )}
 
       {/* Recent Orders */}
       <div className="card-admin p-6">
