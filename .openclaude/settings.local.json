@@ -154,7 +154,27 @@
       "Bash(node:*)",
       "Bash(rtk npx:*)",
       "mcp__dual-graph__graph_retrieve",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(/usr/bin/python3.12 -m pip --version 2>&1)",
+      "Bash(npx eslint:*)",
+      "Bash(.venv/bin/ruff format:*)",
+      "Bash(.venv/bin/pytest src/tests/unit/ -v 2>&1)",
+      "Bash(.venv/bin/mypy src/ --config-file pyproject.toml)",
+      "Bash(.venv/bin/pip install:*)",
+      "Bash(.venv/bin/pytest src/tests/unit/test_payment_providers_real.py -v 2>&1)",
+      "Bash(.venv/bin/pytest src/tests/unit/ -v)",
+      "Bash(.venv/bin/pytest src/tests/unit/ -v --tb=short)",
+      "Bash(.venv/bin/pytest src/tests/unit/ -q)",
+      "Bash(rtk pytest:*)",
+      "Bash(python -m pytest apps/api/src/tests/ -v --tb=short)",
+      "Bash(rtk ruff:*)",
+      "Bash(python -m mypy src/)",
+      "Bash(python -m pytest src/tests/ -v --tb=short)",
+      "Bash(python -m pytest src/tests/unit/ -v --tb=short)",
+      "Bash(rtk find:*)",
+      "Bash(rtk wc:*)",
+      "Bash(sort -t/ -k4,5)",
+      "Bash(find apps/storefront/src -name \"page.tsx\" -exec sh -c 'echo \"\"\"\"$\\(wc -l < \"\"\"\"$1\"\"\"\"\\) $1\"\"\"\"' _ {})"
     ]
   }
 }
