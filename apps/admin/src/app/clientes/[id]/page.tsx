@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Mail, Phone, ShoppingBag, Download, UserX, MapPin } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, ShoppingBag, Download, UserX, MapPin, StickyNote, Save, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 
@@ -34,6 +34,7 @@ interface CustomerDetail {
     item_count: number;
     created_at: string;
   }[];
+  internal_notes?: string;
 }
 
 const statusLabels: Record<string, string> = {
@@ -63,6 +64,8 @@ export default function ClienteDetailPage() {
   const qc = useQueryClient();
   const email = decodeURIComponent(params.id as string);
   const [showAnonymize, setShowAnonymize] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [noteLoaded, setNoteLoaded] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-customer-detail', email],
@@ -75,6 +78,21 @@ export default function ClienteDetailPage() {
     mutationFn: () => api.post(`/admin/customers/${encodeURIComponent(email)}/anonymize`, { reason: 'LGPD request' }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-customers'] }); setShowAnonymize(false); },
   });
+
+  const noteMutation = useMutation({
+    mutationFn: (notes: string) => api.patch(`/admin/customers/${encodeURIComponent(email)}/notes`, { internal_notes: notes }),
+    onSuccess: () => { /* note saved */ },
+  });
+
+  // Load notes when customer data arrives
+  if (customer && !noteLoaded) {
+    setNoteText(customer.internal_notes || '');
+    setNoteLoaded(true);
+  }
+
+  const ticketMedio = customer && customer.total_orders > 0
+    ? customer.total_spent / customer.total_orders
+    : 0;
 
   const formatCurrency = (v: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -135,7 +153,7 @@ export default function ClienteDetailPage() {
         </div>
 
         {/* Metrics */}
-        <div className="grid grid-cols-4 gap-4 mt-6 pt-6 border-t border-border">
+          <div className="grid grid-cols-5 gap-4 mt-6 pt-6 border-t border-border">
           <div>
             <p className="text-xs text-premium-muted uppercase">Total Pedidos</p>
             <p className="text-2xl font-bold mt-1">{customer.total_orders}</p>
@@ -143,6 +161,10 @@ export default function ClienteDetailPage() {
           <div>
             <p className="text-xs text-premium-muted uppercase">Gasto Total</p>
             <p className="text-2xl font-bold mt-1 text-gold">{formatCurrency(customer.total_spent)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-premium-muted uppercase">Ticket Médio</p>
+            <p className="text-2xl font-bold mt-1 text-purple-400">{formatCurrency(ticketMedio)}</p>
           </div>
           <div>
             <p className="text-xs text-premium-muted uppercase">Primeiro Pedido</p>
@@ -217,6 +239,29 @@ export default function ClienteDetailPage() {
               ))}
             </div>
           )}
+        </div>
+
+        {/* Internal Notes */}
+        <div className="card-admin p-4">
+          <h2 className="font-semibold mb-3 flex items-center gap-2">
+            <StickyNote className="h-4 w-4 text-gold" /> Nota Interna
+          </h2>
+          <textarea
+            className="input-admin w-full h-24 resize-none text-sm"
+            placeholder="Adicione notas internas sobre este cliente (visível apenas para a equipe)..."
+            value={noteText}
+            onChange={e => setNoteText(e.target.value)}
+          />
+          <div className="flex justify-end mt-2">
+            <button
+              onClick={() => noteMutation.mutate(noteText)}
+              disabled={noteMutation.isPending}
+              className="inline-flex items-center gap-1.5 text-xs bg-gold text-surface-black px-3 py-1.5 rounded-lg font-medium hover:shadow-gold transition-all disabled:opacity-50"
+            >
+              {noteMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+              Salvar Nota
+            </button>
+          </div>
         </div>
       </div>
 

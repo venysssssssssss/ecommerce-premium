@@ -2,8 +2,9 @@
 
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, ShoppingBag, ArrowRight, X, ChevronLeft, ChevronRight, Download, Mail, RotateCcw } from 'lucide-react';
+import { Search, ShoppingBag, ArrowRight, X, ChevronLeft, ChevronRight, Download, Mail, RotateCcw, Truck, FileText, Printer, Save, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
 
 const statusLabels: Record<string, string> = {
   pending_payment: 'Ag. Pagamento',
@@ -82,10 +83,13 @@ interface OrderItem {
   tracking_code?: string;
   notes?: string;
   coupon_code?: string;
+  nfe_number?: string;
+  nfe_key?: string;
 }
 
 export default function AdminOrdersPage() {
   const qc = useQueryClient();
+  const toast = useToast();
   const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban');
   const [search, setSearch] = useState('');
@@ -94,6 +98,8 @@ export default function AdminOrdersPage() {
   const [dateTo, setDateTo] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [refunding, setRefunding] = useState<{ order: OrderItem; amount: number; reason: string } | null>(null);
+  const [trackingInput, setTrackingInput] = useState('');
+  const [editingTracking, setEditingTracking] = useState(false);
 
   const perPage = 50;
 
@@ -135,8 +141,22 @@ export default function AdminOrdersPage() {
 
   const resendEmailMutation = useMutation({
     mutationFn: (id: string) => api.post(`/admin/orders/${id}/resend-email`, {}),
-    onSuccess: () => alert('E-mail reenviado com sucesso.'),
-    onError: (err: Error) => alert('Erro: ' + err.message),
+    onSuccess: () => toast.success('E-mail reenviado com sucesso.'),
+    onError: (err: Error) => toast.error('Erro: ' + err.message),
+  });
+
+  const trackingMutation = useMutation({
+    mutationFn: ({ id, tracking_code }: { id: string; tracking_code: string }) =>
+      api.patch(`/admin/orders/${id}`, { tracking_code }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-orders'] });
+      toast.success('Código de rastreio atualizado');
+      setEditingTracking(false);
+      if (selectedOrder) {
+        setSelectedOrder({ ...selectedOrder, tracking_code: trackingInput });
+      }
+    },
+    onError: (err: Error) => toast.error('Erro: ' + err.message),
   });
 
   const formatCurrency = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -498,6 +518,84 @@ export default function AdminOrdersPage() {
               </div>
             )}
 
+            {/* Tracking Code */}
+            <div className="mb-6">
+              <p className="text-xs text-premium-muted mb-2 uppercase font-medium flex items-center gap-2">
+                <Truck className="h-3.5 w-3.5" /> Rastreio e Envio
+              </p>
+              <div className="bg-surface/50 p-4 rounded-lg space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-premium-muted">Método de Envio:</span>
+                  <span className="text-sm font-medium">{selectedOrder.shipping_method || 'Não informado'}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-premium-muted whitespace-nowrap">Código de Rastreio:</span>
+                  {editingTracking ? (
+                    <div className="flex items-center gap-2 flex-1">
+                      <input
+                        className="input-admin flex-1 text-sm py-1.5"
+                        placeholder="BR123456789XX"
+                        value={trackingInput}
+                        onChange={e => setTrackingInput(e.target.value.toUpperCase())}
+                        autoFocus
+                      />
+                      <button
+                        onClick={() => trackingMutation.mutate({ id: selectedOrder.id, tracking_code: trackingInput })}
+                        disabled={trackingMutation.isPending}
+                        className="p-1.5 text-gold hover:bg-gold/10 rounded transition-colors"
+                      >
+                        {trackingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      </button>
+                      <button onClick={() => setEditingTracking(false)} className="p-1.5 text-premium-muted hover:text-white">
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 flex-1">
+                      <span className={`text-sm font-mono ${selectedOrder.tracking_code ? 'text-gold' : 'text-premium-muted'}`}>
+                        {selectedOrder.tracking_code || '—'}
+                      </span>
+                      <button
+                        onClick={() => { setTrackingInput(selectedOrder.tracking_code || ''); setEditingTracking(true); }}
+                        className="text-xs text-gold hover:underline"
+                      >
+                        {selectedOrder.tracking_code ? 'Editar' : 'Adicionar'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Documentos Fiscais (NF-e Stub) */}
+            <div className="mb-6">
+              <p className="text-xs text-premium-muted mb-2 uppercase font-medium flex items-center gap-2">
+                <FileText className="h-3.5 w-3.5" /> Documentos Fiscais
+              </p>
+              <div className="bg-surface/50 p-4 rounded-lg">
+                {selectedOrder.nfe_number ? (
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-premium-muted">NF-e:</span>
+                      <span className="font-mono text-gold">{selectedOrder.nfe_number}</span>
+                    </div>
+                    {selectedOrder.nfe_key && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-premium-muted">Chave:</span>
+                        <span className="font-mono text-xs text-premium-muted">{selectedOrder.nfe_key}</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-3">
+                    <FileText className="h-6 w-6 mx-auto mb-1 text-premium-muted/30" />
+                    <p className="text-xs text-premium-muted">NF-e ainda não emitida para este pedido</p>
+                    <p className="text-[10px] text-premium-muted/50 mt-1">A emissão de NF-e será integrada em breve</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-2 pt-4 border-t border-border">
               {getNextStatuses(selectedOrder.status).map(next => (
@@ -523,6 +621,12 @@ export default function AdminOrdersPage() {
                 className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-surface text-premium-muted border border-border hover:text-premium-text transition-colors"
               >
                 <Mail className="h-4 w-4" /> Reenviar E-mail
+              </button>
+              <button
+                onClick={() => window.print()}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-surface text-premium-muted border border-border hover:text-premium-text transition-colors"
+              >
+              <Printer className="h-4 w-4" /> Imprimir
               </button>
             </div>
           </div>

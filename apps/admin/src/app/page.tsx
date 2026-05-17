@@ -89,12 +89,12 @@ function DashboardContent() {
   const alerts = data?.data?.alerts || { low_stock: 0, pending_orders: 0, pending_reviews: 0 };
 
   const kpis = [
-    { label: 'Faturamento Bruto', value: stats?.gross_revenue != null ? formatCurrency(stats.gross_revenue) : '\u2014', sub: `${stats?.paid_orders ?? 0} pedidos pagos`, icon: DollarSign, color: 'text-green-400', bg: 'bg-green-500/10', dot: 'status-active', trend: stats?.gross_revenue > 0 ? 'up' : null },
-    { label: 'Pedidos Totais', value: stats?.total_orders ?? '\u2014', sub: `${stats?.pending_orders ?? 0} pendentes`, icon: ShoppingBag, color: 'text-gold', bg: 'bg-gold/10', dot: 'status-active', trend: null },
-    { label: 'Ticket Medio', value: stats?.average_ticket ? formatCurrency(stats.average_ticket) : '\u2014', sub: `${stats?.canceled_orders ?? 0} cancelados`, icon: TrendingUp, color: 'text-purple-400', bg: 'bg-purple-500/10', dot: stats?.average_ticket > 0 ? 'status-active' : 'status-warning', trend: null },
-    { label: 'Produtos', value: stats?.total_products ?? '\u2014', sub: `${stats?.low_stock_products ?? 0} com estoque baixo`, icon: Package, color: 'text-blue-400', bg: 'bg-blue-500/10', dot: 'status-active', trend: null },
-    { label: 'Promocoes Ativas', value: stats?.active_promotions ?? '\u2014', sub: 'ativas no momento', icon: Tag, color: 'text-orange-400', bg: 'bg-orange-500/10', dot: (stats?.active_promotions ?? 0) > 0 ? 'status-active' : 'status-warning', trend: null },
-    { label: 'Estoque Baixo', value: stats?.low_stock_products ?? '\u2014', sub: 'precisam reposicao', icon: AlertTriangle, color: 'text-red-400', bg: 'bg-red-500/10', dot: (stats?.low_stock_products ?? 0) > 0 ? 'status-error' : 'status-active', trend: (stats?.low_stock_products ?? 0) > 0 ? 'down' : 'up' },
+    { label: 'Faturamento Bruto', value: stats?.gross_revenue != null ? formatCurrency(stats.gross_revenue) : '\u2014', sub: `${stats?.paid_orders ?? 0} pedidos pagos`, icon: DollarSign, color: 'text-green-400', bg: 'bg-green-500/10', dot: 'status-active', trendPct: stats?.gross_revenue_trend_pct ?? null },
+    { label: 'Pedidos Totais', value: stats?.total_orders ?? '\u2014', sub: `${stats?.pending_orders ?? 0} pendentes`, icon: ShoppingBag, color: 'text-gold', bg: 'bg-gold/10', dot: 'status-active', trendPct: stats?.total_orders_trend_pct ?? null },
+    { label: 'Ticket Medio', value: stats?.average_ticket ? formatCurrency(stats.average_ticket) : '\u2014', sub: `${stats?.canceled_orders ?? 0} cancelados`, icon: TrendingUp, color: 'text-purple-400', bg: 'bg-purple-500/10', dot: stats?.average_ticket > 0 ? 'status-active' : 'status-warning', trendPct: stats?.average_ticket_trend_pct ?? null },
+    { label: 'Produtos', value: stats?.total_products ?? '\u2014', sub: `${stats?.low_stock_products ?? 0} com estoque baixo`, icon: Package, color: 'text-blue-400', bg: 'bg-blue-500/10', dot: 'status-active', trendPct: null },
+    { label: 'Promocoes Ativas', value: stats?.active_promotions ?? '\u2014', sub: 'ativas no momento', icon: Tag, color: 'text-orange-400', bg: 'bg-orange-500/10', dot: (stats?.active_promotions ?? 0) > 0 ? 'status-active' : 'status-warning', trendPct: null },
+    { label: 'Estoque Baixo', value: stats?.low_stock_products ?? '\u2014', sub: 'precisam reposicao', icon: AlertTriangle, color: 'text-red-400', bg: 'bg-red-500/10', dot: (stats?.low_stock_products ?? 0) > 0 ? 'status-error' : 'status-active', trendPct: null },
   ];
 
   if (isLoading) {
@@ -178,7 +178,7 @@ function DashboardContent() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-        {kpis.map(({ label, value, sub, icon: Icon, color, bg, dot, trend }) => (
+        {kpis.map(({ label, value, sub, icon: Icon, color, bg, dot, trendPct }) => (
           <div key={label} className="card-admin p-5">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm text-[#A0A0A0]">{label}</span>
@@ -189,8 +189,18 @@ function DashboardContent() {
             <div className="flex items-center gap-2">
               <p className="text-2xl font-bold">{value}</p>
               {dot && <span className={`status-dot ${dot}`} />}
-              {trend === 'up' && <span className="text-green-400 text-xs">{'\u25B2'}</span>}
-              {trend === 'down' && <span className="text-red-400 text-xs">{'\u25BC'}</span>}
+              {trendPct != null && trendPct !== 0 && (
+                <span className={`inline-flex items-center gap-0.5 text-xs font-semibold px-1.5 py-0.5 rounded-full ${
+                  trendPct > 0
+                    ? 'bg-green-500/10 text-green-400'
+                    : 'bg-red-500/10 text-red-400'
+                }`}
+                  title={`${trendPct > 0 ? '+' : ''}${trendPct.toFixed(1)}% vs per\u00edodo anterior`}
+                >
+                  {trendPct > 0 ? '\u25B2' : '\u25BC'}
+                  {Math.abs(trendPct).toFixed(1)}%
+                </span>
+              )}
             </div>
             <p className="text-xs text-[#A0A0A0] mt-1">{sub}</p>
           </div>

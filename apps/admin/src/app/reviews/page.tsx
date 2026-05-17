@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Star, Check, X, MessageSquare, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Star, Check, X, MessageSquare, Trash2, ChevronLeft, ChevronRight, Reply, Send, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
+import { PermissionGate } from '@/hooks/usePermission';
 
 interface Review {
   id: string;
@@ -16,10 +18,14 @@ interface Review {
   is_approved: boolean;
   created_at: string;
   product_name?: string;
+  admin_reply?: string;
+  admin_reply_at?: string;
+  admin_reply_by?: string;
 }
 
 export default function ReviewsPage() {
   const qc = useQueryClient();
+  const toast = useToast();
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [page, setPage] = useState(1);
@@ -44,12 +50,30 @@ export default function ReviewsPage() {
   const approveMutation = useMutation({
     mutationFn: ({ id, approved }: { id: string; approved: boolean }) =>
       api.patch(`/admin/reviews/${id}`, { is_approved: approved }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-reviews'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-reviews'] });
+      toast.success('Status do review atualizado');
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/reviews/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-reviews'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-reviews'] });
+      toast.success('Review excluído');
+    },
+  });
+
+  const replyMutation = useMutation({
+    mutationFn: ({ id, reply }: { id: string; reply: string }) =>
+      api.post(`/admin/reviews/${id}/reply`, { reply }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-reviews'] });
+      toast.success('Resposta enviada com sucesso');
+      setRespondingTo(null);
+      setResponseText('');
+    },
+    onError: (err: Error) => toast.error('Erro ao responder: ' + err.message),
   });
 
   const tabs = [
@@ -67,6 +91,11 @@ export default function ReviewsPage() {
         ))}
       </div>
     );
+  }
+
+  function handleReply(reviewId: string) {
+    if (!responseText.trim()) return;
+    replyMutation.mutate({ id: reviewId, reply: responseText.trim() });
   }
 
   return (
@@ -133,54 +162,121 @@ export default function ReviewsPage() {
                 </tr>
               ) : (
                 reviews.map(r => (
-                  <tr key={r.id} className="border-b border-border hover:bg-surface/50 transition-colors text-sm">
-                    <td className="px-4 py-3 font-medium max-w-[150px] truncate">{r.product_name || 'Produto'}</td>
-                    <td className="px-4 py-3 text-premium-muted">{r.user_name || 'Anônimo'}</td>
-                    <td className="px-4 py-3">{renderStars(r.rating)}</td>
-                    <td className="px-4 py-3 max-w-[250px]">
-                      <p className="font-medium text-xs">{r.title}</p>
-                      <p className="text-premium-muted text-xs line-clamp-2 mt-0.5">{r.comment}</p>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-premium-muted">
-                      {new Date(r.created_at).toLocaleDateString('pt-BR')}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${
-                        r.is_approved ? 'bg-green-500/10 text-green-400' : 'bg-yellow-500/10 text-yellow-400'
-                      }`}>
-                        {r.is_approved ? 'Aprovado' : 'Pendente'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-1">
-                        {!r.is_approved && (
-                          <button
-                            onClick={() => approveMutation.mutate({ id: r.id, approved: true })}
-                            className="p-1.5 text-premium-muted hover:text-green-400"
-                            title="Aprovar"
-                          >
-                            <Check className="h-4 w-4" />
-                          </button>
+                  <>
+                    <tr key={r.id} className="border-b border-border hover:bg-surface/50 transition-colors text-sm">
+                      <td className="px-4 py-3 font-medium max-w-[150px] truncate">{r.product_name || 'Produto'}</td>
+                      <td className="px-4 py-3 text-premium-muted">{r.user_name || 'Anônimo'}</td>
+                      <td className="px-4 py-3">{renderStars(r.rating)}</td>
+                      <td className="px-4 py-3 max-w-[250px]">
+                        <p className="font-medium text-xs">{r.title}</p>
+                        <p className="text-premium-muted text-xs line-clamp-2 mt-0.5">{r.comment}</p>
+                        {/* Admin reply display */}
+                        {r.admin_reply && (
+                          <div className="mt-2 pl-3 border-l-2 border-gold/30 bg-gold/5 rounded-r-lg p-2">
+                            <p className="text-xs text-gold font-medium flex items-center gap-1">
+                              <Reply className="h-3 w-3" /> Resposta da loja
+                            </p>
+                            <p className="text-xs text-premium-muted mt-0.5">{r.admin_reply}</p>
+                            {r.admin_reply_at && (
+                              <p className="text-[10px] text-premium-muted/50 mt-1">
+                                {new Date(r.admin_reply_at).toLocaleDateString('pt-BR')}
+                              </p>
+                            )}
+                          </div>
                         )}
-                        {r.is_approved && (
+                      </td>
+                      <td className="px-4 py-3 text-xs text-premium-muted">
+                        {new Date(r.created_at).toLocaleDateString('pt-BR')}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`text-xs px-2 py-0.5 rounded-full ${
+                          r.is_approved ? 'bg-green-500/10 text-green-400' : 'bg-yellow-500/10 text-yellow-400'
+                        }`}>
+                          {r.is_approved ? 'Aprovado' : 'Pendente'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex gap-1">
+                          {!r.is_approved && (
+                            <button
+                              onClick={() => approveMutation.mutate({ id: r.id, approved: true })}
+                              className="p-1.5 text-premium-muted hover:text-green-400 transition-colors"
+                              title="Aprovar"
+                            >
+                              <Check className="h-4 w-4" />
+                            </button>
+                          )}
+                          {r.is_approved && (
+                            <button
+                              onClick={() => approveMutation.mutate({ id: r.id, approved: false })}
+                              className="p-1.5 text-premium-muted hover:text-yellow-400 transition-colors"
+                              title="Rejeitar"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          )}
+                          <PermissionGate permission="manage_reviews">
+                            <button
+                              onClick={() => {
+                                setRespondingTo(respondingTo === r.id ? null : r.id);
+                                setResponseText(r.admin_reply || '');
+                              }}
+                              className={`p-1.5 transition-colors ${respondingTo === r.id ? 'text-gold' : 'text-premium-muted hover:text-gold'}`}
+                              title="Responder"
+                            >
+                              <Reply className="h-4 w-4" />
+                            </button>
+                          </PermissionGate>
                           <button
-                            onClick={() => approveMutation.mutate({ id: r.id, approved: false })}
-                            className="p-1.5 text-premium-muted hover:text-yellow-400"
-                            title="Rejeitar"
+                            onClick={() => { if (confirm('Excluir review?')) deleteMutation.mutate(r.id); }}
+                            className="p-1.5 text-premium-muted hover:text-red-400 transition-colors"
+                            title="Excluir"
                           >
-                            <X className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
-                        )}
-                        <button
-                          onClick={() => { if (confirm('Excluir review?')) deleteMutation.mutate(r.id); }}
-                          className="p-1.5 text-premium-muted hover:text-red-400"
-                          title="Excluir"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                        </div>
+                      </td>
+                    </tr>
+                    {/* Inline reply form */}
+                    {respondingTo === r.id && (
+                      <tr key={`${r.id}-reply`} className="bg-surface/30">
+                        <td colSpan={7} className="px-4 py-3">
+                          <div className="flex items-start gap-3 max-w-2xl">
+                            <Reply className="h-4 w-4 text-gold mt-2.5 flex-shrink-0" />
+                            <div className="flex-1">
+                              <textarea
+                                value={responseText}
+                                onChange={e => setResponseText(e.target.value)}
+                                placeholder="Escreva sua resposta pública ao cliente..."
+                                className="input-admin w-full h-20 resize-none text-sm"
+                                autoFocus
+                              />
+                              <div className="flex justify-end gap-2 mt-2">
+                                <button
+                                  onClick={() => { setRespondingTo(null); setResponseText(''); }}
+                                  className="text-xs text-premium-muted hover:text-white px-3 py-1.5 rounded-lg transition-colors"
+                                >
+                                  Cancelar
+                                </button>
+                                <button
+                                  onClick={() => handleReply(r.id)}
+                                  disabled={!responseText.trim() || replyMutation.isPending}
+                                  className="inline-flex items-center gap-1.5 text-xs bg-gold text-surface-black px-3 py-1.5 rounded-lg font-medium hover:shadow-gold transition-all disabled:opacity-50"
+                                >
+                                  {replyMutation.isPending ? (
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                  ) : (
+                                    <Send className="h-3 w-3" />
+                                  )}
+                                  Enviar Resposta
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </>
                 ))
               )}
             </tbody>

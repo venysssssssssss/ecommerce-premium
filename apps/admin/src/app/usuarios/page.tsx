@@ -17,10 +17,14 @@ interface TenantMember {
   store_ids?: string[];
 }
 
-const ROLE_MAP: Record<string, { label: string; variant: 'gold' | 'info' | 'neutral' }> = {
-  owner: { label: 'Owner', variant: 'gold' },
-  manager: { label: 'Manager', variant: 'info' },
-  viewer: { label: 'Viewer', variant: 'neutral' },
+const ROLE_MAP: Record<string, { label: string; variant: 'gold' | 'info' | 'neutral' | 'success' | 'warning' | 'danger'; description: string }> = {
+  owner: { label: 'Owner', variant: 'gold', description: 'Acesso total à plataforma, incluindo billing e exclusão de loja' },
+  admin: { label: 'Admin', variant: 'danger', description: 'Gerencia tudo exceto billing. Pode convidar e remover usuários' },
+  manager: { label: 'Manager', variant: 'info', description: 'Gerencia produtos, pedidos, estoque, promoções e clientes' },
+  editor: { label: 'Editor', variant: 'success', description: 'Cria e edita produtos, categorias e conteúdo. Não acessa pedidos' },
+  support: { label: 'Suporte', variant: 'warning', description: 'Visualiza pedidos e clientes. Pode responder reviews e atualizar status' },
+  viewer: { label: 'Viewer', variant: 'neutral', description: 'Acesso somente leitura ao painel. Não pode modificar nada' },
+  customer: { label: 'Cliente', variant: 'neutral', description: 'Acesso à área do cliente (storefront). Sem acesso ao admin' },
 };
 
 export default function UsuariosPage() {
@@ -165,16 +169,23 @@ export default function UsuariosPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <select
-                          value={m.role}
-                          onChange={(e) => roleMutation.mutate({ id: m.id, role: e.target.value })}
-                          disabled={roleMutation.isPending}
-                          className="input-admin text-xs py-1 px-2"
-                        >
-                          <option value="owner">Owner</option>
-                          <option value="manager">Manager</option>
-                          <option value="viewer">Viewer</option>
-                        </select>
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={m.role}
+                            onChange={(e) => roleMutation.mutate({ id: m.id, role: e.target.value })}
+                            disabled={roleMutation.isPending}
+                            className="input-admin text-xs py-1 px-2"
+                          >
+                            {Object.entries(ROLE_MAP).map(([key, info]) => (
+                              <option key={key} value={key}>{info.label}</option>
+                            ))}
+                          </select>
+                          {ROLE_MAP[m.role]?.description && (
+                            <span className="text-[10px] text-[#707070] max-w-[180px] hidden lg:inline" title={ROLE_MAP[m.role].description}>
+                              {ROLE_MAP[m.role].description.slice(0, 40)}...
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <StatusBadge variant={m.is_active ? 'success' : 'danger'}>
@@ -226,9 +237,9 @@ export default function UsuariosPage() {
               <div>
                 <label className="block text-sm text-premium-muted mb-1">Função</label>
                 <select className="input-admin w-full" value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
-                  <option value="owner">Owner</option>
-                  <option value="manager">Manager</option>
-                  <option value="viewer">Viewer</option>
+                  {Object.entries(ROLE_MAP).filter(([k]) => k !== 'customer').map(([key, info]) => (
+                    <option key={key} value={key}>{info.label} — {info.description.slice(0, 50)}</option>
+                  ))}
                 </select>
               </div>
               <div className="flex gap-3 justify-end pt-2">

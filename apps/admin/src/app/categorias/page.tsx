@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, FolderTree, Pencil, Trash2, ChevronRight, ChevronDown, Eye, EyeOff } from 'lucide-react';
+import { Plus, FolderTree, Pencil, Trash2, ChevronRight, ChevronDown, Eye, EyeOff, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
 
 interface Category {
   id: string;
@@ -22,6 +23,7 @@ interface Category {
 
 export default function CategoriasPage() {
   const qc = useQueryClient();
+  const toast = useToast();
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -47,19 +49,33 @@ export default function CategoriasPage() {
 
   const createMutation = useMutation({
     mutationFn: (body: any) => api.post('/admin/categories', body),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-categories'] }); setShowCreate(false); resetForm(); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-categories'] });
+      setShowCreate(false);
+      resetForm();
+      toast.success('Categoria criada com sucesso');
+    },
     onError: (err: Error) => setError(err.message),
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, ...body }: any) => api.patch(`/admin/categories/${id}`, body),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-categories'] }); setEditing(null); resetForm(); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-categories'] });
+      setEditing(null);
+      resetForm();
+      toast.success('Categoria atualizada');
+    },
     onError: (err: Error) => setError(err.message),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/categories/${id}`),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-categories'] }); setDeleteError(null); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-categories'] });
+      setDeleteError(null);
+      toast.success('Categoria excluída');
+    },
     onError: (err: any) => {
       if (err?.status === 409 || err?.message?.includes('409') || err?.message?.includes('possui')) {
         setDeleteError(err.message || 'Esta categoria possui produtos vinculados. Remova ou mova os produtos antes de excluir.');
@@ -72,7 +88,18 @@ export default function CategoriasPage() {
   const toggleActiveMutation = useMutation({
     mutationFn: ({ id, is_active }: { id: string; is_active: boolean }) =>
       api.patch(`/admin/categories/${id}`, { is_active }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-categories'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-categories'] });
+      toast.success('Status atualizado');
+    },
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: ({ id, sort_order }: { id: string; sort_order: number }) =>
+      api.patch(`/admin/categories/${id}`, { sort_order }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-categories'] });
+    },
   });
 
   function resetForm() {
@@ -109,18 +136,69 @@ export default function CategoriasPage() {
     }
   }
 
+  function moveCategoryInList(nodes: Category[], catId: string, direction: 'up' | 'down') {
+    const idx = nodes.findIndex(n => n.id === catId);
+    if (idx < 0) return;
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= nodes.length) return;
+
+    const currentOrder = nodes[idx].sort_order;
+    const swapOrder = nodes[swapIdx].sort_order;
+
+    // Swap sort_order values
+    reorderMutation.mutate({ id: nodes[idx].id, sort_order: swapOrder });
+    reorderMutation.mutate({ id: nodes[swapIdx].id, sort_order: currentOrder });
+    toast.info('Ordem atualizada');
+  }
+
+  function getSiblings(catId: string, tree: Category[]): Category[] {
+    for (const node of tree) {
+      if (node.children.some(c => c.id === catId)) return node.children;
+      const found = getSiblings(catId, node.children);
+      if (found.length > 0) return found;
+    }
+    // Check if it's a root category
+    if (tree.some(c => c.id === catId)) return tree;
+    return [];
+  }
+
   function renderTree(nodes: Category[], depth: number = 0): React.ReactNode {
-    return nodes.map(cat => {
+    const sortedNodes = [...nodes].sort((a, b) => a.sort_order - b.sort_order);
+    return sortedNodes.map((cat, idx) => {
       const hasChildren = cat.children && cat.children.length > 0;
       const isExpanded = expanded.has(cat.id);
+      const isFirst = idx === 0;
+      const isLast = idx === sortedNodes.length - 1;
       return (
         <div key={cat.id}>
           <div
-            className={`flex items-center gap-2 px-3 py-2 hover:bg-surface/50 transition-colors group border-b border-border/50`}
+            className={`flex items-center gap-2 px-3 py-2.5 hover:bg-surface/50 transition-colors group border-b border-border/50`}
             style={{ paddingLeft: `${depth * 24 + 12}px` }}
           >
+            {/* Reorder controls */}
+            <div className="flex flex-col gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button
+                onClick={(e) => { e.stopPropagation(); moveCategoryInList(sortedNodes, cat.id, 'up'); }}
+                disabled={isFirst || reorderMutation.isPending}
+                className="p-0.5 text-premium-muted hover:text-gold disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                title="Mover para cima"
+                aria-label={`Mover ${cat.name} para cima`}
+              >
+                <ArrowUp className="h-3 w-3" />
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); moveCategoryInList(sortedNodes, cat.id, 'down'); }}
+                disabled={isLast || reorderMutation.isPending}
+                className="p-0.5 text-premium-muted hover:text-gold disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                title="Mover para baixo"
+                aria-label={`Mover ${cat.name} para baixo`}
+              >
+                <ArrowDown className="h-3 w-3" />
+              </button>
+            </div>
+
             {hasChildren ? (
-              <button onClick={() => toggleExpand(cat.id)} className="text-premium-muted">
+              <button onClick={() => toggleExpand(cat.id)} className="text-premium-muted hover:text-gold transition-colors">
                 {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
               </button>
             ) : (
@@ -133,6 +211,7 @@ export default function CategoriasPage() {
                   {cat.product_count} prod.
                 </span>
               )}
+              <span className="text-[10px] text-premium-muted/40 font-mono">#{cat.sort_order}</span>
             </span>
             <span className="text-xs text-premium-muted">{cat.slug}</span>
             <span className={`text-xs px-2 py-0.5 rounded-full ${cat.is_active ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
@@ -141,13 +220,13 @@ export default function CategoriasPage() {
             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <button
                 onClick={() => toggleActiveMutation.mutate({ id: cat.id, is_active: !cat.is_active })}
-                className="p-1 text-premium-muted hover:text-gold"
+                className="p-1 text-premium-muted hover:text-gold transition-colors"
                 title={cat.is_active ? 'Desativar' : 'Ativar'}
               >
                 {cat.is_active ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
-              <button onClick={() => startEdit(cat)} className="p-1 text-premium-muted hover:text-gold"><Pencil className="h-3.5 w-3.5" /></button>
-              <button onClick={() => deleteMutation.mutate(cat.id)} className="p-1 text-premium-muted hover:text-red-400"><Trash2 className="h-3.5 w-3.5" /></button>
+              <button onClick={() => startEdit(cat)} className="p-1 text-premium-muted hover:text-gold transition-colors"><Pencil className="h-3.5 w-3.5" /></button>
+              <button onClick={() => deleteMutation.mutate(cat.id)} className="p-1 text-premium-muted hover:text-red-400 transition-colors"><Trash2 className="h-3.5 w-3.5" /></button>
             </div>
           </div>
           {hasChildren && isExpanded && renderTree(cat.children, depth + 1)}
@@ -161,7 +240,7 @@ export default function CategoriasPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Categorias</h1>
-          <p className="text-premium-muted text-sm">Gerencie a árvore de categorias</p>
+          <p className="text-premium-muted text-sm">Gerencie a árvore de categorias — use as setas para reordenar</p>
         </div>
         <button
           onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}

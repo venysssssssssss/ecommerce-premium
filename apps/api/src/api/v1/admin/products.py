@@ -104,6 +104,10 @@ async def list_products(
     per_page: int = 20,
     status: str | None = None,
     search: str | None = None,
+    category_id: str | None = None,
+    brand_id: str | None = None,
+    min_price: float | None = None,
+    max_price: float | None = None,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
@@ -123,6 +127,20 @@ async def list_products(
         query = query.where(Product.status == status)
     if search:
         query = query.where(Product.name.ilike(f"%{search}%") | Product.slug.ilike(f"%{search}%"))
+    if category_id:
+        query = query.where(Product.category_id == _parse_uuid(category_id, "category_id"))
+    if brand_id:
+        query = query.where(Product.brand_id == _parse_uuid(brand_id, "brand_id"))
+    if min_price is not None or max_price is not None:
+        price_subq = (
+            select(ProductVariant.product_id)
+            .where(ProductVariant.is_active.is_(True))
+        )
+        if min_price is not None:
+            price_subq = price_subq.where(ProductVariant.price >= min_price)
+        if max_price is not None:
+            price_subq = price_subq.where(ProductVariant.price <= max_price)
+        query = query.where(Product.id.in_(price_subq))
 
     # Count
     count_query = (
@@ -134,6 +152,20 @@ async def list_products(
         count_query = count_query.where(
             Product.name.ilike(f"%{search}%") | Product.slug.ilike(f"%{search}%")
         )
+    if category_id:
+        count_query = count_query.where(Product.category_id == _parse_uuid(category_id, "category_id"))
+    if brand_id:
+        count_query = count_query.where(Product.brand_id == _parse_uuid(brand_id, "brand_id"))
+    if min_price is not None or max_price is not None:
+        price_subq2 = (
+            select(ProductVariant.product_id)
+            .where(ProductVariant.is_active.is_(True))
+        )
+        if min_price is not None:
+            price_subq2 = price_subq2.where(ProductVariant.price >= min_price)
+        if max_price is not None:
+            price_subq2 = price_subq2.where(ProductVariant.price <= max_price)
+        count_query = count_query.where(Product.id.in_(price_subq2))
     total = (await db.execute(count_query)).scalar() or 0
 
     offset = (page - 1) * per_page
@@ -482,6 +514,103 @@ async def delete_product(
     await catalog_cache.invalidate(settings.store_slug)
 
     return {"data": {"id": product_id, "deleted": True}}
+
+
+@router.post(
+    "/{product_id}/duplicate",
+    dependencies=[Depends(require_permission("manage_products"))],
+)
+async def duplicate_product(
+    product_id: str,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    result = await db.execute(
+        select(Product)
+        .options(selectinload(Product.variants), selectinload(Product.images))
+        .where(
+            Product.id == _parse_uuid(product_id, "product_id"),
+            Product.store_id == store.id,
+        )
+    )
+    source = result.scalar_one_or_none()
+    if not source:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    new_id = uuid4()
+    base_slug = f"{source.slug}-copia"
+    slug = base_slug
+    counter = 1
+    while (
+        await db.execute(
+            select(Product).where(Product.slug == slug, Product.store_id == store.id)
+        )
+    ).scalar_one_or_none():
+        counter += 1
+        slug = f"{base_slug}-{counter}"
+
+    clone = Product(
+        id=new_id,
+        store_id=store.id,
+        name=f"{source.name} (Cópia)",
+        slug=slug,
+        short_description=source.short_description,
+        description=source.description,
+        brand_id=source.brand_id,
+        category_id=source.category_id,
+        status="draft",
+        is_featured=False,
+        tags=source.tags,
+        seo_title=source.seo_title,
+        seo_description=source.seo_description,
+        warranty=source.warranty,
+        model_compatible=source.model_compatible,
+        material=source.material,
+        protection_type=source.protection_type,
+        reinforced_edge=source.reinforced_edge,
+        accessories_included=source.accessories_included,
+    )
+    db.add(clone)
+
+    from apps.api.src.infrastructure.db.models import StockLocation
+
+    loc_result = await db.execute(select(StockLocation).limit(1))
+    location = loc_result.scalar_one_or_none()
+    if not location:
+        location = StockLocation(id=uuid4(), name="Loja Principal", code="MAIN")
+        db.add(location)
+
+    for idx, v in enumerate(source.variants):
+        new_variant = ProductVariant(
+            id=uuid4(),
+            product_id=new_id,
+            sku=f"{v.sku}-COPY-{idx}",
+            name=v.name,
+            color=v.color,
+            storage=v.storage,
+            ram=v.ram,
+            condition=v.condition,
+            price=v.price,
+            promotional_price=v.promotional_price,
+            cost_price=v.cost_price,
+            weight_grams=v.weight_grams,
+            is_active=v.is_active,
+        )
+        db.add(new_variant)
+        db.add(
+            InventoryLevel(
+                id=uuid4(),
+                variant_id=new_variant.id,
+                location_id=location.id,
+                quantity=0,
+                reserved_quantity=0,
+            )
+        )
+
+    await db.commit()
+    await catalog_cache.invalidate(settings.store_slug)
+
+    return {"data": {"id": str(new_id), "slug": slug}}
 
 
 @router.get("/dashboard", dependencies=[Depends(require_permission("view_dashboard"))])

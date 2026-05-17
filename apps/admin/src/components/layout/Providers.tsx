@@ -2,9 +2,16 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
-import { AuthProvider } from '@/lib/auth';
+import { AuthProvider, useAuth } from '@/lib/auth';
 import { ToastProvider } from '@/hooks/useToast';
 import { ToastContainer } from '@/components/ui/ToastContainer';
+import { PermissionProvider, type Role } from '@/hooks/usePermission';
+
+function PermissionScope({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const role = (user?.role as Role) || 'customer';
+  return <PermissionProvider role={role}>{children}</PermissionProvider>;
+}
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -22,10 +29,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <ToastProvider>
-          {children}
-          <ToastContainer />
-        </ToastProvider>
+        <PermissionScope>
+          <ToastProvider>
+            {children}
+            <ToastContainer />
+          </ToastProvider>
+        </PermissionScope>
       </AuthProvider>
     </QueryClientProvider>
   );

@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Warehouse, AlertTriangle, Plus, Minus, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
+import { Search, Warehouse, AlertTriangle, Plus, Minus, ChevronLeft, ChevronRight, Clock, X, Download, Pencil, Save, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
 
 interface InventoryLevel {
   id: string;
@@ -28,6 +29,7 @@ interface AdjustmentRecord {
 
 export default function EstoquePage() {
   const qc = useQueryClient();
+  const toast = useToast();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [lowStockOnly, setLowStockOnly] = useState(false);
@@ -35,6 +37,8 @@ export default function EstoquePage() {
   const [qtyChange, setQtyChange] = useState(0);
   const [reason, setReason] = useState('manual_entry');
   const [historyItem, setHistoryItem] = useState<InventoryLevel | null>(null);
+  const [editingThreshold, setEditingThreshold] = useState<string | null>(null);
+  const [thresholdInput, setThresholdInput] = useState(0);
 
   const perPage = 20;
 
@@ -55,7 +59,24 @@ export default function EstoquePage() {
 
   const adjustMutation = useMutation({
     mutationFn: (body: any) => api.post('/admin/inventory/adjustments', body),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-inventory'] }); setAdjusting(null); setQtyChange(0); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-inventory'] });
+      setAdjusting(null);
+      setQtyChange(0);
+      toast.success('Estoque ajustado com sucesso');
+    },
+    onError: (err: Error) => toast.error('Erro: ' + err.message),
+  });
+
+  const thresholdMutation = useMutation({
+    mutationFn: ({ variant_id, threshold }: { variant_id: string; threshold: number }) =>
+      api.patch(`/admin/inventory/${variant_id}`, { low_stock_threshold: threshold }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-inventory'] });
+      setEditingThreshold(null);
+      toast.success('Threshold atualizado');
+    },
+    onError: (err: Error) => toast.error('Erro: ' + err.message),
   });
 
   const { data: historyData, isLoading: historyLoading } = useQuery({
@@ -91,6 +112,27 @@ export default function EstoquePage() {
           <h1 className="text-2xl font-bold">Estoque</h1>
           <p className="text-premium-muted text-sm">{meta?.total ?? items.length} itens</p>
         </div>
+        <button
+          onClick={() => {
+            if (items.length === 0) return;
+            const headers = ['SKU', 'Nome', 'Disponível', 'Reservado', 'Total', 'Threshold', 'Status'];
+            const rows = items.map(i => [
+              i.sku, i.name, i.available_quantity.toString(), i.reserved_quantity.toString(),
+              i.quantity.toString(), i.low_stock_threshold.toString(),
+              i.is_low_stock ? 'Baixo' : 'OK',
+            ]);
+            const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `estoque-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+            URL.revokeObjectURL(url);
+            toast.success('CSV exportado');
+          }}
+          className="inline-flex items-center gap-2 px-3 py-2 border border-border rounded-xl text-sm text-premium-muted hover:text-gold hover:border-gold/30 transition-all"
+        >
+          <Download className="h-4 w-4" /> Exportar CSV
+        </button>
       </div>
 
       {/* Filters */}
@@ -228,6 +270,7 @@ export default function EstoquePage() {
                 <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Reservado</th>
                 <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Total</th>
                 <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Status</th>
+                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Threshold</th>
                 <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Ações</th>
               </tr>
             </thead>
@@ -235,14 +278,14 @@ export default function EstoquePage() {
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i} className="border-b border-border animate-pulse">
-                    {Array.from({ length: 7 }).map((_, j) => (
+                    {Array.from({ length: 8 }).map((_, j) => (
                       <td key={j} className="px-4 py-4"><div className="h-4 bg-surface rounded w-16" /></td>
                     ))}
                   </tr>
                 ))
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-premium-muted">
+                  <td colSpan={8} className="px-4 py-12 text-center text-premium-muted">
                     <Warehouse className="h-8 w-8 mx-auto mb-2 opacity-50" />
                     Nenhum item encontrado
                   </td>
@@ -273,6 +316,39 @@ export default function EstoquePage() {
                         </span>
                       ) : (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-400">OK</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {editingThreshold === item.variant_id ? (
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            className="input-admin w-16 text-sm py-1 px-2 text-center"
+                            value={thresholdInput}
+                            onChange={e => setThresholdInput(parseInt(e.target.value) || 0)}
+                            min={0}
+                            autoFocus
+                          />
+                          <button
+                            onClick={() => thresholdMutation.mutate({ variant_id: item.variant_id, threshold: thresholdInput })}
+                            disabled={thresholdMutation.isPending}
+                            className="p-1 text-gold hover:bg-gold/10 rounded"
+                          >
+                            {thresholdMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+                          </button>
+                          <button onClick={() => setEditingThreshold(null)} className="p-1 text-premium-muted hover:text-white">
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => { setEditingThreshold(item.variant_id); setThresholdInput(item.low_stock_threshold); }}
+                          className="inline-flex items-center gap-1 text-sm text-premium-muted hover:text-gold transition-colors group"
+                          title="Editar threshold"
+                        >
+                          {item.low_stock_threshold}
+                          <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </button>
                       )}
                     </td>
                     <td className="px-4 py-3">

@@ -4,10 +4,12 @@ import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Package, Pencil, Archive, Trash2, CheckSquare, X, Download, Upload, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Package, Pencil, Archive, Trash2, CheckSquare, X, Download, Upload, ArrowUp, ArrowDown, Copy } from 'lucide-react';
 import { api } from '@/lib/api';
 import { StatusBadge, EmptyState, ErrorState, DataToolbar, useDebounce } from '@thuram/ui';
 import type { ListResponse, AdminProductListItem, ProductStatus } from '@thuram/types';
+import { useToast } from '@/hooks/useToast';
+import { PermissionGate } from '@/hooks/usePermission';
 
 const statusVariantMap: Record<string, 'warning' | 'success' | 'danger'> = {
   draft: 'warning',
@@ -65,14 +67,31 @@ export default function AdminProductsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const qc = useQueryClient();
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [searchInput, setSearchInput] = useState(searchParams.get('q') || '');
   const debouncedSearch = useDebounce(searchInput, 300);
   const status = searchParams.get('status') || '';
+  const categoryId = searchParams.get('category_id') || '';
+  const brandId = searchParams.get('brand_id') || '';
+  const minPrice = searchParams.get('min_price') || '';
+  const maxPrice = searchParams.get('max_price') || '';
   const page = parseInt(searchParams.get('page') || '1', 10);
   const sortBy = searchParams.get('sort_by') || '';
   const sortOrder = searchParams.get('sort_order') || 'asc';
+
+  const { data: categoriesData } = useQuery<{ data: { id: string; name: string }[] }>({
+    queryKey: ['admin-categories-options'],
+    queryFn: () => api.get('/admin/categories', { per_page: 200 }),
+  });
+  const categoryOptions = categoriesData?.data || [];
+
+  const { data: brandsData } = useQuery<{ data: { id: string; name: string }[] }>({
+    queryKey: ['admin-brands-options'],
+    queryFn: () => api.get('/admin/brands', { per_page: 200 }),
+  });
+  const brandOptions = brandsData?.data || [];
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showImportModal, setShowImportModal] = useState(false);
@@ -91,16 +110,30 @@ export default function AdminProductsPage() {
   }
 
   const { data, isLoading, error, refetch } = useQuery<ListResponse<AdminProductListItem>>({
-    queryKey: ['admin-products', debouncedSearch, status, page, sortBy, sortOrder],
+    queryKey: ['admin-products', debouncedSearch, status, categoryId, brandId, minPrice, maxPrice, page, sortBy, sortOrder],
     queryFn: () =>
       api.get('/admin/products', {
         per_page: 50,
         page,
         search: debouncedSearch || undefined,
         status: status || undefined,
+        category_id: categoryId || undefined,
+        brand_id: brandId || undefined,
+        min_price: minPrice || undefined,
+        max_price: maxPrice || undefined,
         sort_by: sortBy || undefined,
         sort_order: sortOrder || undefined,
       }),
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: (id: string) => api.post<{ data: { id: string } }>(`/admin/products/${id}/duplicate`, {}),
+    onSuccess: (res) => {
+      toast.success('Produto duplicado com sucesso');
+      qc.invalidateQueries({ queryKey: ['admin-products'] });
+      if (res?.data?.id) router.push(`/produtos/${res.data.id}`);
+    },
+    onError: (err: Error) => toast.error('Falha ao duplicar: ' + err.message),
   });
 
   const products = data?.data || [];
@@ -292,16 +325,69 @@ export default function AdminProductsPage() {
         searchPlaceholder="Buscar produtos..."
         className="mb-4"
         filters={
-          <select
-            className="input-admin"
-            value={status}
-            onChange={(e) => updateParams({ status: e.target.value, page: '1' })}
-          >
-            <option value="">Todos os status</option>
-            <option value="draft">Rascunho</option>
-            <option value="published">Publicado</option>
-            <option value="archived">Arquivado</option>
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="input-admin"
+              value={status}
+              onChange={(e) => updateParams({ status: e.target.value, page: '1' })}
+            >
+              <option value="">Todos os status</option>
+              <option value="draft">Rascunho</option>
+              <option value="published">Publicado</option>
+              <option value="archived">Arquivado</option>
+            </select>
+            <select
+              className="input-admin"
+              value={categoryId}
+              onChange={(e) => updateParams({ category_id: e.target.value, page: '1' })}
+              aria-label="Filtrar por categoria"
+            >
+              <option value="">Todas categorias</option>
+              {categoryOptions.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            <select
+              className="input-admin"
+              value={brandId}
+              onChange={(e) => updateParams({ brand_id: e.target.value, page: '1' })}
+              aria-label="Filtrar por marca"
+            >
+              <option value="">Todas marcas</option>
+              {brandOptions.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+            <input
+              type="number"
+              className="input-admin w-24"
+              placeholder="Min R$"
+              value={minPrice}
+              onChange={(e) => updateParams({ min_price: e.target.value, page: '1' })}
+              aria-label="Preço mínimo"
+              min={0}
+              step="0.01"
+            />
+            <input
+              type="number"
+              className="input-admin w-24"
+              placeholder="Max R$"
+              value={maxPrice}
+              onChange={(e) => updateParams({ max_price: e.target.value, page: '1' })}
+              aria-label="Preço máximo"
+              min={0}
+              step="0.01"
+            />
+            {(categoryId || brandId || minPrice || maxPrice || status) && (
+              <button
+                onClick={() => router.replace('/produtos', { scroll: false })}
+                className="text-xs text-[#A0A0A0] hover:text-gold transition-colors inline-flex items-center gap-1"
+                title="Limpar filtros"
+              >
+                <X className="h-3 w-3" /> Limpar
+              </button>
+            )}
+          </div>
         }
       />
 
@@ -313,26 +399,30 @@ export default function AdminProductsPage() {
             <X className="h-3 w-3" /> Limpar
           </button>
           <div className="flex-1" />
-          <button
-            onClick={() => bulkArchiveMutation.mutate(Array.from(selected))}
-            disabled={bulkArchiveMutation.isPending}
-            className="inline-flex items-center gap-1 px-3 py-1.5 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded-lg text-xs font-semibold hover:bg-yellow-500/20 transition-all disabled:opacity-50"
-          >
-            <Archive className="h-3 w-3" />
-            Arquivar em massa
-          </button>
-          <button
-            onClick={() => {
-              if (confirm(`Excluir ${selected.size} produto(s)?`)) {
-                bulkDeleteMutation.mutate(Array.from(selected));
-              }
-            }}
-            disabled={bulkDeleteMutation.isPending}
-            className="inline-flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-lg text-xs font-semibold hover:bg-red-500/20 transition-all disabled:opacity-50"
-          >
-            <Trash2 className="h-3 w-3" />
-            Excluir em massa
-          </button>
+          <PermissionGate permission="manage_products">
+            <button
+              onClick={() => bulkArchiveMutation.mutate(Array.from(selected))}
+              disabled={bulkArchiveMutation.isPending}
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded-lg text-xs font-semibold hover:bg-yellow-500/20 transition-all disabled:opacity-50"
+            >
+              <Archive className="h-3 w-3" />
+              Arquivar em massa
+            </button>
+          </PermissionGate>
+          <PermissionGate permission="manage_products">
+            <button
+              onClick={() => {
+                if (confirm(`Excluir ${selected.size} produto(s)?`)) {
+                  bulkDeleteMutation.mutate(Array.from(selected));
+                }
+              }}
+              disabled={bulkDeleteMutation.isPending}
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-lg text-xs font-semibold hover:bg-red-500/20 transition-all disabled:opacity-50"
+            >
+              <Trash2 className="h-3 w-3" />
+              Excluir em massa
+            </button>
+          </PermissionGate>
         </div>
       )}
 
@@ -440,21 +530,35 @@ export default function AdminProductsPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex gap-1">
-                          <button
-                            className="p-2 text-[#A0A0A0] hover:text-gold transition-colors"
-                            title="Editar"
-                            onClick={() => router.push(`/produtos/${product.id}`)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            className="p-2 text-[#A0A0A0] hover:text-red-400 transition-colors"
-                            title="Arquivar"
-                            onClick={() => archiveMutation.mutate(product.id)}
-                            disabled={product.status === 'archived'}
-                          >
-                            <Archive className="h-4 w-4" />
-                          </button>
+                          <PermissionGate permission="manage_products">
+                            <button
+                              className="p-2 text-[#A0A0A0] hover:text-gold transition-colors"
+                              title="Editar"
+                              onClick={() => router.push(`/produtos/${product.id}`)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                          </PermissionGate>
+                          <PermissionGate permission="manage_products">
+                            <button
+                              className="p-2 text-[#A0A0A0] hover:text-gold transition-colors disabled:opacity-30"
+                              title="Duplicar"
+                              onClick={() => duplicateMutation.mutate(product.id)}
+                              disabled={duplicateMutation.isPending}
+                            >
+                              <Copy className="h-4 w-4" />
+                            </button>
+                          </PermissionGate>
+                          <PermissionGate permission="manage_products">
+                            <button
+                              className="p-2 text-[#A0A0A0] hover:text-red-400 transition-colors"
+                              title="Arquivar"
+                              onClick={() => archiveMutation.mutate(product.id)}
+                              disabled={product.status === 'archived'}
+                            >
+                              <Archive className="h-4 w-4" />
+                            </button>
+                          </PermissionGate>
                         </div>
                       </td>
                     </tr>

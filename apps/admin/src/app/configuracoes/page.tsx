@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Save, Loader2, Store, CreditCard, Truck, Mail, Plug, CheckCircle, XCircle } from 'lucide-react';
+import { Save, Loader2, Store, CreditCard, Truck, Mail, Plug, CheckCircle, XCircle, Upload, ImageIcon, Phone } from 'lucide-react';
 import { api } from '@/lib/api';
 
 interface StoreSettings {
@@ -14,6 +14,12 @@ interface StoreSettings {
   timezone: string;
   is_active: boolean;
   settings: Record<string, unknown>;
+  logo_url?: string;
+  favicon_url?: string;
+  contact_email?: string;
+  contact_phone?: string;
+  contact_address?: string;
+  cnpj?: string;
 }
 
 const TABS = [
@@ -42,6 +48,12 @@ export default function ConfiguracoesPage() {
   const [storeName, setStoreName] = useState('');
   const [currency, setCurrency] = useState('BRL');
   const [timezone, setTimezone] = useState('America/Sao_Paulo');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [faviconUrl, setFaviconUrl] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [contactAddress, setContactAddress] = useState('');
+  const [cnpj, setCnpj] = useState('');
 
   // Payment
   const [pixKeyType, setPixKeyType] = useState('random');
@@ -74,6 +86,12 @@ export default function ConfiguracoesPage() {
       setStoreName(storeData.name);
       setCurrency(storeData.currency);
       setTimezone(storeData.timezone);
+      setLogoUrl(storeData.logo_url || (storeData.settings as any)?.logo_url || '');
+      setFaviconUrl(storeData.favicon_url || (storeData.settings as any)?.favicon_url || '');
+      setContactEmail(storeData.contact_email || (storeData.settings as any)?.contact_email || '');
+      setContactPhone(storeData.contact_phone || (storeData.settings as any)?.contact_phone || '');
+      setContactAddress(storeData.contact_address || (storeData.settings as any)?.contact_address || '');
+      setCnpj(storeData.cnpj || (storeData.settings as any)?.cnpj || '');
       const s = storeData.settings as Record<string, unknown>;
       // Payment
       setPixKeyType((s.pix_key_type as string) || 'random');
@@ -117,6 +135,9 @@ export default function ConfiguracoesPage() {
   function handleSave() {
     saveMutation.mutate({
       name: storeName, currency, timezone,
+      logo_url: logoUrl, favicon_url: faviconUrl,
+      contact_email: contactEmail, contact_phone: contactPhone,
+      contact_address: contactAddress, cnpj,
       pix_key_type: pixKeyType, pix_key: pixKey,
       card_gateway_enabled: cardGatewayEnabled, card_gateway_api_key: cardGatewayApiKey,
       simulation_mode: simulationMode,
@@ -198,6 +219,7 @@ export default function ConfiguracoesPage() {
 
       {/* Tab: Loja */}
       {activeTab === 'store' && (
+        <>
         <div className="card-admin p-6">
           <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
             <Store className="h-4 w-4 text-gold" /> Dados da Loja
@@ -233,6 +255,62 @@ export default function ConfiguracoesPage() {
             </div>
           </div>
         </div>
+
+        {/* Logo & Branding */}
+        <div className="card-admin p-6 mt-6">
+          <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
+            <ImageIcon className="h-4 w-4 text-gold" /> Identidade Visual
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className={labelClass}>URL do Logo</label>
+              <input className={inputClass} value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://cdn.loja.com/logo.png" />
+              {logoUrl && (
+                <div className="mt-3 p-3 bg-surface rounded-lg border border-border">
+                  <img src={logoUrl} alt="Logo preview" className="max-h-16 max-w-[200px] object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} />
+                </div>
+              )}
+              <p className="text-[10px] text-premium-muted mt-1">Recomendado: PNG/SVG transparente, 400x100px</p>
+            </div>
+            <div>
+              <label className={labelClass}>URL do Favicon</label>
+              <input className={inputClass} value={faviconUrl} onChange={(e) => setFaviconUrl(e.target.value)} placeholder="https://cdn.loja.com/favicon.ico" />
+              {faviconUrl && (
+                <div className="mt-3 p-3 bg-surface rounded-lg border border-border inline-flex items-center gap-2">
+                  <img src={faviconUrl} alt="Favicon preview" className="w-8 h-8 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} />
+                  <span className="text-xs text-premium-muted">Favicon</span>
+                </div>
+              )}
+              <p className="text-[10px] text-premium-muted mt-1">32x32px ou 64x64px, formato .ico/.png</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Contact Info */}
+        <div className="card-admin p-6 mt-6">
+          <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
+            <Phone className="h-4 w-4 text-gold" /> Contato da Loja
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>E-mail de Contato</label>
+              <input className={inputClass} type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="contato@loja.com" />
+            </div>
+            <div>
+              <label className={labelClass}>Telefone / WhatsApp</label>
+              <input className={inputClass} value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="(11) 99999-9999" />
+            </div>
+            <div>
+              <label className={labelClass}>CNPJ</label>
+              <input className={inputClass} value={cnpj} onChange={(e) => setCnpj(e.target.value)} placeholder="00.000.000/0001-00" />
+            </div>
+            <div>
+              <label className={labelClass}>Endereço da Loja</label>
+              <input className={inputClass} value={contactAddress} onChange={(e) => setContactAddress(e.target.value)} placeholder="Rua X, 123 — São Paulo/SP" />
+            </div>
+          </div>
+        </div>
+        </>
       )}
 
       {/* Tab: Pagamento */}

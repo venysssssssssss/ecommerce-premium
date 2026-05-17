@@ -77,6 +77,50 @@ export default function AuditoriaPage() {
     try { return JSON.stringify(details, null, 2); } catch { return String(details); }
   }
 
+  function renderDiff(details: Record<string, unknown> | null) {
+    if (!details) return null;
+    const before = details.before as Record<string, unknown> | undefined;
+    const after = details.after as Record<string, unknown> | undefined;
+    if (!before && !after) return null;
+
+    const allKeys = new Set([
+      ...Object.keys(before || {}),
+      ...Object.keys(after || {}),
+    ]);
+
+    const changes: { key: string; old: string; new_: string; changed: boolean }[] = [];
+    allKeys.forEach(key => {
+      const oldVal = before ? JSON.stringify(before[key] ?? '') : '';
+      const newVal = after ? JSON.stringify(after[key] ?? '') : '';
+      changes.push({ key, old: oldVal, new_: newVal, changed: oldVal !== newVal });
+    });
+
+    if (changes.filter(c => c.changed).length === 0) return null;
+
+    return (
+      <div className="mt-2 border border-[#2E2E2E] rounded-lg overflow-hidden">
+        <div className="px-3 py-1.5 bg-[#1A1A1A] border-b border-[#2E2E2E] flex gap-4">
+          <span className="text-xs font-medium text-red-400 flex-1">Antes</span>
+          <span className="text-xs font-medium text-green-400 flex-1">Depois</span>
+        </div>
+        <div className="divide-y divide-[#2E2E2E]">
+          {changes.filter(c => c.changed).map(c => (
+            <div key={c.key} className="grid grid-cols-2 gap-0">
+              <div className="px-3 py-1.5 bg-red-500/5 text-xs font-mono">
+                <span className="text-[#707070]">{c.key}: </span>
+                <span className="text-red-400">{c.old}</span>
+              </div>
+              <div className="px-3 py-1.5 bg-green-500/5 text-xs font-mono">
+                <span className="text-[#707070]">{c.key}: </span>
+                <span className="text-green-400">{c.new_}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   async function handleExport() {
     try {
       const res = await api.get('/admin/lgpd/export', { user_email: lgpdEmail });
@@ -254,6 +298,7 @@ export default function AuditoriaPage() {
                                 <pre className="text-xs font-mono text-[#A0A0A0] bg-[#121212] p-3 rounded border border-[#2E2E2E] overflow-x-auto max-h-60">
                                   {formatDetails(entry.details || entry.description)}
                                 </pre>
+                                {entry.details && renderDiff(entry.details as Record<string, unknown>)}
                               </div>
                             )}
                           </div>

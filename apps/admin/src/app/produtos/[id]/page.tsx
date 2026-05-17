@@ -3,18 +3,30 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Save, Plus, Trash2, Star, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Save, Plus, Trash2, Star, X, ChevronUp, ChevronDown, Info, Search, Settings as SettingsIcon, Layers, Image as ImageIcon } from 'lucide-react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { api } from '@/lib/api';
 import ImageUploader from '@/components/ui/ImageUploader';
 import { productFormSchema, type ProductFormValues } from '@/lib/validations';
 import type { ApiResponse, Product } from '@thuram/types';
+import { TabsNav, TabPanel, type Tab } from '@/components/ui/TabsNav';
+import { useToast } from '@/hooks/useToast';
+
+const PRODUCT_TABS: Tab[] = [
+  { key: 'detalhes', label: 'Detalhes', icon: Info },
+  { key: 'seo', label: 'SEO', icon: Search },
+  { key: 'specs', label: 'Especificações', icon: SettingsIcon },
+  { key: 'variantes', label: 'Variantes', icon: Layers },
+  { key: 'midia', label: 'Mídia', icon: ImageIcon },
+];
 
 export default function EditProductPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const qc = useQueryClient();
+  const toast = useToast();
+  const [activeTab, setActiveTab] = useState<string>('detalhes');
   const [serverError, setServerError] = useState('');
   const [success, setSuccess] = useState('');
   const [images, setImages] = useState<any[]>([]);
@@ -124,10 +136,12 @@ export default function EditProductPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-product', id] });
       qc.invalidateQueries({ queryKey: ['admin-products'] });
-      setSuccess('Produto atualizado com sucesso!');
-      setTimeout(() => setSuccess(''), 3000);
+      toast.success('Produto atualizado com sucesso!');
     },
-    onError: (err: Error) => setServerError(err.message),
+    onError: (err: Error) => {
+      setServerError(err.message);
+      toast.error(err.message);
+    },
   });
 
   const onSubmit = (values: ProductFormValues) => {
@@ -279,7 +293,10 @@ export default function EditProductPage() {
         </div>
       )}
 
+      <TabsNav tabs={PRODUCT_TABS} activeTab={activeTab} onTabChange={setActiveTab} />
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <TabPanel tabKey="detalhes" activeTab={activeTab}>
         {/* Basic Info */}
         <div className="card-admin p-6">
           <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
@@ -331,7 +348,9 @@ export default function EditProductPage() {
             </div>
           </div>
         </div>
+        </TabPanel>
 
+        <TabPanel tabKey="seo" activeTab={activeTab}>
         {/* SEO */}
         <div className="card-admin p-6">
           <h2 className="text-sm font-semibold mb-4">SEO</h2>
@@ -346,7 +365,9 @@ export default function EditProductPage() {
             </div>
           </div>
         </div>
+        </TabPanel>
 
+        <TabPanel tabKey="specs" activeTab={activeTab}>
         {/* Specs */}
         <div className="card-admin p-6">
           <h2 className="text-sm font-semibold mb-4">Especificacoes</h2>
@@ -359,7 +380,9 @@ export default function EditProductPage() {
             <div><label className="block text-xs text-[#A0A0A0] mb-1">Estoque Minimo (alerta)</label><input type="number" className="input-admin w-full" {...register('min_stock')} /></div>
           </div>
         </div>
+        </TabPanel>
 
+        <TabPanel tabKey="variantes" activeTab={activeTab}>
         {/* Variants */}
         <div className="card-admin p-6">
           <div className="flex items-center justify-between mb-4">
@@ -413,7 +436,9 @@ export default function EditProductPage() {
             ))}
           </div>
         </div>
+        </TabPanel>
 
+        <TabPanel tabKey="midia" activeTab={activeTab}>
         {/* Images */}
         <div className="card-admin p-6">
           <div className="flex items-center justify-between mb-4">
@@ -469,6 +494,7 @@ export default function EditProductPage() {
             ))}
           </div>
         </div>
+        </TabPanel>
       </form>
     </div>
   );
