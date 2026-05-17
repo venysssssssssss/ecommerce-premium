@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { loginFormSchema } from '@/lib/validations';
-import { Eye, EyeOff, Loader2, LogIn, ShieldAlert } from 'lucide-react';
+import { Eye, EyeOff, Loader2, LogIn, ShieldAlert, Clock } from 'lucide-react';
 
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuth();
@@ -17,8 +17,24 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [failCount, setFailCount] = useState(0);
   const [lockUntil, setLockUntil] = useState<number | null>(null);
+  const [countdown, setCountdown] = useState(0);
 
   const isLocked = lockUntil !== null && Date.now() < lockUntil;
+
+  // Countdown timer
+  useEffect(() => {
+    if (!lockUntil) return;
+    const interval = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((lockUntil - Date.now()) / 1000));
+      setCountdown(remaining);
+      if (remaining <= 0) {
+        setLockUntil(null);
+        setCountdown(0);
+        setError('');
+      }
+    }, 100);
+    return () => clearInterval(interval);
+  }, [lockUntil]);
 
   if (isAuthenticated) {
     router.push('/');
@@ -28,8 +44,7 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (isLocked) {
-      const secsLeft = Math.ceil(((lockUntil || 0) - Date.now()) / 1000);
-      setError(`Muitas tentativas. Tente novamente em ${secsLeft}s.`);
+      setError(`Muitas tentativas. Tente novamente em ${countdown}s.`);
       return;
     }
     const result = loginFormSchema.safeParse({ email, password });
@@ -52,7 +67,8 @@ export default function LoginPage() {
       setFailCount(newCount);
       if (newCount >= 5) {
         setLockUntil(Date.now() + 30_000); // 30s lockout
-        setError('Conta bloqueada temporariamente. Tente novamente em 30 segundos.');
+        setCountdown(30);
+        setError('Conta bloqueada temporariamente. Aguarde o timer abaixo.');
       } else {
         setError(msg);
       }
@@ -78,13 +94,37 @@ export default function LoginPage() {
 
         {/* Card */}
         <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8">
+          {/* Shimmer loading bar at top */}
+          {loading && (
+            <div className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl overflow-hidden">
+              <div className="login-shimmer h-full w-full" />
+            </div>
+          )}
+
           {error && (
             <div
               className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm flex items-start gap-3"
               role="alert"
             >
-              <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
+              <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
               <span>{error}</span>
+            </div>
+          )}
+
+          {/* Lockout countdown */}
+          {isLocked && countdown > 0 && (
+            <div className="mb-6 flex flex-col items-center gap-2 py-4 bg-amber-500/5 border border-amber-500/20 rounded-xl" role="status">
+              <Clock className="w-6 h-6 text-amber-400 countdown-pulse" aria-hidden="true" />
+              <span className="text-2xl font-mono font-bold text-amber-400 countdown-pulse">
+                {countdown}s
+              </span>
+              <span className="text-xs text-amber-400/70">Conta temporariamente bloqueada</span>
+              <div className="w-32 h-1.5 bg-amber-500/10 rounded-full overflow-hidden mt-1">
+                <div
+                  className="h-full bg-amber-400 rounded-full transition-all duration-100"
+                  style={{ width: `${(countdown / 30) * 100}%` }}
+                />
+              </div>
             </div>
           )}
 
@@ -102,7 +142,8 @@ export default function LoginPage() {
                 autoFocus
                 className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
                 placeholder="admin@thuramcell.com.br"
-                disabled={loading}
+                disabled={loading || isLocked}
+                aria-describedby={error ? 'login-error' : undefined}
               />
             </div>
 
@@ -119,7 +160,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   className="w-full px-4 py-2.5 pr-11 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
                   placeholder="Sua senha"
-                  disabled={loading}
+                  disabled={loading || isLocked}
                 />
                 <button
                   type="button"
@@ -133,9 +174,16 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {/* Fail attempt counter */}
+            {failCount > 0 && failCount < 5 && !isLocked && (
+              <p className="text-xs text-amber-400/70 text-center">
+                {5 - failCount} tentativa(s) restante(s) antes do bloqueio
+              </p>
+            )}
+
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || isLocked}
               className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white rounded-xl font-medium transition-all hover:shadow-lg hover:shadow-blue-600/20 active:scale-[0.98]"
             >
               {loading ? (
@@ -163,7 +211,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-center text-gray-500 text-xs mt-6">
-          Thuram Cell &copy; {new Date().getFullYear()} &mdash; Plataforma de e-commerce
+          Thuram Cell &copy; {new Date().getFullYear()} &mdash; Plataforma de e-commerce &middot; v0.1.0
         </p>
       </div>
     </div>
