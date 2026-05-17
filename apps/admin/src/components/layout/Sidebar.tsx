@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Package, FolderTree, ShoppingBag, Tag, Warehouse,
-  Users, Settings, LogOut, FileText, Ticket, Star,
+  Users, Settings, LogOut, FileText, Ticket, Star, Plug, Shield, Bell, BarChart3,
 } from 'lucide-react';
 import { TenantBadge } from './TenantBadge';
 import { UsageBar } from './UsageBar';
@@ -41,9 +41,13 @@ const allNavItems: NavItem[] = [
   { label: 'Cupons', href: '/cupons', icon: Tag, permission: 'manage_promotions' },
   { label: 'Clientes', href: '/clientes', icon: Users, permission: 'manage_customers' },
   { label: 'Reviews', href: '/reviews', icon: Star, permission: 'manage_reviews' },
+  { label: 'Relatórios', href: '/relatorios', icon: BarChart3, permission: 'manage_settings' },
+  { label: 'Integrações', href: '/integracoes', icon: Plug, permission: 'manage_settings' },
+  { label: 'Notificações', href: '/notificacoes', icon: Bell, permission: 'manage_settings' },
   { label: 'Configurações', href: '/configuracoes', icon: Settings, permission: 'manage_settings' },
   { label: 'Auditoria', href: '/auditoria', icon: FileText, permission: 'manage_audit' },
   { label: 'Usuários', href: '/usuarios', icon: Users, permission: 'manage_users' },
+  { label: 'Permissões', href: '/usuarios/permissoes', icon: Shield, permission: 'manage_users' },
 ];
 
 export function Sidebar() {
