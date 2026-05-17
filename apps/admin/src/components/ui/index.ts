@@ -6,3 +6,4 @@ export { Pagination, type PaginationProps } from './Pagination';
 export { TabsNav, TabPanel, type Tab, type TabsNavProps, type TabPanelProps } from './TabsNav';
 export { SkeletonTable, SkeletonCards, SkeletonForm } from './Skeletons';
 export { AdminEmptyState, type AdminEmptyStateProps } from './AdminEmptyState';
+export { CommandPalette } from './CommandPalette';

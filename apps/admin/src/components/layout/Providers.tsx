@@ -6,6 +6,8 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { ToastProvider } from '@/hooks/useToast';
 import { ToastContainer } from '@/components/ui/ToastContainer';
 import { PermissionProvider, type Role } from '@/hooks/usePermission';
+import { HotkeysProvider } from '@/hooks/useHotkeys';
+import { CommandPalette } from '@/components/ui/CommandPalette';
 
 function PermissionScope({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -31,8 +33,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <AuthProvider>
         <PermissionScope>
           <ToastProvider>
-            {children}
-            <ToastContainer />
+            <HotkeysProvider>
+              {children}
+              <CommandPalette />
+              <ToastContainer />
+            </HotkeysProvider>
           </ToastProvider>
         </PermissionScope>
       </AuthProvider>

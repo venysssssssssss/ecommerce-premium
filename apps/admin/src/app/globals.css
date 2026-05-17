@@ -130,11 +130,30 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Command Palette animation */
+@keyframes paletteIn {
+  from { opacity: 0; transform: translateY(-16px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* Focus ring for accessibility */
 *:focus-visible {
   outline: 2px solid rgba(201,168,76,0.6);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* Screen reader only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }
 
 /* Button variants */
@@ -175,4 +194,111 @@ body {
   .no-print { display: none !important; }
   body { background: white; color: black; }
   .card-admin { border: 1px solid #ddd; background: white; }
+}
+
+/* ── Mobile Responsive ────────────────────────────────────── */
+
+/* Hide mobile hamburger on desktop */
+.mobile-hamburger {
+  display: none;
+}
+
+/* Mobile breakpoint (<768px) */
+@media (max-width: 767px) {
+  /* Show hamburger */
+  .mobile-hamburger {
+    display: flex;
+  }
+
+  /* Hide desktop sidebar */
+  .flex.h-screen > aside:first-child {
+    display: none;
+  }
+
+  /* Full-width main content */
+  .flex.h-screen > main {
+    padding: 56px 16px 16px;
+  }
+
+  /* Tables: horizontal scroll */
+  .card-admin .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Stack forms vertically */
+  .grid.grid-cols-1.md\:grid-cols-2 {
+    grid-template-columns: 1fr;
+  }
+
+  /* Kanban: narrower columns */
+  .flex.gap-4 > .w-72 {
+    width: 260px;
+  }
+
+  /* Filter toolbar wrap */
+  .flex.flex-wrap.gap-3 {
+    gap: 8px;
+  }
+  .flex.flex-wrap.gap-3 > .relative.max-w-xs {
+    max-width: 100%;
+    flex: 1;
+  }
+}
+
+/* Tablet breakpoint */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .flex.h-screen > aside:first-child {
+    width: 220px;
+  }
+}
+
+/* ── Accessibility Enhancements ───────────────────────────── */
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .card-admin {
+    border-width: 2px;
+  }
+  .input-admin {
+    border-width: 2px;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Focus trap helper */
+.focus-trap-sentinel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* ── Countdown timer ──────────────────────────────────────── */
+@keyframes countdownPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.countdown-pulse {
+  animation: countdownPulse 1s ease-in-out infinite;
+}
+
+/* Login shimmer effect */
+@keyframes loginShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.login-shimmer {
+  background: linear-gradient(90deg, rgba(59,130,246,0.1) 25%, rgba(59,130,246,0.25) 50%, rgba(59,130,246,0.1) 75%);
+  background-size: 200% 100%;
+  animation: loginShimmer 2s ease-in-out infinite;
 }
