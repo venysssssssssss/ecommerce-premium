@@ -136,6 +136,38 @@ class TenantMember(Base):
     tenant: Mapped[Tenant] = relationship(back_populates="members")
 
 
+class RolePermission(Base):
+    """Per-tenant override of role→permission mapping.
+
+    Absence of a row means: use the static default from core/security.py:ROLES.
+    Presence: granted=True forces allow; granted=False forces deny.
+    """
+
+    __tablename__ = "role_permissions"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    tenant_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(32))
+    permission: Mapped[str] = mapped_column(String(64))
+    granted: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "role", "permission", name="uq_role_permission"),
+    )
+
+
 class Plan(Base):
     __tablename__ = "plans"
 

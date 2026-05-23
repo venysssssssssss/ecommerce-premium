@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Save, Loader2, Store, CreditCard, Truck, Mail, Plug, CheckCircle, XCircle, Upload, ImageIcon, Phone } from 'lucide-react';
+import { Save, Loader2, Store, CreditCard, Truck, Mail, Plug, CheckCircle, XCircle, Upload, ImageIcon, Phone, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api';
+import { BillingTab } from '@/components/settings/BillingTab';
 
 interface StoreSettings {
   id: string;
@@ -24,6 +25,7 @@ interface StoreSettings {
 
 const TABS = [
   { key: 'store', label: 'Loja', icon: Store },
+  { key: 'plano', label: 'Plano & Billing', icon: Sparkles },
   { key: 'payment', label: 'Pagamento', icon: CreditCard },
   { key: 'shipping', label: 'Frete', icon: Truck },
   { key: 'email', label: 'E-mail', icon: Mail },
@@ -180,14 +182,16 @@ export default function ConfiguracoesPage() {
           <h1 className="text-2xl font-bold">Configurações</h1>
           <p className="text-premium-muted text-sm">Gerencie as configurações da loja</p>
         </div>
-        <button
-          onClick={handleSave}
-          disabled={saveMutation.isPending}
-          className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50"
-        >
-          {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Salvar Alterações
-        </button>
+        {activeTab !== 'plano' && (
+          <button
+            onClick={handleSave}
+            disabled={saveMutation.isPending}
+            className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50"
+          >
+            {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Salvar Alterações
+          </button>
+        )}
       </div>
 
       {toast && (
@@ -312,6 +316,9 @@ export default function ConfiguracoesPage() {
         </div>
         </>
       )}
+
+      {/* Tab: Plano & Billing */}
+      {activeTab === 'plano' && <BillingTab />}
 
       {/* Tab: Pagamento */}
       {activeTab === 'payment' && (

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.core.database import get_db
-from apps.api.src.core.security import has_permission, verify_token
+from apps.api.src.core.security import effective_has_permission, has_permission, verify_token
 from apps.api.src.infrastructure.db.models import Store, Tenant, User
 
 
@@ -93,7 +93,7 @@ def require_permission(permission: str):
         member = await get_tenant_member(current_user, store.tenant_id, db)
         role = member.role if member else current_user.role
 
-        if has_permission(role, permission):
+        if await effective_has_permission(db, store.tenant_id, role, permission):
             return current_user
 
         raise HTTPException(status_code=403, detail=f"Missing permission: {permission}")

@@ -165,6 +165,74 @@ def has_permission(role: str, permission: str) -> bool:
     return False
 
 
+def default_permissions_for_role(role: str) -> set[str]:
+    """Return the static default permission set for a role (with inheritance)."""
+    if role not in ROLES:
+        return set()
+    perms = set(ROLES[role])
+    for inherited in ROLE_HIERARCHY.get(role, []):
+        perms |= ROLES.get(inherited, set())
+    return perms
+
+
+def merge_role_overrides(
+    role: str,
+    overrides: list[tuple[str, bool]],
+) -> set[str]:
+    """Apply a sequence of (permission, granted) overrides to a role's defaults."""
+    perms = default_permissions_for_role(role)
+    for raw_perm, granted in overrides:
+        perm = normalize_permission(raw_perm)
+        if granted:
+            perms.add(perm)
+        else:
+            perms.discard(perm)
+    return perms
+
+
+async def get_effective_permissions(
+    db: Any,
+    tenant_id: Any,
+    role: str,
+) -> set[str]:
+    """Return permissions for a role within a tenant, applying DB overrides.
+
+    Lookup precedence:
+    1. Static default from `ROLES` (with hierarchy inheritance).
+    2. Overrides in `role_permissions` table:
+       - `granted=True`  → add permission
+       - `granted=False` → remove permission
+    """
+    from sqlalchemy import select
+
+    from apps.api.src.infrastructure.db.models import RolePermission
+
+    rows = (
+        (
+            await db.execute(
+                select(RolePermission).where(
+                    RolePermission.tenant_id == tenant_id,
+                    RolePermission.role == role,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return merge_role_overrides(role, [(r.permission, r.granted) for r in rows])
+
+
+async def effective_has_permission(
+    db: Any,
+    tenant_id: Any,
+    role: str,
+    permission: str,
+) -> bool:
+    """Tenant-aware permission check honoring DB overrides."""
+    perm = normalize_permission(permission)
+    return perm in await get_effective_permissions(db, tenant_id, role)
+
+
 def is_staff_role(role: str) -> bool:
     return role in STAFF_ROLES or has_permission(role, "view_dashboard")
 
