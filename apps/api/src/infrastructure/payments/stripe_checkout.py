@@ -215,6 +215,36 @@ class StripeCheckoutProvider(PaymentProvider):
         # Unhandled event types are acknowledged but ignored
         return PaymentResult(success=True, provider_id="")
 
+    async def refund_payment(self, provider_id: str, amount: Decimal) -> bool:
+        if not settings.stripe_secret_key:
+            return True
+        
+        target_id = provider_id
+        if provider_id.startswith("cs_"):
+            url = f"https://api.stripe.com/v1/checkout/sessions/{provider_id}"
+            headers = {"Authorization": f"Bearer {settings.stripe_secret_key}"}
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                resp = await client.get(url, headers=headers)
+                if resp.is_success:
+                    target_id = resp.json().get("payment_intent") or provider_id
+
+        if not target_id:
+            return False
+
+        url = "https://api.stripe.com/v1/refunds"
+        headers = {
+            "Authorization": f"Bearer {settings.stripe_secret_key}",
+            "Content-Type": "application/x-www-form-urlencoded"
+        }
+        payload = {
+            "charge" if target_id.startswith("ch_") else "payment_intent": target_id,
+            "amount": int(amount * 100)
+        }
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.post(url, data=payload, headers=headers)
+        return resp.is_success
+
+
 
 def verify_stripe_webhook(payload: str, signature: str) -> bool:
     """Verify Stripe webhook signature.

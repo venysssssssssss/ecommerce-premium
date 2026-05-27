@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import {
@@ -31,6 +31,74 @@ import type {
   CheckoutCompleteResponse,
 } from '@thuram/types';
 
+// ---- CPF/CNPJ Validation Helpers ----
+
+function validateCPF(cpf: string) {
+  const clean = cpf.replace(/\D/g, '');
+  if (clean.length !== 11 || /^(\d)\1{10}$/.test(clean)) return false;
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += parseInt(clean[i]) * (10 - i);
+  let rev = 11 - (sum % 11);
+  if (rev === 10 || rev === 11) rev = 0;
+  if (rev !== parseInt(clean[9])) return false;
+  sum = 0;
+  for (let i = 0; i < 10; i++) sum += parseInt(clean[i]) * (11 - i);
+  rev = 11 - (sum % 11);
+  if (rev === 10 || rev === 11) rev = 0;
+  if (rev !== parseInt(clean[10])) return false;
+  return true;
+}
+
+function validateCNPJ(cnpj: string) {
+  const clean = cnpj.replace(/\D/g, '');
+  if (clean.length !== 14 || /^(\d)\1{13}$/.test(clean)) return false;
+  let size = clean.length - 2;
+  let numbers = clean.substring(0, size);
+  const digits = clean.substring(size);
+  let sum = 0;
+  let pos = size - 7;
+  for (let i = size; i >= 1; i--) {
+    sum += parseInt(numbers[size - i]) * pos--;
+    if (pos < 2) pos = 9;
+  }
+  let results = sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  if (results !== parseInt(digits[0])) return false;
+  size = size + 1;
+  numbers = clean.substring(0, size);
+  sum = 0;
+  pos = size - 7;
+  for (let i = size; i >= 1; i--) {
+    sum += parseInt(numbers[size - i]) * pos--;
+    if (pos < 2) pos = 9;
+  }
+  results = sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  if (results !== parseInt(digits[1])) return false;
+  return true;
+}
+
+function validateDocument(value: string) {
+  const clean = value.replace(/\D/g, '');
+  if (clean.length === 11) return validateCPF(clean);
+  if (clean.length === 14) return validateCNPJ(clean);
+  return false;
+}
+
+export function formatDocument(value: string) {
+  const clean = value.replace(/\D/g, '');
+  if (clean.length <= 11) {
+    return clean
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  }
+  return clean
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d)/, '$1-$2')
+    .substring(0, 18);
+}
+
 // ---- Zod Schemas ----
 
 const customerSchema = z.object({
@@ -40,6 +108,9 @@ const customerSchema = z.object({
     .string()
     .min(10, 'Telefone deve ter pelo menos 10 dígitos')
     .max(15, 'Telefone muito longo'),
+  document: z.string().refine((val) => validateDocument(val), {
+    message: 'CPF ou CNPJ inválido',
+  }),
 });
 
 const shippingSchema = z.object({
@@ -123,7 +194,7 @@ export default function CheckoutPage({
   // Customer form
   const customerForm = useForm<CustomerFormData>({
     resolver: zodResolver(customerSchema),
-    defaultValues: { name: '', email: '', phone: '' },
+    defaultValues: { name: '', email: '', phone: '', document: '' },
   });
 
   // Shipping form
@@ -143,6 +214,29 @@ export default function CheckoutPage({
       recipient_phone: '',
     },
   });
+
+  const zipCodeVal = shippingForm.watch('zip_code');
+
+  useEffect(() => {
+    const cleanCep = (zipCodeVal || '').replace(/\D/g, '');
+    if (cleanCep.length === 8) {
+      const fetchAddress = async () => {
+        try {
+          const res = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
+          const data = await res.json();
+          if (!data.erro) {
+            shippingForm.setValue('street', data.logradouro || '', { shouldValidate: true });
+            shippingForm.setValue('neighborhood', data.bairro || '', { shouldValidate: true });
+            shippingForm.setValue('city', data.localidade || '', { shouldValidate: true });
+            shippingForm.setValue('state', data.uf || '', { shouldValidate: true });
+          }
+        } catch (err) {
+          console.error('Erro ao buscar CEP', err);
+        }
+      };
+      fetchAddress();
+    }
+  }, [zipCodeVal, shippingForm]);
 
   const handleShippingMethodChange = (method: 'store_pickup' | 'delivery') => {
     setShippingMethod(method);
@@ -376,6 +470,17 @@ export default function CheckoutPage({
                 placeholder="Telefone / WhatsApp *"
                 {...customerForm.register('phone')}
                 error={customerForm.formState.errors.phone?.message}
+              />
+              <FormField
+                id="customer-document"
+                label="CPF ou CNPJ"
+                placeholder="CPF ou CNPJ *"
+                {...customerForm.register('document', {
+                  onChange: (e) => {
+                    e.target.value = formatDocument(e.target.value);
+                  },
+                })}
+                error={customerForm.formState.errors.document?.message}
               />
             </div>
           </div>

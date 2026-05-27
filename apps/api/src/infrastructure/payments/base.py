@@ -32,3 +32,7 @@ class PaymentProvider(ABC):
 
     @abstractmethod
     async def handle_webhook(self, payload: dict[str, Any]) -> PaymentResult: ...
+
+    @abstractmethod
+    async def refund_payment(self, provider_id: str, amount: Decimal) -> bool: ...
+

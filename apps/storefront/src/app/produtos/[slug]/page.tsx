@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Smartphone,
   ShieldCheck,
@@ -12,6 +12,8 @@ import {
   Minus,
   Plus,
   ShoppingCart,
+  Star,
+  MessageSquare,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
@@ -38,6 +40,42 @@ export default function ProductDetailPage({
   });
 
   const product = data?.data;
+
+  const queryClient = useQueryClient();
+  const [rating, setRating] = useState(5);
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewSuccess, setReviewSuccess] = useState(false);
+
+  const { data: reviewsData } = useQuery({
+    queryKey: ['reviews', product?.id],
+    queryFn: () => api.get(`/customer/products/${product?.id}/reviews`),
+    enabled: !!product?.id,
+  });
+
+  const reviews = reviewsData?.data || [];
+
+  const submitReviewMutation = useMutation({
+    mutationFn: async () => {
+      return api.post(`/customer/products/${product?.id}/reviews`, {
+        rating,
+        title: reviewTitle,
+        comment: reviewComment,
+      });
+    },
+    onSuccess: () => {
+      setReviewSuccess(true);
+      setReviewTitle('');
+      setReviewComment('');
+      setRating(5);
+      setReviewError(null);
+      queryClient.invalidateQueries({ queryKey: ['reviews', product?.id] });
+    },
+    onError: (err: any) => {
+      setReviewError(err.message || 'Erro ao enviar avaliação. Certifique-se de que está autenticado.');
+    },
+  });
 
   const handleAddToCart = async () => {
     if (!product?.variants.length) return;
@@ -300,6 +338,146 @@ export default function ProductDetailPage({
           </div>
         </div>
       )}
+
+      {/* Reviews Section */}
+      <div className="mt-12 grid md:grid-cols-3 gap-8">
+        {/* Reviews List (2/3 width) */}
+        <div className="md:col-span-2 space-y-6">
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <MessageSquare className="h-5 w-5 text-gold" />
+            Avaliações do Produto
+          </h2>
+
+          {reviews.length === 0 ? (
+            <div className="card-premium p-8 text-center text-premium-muted">
+              Nenhuma avaliação para este produto ainda. Seja o primeiro a avaliar!
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {reviews.map((rev: any) => (
+                <div key={rev.id} className="card-premium p-5 border-l-4 border-l-gold">
+                  <div className="flex justify-between items-start gap-4">
+                    <div>
+                      <h4 className="font-semibold text-premium-text text-sm">
+                        {rev.title || 'Avaliação sem título'}
+                      </h4>
+                      <p className="text-xs text-premium-muted">Por {rev.user_name || 'Cliente'}</p>
+                    </div>
+                    <div className="flex gap-0.5">
+                      {Array.from({ length: 5 }).map((_, idx) => (
+                        <Star
+                          key={idx}
+                          className={`h-3.5 w-3.5 ${
+                            idx < rev.rating ? 'fill-gold text-gold' : 'text-premium-muted'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  {rev.comment && (
+                    <p className="text-xs text-premium-muted mt-3 leading-relaxed">
+                      {rev.comment}
+                    </p>
+                  )}
+                  <p className="text-[10px] text-premium-muted mt-2 text-right">
+                    {new Date(rev.created_at).toLocaleDateString('pt-BR')}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Submit Review Form (1/3 width) */}
+        <div>
+          <div className="card-premium p-6 sticky top-6">
+            <h3 className="font-bold text-lg mb-4 text-premium-text">Deixe sua Avaliação</h3>
+
+            {reviewSuccess ? (
+              <div className="p-4 bg-green-500/10 border border-green-500/20 text-green-400 text-xs rounded-xl text-center">
+                Sua avaliação foi enviada com sucesso e está aguardando moderação!
+                <Button
+                  className="mt-3 w-full"
+                  size="sm"
+                  onClick={() => setReviewSuccess(false)}
+                >
+                  Avaliar Novamente
+                </Button>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submitReviewMutation.mutate();
+                }}
+                className="space-y-4"
+              >
+                <div>
+                  <label className="block text-xs text-premium-muted mb-1">Nota</label>
+                  <div className="flex gap-1">
+                    {Array.from({ length: 5 }).map((_, idx) => {
+                      const starVal = idx + 1;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setRating(starVal)}
+                          className="focus:outline-none"
+                        >
+                          <Star
+                            className={`h-6 w-6 transition-all ${
+                              starVal <= rating
+                                ? 'fill-gold text-gold scale-110'
+                                : 'text-premium-muted hover:text-gold/50'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="review-title" className="sr-only">Título</label>
+                  <input
+                    id="review-title"
+                    type="text"
+                    placeholder="Título da avaliação"
+                    value={reviewTitle}
+                    onChange={(e) => setReviewTitle(e.target.value)}
+                    className="input-premium w-full text-xs"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="review-comment" className="sr-only">Comentário</label>
+                  <textarea
+                    id="review-comment"
+                    placeholder="Escreva seu comentário..."
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    rows={4}
+                    className="input-premium w-full text-xs resize-none"
+                  />
+                </div>
+
+                {reviewError && (
+                  <p className="text-xs text-danger">{reviewError}</p>
+                )}
+
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={submitReviewMutation.isPending}
+                >
+                  {submitReviewMutation.isPending ? 'Enviando...' : 'Enviar Avaliação'}
+                </Button>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

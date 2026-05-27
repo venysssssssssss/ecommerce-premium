@@ -40,7 +40,6 @@ class NotificationChannelAdapter(ABC):
 # Email Channel (SMTP via Mailpit in dev)
 # ============================================================
 
-
 class EmailChannel(NotificationChannelAdapter):
     channel = NotificationChannel.EMAIL
 
@@ -62,8 +61,34 @@ class EmailChannel(NotificationChannelAdapter):
         metadata: dict[str, Any] | None = None,
     ) -> bool:
         try:
+            import json
+            from apps.api.src.core.security import decrypt_value
+
+            host = self.host
+            port = self.port
+            from_address = self.from_address
+            from_name = ""
+            user = ""
+            password = ""
+
+            store = metadata.get("store") if metadata else None
+            if store:
+                try:
+                    s_data = json.loads(store.settings) if store.settings else {}
+                except Exception:
+                    s_data = {}
+                host = s_data.get("smtp_host") or host
+                port = int(s_data.get("smtp_port") or port)
+                from_address = s_data.get("smtp_from_email") or from_address
+                from_name = s_data.get("smtp_from_name") or ""
+                user = s_data.get("smtp_user") or ""
+                password = decrypt_value(s_data.get("smtp_password", ""))
+
             msg = MIMEMultipart("alternative")
-            msg["From"] = self.from_address
+            if from_name:
+                msg["From"] = f"{from_name} <{from_address}>"
+            else:
+                msg["From"] = from_address
             msg["To"] = to
             msg["Subject"] = subject
             msg.attach(MIMEText(body, "plain", "utf-8"))
@@ -76,24 +101,40 @@ class EmailChannel(NotificationChannelAdapter):
                 self._send_sync,
                 to,
                 msg.as_string(),
+                host,
+                port,
+                from_address,
+                user,
+                password,
             )
             logger.info(
                 "email_sent",
                 to=to,
                 subject=subject,
-                host=self.host,
-                port=self.port,
+                host=host,
+                port=port,
             )
             return True
         except Exception as exc:
             logger.error("email_send_failed", to=to, error=str(exc))
             return False
 
-    def _send_sync(self, to: str, message: str) -> None:
-        with smtplib.SMTP(self.host, self.port) as server:
-            server.sendmail(self.from_address, to, message)
-
-
+    def _send_sync(
+        self,
+        to: str,
+        message: str,
+        host: str,
+        port: int,
+        from_address: str,
+        user: str = "",
+        password: str = "",
+    ) -> None:
+        with smtplib.SMTP(host, port) as server:
+            if port == 587:
+                server.starttls()
+            if user and password:
+                server.login(user, password)
+            server.sendmail(from_address, to, message)
 # ============================================================
 # WhatsApp Channel (fake - logs to console)
 # ============================================================

@@ -167,7 +167,24 @@ async def invite_user(
     await db.commit()
 
     invite_token = secrets.token_urlsafe(32)
-    print(f"[DEV] Invite for {body.email}: /login?invite={invite_token} temp_pass={temp_password}")
+    
+    # Send invite email using dynamic SMTP configurations from store settings
+    from apps.api.src.domain.notifications.channels import EmailChannel
+    from apps.api.src.core.config import settings
+
+    email_channel = EmailChannel()
+    invite_url = f"{settings.admin_app_url}/cadastro?invite={invite_token}"
+    email_body = (
+        f"Olá!\n\nVocê foi convidado para participar da loja {store.name} como {body.role}.\n"
+        f"Use o link abaixo para concluir seu cadastro:\n\n{invite_url}\n\n"
+        f"Sua senha temporária é: {temp_password}\n\nSeja bem-vindo!"
+    )
+    await email_channel.send(
+        to=body.email,
+        subject=f"Convite para a loja {store.name}",
+        body=email_body,
+        metadata={"store": store}
+    )
 
     return {
         "data": {

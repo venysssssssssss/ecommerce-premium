@@ -195,6 +195,17 @@ class MercadoPagoProvider(PaymentProvider):
             error=None if success else f"Payment {status}",
         )
 
+    async def refund_payment(self, provider_id: str, amount: Decimal) -> bool:
+        if not settings.mercado_pago_access_token:
+            return True
+        url = f"https://api.mercadopago.com/v1/payments/{provider_id}/refunds"
+        headers = _get_headers()
+        payload = {"amount": float(amount)}
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.post(url, json=payload, headers=headers)
+        return resp.is_success
+
+
 
 def verify_mp_webhook(payload: dict[str, Any] | str, signature: str) -> bool:
     """Verify Mercado Pago webhook signature.

@@ -418,3 +418,31 @@ def anonymize_personal_data(data: dict[str, Any]) -> dict[str, Any]:
         else:
             anonymized[key] = value
     return anonymized
+
+
+def _get_fernet() -> Any:
+    import base64
+    from cryptography.fernet import Fernet
+    key = hashlib.sha256(settings.api_secret_key.encode()).digest()
+    return Fernet(base64.urlsafe_b64encode(key))
+
+
+def encrypt_value(value: str) -> str:
+    if not value:
+        return ""
+    try:
+        f = _get_fernet()
+        return str(f.encrypt(value.encode()).decode())
+    except Exception:
+        return value
+
+
+def decrypt_value(value: str) -> str:
+    if not value:
+        return ""
+    try:
+        f = _get_fernet()
+        return str(f.decrypt(value.encode()).decode())
+    except Exception:
+        return value
+

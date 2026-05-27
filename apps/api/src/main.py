@@ -4,11 +4,14 @@ import os as _os
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from apps.api.src.core.database import get_db
 
 from apps.api.src.api.v1.router import api_router
 from apps.api.src.core.config import settings
@@ -149,6 +152,16 @@ async def readiness_check() -> dict[str, Any] | JSONResponse:
         return JSONResponse(status_code=503, content={"status": "not_ready", "error": str(e)})
 
 
+@app.get("/health/ready")
+async def health_ready() -> dict[str, Any] | JSONResponse:
+    return await readiness_check()
+
+
+@app.get("/health/deep")
+async def health_deep() -> dict[str, Any]:
+    return await health_check()
+
+
 @app.get("/metrics")
 async def metrics() -> Any:
     from prometheus_client import REGISTRY
@@ -157,3 +170,21 @@ async def metrics() -> Any:
         content=generate_latest(REGISTRY).decode(),
         media_type=CONTENT_TYPE_LATEST,
     )
+
+
+@app.get("/api/v1/public/domains/check")
+async def check_domain(
+    domain: str,
+    db: AsyncSession = Depends(get_db),
+) -> JSONResponse:
+    from sqlalchemy import select
+    from apps.api.src.core.database import get_db
+    from apps.api.src.infrastructure.db.models import Store
+
+    result = await db.execute(
+        select(Store).where((Store.domain == domain) | (Store.slug == domain))
+    )
+    store = result.scalar_one_or_none()
+    if store and store.is_active:
+        return JSONResponse(status_code=200, content={"allowed": True})
+    return JSONResponse(status_code=404, content={"allowed": False})

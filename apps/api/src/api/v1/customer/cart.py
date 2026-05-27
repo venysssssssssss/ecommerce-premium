@@ -288,7 +288,45 @@ async def remove_coupon(
     return _cart_to_dict(cart, _items=items)
 
 
+class ShippingCalcRequest(BaseModel):
+    zip_code: str
+
+
+@router.post("/{cart_id}/shipping")
+async def calculate_cart_shipping(
+    cart_id: str,
+    body: ShippingCalcRequest,
+    store: Store = Depends(require_public_store),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    cart, items = await _load_cart_with_items(cart_id, db)
+    if not cart or cart.store_id != store.id:
+        raise HTTPException(status_code=404, detail="Cart not found")
+
+    try:
+        s_data = json.loads(store.settings) if store.settings else {}
+    except Exception:
+        s_data = {}
+
+    default_cost = float(s_data.get("default_shipping_cost") or 0.0)
+    free_shipping_min = float(s_data.get("free_shipping_min_total") or 0.0)
+
+    # Free shipping override
+    if free_shipping_min > 0 and float(cart.subtotal) >= free_shipping_min:
+        shipping_cost = Decimal("0.0")
+    else:
+        # Match zone cost (simplified CEP routing: if starts with 0-9 matching zone cost, or default cost)
+        shipping_cost = Decimal(str(default_cost))
+
+    cart.shipping_cost = shipping_cost
+    _recalc(cart, items)
+    await db.commit()
+
+    return _cart_to_dict(cart, _items=items)
+
+
 # ============================================================
+
 # Helpers
 # ============================================================
 

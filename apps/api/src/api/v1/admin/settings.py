@@ -18,10 +18,52 @@ router = APIRouter(
 )
 
 
+from apps.api.src.core.security import encrypt_value, decrypt_value
+
+router = APIRouter(
+    dependencies=[Depends(require_auth), Depends(require_permission("manage_settings"))]
+)
+
+
 class SettingsUpdate(BaseModel):
     name: str | None = None
     currency: str | None = None
     timezone: str | None = None
+    # Custom storefront settings
+    logo_url: str | None = None
+    favicon_url: str | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    contact_address: str | None = None
+    cnpj: str | None = None
+    
+    # Payment settings
+    pix_key_type: str | None = None
+    pix_key: str | None = None
+    card_gateway_enabled: bool | None = None
+    card_gateway_api_key: str | None = None
+    simulation_mode: bool | None = None
+    
+    # Shipping settings
+    default_shipping_cost: float | None = None
+    free_shipping_min_total: float | None = None
+    shipping_zones: str | None = None
+    
+    # SMTP settings
+    smtp_host: str | None = None
+    smtp_port: int | None = None
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str | None = None
+    smtp_from_name: str | None = None
+    
+    # Marketing / Analytics integrations
+    meta_pixel_id: str | None = None
+    meta_pixel_enabled: bool | None = None
+    ga4_measurement_id: str | None = None
+    ga4_enabled: bool | None = None
+
+    # Notification webhook settings (legacy/outbox routing)
     email_notifications: bool | None = None
     whatsapp_notifications: bool | None = None
     sms_notifications: bool | None = None
@@ -36,9 +78,14 @@ async def get_settings(
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
     try:
-        settings = json.loads(store.settings) if store.settings else {}
+        settings_data = json.loads(store.settings) if store.settings else {}
     except json.JSONDecodeError:
-        settings = {}
+        settings_data = {}
+
+    # Mask sensitive credentials
+    for key in ["card_gateway_api_key", "smtp_password"]:
+        if settings_data.get(key):
+            settings_data[key] = "********"
 
     return {
         "data": {
@@ -49,7 +96,7 @@ async def get_settings(
             "currency": store.currency,
             "timezone": store.timezone,
             "is_active": store.is_active,
-            "settings": settings,
+            "settings": settings_data,
         }
     }
 
@@ -72,7 +119,68 @@ async def update_settings(
     if body.timezone is not None:
         store.timezone = body.timezone
 
-    # Merge notification settings
+    # Storefront settings
+    if body.logo_url is not None:
+        current_settings["logo_url"] = body.logo_url
+    if body.favicon_url is not None:
+        current_settings["favicon_url"] = body.favicon_url
+    if body.contact_email is not None:
+        current_settings["contact_email"] = body.contact_email
+    if body.contact_phone is not None:
+        current_settings["contact_phone"] = body.contact_phone
+    if body.contact_address is not None:
+        current_settings["contact_address"] = body.contact_address
+    if body.cnpj is not None:
+        current_settings["cnpj"] = body.cnpj
+
+    # Payment settings
+    if body.pix_key_type is not None:
+        current_settings["pix_key_type"] = body.pix_key_type
+    if body.pix_key is not None:
+        current_settings["pix_key"] = body.pix_key
+    if body.card_gateway_enabled is not None:
+        current_settings["card_gateway_enabled"] = body.card_gateway_enabled
+    if body.simulation_mode is not None:
+        current_settings["simulation_mode"] = body.simulation_mode
+    if body.card_gateway_api_key is not None:
+        # Avoid overwriting with mask or empty string
+        if body.card_gateway_api_key != "********" and body.card_gateway_api_key.strip() != "":
+            current_settings["card_gateway_api_key"] = encrypt_value(body.card_gateway_api_key)
+
+    # Shipping settings
+    if body.default_shipping_cost is not None:
+        current_settings["default_shipping_cost"] = body.default_shipping_cost
+    if body.free_shipping_min_total is not None:
+        current_settings["free_shipping_min_total"] = body.free_shipping_min_total
+    if body.shipping_zones is not None:
+        current_settings["shipping_zones"] = body.shipping_zones
+
+    # SMTP settings
+    if body.smtp_host is not None:
+        current_settings["smtp_host"] = body.smtp_host
+    if body.smtp_port is not None:
+        current_settings["smtp_port"] = body.smtp_port
+    if body.smtp_user is not None:
+        current_settings["smtp_user"] = body.smtp_user
+    if body.smtp_from_email is not None:
+        current_settings["smtp_from_email"] = body.smtp_from_email
+    if body.smtp_from_name is not None:
+        current_settings["smtp_from_name"] = body.smtp_from_name
+    if body.smtp_password is not None:
+        if body.smtp_password != "********" and body.smtp_password.strip() != "":
+            current_settings["smtp_password"] = encrypt_value(body.smtp_password)
+
+    # Marketing integrations
+    if body.meta_pixel_id is not None:
+        current_settings["meta_pixel_id"] = body.meta_pixel_id
+    if body.meta_pixel_enabled is not None:
+        current_settings["meta_pixel_enabled"] = body.meta_pixel_enabled
+    if body.ga4_measurement_id is not None:
+        current_settings["ga4_measurement_id"] = body.ga4_measurement_id
+    if body.ga4_enabled is not None:
+        current_settings["ga4_enabled"] = body.ga4_enabled
+
+    # Webhooks (Legacy/outbox webhook configs)
     if body.email_notifications is not None:
         current_settings["email_notifications"] = body.email_notifications
     if body.whatsapp_notifications is not None:
@@ -91,6 +199,11 @@ async def update_settings(
     store.settings = json.dumps(current_settings)
     await db.commit()
 
+    # Mask sensitive credentials in response
+    for key in ["card_gateway_api_key", "smtp_password"]:
+        if current_settings.get(key):
+            current_settings[key] = "********"
+
     return {
         "data": {
             "id": str(store.id),
@@ -103,3 +216,70 @@ async def update_settings(
             "settings": current_settings,
         }
     }
+
+
+@router.get("/payment/test")
+async def test_payment_connection(
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    try:
+        s_data = json.loads(store.settings) if store.settings else {}
+    except json.JSONDecodeError:
+        s_data = {}
+
+    api_key_enc = s_data.get("card_gateway_api_key", "")
+    api_key = decrypt_value(api_key_enc)
+    simulation_mode = s_data.get("simulation_mode", True)
+
+    if simulation_mode:
+        return {"data": {"ok": True, "message": "Modo simulação ativo. Conexão OK."}}
+
+    if not api_key:
+        raise HTTPException(status_code=400, detail="Chave de API do gateway não configurada.")
+
+    # Simple call to Stripe to test key
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(
+                "https://api.stripe.com/v1/balance",
+                headers={"Authorization": f"Bearer {api_key}"}
+            )
+        if resp.status_code == 200:
+            return {"data": {"ok": True, "message": "Conexão com Stripe estabelecida!"}}
+        else:
+            err_msg = resp.json().get("error", {}).get("message", "Erro desconhecido")
+            raise HTTPException(status_code=400, detail=f"Erro Stripe: {err_msg}")
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Erro de conexão: {str(exc)}")
+
+
+@router.get("/email/test")
+async def test_email_connection(
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    try:
+        s_data = json.loads(store.settings) if store.settings else {}
+    except json.JSONDecodeError:
+        s_data = {}
+
+    host = s_data.get("smtp_host", "")
+    port = int(s_data.get("smtp_port", 587))
+    user = s_data.get("smtp_user", "")
+    pass_enc = s_data.get("smtp_password", "")
+    password = decrypt_value(pass_enc)
+
+    if not host:
+        raise HTTPException(status_code=400, detail="Servidor SMTP não configurado.")
+
+    import aiosmtplib
+    try:
+        smtp = aiosmtplib.SMTP(hostname=host, port=port, use_tls=(port == 465))
+        await smtp.connect()
+        if user and password:
+            await smtp.login(user, password)
+        await smtp.quit()
+        return {"data": {"ok": True, "message": "Conexão SMTP estabelecida com sucesso!"}}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Erro SMTP: {str(exc)}")
+

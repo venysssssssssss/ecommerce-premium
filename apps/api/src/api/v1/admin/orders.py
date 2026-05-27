@@ -205,6 +205,26 @@ async def update_order_status(
     old_status = order.status
     order.status = body.status
 
+    # Trigger refund if order was paid and is now canceled
+    if body.status == "canceled" and old_status in ("paid", "confirmed", "shipped", "delivered"):
+        payment_res = await db.execute(
+            select(OrderPayment).where(
+                OrderPayment.order_id == order.id,
+                OrderPayment.status == "approved",
+            )
+        )
+        payments = payment_res.scalars().all()
+        for p in payments:
+            try:
+                from apps.api.src.infrastructure.payments.factory import get_payment_provider
+                provider = get_payment_provider()
+                if p.external_id:
+                    refund_ok = await provider.refund_payment(p.external_id, p.amount)
+                    if refund_ok:
+                        p.status = "refunded"
+            except Exception:
+                pass
+
     history = OrderStatusHistory(
         order_id=order.id,
         old_status=old_status,
@@ -214,6 +234,7 @@ async def update_order_status(
     )
     db.add(history)
     await db.commit()
+
 
     return {
         "data": {

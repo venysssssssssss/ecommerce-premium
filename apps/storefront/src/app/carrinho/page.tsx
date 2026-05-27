@@ -1,9 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Trash2, Plus, Minus, ShoppingCart, ArrowRight, Tag, PackageOpen } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingCart, ArrowRight, Tag, PackageOpen, Truck } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
 import { formatPrice } from '@/lib/format';
@@ -15,6 +16,8 @@ export default function CartPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { cartId, setCartId, setCart, clearCart } = useCartStore();
+  const [zipCode, setZipCode] = useState('');
+  const [shippingError, setShippingError] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery<ApiResponse<Cart>>({
     queryKey: ['cart', cartId],
@@ -23,6 +26,30 @@ export default function CartPage() {
   });
 
   const cart = data?.data;
+
+  const calculateShippingMutation = useMutation({
+    mutationFn: async (cep: string) => {
+      return api.post(`/cart/${cartId}/shipping`, { zip_code: cep });
+    },
+    onSuccess: (res: any) => {
+      if (res.data) setCart(res.data);
+      queryClient.invalidateQueries({ queryKey: ['cart', cartId] });
+      setShippingError(null);
+    },
+    onError: (err: any) => {
+      setShippingError(err.message || 'Erro ao calcular frete');
+    },
+  });
+
+  const handleCalculateShipping = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCep = zipCode.replace(/\D/g, '');
+    if (cleanCep.length !== 8) {
+      setShippingError('CEP inválido (deve conter 8 dígitos)');
+      return;
+    }
+    calculateShippingMutation.mutate(cleanCep);
+  };
 
   const updateItemMutation = useMutation({
     mutationFn: async ({ itemId, quantity }: { itemId: string; quantity: number }) => {
@@ -259,6 +286,37 @@ export default function CartPage() {
               {removeCouponMutation.isPending ? 'Removendo...' : 'Remover'}
             </button>
           </div>
+        </div>
+
+      {/* Shipping Calculation */}
+      <div className="card-premium p-4 mb-6">
+        <div className="flex items-center gap-2 mb-3">
+          <Truck className="h-4 w-4 text-gold" aria-hidden="true" />
+          <span className="text-sm font-medium text-premium-text">Calcular frete</span>
+        </div>
+        <form onSubmit={handleCalculateShipping} className="flex gap-2">
+          <label htmlFor="shipping-input" className="sr-only">
+            CEP de destino
+          </label>
+          <input
+            id="shipping-input"
+            name="zip_code"
+            value={zipCode}
+            onChange={(e) => setZipCode(e.target.value)}
+            placeholder="00000-000"
+            className="input-premium flex-1 text-sm"
+          />
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            disabled={calculateShippingMutation.isPending}
+          >
+            {calculateShippingMutation.isPending ? '...' : 'Calcular'}
+          </Button>
+        </form>
+        {shippingError && (
+          <p className="text-xs text-danger mt-2">{shippingError}</p>
         )}
       </div>
 

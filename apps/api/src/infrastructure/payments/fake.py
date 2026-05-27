@@ -29,3 +29,7 @@ class FakePaymentProvider(PaymentProvider):
     async def handle_webhook(self, payload: dict[str, Any]) -> PaymentResult:
         provider_id = payload.get("id", "")
         return PaymentResult(success=True, provider_id=provider_id)
+
+    async def refund_payment(self, provider_id: str, amount: Decimal) -> bool:
+        return True
+
