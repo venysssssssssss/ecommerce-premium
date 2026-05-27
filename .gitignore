@@ -52,3 +52,4 @@ temp/
 .claude/
 .dual-graph/
 .dual-graph-context/
+.worktrees/
