@@ -1,49 +1,124 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { headers } from 'next/headers';
+import {
+  Space_Grotesk,
+  IBM_Plex_Mono,
+  Anton,
+  IBM_Plex_Sans,
+  DM_Serif_Display,
+  DM_Sans,
+  DM_Mono,
+  Instrument_Serif,
+  Inter,
+  JetBrains_Mono,
+} from 'next/font/google';
 import './globals.css';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Providers } from '@/components/layout/Providers';
 import { CookieConsent } from '@/components/layout/CookieConsent';
+import { resolveStoreConfig } from '@/lib/theme';
+import { themeToCSS, isDarkTheme } from '@thuram/ui';
+import type { StoreConfig } from '@thuram/ui';
 
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-inter',
-});
+// ─── Static font imports (all templates) ───
+// Only the active template's fonts will be referenced via CSS vars.
+// next/font handles subsetting + preload optimization.
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], display: 'swap', variable: '--next-space-grotesk' });
+const ibmPlexMono  = IBM_Plex_Mono({ weight: ['400','500','600'], subsets: ['latin'], display: 'swap', variable: '--next-ibm-plex-mono' });
+const anton        = Anton({ weight: '400', subsets: ['latin'], display: 'swap', variable: '--next-anton' });
+const ibmPlexSans  = IBM_Plex_Sans({ weight: ['400','500','600','700'], subsets: ['latin'], display: 'swap', variable: '--next-ibm-plex-sans' });
+const dmSerifDisplay = DM_Serif_Display({ weight: '400', subsets: ['latin'], display: 'swap', variable: '--next-dm-serif-display', style: ['normal','italic'] });
+const dmSans       = DM_Sans({ subsets: ['latin'], display: 'swap', variable: '--next-dm-sans' });
+const dmMono       = DM_Mono({ weight: ['400','500'], subsets: ['latin'], display: 'swap', variable: '--next-dm-mono' });
+const instrumentSerif = Instrument_Serif({ weight: '400', subsets: ['latin'], display: 'swap', variable: '--next-instrument-serif', style: ['normal','italic'] });
+const inter        = Inter({ subsets: ['latin'], display: 'swap', variable: '--next-inter' });
+const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--next-jetbrains-mono' });
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Thuram Cell — Celulares, Acessórios e Assistência Técnica',
-    template: '%s | Thuram Cell',
-  },
-  description:
-    'Loja premium de celulares seminovos, capinhas, películas, carregadores, fones e acessórios mobile. Assistência técnica especializada.',
-  keywords: [
-    'celulares',
-    'capinhas',
-    'películas',
-    'acessórios mobile',
-    'iPhone seminovo',
-    'assistência técnica',
-    'Thuram Cell',
-  ],
-  openGraph: {
-    type: 'website',
-    locale: 'pt_BR',
-    siteName: 'Thuram Cell',
-    title: 'Thuram Cell — Celulares e Acessórios Premium',
-    description: 'Sua loja de tecnologia mobile com qualidade e garantia.',
-  },
+// ─── All font class names joined for <html> ───
+const allFontVars = [
+  spaceGrotesk.variable,
+  ibmPlexMono.variable,
+  anton.variable,
+  ibmPlexSans.variable,
+  dmSerifDisplay.variable,
+  dmSans.variable,
+  dmMono.variable,
+  instrumentSerif.variable,
+  inter.variable,
+  jetbrainsMono.variable,
+].join(' ');
+
+// ─── Map font family names → next/font CSS variable ───
+const FONT_VAR_MAP: Record<string, string> = {
+  'Space Grotesk':     'var(--next-space-grotesk)',
+  'IBM Plex Mono':     'var(--next-ibm-plex-mono)',
+  'Anton':             'var(--next-anton)',
+  'IBM Plex Sans':     'var(--next-ibm-plex-sans)',
+  'DM Serif Display':  'var(--next-dm-serif-display)',
+  'DM Sans':           'var(--next-dm-sans)',
+  'DM Mono':           'var(--next-dm-mono)',
+  'Instrument Serif':  'var(--next-instrument-serif)',
+  'Geist':             'var(--next-inter)',
+  'JetBrains Mono':    'var(--next-jetbrains-mono)',
 };
 
-export default function RootLayout({
+function resolveFontVar(fontName: string, fallback: string): string {
+  const cssVar = FONT_VAR_MAP[fontName];
+  return cssVar ? `${cssVar}, ${fallback}` : `"${fontName}", ${fallback}`;
+}
+
+// ─── Build inline CSS vars from store config ───
+function buildThemeStyle(config: StoreConfig): React.CSSProperties {
+  const baseVars = themeToCSS(config.theme);
+  // Override font vars to use next/font optimized refs
+  return {
+    ...baseVars,
+    '--font-display': resolveFontVar(config.theme.fonts.display, 'serif'),
+    '--font-body':    resolveFontVar(config.theme.fonts.body, 'sans-serif'),
+    '--font-mono':    resolveFontVar(config.theme.fonts.mono, 'monospace'),
+  } as React.CSSProperties;
+}
+
+// ─── Dynamic metadata ───
+export async function generateMetadata(): Promise<Metadata> {
+  const headerList = await headers();
+  const host = headerList.get('host') || 'localhost:3000';
+  const config = await resolveStoreConfig(host);
+
+  return {
+    title: {
+      default: config.store.name,
+      template: `%s | ${config.store.name}`,
+    },
+    description: `${config.store.name} — sua loja online`,
+    openGraph: {
+      type: 'website',
+      locale: 'pt_BR',
+      siteName: config.store.name,
+      title: config.store.name,
+    },
+  };
+}
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const headerList = await headers();
+  const host = headerList.get('host') || 'localhost:3000';
+  const config = await resolveStoreConfig(host);
+  const themeStyle = buildThemeStyle(config);
+  const dark = isDarkTheme(config.theme.tokens);
+
   return (
-    <html lang="pt-BR" className={inter.variable}>
+    <html
+      lang="pt-BR"
+      className={allFontVars}
+      style={themeStyle}
+      data-theme={dark ? 'dark' : 'light'}
+    >
       <head>
         <script
           type="application/ld+json"
@@ -51,19 +126,15 @@ export default function RootLayout({
             __html: JSON.stringify({
               '@context': 'https://schema.org',
               '@type': 'Organization',
-              name: 'Thuram Cell',
-              url: 'https://thuramcell.com.br',
-              description: 'Loja premium de celulares seminovos e acessórios mobile',
-              contactPoint: {
-                '@type': 'ContactPoint',
-                telephone: '+55-11-99999-9999',
-                contactType: 'customer service',
-                availableLanguage: ['Portuguese'],
-              },
-              sameAs: [
-                'https://instagram.com/thuramcell',
-                'https://wa.me/5511999999999',
-              ],
+              name: config.store.name,
+              url: `https://${host}`,
+              contactPoint: config.theme.wordmark
+                ? {
+                    '@type': 'ContactPoint',
+                    contactType: 'customer service',
+                    availableLanguage: ['Portuguese'],
+                  }
+                : undefined,
             }),
           }}
         />
@@ -73,19 +144,19 @@ export default function RootLayout({
             __html: JSON.stringify({
               '@context': 'https://schema.org',
               '@type': 'WebSite',
-              name: 'Thuram Cell',
-              url: 'https://thuramcell.com.br',
+              name: config.store.name,
+              url: `https://${host}`,
               potentialAction: {
                 '@type': 'SearchAction',
-                target: 'https://thuramcell.com.br/produtos?q={search_term_string}',
+                target: `https://${host}/produtos?q={search_term_string}`,
                 'query-input': 'required name=search_term_string',
               },
             }),
           }}
         />
       </head>
-      <body className="min-h-screen bg-surface-black flex flex-col">
-        <Providers>
+      <body className="min-h-screen flex flex-col bg-paper text-ink">
+        <Providers storeConfig={config}>
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />

@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from apps.api.src.core.database import get_db
+from apps.api.src.domain.stores.schemas import parse_store_settings
+from apps.api.src.infrastructure.cache.store_config import store_config_cache
+from apps.api.src.infrastructure.db.models import Store
+
+router = APIRouter()
+
+
+def _storefront_payload(store: Store) -> dict[str, Any]:
+    try:
+        raw_settings = json.loads(store.settings) if store.settings else {}
+    except json.JSONDecodeError:
+        raw_settings = {}
+
+    settings = parse_store_settings(raw_settings)
+    dumped = settings.model_dump(mode="json")
+    return {
+        "theme": dumped["theme"],
+        "merch": dumped["merch"],
+        "store": {
+            "name": store.name,
+            "slug": store.slug,
+            "currency": store.currency,
+            "timezone": store.timezone,
+        },
+    }
+
+
+def _store_slug_from_request(request: Request, store: str | None) -> str | None:
+    if store:
+        return store
+    host = request.headers.get("host", "").split(":", 1)[0].strip().lower()
+    return host or None
+
+
+@router.get("/storefront/config")
+async def get_storefront_config(
+    request: Request,
+    store: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    store_slug = _store_slug_from_request(request, store)
+    if not store_slug:
+        raise HTTPException(status_code=400, detail="store query param or Host header is required")
+
+    cached = await store_config_cache.get(store_slug)
+    if cached is not None:
+        return cached
+
+    result = await db.execute(
+        select(Store).where(
+            ((Store.slug == store_slug) | (Store.domain == store_slug)),
+            Store.is_active.is_(True),
+        )
+    )
+    resolved_store = result.scalar_one_or_none()
+    if resolved_store is None:
+        raise HTTPException(status_code=404, detail="Store not found")
+
+    payload = _storefront_payload(resolved_store)
+    await store_config_cache.set(resolved_store.slug, payload, ttl=60)
+    if store_slug != resolved_store.slug:
+        await store_config_cache.set(store_slug, payload, ttl=60)
+    return payload

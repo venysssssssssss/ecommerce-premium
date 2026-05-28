@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vitrine Editorial — Proposta de direção</title>
+<meta name="viewport" content="width=1280">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* -------- tokens -------- */
+  :root {
+    --paper:        #EFEBE2;
+    --paper-2:      #E6E1D5;
+    --card:         #F6F3EB;
+    --ink:          #0D0C0A;
+    --ink-2:        #2A2823;
+    --subtle:       #524F47;
+    --mute:         #8B867A;
+    --hair:         rgba(13,12,10,0.14);
+    --hair-strong:  rgba(13,12,10,0.28);
+
+    /* Thuram Cell tenant tokens */
+    --accent:       #B8472C;   /* burnt terracotta */
+    --accent-soft:  #E9C9B7;
+    --accent-ink:   #6B2412;
+    --alert:        #C12E1F;
+
+    --display: "Instrument Serif", "Times New Roman", serif;
+    --body:    "Geist", system-ui, -apple-system, sans-serif;
+    --mono:    "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+
+    --maxw: 1240px;
+  }
+
+  *,*::before,*::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-weight: 400;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* page paper texture — subtle CSS noise, no SVG figures */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      radial-gradient(rgba(13,12,10,0.025) 1px, transparent 1px),
+      radial-gradient(rgba(13,12,10,0.018) 1px, transparent 1px);
+    background-size: 3px 3px, 7px 7px;
+    background-position: 0 0, 1px 2px;
+    mix-blend-mode: multiply;
+    opacity: .65;
+  }
+
+  /* -------- typography -------- */
+  .display {
+    font-family: var(--display);
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    line-height: 0.92;
+  }
+  .display em, .display i { font-style: italic; }
+  .mono { font-family: var(--mono); font-weight: 500; }
+  .micro {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--subtle);
+  }
+  h1,h2,h3,h4 { margin: 0; font-weight: 400; }
+  p { margin: 0; }
+  a { color: inherit; text-decoration: none; }
+
+  /* -------- structure -------- */
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 36px; position: relative; z-index: 1; }
+  .full { position: relative; z-index: 1; }
+
+  hr.rule { border: 0; border-top: 1px solid var(--hair); margin: 0; }
+  hr.rule-strong { border: 0; border-top: 1px solid var(--hair-strong); margin: 0; }
+  hr.rule-double { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 0; }
+
+  /* -------- cover -------- */
+  .cover {
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 28px 0 0;
+    margin-bottom: 0;
+  }
+  .cover-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 0;
+    padding: 0 0 22px;
+    border-bottom: 1px solid var(--hair);
+  }
+  .cover-meta > div { padding: 0 16px; }
+  .cover-meta > div + div { border-left: 1px solid var(--hair); }
+  .cover-meta .lab { display:block; color: var(--mute); margin-bottom: 6px; }
+  .cover-meta .val { font-family: var(--mono); font-size: 12px; }
+
+  .cover-title { padding: 88px 0 96px; position: relative; }
+  .cover-title h1 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 184px;
+    line-height: 0.86;
+    letter-spacing: -0.025em;
+  }
+  .cover-title h1 .it { font-style: italic; color: var(--accent); }
+  .cover-title h1 .small {
+    font-family: var(--body);
+    font-weight: 500;
+    font-size: 18px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink);
+    display: inline-block;
+    transform: translateY(-110px);
+    margin-left: 12px;
+  }
+  .cover-deck {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    padding: 24px 0 28px;
+    border-top: 1px solid var(--ink);
+  }
+  .cover-deck p { font-size: 17px; line-height: 1.45; color: var(--ink-2); max-width: 52ch; }
+  .cover-deck .right {
+    display: flex; flex-direction: column; gap: 14px;
+    font-family: var(--mono); font-size: 12px;
+  }
+  .cover-deck .right .row { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--hair-strong); padding-bottom: 6px; }
+  .cover-deck .right .row span:last-child { color: var(--ink); font-weight: 500; }
+
+  /* -------- section header -------- */
+  .sect {
+    padding: 96px 0 56px;
+  }
+  .sect-hd {
+    display: grid;
+    grid-template-columns: 110px 1fr auto;
+    gap: 24px;
+    align-items: end;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 16px;
+    margin-bottom: 40px;
+  }
+  .sect-hd .num {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sect-hd .title {
+    font-family: var(--display);
+    font-size: 56px;
+    line-height: 1;
+    letter-spacing: -0.012em;
+  }
+  .sect-hd .title em { color: var(--accent); }
+  .sect-hd .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    padding-bottom: 6px;
+  }
+
+  /* -------- two-col bodies -------- */
+  .two {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 56px;
+    padding-top: 6px;
+  }
+  .two h3.kicker {
+    font-family: var(--display);
+    font-size: 28px;
+    line-height: 1.05;
+  }
+  .two h3.kicker em { color: var(--accent); }
+  .two .body p + p { margin-top: 14px; }
+  .two .body p { font-size: 16px; line-height: 1.55; color: var(--ink-2); max-width: 64ch; }
+
+  /* -------- chip / pill -------- */
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--hair-strong);
+    border-radius: 999px;
+    padding: 3px 9px 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: transparent;
+  }
+  .chip.fill { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .chip.acc { background: var(--accent); color: #FFF8F2; border-color: var(--accent); }
+  .chip.outline-acc { color: var(--accent); border-color: var(--accent); }
+
+  /* -------- bullet list (job-tagged) -------- */
+  ol.jobs { list-style: none; margin: 0; padding: 0; counter-reset: jl; }
+  ol.jobs > li {
+    counter-increment: jl;
+    display: grid;
+    grid-template-columns: 56px 1fr 180px;
+    gap: 24px;
+    align-items: start;
+    padding: 22px 0;
+    border-top: 1px solid var(--hair);
+  }
+  ol.jobs > li:last-child { border-bottom: 1px solid var(--hair); }
+  ol.jobs > li::before {
+    content: counter(jl, decimal-leading-zero);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  ol.jobs h4 {
+    font-family: var(--display);
+    font-size: 24px;
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+  ol.jobs p { font-size: 14px; color: var(--ink-2); max-width: 56ch; }
+  ol.jobs .job-tag {
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--subtle);
+    text-align: right;
+    border-left: 1px solid var(--hair); padding-left: 18px;
+  }
+  ol.jobs .job-tag strong { color: var(--accent); display: block; font-weight: 600; }
+
+  /* -------- swatch grid -------- */
+  .palette {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0;
+    border: 1px solid var(--hair-strong);
+  }
+  .swatch { padding: 16px 14px 56px; border-right: 1px solid var(--hair); position: relative; min-height: 200px; }
+  .swatch:last-child { border-right: 0; }
+  .swatch .lab { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; }
+  .swatch .hex { font-family: var(--mono); font-size: 11px; position: absolute; bottom: 12px; left: 14px; }
+  .swatch.light .lab, .swatch.light .hex { color: var(--ink); }
+  .swatch.dark .lab, .swatch.dark .hex { color: #F4EFE3; }
+
+  /* -------- type spec -------- */
+  .typespec {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    align-items: baseline;
+    padding: 32px 0;
+    border-top: 1px solid var(--hair);
+  }
+  .typespec:last-child { border-bottom: 1px solid var(--hair); }
+  .typespec .meta { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--subtle); }
+  .typespec .meta strong { color: var(--ink); display: block; font-size: 12px; }
+  .typespec .sample { font-family: var(--display); font-size: 72px; line-height: 0.95; }
+  .typespec.body .sample { font-family: var(--body); font-size: 26px; line-height: 1.4; font-weight: 400; }
+  .typespec.mono .sample { font-family: var(--mono); font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .typespec.small .sample { font-family: var(--body); font-size: 16px; }
+
+  /* -------- card frame (used for inline mocks) -------- */
+  .frame {
+    border: 1px solid var(--ink);
+    background: var(--card);
+    position: relative;
+  }
+  .frame .frame-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--ink);
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    background: var(--ink); color: var(--paper);
+  }
+  .frame .frame-bar span:last-child { color: var(--paper-2); opacity: .7; }
+
+  /* placeholder photo block */
+  .photo {
+    background: #E2DCCC;
+    position: relative;
+    overflow: hidden;
+  }
+  .photo::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image: repeating-linear-gradient(
+      45deg,
+      rgba(13,12,10,0.05) 0 8px,
+      transparent 8px 18px
+    );
+  }
+  .photo .ph-cap {
+    position: absolute; bottom: 10px; left: 12px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    padding: 3px 6px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .photo .ph-lot {
+    position: absolute; top: 10px; left: 12px;
+    font-family: var(--mono); font-size: 10px;
+    color: var(--ink);
+    letter-spacing: 0.08em;
+  }
+
+  /* -------- ProductCard (editorial) -------- */
+  .pc { display: block; border: 1px solid var(--hair); background: var(--card); position: relative; transition: transform .25s ease; }
+  .pc:hover { transform: translateY(-2px); border-color: var(--ink); }
+  .pc .pc-photo { aspect-ratio: 4/5; }
+  .pc .pc-meta { padding: 14px 16px 16px; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+  .pc .pc-lot { font-family: var(--mono); font-size: 10px; color: var(--mute); letter-spacing: 0.12em; }
+  .pc .pc-brand { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle); }
+  .pc .pc-name { font-family: var(--display); font-size: 22px; line-height: 1.05; margin-top: 4px; max-width: 22ch; }
+  .pc .pc-cat { font-family: var(--mono); font-size: 10px; color: var(--mute); margin-top: 8px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .pc .pc-price { text-align: right; }
+  .pc .pc-price .now { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+  .pc .pc-price .was { font-family: var(--mono); font-size: 10px; color: var(--mute); text-decoration: line-through; margin-top: 2px; display: block; }
+  .pc .pc-proof {
+    display: flex; gap: 8px; padding: 10px 16px 14px;
+    border-top: 1px solid var(--hair);
+    flex-wrap: wrap;
+  }
+  .pc .pc-badge {
+    position: absolute; top: 12px; right: 12px;
+    background: var(--ink); color: var(--paper);
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    padding: 4px 8px;
+  }
+  .pc .pc-badge.acc { background: var(--accent); }
+
+  /* -------- buttons -------- */
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--ink); color: var(--paper);
+    font-family: var(--mono); font-size: 12px; font-weight: 500;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    padding: 14px 22px;
+    border: 1px solid var(--ink);
+    cursor: pointer;
+    transition: background .15s ease, transform .15s ease;
+  }
+  .btn:hover { background: var(--accent); border-color: var(--accent); color: #FFF8F2; }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover { background: var(--ink); color: var(--paper); }
+  .btn.acc { background: var(--accent); border-color: var(--accent); color: #FFF8F2; }
+  .btn.acc:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .btn .arr { width: 18px; height: 1px; background: currentColor; position: relative; transition: width .2s ease; }
+  .btn .arr::after { content: ""; position: absolute; right: 0; top: -3px; width: 7px; height: 7px; border-top: 1px solid currentColor; border-right: 1px solid currentColor; transform: rotate(45deg); }
+  .btn:hover .arr { width: 26px; }
+
+  /* -------- footnotes -------- */
+  .fn {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 24px;
+    padding: 16px 0;
+    border-top: 1px dotted var(--hair-strong);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--subtle);
+    letter-spacing: 0.04em;
+  }
+  .fn:last-child { border-bottom: 1px dotted var(--hair-strong); }
+  .fn .ref { color: var(--accent); }
+
+  /* -------- index toc -------- */
+  .toc { display: grid; grid-template-columns: 1fr; }
+  .toc-row {
+    display: grid;
+    grid-template-columns: 60px 1fr 60px 1fr 60px;
+    gap: 16px;
+    align-items: baseline;
+    padding: 18px 0;
+    border-top: 1px solid var(--hair);
+  }
+  .toc-row:last-child { border-bottom: 1px solid var(--hair); }
+  .toc-row .nm { font-family: var(--mono); font-size: 12px; }
+  .toc-row .tt { font-family: var(--display); font-size: 22px; line-height: 1; }
+  .toc-row .dot { border-bottom: 1px dotted var(--hair-strong); transform: translateY(-4px); }
+  .toc-row .pg { font-family: var(--mono); font-size: 12px; text-align: right; }
+  .toc-row .nt { font-family: var(--mono); font-size: 11px; color: var(--mute); }
+
+  /* -------- multi-tenant compare -------- */
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--ink); }
+  .vs > div { padding: 28px; }
+  .vs > div + div { border-left: 1px solid var(--ink); }
+  .vs h4 { font-family: var(--display); font-size: 32px; margin-bottom: 6px; }
+  .vs .tn-meta { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--subtle); margin-bottom: 18px; }
+  .vs .tk { display: grid; grid-template-columns: 100px 1fr; padding: 9px 0; border-top: 1px solid var(--hair); font-family: var(--mono); font-size: 11px; }
+  .vs .tk:last-child { border-bottom: 1px solid var(--hair); }
+  .vs .tk .k { color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em; }
+  .vs .tk .v { color: var(--ink); }
+  .vs .tk .sw { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--hair-strong); vertical-align: -2px; margin-right: 6px; }
+
+  /* -------- phases table -------- */
+  .phases { border-top: 1px solid var(--ink); }
+  .phase {
+    display: grid;
+    grid-template-columns: 90px 220px 1fr 140px;
+    gap: 24px;
+    align-items: start;
+    padding: 22px 0;
+    border-bottom: 1px solid var(--hair);
+  }
+  .phase .ph-no { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent); }
+  .phase .ph-nm { font-family: var(--display); font-size: 24px; line-height: 1.05; }
+  .phase .ph-body { font-size: 14px; color: var(--ink-2); max-width: 56ch; }
+  .phase .ph-time { font-family: var(--mono); font-size: 11px; color: var(--subtle); text-align: right; letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* -------- copy direction grid -------- */
+  .copy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+  .copy-card { padding: 24px; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+  .copy-card:nth-child(2n) { border-right: 0; }
+  .copy-card .cc-context { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--subtle); }
+  .copy-card .cc-text { font-family: var(--display); font-size: 22px; line-height: 1.15; margin-top: 12px; }
+  .copy-card .cc-text em { color: var(--accent); }
+  .copy-card .cc-note { font-family: var(--mono); font-size: 11px; color: var(--mute); margin-top: 12px; letter-spacing: 0.04em; }
+  .copy-card .cc-bad { display: block; text-decoration: line-through; color: var(--mute); font-family: var(--body); font-size: 14px; margin-top: 6px; }
+
+  /* -------- mock iframes -------- */
+  .mockslot {
+    border: 1px solid var(--ink);
+    background: var(--card);
+    margin: 0;
+    position: relative;
+  }
+  .mockslot iframe { width: 100%; display: block; border: 0; background: var(--paper); }
+  .mockslot .ms-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--ink);
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    background: var(--ink); color: var(--paper);
+  }
+  .mockslot .ms-bar .right { display: flex; gap: 14px; opacity: .8; }
+
+  /* -------- footer -------- */
+  footer.doc-foot {
+    margin-top: 100px;
+    border-top: 1px solid var(--ink);
+    padding: 28px 0 64px;
+  }
+  footer.doc-foot .ft-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--subtle);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  footer.doc-foot .ft-row .lab { color: var(--mute); display: block; margin-bottom: 6px; }
+
+  /* utility */
+  .stack-12 > * + * { margin-top: 12px; }
+  .stack-24 > * + * { margin-top: 24px; }
+  .stack-48 > * + * { margin-top: 48px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .grid-12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+
+  /* tag (page redesign table) */
+  table.surfaces { width: 100%; border-collapse: collapse; }
+  table.surfaces th, table.surfaces td {
+    text-align: left;
+    padding: 16px 14px;
+    border-bottom: 1px solid var(--hair);
+    vertical-align: top;
+    font-size: 13px;
+  }
+  table.surfaces th {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--subtle);
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    font-weight: 500;
+  }
+  table.surfaces td.surface { font-family: var(--display); font-size: 20px; line-height: 1.05; width: 16%; }
+  table.surfaces td.problem { color: var(--ink-2); width: 26%; }
+  table.surfaces td.move { color: var(--ink); width: 32%; }
+  table.surfaces td.job { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--accent); width: 14%; }
+  table.surfaces td.comp { font-family: var(--mono); font-size: 11px; color: var(--subtle); }
+
+  /* component spec card */
+  .cspec { border: 1px solid var(--hair); background: var(--card); padding: 20px; }
+  .cspec h4 { font-family: var(--display); font-size: 22px; margin-bottom: 4px; }
+  .cspec .role { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle); margin-bottom: 14px; }
+  .cspec ul { list-style: none; padding: 0; margin: 0; }
+  .cspec li { font-size: 13px; padding: 6px 0; border-top: 1px dotted var(--hair); color: var(--ink-2); }
+  .cspec li:first-child { border-top: 0; padding-top: 0; }
+  .cspec li::before { content: "→ "; color: var(--accent); font-family: var(--mono); }
+
+</style>
+</head>
+<body>
+
+<!-- ============================================================== -->
+<!-- COVER                                                          -->
+<!-- ============================================================== -->
+<section class="wrap cover">
+  <div class="cover-meta">
+    <div>
+      <span class="lab eyebrow">Documento</span>
+      <span class="val">№ V.E. — 01</span>
+    </div>
+    <div>
+      <span class="lab eyebrow">Cliente</span>
+      <span class="val">Thuram Cell · multitenant</span>
+    </div>
+    <div>
+      <span class="lab eyebrow">Disciplina</span>
+      <span class="val">Direção · Sistema · Conversão</span>
+    </div>
+    <div>
+      <span class="lab eyebrow">Data</span>
+      <span class="val">27 . 05 . 2026</span>
+    </div>
+  </div>
+
+  <div class="cover-title">
+    <h1 class="display">
+      Vitrine<br>
+      <em>Editorial</em><span class="small">Uma proposta</span>
+    </h1>
+  </div>
+
+  <div class="cover-deck">
+    <div>
+      <p>Não estamos a desenhar uma loja mais bonita. Estamos a desenhar uma vitrine que decide a compra antes do clique. Tipografia editorial, hierarquia comercial madura, prova de procedência e um único caminho para o caixa — feito para um plataforma multitenant, calibrado primeiro para Thuram Cell.</p>
+    </div>
+    <div class="right">
+      <div class="row"><span>Arquitetura</span><span>Next.js · App Router</span></div>
+      <div class="row"><span>Tokens</span><span>Tenant-aware</span></div>
+      <div class="row"><span>Idioma</span><span>pt-BR</span></div>
+      <div class="row"><span>Mobile</span><span>Primário · 360 → 1440</span></div>
+      <div class="row"><span>Status</span><span>Proposta · não implementar</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- INDEX                                                          -->
+<!-- ============================================================== -->
+<section class="wrap sect" style="padding-top:72px">
+  <div class="sect-hd">
+    <span class="num">§ 00</span>
+    <h2 class="title display">Índice</h2>
+    <span class="tag">10 partes · 28 páginas úteis</span>
+  </div>
+
+  <div class="toc">
+    <div class="toc-row"><span class="nm">§ 01</span><span class="tt display">Tese executiva</span><span class="dot"></span><span class="nt">Posição comercial em 90 palavras</span><span class="pg">p. 04</span></div>
+    <div class="toc-row"><span class="nm">§ 02</span><span class="tt display">Direção recomendada — <em style="color:var(--accent);font-style:italic">Vitrine Editorial</em></span><span class="dot"></span><span class="nt">Nome, postura, antípoda</span><span class="pg">p. 05</span></div>
+    <div class="toc-row"><span class="nm">§ 03</span><span class="tt display">Por que vende melhor</span><span class="dot"></span><span class="nt">9 movimentos, com job de conversão</span><span class="pg">p. 06</span></div>
+    <div class="toc-row"><span class="nm">§ 04</span><span class="tt display">Sistema visual</span><span class="dot"></span><span class="nt">Cor · tipo · superfície · ritmo · CTA</span><span class="pg">p. 08</span></div>
+    <div class="toc-row"><span class="nm">§ 05</span><span class="tt display">Biblioteca de componentes</span><span class="dot"></span><span class="nt">8 primitivos críticos</span><span class="pg">p. 12</span></div>
+    <div class="toc-row"><span class="nm">§ 06</span><span class="tt display">Jornada redesenhada</span><span class="dot"></span><span class="nt">Home · catálogo · PDP · carrinho · checkout</span><span class="pg">p. 14</span></div>
+    <div class="toc-row"><span class="nm">§ 07</span><span class="tt display">Modelo multitenant</span><span class="dot"></span><span class="nt">Thuram Cell × Ateliê Casa</span><span class="pg">p. 22</span></div>
+    <div class="toc-row"><span class="nm">§ 08</span><span class="tt display">Direção de copy</span><span class="dot"></span><span class="nt">Regras de tom e amostras</span><span class="pg">p. 24</span></div>
+    <div class="toc-row"><span class="nm">§ 09</span><span class="tt display">Plano de implementação</span><span class="dot"></span><span class="nt">6 fases, reversíveis</span><span class="pg">p. 26</span></div>
+    <div class="toc-row"><span class="nm">§ 10</span><span class="tt display">Critérios de aceitação</span><span class="dot"></span><span class="nt">Como dizemos &ldquo;está pronto&rdquo;</span><span class="pg">p. 28</span></div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- § 01 — THESIS                                                  -->
+<!-- ============================================================== -->
+<section class="wrap sect">
+  <div class="sect-hd">
+    <span class="num">§ 01</span>
+    <h2 class="title display">Tese <em>executiva</em></h2>
+    <span class="tag">um parágrafo · uma postura</span>
+  </div>
+
+  <div class="two">
+    <div>
+      <h3 class="kicker display">Vender com <em>compostura</em>,<br>não com ruído.</h3>
+      <div class="micro" style="color:var(--subtle); margin-top:18px">Postura comercial</div>
+    </div>
+    <div class="body">
+      <p>A storefront atual confia o desejo a gradientes dourados e cards genéricos — um vocabulário SaaS que neutraliza o produto e dilui a confiança. A proposta é inverter: cada superfície trata o produto como peça de catálogo editorial, com fotografia ampla, tipografia de leilão, prova de procedência tangível e um único caminho consistente até o pagamento. O resultado é uma vitrine que parece desenhada por uma equipe humana madura — não por um gerador — e que reduz a fricção comercial mantendo extensibilidade para qualquer vertical do plataforma.</p>
+      <p style="color:var(--subtle); font-style: italic; font-family: var(--display); font-size: 22px; line-height: 1.3; max-width:48ch; margin-top:24px;">&ldquo;Quando a vitrine respeita o produto, o cliente respeita o preço.&rdquo;</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- § 02 — DIRECTION                                               -->
+<!-- ============================================================== -->
+<section class="wrap sect">
+  <div class="sect-hd">
+    <span class="num">§ 02</span>
+    <h2 class="title display">Direção recomendada</h2>
+    <span class="tag">1 de 3 explorada · escolhida</span>
+  </div>
+
+  <div class="grid-3" style="gap:0; border:1px solid var(--ink)">
+    <div style="padding:28px; border-right:1px solid var(--hair-strong); background: var(--paper-2);">
+      <div class="micro" style="color:var(--subtle)">Direção A</div>
+      <h3 class="display" style="font-size:38px; margin-top:8px;">Neon Praça</h3>
+      <p style="font-size:13px; color:var(--ink-2); margin-top:14px;">Inspiração: feira de tecnologia urbana, neon, alta saturação. Risco: parece preço-baixo. Conflita com o seminovo premium.</p>
+      <div style="margin-top:18px"><span class="chip">Rejeitado</span></div>
+    </div>
+    <div style="padding:28px; border-right:1px solid var(--hair-strong); background: var(--paper-2);">
+      <div class="micro" style="color:var(--subtle)">Direção B</div>
+      <h3 class="display" style="font-size:38px; margin-top:8px;">Concierge Escuro</h3>
+      <p style="font-size:13px; color:var(--ink-2); margin-top:14px;">Variação mais sóbria do tema escuro atual, com dourado mais frio. Risco: ainda parece um app de fintech. Pouco diferenciado.</p>
+      <div style="margin-top:18px"><span class="chip">Rejeitado</span></div>
+    </div>
+    <div style="padding:28px; background: var(--ink); color: var(--paper);">
+      <div class="micro" style="color:var(--accent-soft)">Direção C — escolhida</div>
+      <h3 class="display" style="font-size:38px; margin-top:8px; color: var(--paper)">Vitrine <em style="color:var(--accent)">Editorial</em></h3>
+      <p style="font-size:13px; color:var(--paper-2); margin-top:14px; opacity:.85;">Catálogo impresso encontrando comércio digital. Papel quente, tinta densa, um único acento por tenant, tipografia editorial italiana, ritmo de leilão. Diferenciado, escalável, vendedor.</p>
+      <div style="margin-top:18px"><span class="chip acc">Selecionado</span></div>
+    </div>
+  </div>
+
+  <p class="micro" style="margin-top:14px; color:var(--subtle)">O documento que você está a ler já está desenhado na direção C. Esta é a melhor demonstração possível.</p>
+</section>
+
+<!-- ============================================================== -->
+<!-- § 03 — WHY IT SELLS                                            -->
+<!-- ============================================================== -->
+<section class="wrap sect">
+  <div class="sect-hd">
+    <span class="num">§ 03</span>
+    <h2 class="title display">Por que <em>vende melhor</em></h2>
+    <span class="tag">9 movimentos · 1 job cada</span>
+  </div>
+
+  <ol class="jobs">
+    <li>
+      <div></div>
+      <div>
+        <h4>Produto como peça de catálogo, não card de loja.</h4>
+        <p>Fotografia em proporção 4:5, tipografia serifada para o nome, número de lote em monoespaçada. O olho lê o produto antes da promoção.</p>
+      </div>
+      <div class="job-tag"><strong>Desejo</strong>Composição editorial</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Prova de procedência ao lado do preço.</h4>
+        <p>Bateria validada, garantia local, nota fiscal, técnico responsável — exibido como ficha técnica do leilão, não como selos coloridos.</p>
+      </div>
+      <div class="job-tag"><strong>Confiança</strong>Ficha de procedência</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Hierarquia de CTA dura: um caminho por superfície.</h4>
+        <p>Botão primário sólido tinta, terciário em link. Sem três CTAs competindo. WhatsApp aparece quando faz sentido — checkout difícil, dúvida real.</p>
+      </div>
+      <div class="job-tag"><strong>Ação</strong>CTA monolítico</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Variante sem perder o produto.</h4>
+        <p>Seletor de cor/armazenamento abaixo da foto principal, com troca de imagem in-place. Comparação direta sem voltar à listagem.</p>
+      </div>
+      <div class="job-tag"><strong>Comparação</strong>Seletor estático</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Preço com legibilidade comercial.</h4>
+        <p>Preço em monoespaçada, sem competir com o nome do produto. Promoção é uma linha riscada discreta, não uma explosão de cor.</p>
+      </div>
+      <div class="job-tag"><strong>Valor</strong>Tipografia de preço</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Checkout em uma página, três blocos.</h4>
+        <p>Identificação · Entrega · Pagamento empilhados verticalmente, com resumo sticky à direita. Sem stepper coreográfico que esconde campos.</p>
+      </div>
+      <div class="job-tag"><strong>Fricção</strong>Checkout linear</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Estoque e urgência sem manipulação.</h4>
+        <p>&ldquo;7 em estoque · retira hoje em Pinheiros&rdquo; — fato verificável, não temporizador falso. Urgência é informação, não pressão.</p>
+      </div>
+      <div class="job-tag"><strong>Risco</strong>Urgência factual</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Empty states que vendem o próximo passo.</h4>
+        <p>Carrinho vazio recomenda os 3 produtos mais salvos da semana, não desenha uma sacola triste. Cada superfície sem dados é uma chance de oferta.</p>
+      </div>
+      <div class="job-tag"><strong>Recuperação</strong>Estados úteis</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Mobile com gestos comerciais, não decorativos.</h4>
+        <p>CTA flutuante no PDP, swipe horizontal no carrossel de fotos, sheet de variante com pré-visualização. Sem parallax inútil.</p>
+      </div>
+      <div class="job-tag"><strong>Mobile</strong>Affordances comerciais</div>
+    </li>
+  </ol>
+</section>
+
+<!-- ============================================================== -->
+<!-- § 04 — VISUAL SYSTEM                                           -->
+<!-- ============================================================== -->
+<section class="wrap sect">
+  <div class="sect-hd">
+    <span class="num">§ 04</span>
+    <h2 class="title display">Sistema <em>visual</em></h2>
+    <span class="tag">Cor · tipo · superfície · ritmo · CTA</span>
+  </div>
+
+  <!-- color -->
+  <div class="two">
+    <div>
+      <h3 class="kicker display"><em>Cor.</em> Papel e tinta, com um único acento por tenant.</h3>
+      <div class="micro" style="color:var(--subtle); margin-top:18px">Estratégia · neutros + 1</div>
+    </div>
+    <div class="body">
+      <p>A paleta global é papel quente sobre tinta densa. O acento é uma variável por tenant — terracota para Thuram Cell, oliva para Ateliê Casa. Promoção e alerta usam o mesmo carmim do plataforma: vermelho não é &ldquo;cor da loja&rdquo;, é sinal de sistema. Saturações altas são banidas como decoração; reservadas para função.</p>
+    </div>
+  </div>
+
+  <div class="palette" style="margin-top:36px">
+    <div class="swatch light" style="background:#EFEBE2;"><span class="lab">Paper</span><span class="hex">#EFEBE2</span></div>
+    <div class="swatch light" style="background:#E6E1D5;"><span class="lab">Paper · 2</span><span class="hex">#E6E1D5</span></div>
+    <div class="swatch light" style="background:#F6F3EB;"><span class="lab">Card</span><span class="hex">#F6F3EB</span></div>
+    <div class="swatch dark"  style="background:#0D0C0A;"><span class="lab">Ink</span><span class="hex">#0D0C0A</span></div>
+    <div class="swatch dark"  style="background:#2A2823;"><span class="lab">Ink · 2</span><span class="hex">#2A2823</span></div>
+    <div class="swatch light" style="background:#8B867A;"><span class="lab">Mute</span><span class="hex">#8B867A</span></div>
+    <div class="swatch dark"  style="background:#B8472C;"><span class="lab">Accent · tenant</span><span class="hex">#B8472C</span></div>
+    <div class="swatch dark"  style="background:#C12E1F;"><span class="lab">Alert</span><span class="hex">#C12E1F</span></div>
+  </div>
+
+  <div class="fn"><span class="ref">¹</span><span>Tokens globais: <strong style="color:var(--ink)">paper, paper-2, card, ink, ink-2, mute, alert</strong>. Tokens tenant: <strong style="color:var(--ink)">accent, accent-soft, accent-ink</strong>. Toda saturação acima de 0.10 chroma exige justificativa funcional.</span></div>
+
+  <!-- type -->
+  <div class="two" style="margin-top:72px">
+    <div>
+      <h3 class="kicker display"><em>Tipo.</em> Três famílias. Cada uma com uma função.</h3>
+      <div class="micro" style="color:var(--subtle); margin-top:18px">Hierarquia · display, body, mono</div>
+    </div>
+    <div class="body">
+      <p>Instrument Serif para títulos editoriais e nomes de produto; Geist para todo o texto de UI; JetBrains Mono para labels, lotes, SKU e — crucial — preços. O preço em monoespaçada cria alinhamento óptico em listas e devolve seriedade comercial; o nome em serifada italianizada devolve desejo.</p>
+    </div>
+  </div>
+
+  <div style="margin-top:36px">
+    <div class="typespec">
+      <div class="meta">
+        <strong>Display · Instrument Serif</strong>
+        H1 · 72 / 0.95 · regular + italic
+      </div>
+      <div class="sample">iPhone 15 Pro Max <em style="font-style:italic; color:var(--accent)">seminovo.</em></div>
+    </div>
+    <div class="typespec body">
+      <div class="meta">
+        <strong>Body · Geist</strong>
+        P · 16 / 1.55 · 400 · features 600
+      </div>
+      <div class="sample">Aparelho revisado em laboratório, com bateria validada acima de 90%, garantia local de 90 dias e troca simples nos primeiros 7 dias.</div>
+    </div>
+    <div class="typespec mono">
+      <div class="meta">
+        <strong>Mono · JetBrains Mono</strong>
+        Label / lot / price · 11–18 · 500 · tracking +0.04em
+      </div>
+      <div class="sample">№ 001 · IP15PM-128-NAT · R$ 4 299,00</div>
+    </div>
+    <div class="typespec small">
+      <div class="meta">
+        <strong>UI · Geist 14</strong>
+        Forms, links secundários · 400/500
+      </div>
+      <div class="sample">CPF · CEP · Endereço · Cartão · PIX — qualquer dado pessoal sempre em Geist 14, nunca display.</div>
+    </div>
+  </div>
+
+  <!-- spacing & surface -->
+  <div class="two" style="margin-top:72px">
+    <div>
+      <h3 class="kicker display"><em>Ritmo.</em> Grid de 12, baseline 8, respiração editorial.</h3>
+      <div class="micro" style="color:var(--subtle); margin-top:18px">Layout · 1240 · 12 col · 16 gap</div>
+    </div>
+    <div class="body">
+      <p>Composição assimétrica deliberada: títulos quebram colunas, foto vaza para a margem, número de lote ancora cada seção. Espaçamento entre seções nunca é uniforme — seções de venda recebem mais ar; seções de prova recebem mais densidade. Espaços iguais matam hierarquia.</p>
+    </div>
+  </div>
+
+  <div class="grid-4" style="margin-top:36px">
+    <div class="frame" style="aspect-ratio: 1/1">
+      <div class="frame-bar"><span>Densidade · venda</span><span>56 / 96</span></div>
+      <div style="padding:24px; height:calc(100% - 36px); display:flex; flex-direction:column; justify-content:space-between;">
+        <div class="display" style="font-size:46px; line-height:0.95">Aparelho <em style="color:var(--accent)">único.</em></div>
+        <div class="mono" style="font-size:11px; color:var(--subtle)">Respira. Lê em 1 segundo.</div>
+      </div>
+    </div>
+    <div class="frame" style="aspect-ratio: 1/1">
+      <div class="frame-bar"><span>Densidade · prova</span><span>16 / 24</span></div>
+      <div style="padding:18px; height:calc(100% - 36px); display:grid; grid-template-rows:repeat(5,1fr); gap:8px;">
+        <div class="mono" style="font-size:11px; border-bottom:1px solid var(--hair); padding-bottom:6px;"><span style="color:var(--subtle)">BATERIA</span> <span style="float:right">92%</span></div>
+        <div class="mono" style="font-size:11px; border-bottom:1px solid var(--hair); padding-bottom:6px;"><span style="color:var(--subtle)">GARANTIA</span> <span style="float:right">90 dias</span></div>
+        <div class="mono" style="font-size:11px; border-bottom:1px solid var(--hair); padding-bottom:6px;"><span style="color:var(--subtle)">NOTA FISCAL</span> <span style="float:right">SIM</span></div>
+        <div class="mono" style="font-size:11px; border-bottom:1px solid var(--hair); padding-bottom:6px;"><span style="color:var(--subtle)">TÉCNICO</span> <span style="float:right">R. CASTRO</span></div>
+        <div class="mono" style="font-size:11px;"><span style="color:var(--subtle)">SKU</span> <span style="float:right">IP15PM-128-NAT</span></div>
+      </div>
+    </div>
+    <div class="frame" style="aspect-ratio: 1/1; background: var(--paper-2)">
+      <div class="frame-bar"><span>Margem · home</span><span>96 / 128</span></div>
+      <div style="padding:32px; height:calc(100% - 36px); display:flex; flex-direction:column; justify-content:flex-end;">
+        <div class="mono" style="font-size:10px; color:var(--subtle); letter-spacing:0.14em">№ 001 — FEATURED</div>
+        <div class="display" style="font-size:32px; line-height:1.0; margin-top:8px;">A peça da semana.</div>
+      </div>
+    </div>
+    <div class="frame" style="aspect-ratio: 1/1; background: var(--ink); color: var(--paper)">
+      <div class="frame-bar"><span>Inversão · seção</span><span>Ink Bg</span></div>
+      <div style="padding:24px; height:calc(100% - 36px); display:flex; flex-direction:column; justify-content:center;">
+        <div class="display" style="font-size:32px; line-height:1.0; color:var(--paper)">Quem prefere<br><em style="color:var(--accent); font-style:italic">retirar hoje?</em></div>
+        <div class="mono" style="font-size:10px; color:var(--accent-soft); letter-spacing:0.14em; margin-top:14px;">Inverso · usado 1× por home</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- imagery & motion & ctas -->
+  <div class="grid-3" style="margin-top:72px">
+    <div class="cspec">
+      <div class="role">Fotografia</div>
+      <h4>Produto sobre superfície neutra.</h4>
+      <ul>
+        <li>Proporção 4:5 padrão; 1:1 em listagem mobile.</li>
+        <li>Fundo cinza-papel #E2DCCC, jamais branco puro.</li>
+        <li>Sombra real, baixa, vinda da esquerda.</li>
+        <li>Sem mockups 3D. Sem packshots flutuantes.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Movimento</div>
+      <h4>Fade discreto, never bouncy.</h4>
+      <ul>
+        <li>120 a 240ms · ease-out custom.</li>
+        <li>Nenhum elemento &ldquo;dança&rdquo; no scroll.</li>
+        <li>Imagens trocam por crossfade, não slide.</li>
+        <li>Botão muda cor em 150ms; nada mais.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Iconografia</div>
+      <h4>Linha 1.5, geométrica, escassa.</h4>
+      <ul>
+        <li>Ícones só em utilidade: menu, carrinho, conta, busca.</li>
+        <li>Sem ícone para &ldquo;qualidade&rdquo;, &ldquo;garantia&rdquo;, &ldquo;velocidade&rdquo;.</li>
+        <li>Categoria não tem ícone — tem nome.</li>
+        <li>Stroke #0D0C0A; nunca colorido decorativamente.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two" style="margin-top:56px">
+    <div>
+      <h3 class="kicker display"><em>CTA.</em> Hierarquia em três níveis. Um por tela.</h3>
+      <div class="micro" style="color:var(--subtle); margin-top:18px">Primário · secundário · link</div>
+    </div>
+    <div class="body" style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+      <button class="btn">Comprar agora <span class="arr"></span></button>
+      <button class="btn ghost">Ver detalhes <span class="arr"></span></button>
+      <a class="mono" style="font-size:12px; color:var(--accent); border-bottom:1px solid var(--accent); padding-bottom:2px; text-transform:uppercase; letter-spacing:0.14em">Falar com loja →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- § 05 — COMPONENT LIBRARY                                       -->
+<!-- ============================================================== -->
+<section class="wrap sect">
+  <div class="sect-hd">
+    <span class="num">§ 05</span>
+    <h2 class="title display">Biblioteca de <em>componentes</em></h2>
+    <span class="tag">8 primitivos críticos</span>
+  </div>
+
+  <!-- product card sample row -->
+  <div class="grid-4" style="margin-top:8px">
+    <a class="pc">
+      <div class="pc-photo photo">
+        <span class="ph-lot">№ 001</span>
+        <span class="pc-badge acc">Seminovo</span>
+        <span class="ph-cap">photo — iphone-15-pro-max-natural</span>
+      </div>
+      <div class="pc-meta">
+        <div>
+          <div class="pc-brand">Apple</div>
+          <div class="pc-name display">iPhone 15 Pro Max</div>
+          <div class="pc-cat">Celulares · 128 GB · Natural</div>
+        </div>
+        <div class="pc-price">
+          <div class="now">R$ 4.299</div>
+          <div class="was">R$ 4.599</div>
+        </div>
+      </div>
+      <div class="pc-proof">
+        <span class="chip">Bateria 92%</span>
+        <span class="chip">Garantia 90d</span>
+        <span class="chip">Nota fiscal</span>
+      </div>
+    </a>
+    <a class="pc">
+      <div class="pc-photo photo">
+        <span class="ph-lot">№ 002</span>
+        <span class="pc-badge acc">Seminovo</span>
+        <span class="ph-cap">photo — galaxy-a55-ice-blue</span>
+      </div>
+      <div class="pc-meta">
+        <div>
+          <div class="pc-brand">Samsung</div>
+          <div class="pc-name display">Galaxy A55 5G</div>
+          <div class="pc-cat">Celulares · 128 GB · Ice Blue</div>
+        </div>
+        <div class="pc-price">
+          <div class="now">R$ 2.099</div>
+          <div class="was">R$ 2.299</div>
+        </div>
+      </div>
+      <div class="pc-proof">
+        <span class="chip">5G</span>
+        <span class="chip">Garantia 90d</span>
+        <span class="chip">Troca 7d</span>
+      </div>
+    </a>
+    <a class="pc">
+      <div class="pc-photo photo">
+        <span class="ph-lot">№ 003</span>
+        <span class="pc-badge">Novo</span>
+        <span class="ph-cap">photo — capa-magsafe-clear</span>
+      </div>
+      <div class="pc-meta">
+        <div>
+          <div class="pc-brand">Thuram Select</div>
+          <div class="pc-name display">Capa MagSafe Clear</div>
+          <div class="pc-cat">Capinhas · iPhone 15 / Pro / Max</div>
+        </div>
+        <div class="pc-price">
+          <div class="now">R$ 119</div>
+          <div class="was">R$ 149</div>
+        </div>
+      </div>
+      <div class="pc-proof">
+        <span class="chip">Borda reforçada</span>
+        <span class="chip">MagSafe</span>
+      </div>
+    </a>
+    <a class="pc">
+      <div class="pc-photo photo">
+        <span class="ph-lot">№ 004</span>
+        <span class="pc-badge">Novo</span>
+        <span class="ph-cap">photo — jbl-wave-buds-black</span>
+      </div>
+      <div class="pc-meta">
+        <div>
+          <div class="pc-brand">JBL</div>
+          <div class="pc-name display">Wave Buds</div>
+          <div class="pc-cat">Fones · Bluetooth · Preto</div>
+        </div>
+        <div class="pc-price">
+          <div class="now">R$ 299</div>
+        </div>
+      </div>
+      <div class="pc-proof">
+        <span class="chip">Estojo incluso</span>
+        <span class="chip">Garantia 90d</span>
+      </div>
+    </a>
+  </div>
+
+  <p class="micro" style="margin-top:14px; color:var(--subtle); text-align:right;">ProductCard · 4 estados · acima</p>
+
+  <!-- component spec grid -->
+  <div class="grid-4" style="margin-top:48px">
+    <div class="cspec">
+      <div class="role">Component · 01</div>
+      <h4>Header</h4>
+      <ul>
+        <li>Logo wordmark à esquerda; busca centralizada; conta + carrinho à direita.</li>
+        <li>Linha tinta no rodapé do header — não sombra.</li>
+        <li>Nav de categorias em segunda linha, com regra horizontal.</li>
+        <li>Sticky discreto: apenas a linha superior reduzida.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Component · 02</div>
+      <h4>Galeria PDP</h4>
+      <ul>
+        <li>Foto principal 4:5; thumbs em coluna esquerda no desktop.</li>
+        <li>Mobile: carrossel horizontal com indicador numérico.</li>
+        <li>Zoom click-to-zoom; sem hover-zoom.</li>
+        <li>Cada thumb é uma variante visível.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Component · 03</div>
+      <h4>Seletor de variante</h4>
+      <ul>
+        <li>Armazenamento como pílulas tinta-out / tinta-in.</li>
+        <li>Cor como swatch quadrado 28px com borda 1px.</li>
+        <li>Indisponível: tracejado diagonal, não cinza.</li>
+        <li>Mudar variante troca foto em crossfade.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Component · 04</div>
+      <h4>Ficha de procedência</h4>
+      <ul>
+        <li>Bloco tipo nota fiscal: 5 linhas key/value.</li>
+        <li>Mono 11px, regra superior tinta sólida.</li>
+        <li>Cada item é fato verificável — nunca adjetivo.</li>
+        <li>Substitui os badges decorativos atuais.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Component · 05</div>
+      <h4>Carrinho — resumo</h4>
+      <ul>
+        <li>Itens em lista tabular, foto 80×100, nome serifa.</li>
+        <li>Preço sempre alinhado à direita, mono.</li>
+        <li>Cupom: campo inline, validação imediata.</li>
+        <li>Total em display 32 — único elemento grande.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Component · 06</div>
+      <h4>Checkout — stepper invisível</h4>
+      <ul>
+        <li>Três blocos empilhados (identificação / entrega / pagamento).</li>
+        <li>Cada bloco colapsa em resumo quando completo.</li>
+        <li>Coluna direita: resumo sticky, sempre visível.</li>
+        <li>Sem barra de progresso colorida.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Component · 07</div>
+      <h4>Estados — vazio / erro / loading</h4>
+      <ul>
+        <li>Vazio = oferta. Sempre 3 produtos recomendados.</li>
+        <li>Erro = transparente. Código + ação + WhatsApp.</li>
+        <li>Loading = skeleton sólido, não shimmer brilhante.</li>
+        <li>Tom igual ao resto do site, nunca apologético.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Component · 08</div>
+      <h4>Trust strip · footer</h4>
+      <ul>
+        <li>Pagamento, frete, troca, suporte — 4 colunas mono.</li>
+        <li>Sem ícones; só texto e regras horizontais.</li>
+        <li>Endereço físico + CNPJ no rodapé sempre.</li>
+        <li>Tenant-aware: copy pode mudar; estrutura não.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- § 06 — STOREFRONT MOCKUPS                                      -->
+<!-- ============================================================== -->
+<section class="wrap sect">
+  <div class="sect-hd">
+    <span class="num">§ 06</span>
+    <h2 class="title display">Jornada <em>redesenhada</em></h2>
+    <span class="tag">7 superfícies · desktop + mobile</span>
+  </div>
+
+  <!-- redesign table -->
+  <table class="surfaces">
+    <thead>
+      <tr>
+        <th>Superfície</th>
+        <th>Problema atual provável</th>
+        <th>Movimento proposto</th>
+        <th>Job</th>
+        <th>Componentes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="surface">Home</td>
+        <td class="problem">Hero com gradiente e três CTAs competindo; categorias como ícones coloridos.</td>
+        <td class="move">Hero editorial: capa de produto único da semana, com lote, ficha mínima e um CTA. Categorias em lista nominal, sem ícone, com regra horizontal.</td>
+        <td class="job">Desejo</td>
+        <td class="comp">HeroFeature · CategoryList · FeaturedGrid</td>
+      </tr>
+      <tr>
+        <td class="surface">Catálogo</td>
+        <td class="problem">Cards homogêneos, filtros lateral pesado, sem hierarquia de produto.</td>
+        <td class="move">Lista em grid 4 / 3 / 2 / 1 com ProductCard editorial; filtros como barra horizontal mono no topo; ordenação inline.</td>
+        <td class="job">Comparação</td>
+        <td class="comp">ProductCard · FilterBar · SortSelect</td>
+      </tr>
+      <tr>
+        <td class="surface">PDP</td>
+        <td class="problem">Galeria pequena, ficha em prosa, sem prova consolidada, CTA fraco.</td>
+        <td class="move">Galeria 4:5 grande, nome em display, ficha tipo nota fiscal, CTA sólido único, WhatsApp como link discreto, reviews ao fim.</td>
+        <td class="job">Confiança</td>
+        <td class="comp">Gallery · VariantSelector · ProofSheet · BuyBox · ReviewList</td>
+      </tr>
+      <tr>
+        <td class="surface">Carrinho</td>
+        <td class="problem">Layout SaaS genérico, cupom escondido, total pouco hierárquico.</td>
+        <td class="move">Tabela editorial com foto e preço mono; cupom inline; total em display; CTA único &ldquo;Ir para pagamento&rdquo;.</td>
+        <td class="job">Fricção</td>
+        <td class="comp">CartTable · CouponInline · CartTotal</td>
+      </tr>
+      <tr>
+        <td class="surface">Checkout</td>
+        <td class="problem">Stepper colorido, campos espalhados, sem resumo persistente.</td>
+        <td class="move">Página única, três blocos colapsáveis, resumo sticky 380px à direita. PIX como pagamento primário, cartão segundo.</td>
+        <td class="job">Conversão</td>
+        <td class="comp">CheckoutStack · OrderSummary · PaymentTabs</td>
+      </tr>
+      <tr>
+        <td class="surface">Conta · pedidos</td>
+        <td class="problem">Tabela densa estilo back-office, status em pílula colorida.</td>
+        <td class="move">Pedido como peça de catálogo: número de ordem em mono, status em pílula tinta, timeline vertical com regras.</td>
+        <td class="job">Confiança</td>
+        <td class="comp">OrderCard · OrderTimeline · AddressBlock</td>
+      </tr>
+      <tr>
+        <td class="surface">Login</td>
+        <td class="problem">Tela genérica de SaaS com card central.</td>
+        <td class="move">Coluna esquerda formulário 480px, coluna direita citação editorial do tenant + assinatura visual.</td>
+        <td class="job">Marca</td>
+        <td class="comp">AuthForm · BrandColumn</td>
+      </tr>
+      <tr>
+        <td class="surface">Vazio / erro</td>
+        <td class="problem">Mensagem apologética e ícone genérico.</td>
+        <td class="move">Carrinho vazio = vitrine de 3 recomendados. Erro 500 = código + ação + WhatsApp em uma linha. Loading = skeleton plano.</td>
+        <td class="job">Recuperação</td>
+        <td class="comp">EmptyShelf · ErrorPanel · Skeletons</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- mockup callouts -->
+  <p class="micro" style="margin-top:48px; color:var(--subtle)">Mockups em alta-fidelidade abaixo — em ordem de jornada.</p>
+
+  <!-- Home -->
+  <div class="mockslot" style="margin-top:16px">
+    <div class="ms-bar">
+      <span>Mock — Home · Thuram Cell</span>
+      <span class="right"><span>Desktop · 1240</span><span>—</span><span>thuramcell.com.br/</span></span>
+    </div>
+    <iframe src="mocks/home.html" style="height: 1480px;" loading="lazy"></iframe>
+  </div>
+
+  <!-- PLP + PDP side by side -->
+  <div class="grid-2" style="margin-top:24px">
+    <div class="mockslot">
+      <div class="ms-bar"><span>Mock — Catálogo</span><span class="right"><span>/produtos</span></span></div>
+      <iframe src="mocks/plp.html" style="height: 1180px;" loading="lazy"></iframe>
+    </div>
+    <div class="mockslot">
+      <div class="ms-bar"><span>Mock — PDP</span><span class="right"><span>/produtos/iphone-15-pro-max</span></span></div>
+      <iframe src="mocks/pdp.html" style="height: 1180px;" loading="lazy"></iframe>
+    </div>
+  </div>
+
+  <!-- Cart + Checkout side by side -->
+  <div class="grid-2" style="margin-top:24px">
+    <div class="mockslot">
+      <div class="ms-bar"><span>Mock — Carrinho</span><span class="right"><span>/carrinho</span></span></div>
+      <iframe src="mocks/cart.html" style="height: 900px;" loading="lazy"></iframe>
+    </div>
+    <div class="mockslot">
+      <div class="ms-bar"><span>Mock — Checkout</span><span class="right"><span>/checkout/[id]</span></span></div>
+      <iframe src="mocks/checkout.html" style="height: 900px;" loading="lazy"></iframe>
+    </div>
+  </div>
+
+  <!-- Mobile triptych -->
+  <p class="micro" style="margin-top:48px; color:var(--subtle)">Mobile — PDP / Carrinho / Checkout · 390px · primário</p>
+
+  <div class="grid-3" style="margin-top:16px">
+    <div class="mockslot" style="background: var(--ink); padding: 24px;">
+      <div class="ms-bar" style="margin: -24px -24px 16px;"><span>iOS · 390 × 844</span><span class="right"><span>PDP mobile</span></span></div>
+      <iframe src="mocks/mobile-pdp.html" style="width: 390px; height: 760px; margin: 0 auto; display: block; background: var(--paper); border: 1px solid var(--paper-2);"></iframe>
+    </div>
+    <div class="mockslot" style="background: var(--ink); padding: 24px;">
+      <div class="ms-bar" style="margin: -24px -24px 16px;"><span>iOS · 390 × 844</span><span class="right"><span>Carrinho mobile</span></span></div>
+      <iframe src="mocks/mobile-cart.html" style="width: 390px; height: 760px; margin: 0 auto; display: block; background: var(--paper); border: 1px solid var(--paper-2);"></iframe>
+    </div>
+    <div class="mockslot" style="background: var(--ink); padding: 24px;">
+      <div class="ms-bar" style="margin: -24px -24px 16px;"><span>iOS · 390 × 844</span><span class="right"><span>Checkout mobile</span></span></div>
+      <iframe src="mocks/mobile-checkout.html" style="width: 390px; height: 760px; margin: 0 auto; display: block; background: var(--paper); border: 1px solid var(--paper-2);"></iframe>
+    </div>
+  </div>
+
+  <!-- Empty + Order states -->
+  <div class="grid-2" style="margin-top:24px">
+    <div class="mockslot">
+      <div class="ms-bar"><span>Mock — Carrinho vazio (vende próximo passo)</span></div>
+      <iframe src="mocks/empty.html" style="height: 660px;" loading="lazy"></iframe>
+    </div>
+    <div class="mockslot">
+      <div class="ms-bar"><span>Mock — Pedido / tracking</span></div>
+      <iframe src="mocks/order.html" style="height: 660px;" loading="lazy"></iframe>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- § 07 — MULTITENANT                                             -->
+<!-- ============================================================== -->
+<section class="wrap sect">
+  <div class="sect-hd">
+    <span class="num">§ 07</span>
+    <h2 class="title display">Modelo <em>multitenant</em></h2>
+    <span class="tag">Thuram Cell × Ateliê Casa</span>
+  </div>
+
+  <div class="two">
+    <div>
+      <h3 class="kicker display">O mesmo sistema, <em>duas almas.</em></h3>
+      <div class="micro" style="color:var(--subtle); margin-top:18px">Tokens · voz · merchandising</div>
+    </div>
+    <div class="body">
+      <p>Quase tudo é primitivo global: grid, tipografia, espaçamento, componentes de checkout, padrões de prova, fluxos de conta. O tenant configura uma camada estreita de tokens — acento, raio, tom de papel, voz comercial — e uma camada de merchandising — categorias em destaque, regras de urgência, módulos de garantia, comportamento do WhatsApp. Trocar de Thuram Cell para um tenant de joalheria ou casa não exige um fork; exige um arquivo de configuração.</p>
+    </div>
+  </div>
+
+  <!-- compare card -->
+  <div class="vs" style="margin-top:48px">
+    <!-- Thuram -->
+    <div>
+      <div class="tn-meta">Tenant · primário</div>
+      <h4>Thuram Cell</h4>
+      <p style="font-size:13px; color:var(--ink-2); max-width:42ch; margin-top:6px;">Celulares seminovos e acessórios premium. Voz local, comercial, com WhatsApp como atendimento real. Acento terracota.</p>
+
+      <div style="margin-top:24px;">
+        <div class="tk"><span class="k">Accent</span><span class="v"><span class="sw" style="background:#B8472C;"></span>#B8472C · Terracota</span></div>
+        <div class="tk"><span class="k">Radius</span><span class="v">0 · tudo reto · chip 999</span></div>
+        <div class="tk"><span class="k">Paper</span><span class="v"><span class="sw" style="background:#EFEBE2;"></span>Quente · 0.04 chroma</span></div>
+        <div class="tk"><span class="k">Voice</span><span class="v">Comercial, direto, &ldquo;retira hoje&rdquo;</span></div>
+        <div class="tk"><span class="k">Hero</span><span class="v">Aparelho único da semana</span></div>
+        <div class="tk"><span class="k">Trust</span><span class="v">Bateria · garantia · técnico</span></div>
+        <div class="tk"><span class="k">Contato</span><span class="v">WhatsApp visível em PDP e checkout</span></div>
+      </div>
+
+      <div style="margin-top:28px; border:1px solid var(--ink); padding:20px;">
+        <div class="micro" style="color:var(--subtle)">Hero preview</div>
+        <div class="display" style="font-size:36px; line-height:0.95; margin-top:8px;">iPhone 15 Pro Max<br><em style="color:var(--accent)">seminovo.</em></div>
+        <div class="mono" style="font-size:11px; color:var(--subtle); margin-top:10px;">№ 001 · Bateria 92% · Garantia 90 dias</div>
+        <div style="margin-top:14px"><button class="btn" style="padding:10px 16px; font-size:11px;">Comprar agora <span class="arr"></span></button></div>
+      </div>
+    </div>
+
+    <!-- Ateliê Casa -->
+    <div style="--accent:#3D4A1F; --accent-soft:#D6D4B6;">
+      <div class="tn-meta">Tenant · exemplo · 02</div>
+      <h4>Ateliê Casa</h4>
+      <p style="font-size:13px; color:var(--ink-2); max-width:42ch; margin-top:6px;">Objetos de casa curados por artesãos brasileiros. Voz curatorial, foco em material e fabricante. Acento oliva.</p>
+
+      <div style="margin-top:24px;">
+        <div class="tk"><span class="k">Accent</span><span class="v"><span class="sw" style="background:#3D4A1F;"></span>#3D4A1F · Oliva</span></div>
+        <div class="tk"><span class="k">Radius</span><span class="v">0 · igual ao global</span></div>
+        <div class="tk"><span class="k">Paper</span><span class="v"><span class="sw" style="background:#F0EEE5;"></span>Frio · 0.02 chroma</span></div>
+        <div class="tk"><span class="k">Voice</span><span class="v">Curatorial, &ldquo;feito por&rdquo;, autoral</span></div>
+        <div class="tk"><span class="k">Hero</span><span class="v">Editorial mensal · artesão em foco</span></div>
+        <div class="tk"><span class="k">Trust</span><span class="v">Origem · material · artesão</span></div>
+        <div class="tk"><span class="k">Contato</span><span class="v">Email curatorial — sem WhatsApp</span></div>
+      </div>
+
+      <div style="margin-top:28px; border:1px solid var(--ink); padding:20px;">
+        <div class="micro" style="color:var(--subtle)">Hero preview</div>
+        <div class="display" style="font-size:36px; line-height:0.95; margin-top:8px;">Jarra de cerâmica<br><em style="color:#3D4A1F">Itaipava.</em></div>
+        <div class="mono" style="font-size:11px; color:var(--subtle); margin-top:10px;">№ 014 · Por Renata Lobo · Edição de 12</div>
+        <div style="margin-top:14px"><button class="btn" style="padding:10px 16px; font-size:11px; background:#3D4A1F; border-color:#3D4A1F;">Adicionar à coleção <span class="arr"></span></button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- token layers -->
+  <div class="grid-3" style="margin-top:48px">
+    <div class="cspec">
+      <div class="role">Camada 01 · Plataforma</div>
+      <h4>Primitivos globais</h4>
+      <ul>
+        <li>Grid, baseline, tipografia, mono.</li>
+        <li>Cores neutras (paper, ink, mute, alert).</li>
+        <li>Checkout, autenticação, conta, pedidos.</li>
+        <li>Acessibilidade, performance, SEO.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Camada 02 · Tenant brand</div>
+      <h4>Tokens de marca</h4>
+      <ul>
+        <li>Accent + accent-soft + accent-ink.</li>
+        <li>Paper warmth · 0.00 a 0.05 chroma.</li>
+        <li>Wordmark, copyright, voz da loja.</li>
+        <li>Comportamento de WhatsApp/contato.</li>
+      </ul>
+    </div>
+    <div class="cspec">
+      <div class="role">Camada 03 · Tenant merch</div>
+      <h4>Tokens de venda</h4>
+      <ul>
+        <li>Categorias em destaque, taxonomia.</li>
+        <li>Módulos de prova (bateria vs. material vs. ingrediente).</li>
+        <li>Regras de urgência (estoque, retirada, edição).</li>
+        <li>Métodos de pagamento priorizados.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- § 08 — COPY                                                    -->
+<!-- ============================================================== -->
+<section class="wrap sect">
+  <div class="sect-hd">
+    <span class="num">§ 08</span>
+    <h2 class="title display">Direção de <em>copy</em></h2>
+    <span class="tag">tom · regras · amostras</span>
+  </div>
+
+  <div class="two">
+    <div>
+      <h3 class="kicker display"><em>Concreta, comercial, brasileira.</em></h3>
+      <div class="micro" style="color:var(--subtle); margin-top:18px">3 regras simples</div>
+    </div>
+    <div class="body">
+      <p><strong>Um.</strong> Toda promessa carrega o fato que a sustenta. &ldquo;Bateria validada&rdquo; existe se houver número; &ldquo;garantia&rdquo; existe se houver prazo. Sem fato, corta-se a promessa.</p>
+      <p><strong>Dois.</strong> Verbos no presente, sujeito no cliente. &ldquo;Retire hoje em Pinheiros&rdquo;, não &ldquo;Disponível para retirada&rdquo;.</p>
+      <p><strong>Três.</strong> Cada superfície fala uma frase a mais do que precisaria. Nunca duas a menos, nunca cinco a mais.</p>
+    </div>
+  </div>
+
+  <div class="copy-grid" style="margin-top:48px">
+    <div class="copy-card">
+      <div class="cc-context">Hero · home</div>
+      <div class="cc-text display">iPhone 15 Pro Max, <em>revisado e com garantia.</em> Retire hoje em Pinheiros ou receba em São Paulo amanhã.</div>
+      <span class="cc-bad">Antes: &ldquo;Tecnologia premium ao seu alcance&rdquo;</span>
+      <div class="cc-note">— Verbo, lugar, prazo.</div>
+    </div>
+    <div class="copy-card">
+      <div class="cc-context">Card · produto</div>
+      <div class="cc-text display">Galaxy A55 5G · 128 GB Ice Blue. <em>Bateria validada, garantia 90 dias.</em></div>
+      <span class="cc-bad">Antes: &ldquo;Excelente custo-benefício e qualidade incomparável&rdquo;</span>
+      <div class="cc-note">— Especificação, número, prazo.</div>
+    </div>
+    <div class="copy-card">
+      <div class="cc-context">PDP · ficha de procedência</div>
+      <div class="cc-text display">Aparelho testado em 14 pontos pela equipe técnica da loja. Bateria <em>92% de saúde</em>, sem riscos profundos, nota fiscal disponível.</div>
+      <span class="cc-bad">Antes: &ldquo;Selo de qualidade premium&rdquo;</span>
+      <div class="cc-note">— Quem, quantos pontos, que número.</div>
+    </div>
+    <div class="copy-card">
+      <div class="cc-context">Checkout · reassurance</div>
+      <div class="cc-text display">Pagou agora, sai amanhã. <em>Trocou em 7 dias, sem perguntas.</em> Dúvida no caixa, atendemos pelo WhatsApp.</div>
+      <span class="cc-bad">Antes: &ldquo;Compra segura · ambiente protegido&rdquo;</span>
+      <div class="cc-note">— Prazo, política, canal humano.</div>
+    </div>
+    <div class="copy-card">
+      <div class="cc-context">Carrinho vazio</div>
+      <div class="cc-text display">Seu carrinho está parado. <em>Estes três foram os mais salvos esta semana</em> — começa por aqui?</div>
+      <span class="cc-bad">Antes: &ldquo;Ops, seu carrinho está vazio&rdquo;</span>
+      <div class="cc-note">— Sem desculpa, sem emoji. Vende o próximo passo.</div>
+    </div>
+    <div class="copy-card">
+      <div class="cc-context">Erro 500</div>
+      <div class="cc-text display">Algo quebrou no nosso lado. <em>Código TC-500-A12.</em> Recarregue ou fale com a loja no WhatsApp.</div>
+      <span class="cc-bad">Antes: &ldquo;Ocorreu um erro inesperado. Tente novamente.&rdquo;</span>
+      <div class="cc-note">— Causa, código, ação, canal.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- § 09 — IMPLEMENTATION                                          -->
+<!-- ============================================================== -->
+<section class="wrap sect">
+  <div class="sect-hd">
+    <span class="num">§ 09</span>
+    <h2 class="title display">Plano de <em>implementação</em></h2>
+    <span class="tag">6 fases · diffs reversíveis · apps/storefront-design</span>
+  </div>
+
+  <div class="phases">
+    <div class="phase">
+      <div class="ph-no">Fase 01</div>
+      <div class="ph-nm display">Tokens, tipografia, base.</div>
+      <div class="ph-body">Substituir <span class="mono">tokens.ts</span> por camada de papel/tinta e acento tenant. Importar Instrument Serif, Geist, JetBrains Mono. Reescrever <span class="mono">globals.css</span> e <span class="mono">tailwind.config.ts</span>. Banir os tokens dourados; manter compatibilidade temporária via alias.</div>
+      <div class="ph-time">≈ 1.5 dias</div>
+    </div>
+    <div class="phase">
+      <div class="ph-no">Fase 02</div>
+      <div class="ph-nm display">Header, footer, layout, ProductCard.</div>
+      <div class="ph-body">Refazer <span class="mono">Header.tsx</span> e <span class="mono">Footer.tsx</span> com a regra editorial. Reescrever <span class="mono">ProductCard.tsx</span> com proporção 4:5, lote, ficha de prova. Adicionar primitivos <span class="mono">Chip</span>, <span class="mono">Button</span> (3 variantes), <span class="mono">SectionHeader</span>.</div>
+      <div class="ph-time">≈ 2 dias</div>
+    </div>
+    <div class="phase">
+      <div class="ph-no">Fase 03</div>
+      <div class="ph-nm display">Home + catálogo.</div>
+      <div class="ph-body">Redesenhar <span class="mono">app/page.tsx</span> com HeroFeature, CategoryList, FeaturedGrid, EditorialBand. Catálogo (<span class="mono">/produtos</span>) ganha FilterBar horizontal, SortSelect mono, grid 4/3/2/1. Mantém contratos de rota.</div>
+      <div class="ph-time">≈ 2 dias</div>
+    </div>
+    <div class="phase">
+      <div class="ph-no">Fase 04</div>
+      <div class="ph-nm display">PDP — a página que vende.</div>
+      <div class="ph-body">Refatoração mais densa. Gallery 4:5, VariantSelector estático, ProofSheet (substitui specs em prosa), BuyBox sticky no mobile, ReviewList editorial. WhatsApp como link discreto. CTA único.</div>
+      <div class="ph-time">≈ 3 dias</div>
+    </div>
+    <div class="phase">
+      <div class="ph-no">Fase 05</div>
+      <div class="ph-nm display">Carrinho + checkout — pass de conversão.</div>
+      <div class="ph-body">CartTable editorial, CouponInline. Checkout em página única (<span class="mono">/checkout/[cartId]</span>) com OrderSummary sticky 380px. PIX primeiro, cartão depois. Cada bloco colapsa quando completo.</div>
+      <div class="ph-time">≈ 2.5 dias</div>
+    </div>
+    <div class="phase">
+      <div class="ph-no">Fase 06</div>
+      <div class="ph-nm display">Conta, pedidos, estados, QA responsivo.</div>
+      <div class="ph-body">OrderCard, OrderTimeline, EmptyShelf (vende), ErrorPanel (transparente), Skeletons planos. QA em 360 · 414 · 768 · 1024 · 1280 · 1440. <span class="mono">npm test · npm run typecheck · npm run build</span> verde.</div>
+      <div class="ph-time">≈ 2 dias</div>
+    </div>
+  </div>
+
+  <p class="micro" style="margin-top:24px; color:var(--subtle)">Total estimado · ≈ 13 dias úteis de design+frontend dedicado, sem mudar contratos de rota nem o runtime mock.</p>
+</section>
+
+<!-- ============================================================== -->
+<!-- § 10 — ACCEPTANCE                                              -->
+<!-- ============================================================== -->
+<section class="wrap sect">
+  <div class="sect-hd">
+    <span class="num">§ 10</span>
+    <h2 class="title display">Critérios de <em>aceitação</em></h2>
+    <span class="tag">como dizemos &ldquo;pronto&rdquo;</span>
+  </div>
+
+  <ol class="jobs">
+    <li>
+      <div></div>
+      <div>
+        <h4>Reconhecimento por um designer sênior.</h4>
+        <p>Um sênior alheio ao projeto reconhece em &lt; 10 segundos um sistema editorial, uma direção mantida e uma postura comercial. Sem confundir com gerador genérico.</p>
+      </div>
+      <div class="job-tag"><strong>Distinção</strong>Teste de olho</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Cada surface tem um único CTA primário.</h4>
+        <p>Audit de tela: nenhuma página apresenta dois botões primários competindo. Secundários são ghost; terciários são link.</p>
+      </div>
+      <div class="job-tag"><strong>Ação</strong>Audit · 0 conflitos</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Preço, lote e procedência alinham em todo PDP.</h4>
+        <p>SKU em mono, preço em mono, lote em mono. Bateria, garantia e nota fiscal exibidos como fato — não como adjetivo.</p>
+      </div>
+      <div class="job-tag"><strong>Confiança</strong>Padrão de prova</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Mobile passa o teste do polegar.</h4>
+        <p>Em 390px, todas as ações de compra alcançáveis no terço inferior. CTA flutuante no PDP. Sheet de variante com preview. Checkout sem zoom.</p>
+      </div>
+      <div class="job-tag"><strong>Mobile</strong>Thumb test</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Tenant trocável por arquivo de config.</h4>
+        <p>Substituir 14 tokens converte Thuram Cell em Ateliê Casa visualmente. Nenhum componente codifica brand em cor ou copy.</p>
+      </div>
+      <div class="job-tag"><strong>Plataforma</strong>Trocador 14-tokens</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Acessibilidade WCAG AA mantida.</h4>
+        <p>Contraste ≥ 4.5 em todo texto. Foco visível. Mono não usada para corpo de leitura longa. Botões com label legível.</p>
+      </div>
+      <div class="job-tag"><strong>Inclusão</strong>WCAG AA</div>
+    </li>
+    <li>
+      <div></div>
+      <div>
+        <h4>Build verde.</h4>
+        <p><span class="mono" style="color:var(--ink)">npm run typecheck · npm run build · npm test</span> sem novos warnings. Mock runtime intacto, rotas estáveis.</p>
+      </div>
+      <div class="job-tag"><strong>Engenharia</strong>0 regressões</div>
+    </li>
+  </ol>
+</section>
+
+<!-- ============================================================== -->
+<!-- FOOTER                                                         -->
+<!-- ============================================================== -->
+<footer class="wrap doc-foot">
+  <div class="ft-row">
+    <div><span class="lab">Documento</span>Vitrine Editorial · v.01</div>
+    <div><span class="lab">Para</span>Thuram Cell · multitenant</div>
+    <div><span class="lab">Status</span>Proposta · não implementar ainda</div>
+    <div><span class="lab">Próximo passo</span>Aprovação da direção C</div>
+  </div>
+</footer>
+
+</body>
+</html>

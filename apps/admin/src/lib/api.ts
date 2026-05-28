@@ -1,5 +1,67 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
+export type StorefrontTemplate = 'hangar' | 'obra' | 'bossa' | 'custom';
+export type StorefrontVoice = 'comercial' | 'industrial' | 'editorial';
+export type ProofModule = 'battery' | 'material' | 'ingredient';
+export type UrgencyRule = 'stock' | 'pickup' | 'edition';
+export type PaymentMethod = 'pix' | 'card' | 'boleto';
+
+export interface ThemeTokens {
+  paper: string;
+  paper_2: string;
+  card: string;
+  ink: string;
+  ink_2: string;
+  mute: string;
+  accent: string;
+  accent_soft: string;
+  accent_ink: string;
+  alert: string;
+  radius: number;
+  paper_chroma: number;
+}
+
+export interface ThemeConfigPayload {
+  template: StorefrontTemplate;
+  tokens: ThemeTokens;
+  fonts: {
+    display: string;
+    body: string;
+    mono: string;
+  };
+  wordmark: string;
+  voice: StorefrontVoice;
+}
+
+export interface MerchConfigPayload {
+  featured_categories: string[];
+  proof_module: ProofModule;
+  urgency_rule: UrgencyRule;
+  payment_priority: PaymentMethod[];
+  whatsapp: {
+    enabled: boolean;
+    number: string;
+  };
+}
+
+export interface StoreSettingsPayload {
+  theme: ThemeConfigPayload;
+  merch: MerchConfigPayload;
+}
+
+export interface StoreSettingsResponse {
+  data: {
+    id: string;
+    name: string;
+    slug: string;
+    domain: string;
+    currency: string;
+    timezone: string;
+    is_active: boolean;
+    settings: StoreSettingsPayload;
+  };
+}
+
 function getToken(): string | null {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem('thuram_admin_token');
@@ -113,3 +175,14 @@ export const api = {
       body: formData,
     }),
 };
+
+export function getStoreSettings(storeId: string): Promise<StoreSettingsResponse> {
+  return api.get<StoreSettingsResponse>(`/admin/stores/${storeId}/settings`);
+}
+
+export function updateStoreSettings(
+  storeId: string,
+  payload: StoreSettingsPayload,
+): Promise<StoreSettingsResponse> {
+  return api.patch<StoreSettingsResponse>(`/admin/stores/${storeId}/settings`, payload);
+}

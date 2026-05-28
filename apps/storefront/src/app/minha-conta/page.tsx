@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { User, LogOut, Package, ShoppingBag } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth-store';
 import { api } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import type { Order } from '@thuram/types';
 
 export default function MinhaContaPage() {
@@ -37,33 +39,53 @@ export default function MinhaContaPage() {
     fetchOrders();
   }, [token]);
 
+  const getStatusBadgeClass = (status: string) => {
+    const s = status.toLowerCase();
+    if (['completed', 'paid', 'delivered', 'pago', 'entregue'].includes(s)) return 'badge-success';
+    if (['pending', 'processing', 'shipped', 'pendente', 'processando', 'enviado'].includes(s)) return 'badge-accent';
+    return 'badge-danger';
+  };
+
+  const getStatusLabel = (status: string) => {
+    const translations: Record<string, string> = {
+      pending: 'Pendente',
+      processing: 'Processando',
+      shipped: 'Enviado',
+      delivered: 'Entregue',
+      paid: 'Pago',
+      cancelled: 'Cancelado',
+      refunded: 'Reembolsado',
+    };
+    return translations[status.toLowerCase()] || status;
+  };
+
   if (!user) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-pulse text-gray-500">Carregando...</div>
+      <main className="wrap py-20 flex items-center justify-center">
+        <div className="animate-pulse text-mute font-mono">Carregando...</div>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 p-4">
-      <div className="max-w-4xl mx-auto space-y-6">
+    <main className="wrap py-8">
+      <div className="space-y-6">
         {/* Profile Card */}
-        <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="card-editorial p-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-              <User className="w-6 h-6 text-blue-600" />
+            <div className="w-12 h-12 bg-accent/10 rounded-theme flex items-center justify-center shrink-0">
+              <User className="w-6 h-6 text-accent" />
             </div>
-            <div className="flex-1">
-              <h1 className="text-xl font-semibold">{user.name}</h1>
-              <p className="text-gray-600 text-sm">{user.email}</p>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl font-semibold text-ink truncate">{user.name}</h1>
+              <p className="text-mute text-sm truncate font-mono">{user.email}</p>
             </div>
             <button
               onClick={() => {
                 logout();
                 router.push('/');
               }}
-              className="flex items-center gap-1 text-sm text-red-600 hover:text-red-700"
+              className="flex items-center gap-1 text-sm text-alert hover:underline font-mono"
             >
               <LogOut className="w-4 h-4" />
               Sair
@@ -72,28 +94,28 @@ export default function MinhaContaPage() {
         </div>
 
         {/* Orders */}
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <Package className="w-5 h-5" />
+        <div className="card-editorial p-6">
+          <h2 className="text-lg font-semibold mb-6 flex items-center gap-2 text-ink">
+            <Package className="w-5 h-5 text-accent" />
             Meus Pedidos
           </h2>
 
           {loadingOrders && (
-            <div className="animate-pulse text-gray-500 text-sm">Carregando pedidos...</div>
+            <div className="animate-pulse text-mute text-sm font-mono">Carregando pedidos...</div>
           )}
 
           {ordersError && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm">
+            <div className="p-3 bg-alert/5 border border-alert/20 text-alert rounded-theme text-sm font-mono">
               {ordersError}
             </div>
           )}
 
           {!loadingOrders && !ordersError && orders.length === 0 && (
-            <div className="text-center py-8 text-gray-500">
-              <ShoppingBag className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-              <p>Nenhum pedido encontrado</p>
-              <Link href="/produtos" className="text-blue-600 hover:underline text-sm mt-2 inline-block">
-                Começar a comprar
+            <div className="text-center py-12 text-mute">
+              <ShoppingBag className="w-12 h-12 mx-auto mb-3 text-mute/30" />
+              <p className="font-mono text-sm mb-4">Nenhum pedido encontrado</p>
+              <Link href="/produtos">
+                <Button variant="ghost" size="sm">Começar a comprar</Button>
               </Link>
             </div>
           )}
@@ -104,12 +126,14 @@ export default function MinhaContaPage() {
                 <Link
                   key={order.id}
                   href={`/pedido/${order.id}`}
-                  className="block p-4 border border-gray-200 rounded-lg hover:border-blue-300 transition"
+                  className="block p-4 border border-hair rounded-theme hover:border-accent bg-card transition-all"
                 >
-                  <div className="flex justify-between items-start">
+                  <div className="flex justify-between items-start gap-4">
                     <div>
-                      <p className="font-medium text-sm">Pedido #{order.order_number || order.id.slice(0, 8)}</p>
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="font-medium text-sm text-ink">
+                        Pedido #{order.order_number || order.id.slice(0, 8)}
+                      </p>
+                      <p className="text-xs text-mute mt-1 font-mono">
                         {new Date(order.created_at).toLocaleDateString('pt-BR', {
                           day: '2-digit',
                           month: '2-digit',
@@ -117,12 +141,12 @@ export default function MinhaContaPage() {
                         })}
                       </p>
                     </div>
-                    <div className="text-right">
-                      <span className="text-sm font-medium text-green-700">
+                    <div className="text-right shrink-0">
+                      <span className="text-sm font-semibold text-accent font-mono block">
                         R$ {Number(order.total).toFixed(2)}
                       </span>
-                      <span className="block text-xs px-2 py-0.5 mt-1 rounded-full bg-blue-50 text-blue-700 capitalize">
-                        {order.status.replace(/_/g, ' ')}
+                      <span className={`badge ${getStatusBadgeClass(order.status)} inline-block mt-1 font-mono text-[9px] uppercase tracking-wider`}>
+                        {getStatusLabel(order.status)}
                       </span>
                     </div>
                   </div>

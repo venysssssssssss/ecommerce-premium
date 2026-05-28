@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Checkout mobile</title>
+<meta name="viewport" content="width=390">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_mock.css">
+<style>
+  body { padding-bottom: 88px; }
+  .mhead { border-bottom: 1px solid var(--ink); padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; }
+  .mhead .logo { font-family: var(--display); font-size: 22px; }
+  .mhead .logo em { color: var(--accent); font-style: italic; }
+  .ph-title { padding: 24px 18px 16px; border-bottom: 1px solid var(--ink); }
+  .ph-title h1 { font-family: var(--display); font-size: 36px; line-height: 0.95; margin: 0; }
+  .ph-title h1 em { color: var(--accent); font-style: italic; }
+  .ph-title .meta { font-family: var(--mono); font-size: 10px; color: var(--subtle); margin-top: 8px; letter-spacing: 0.12em; text-transform: uppercase; }
+
+  .blk { margin: 14px 18px; border: 1px solid var(--hair-strong); background: var(--card); }
+  .blk.done { background: var(--paper-2); }
+  .blk.active { border-color: var(--ink); }
+  .blk-bar { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; padding: 14px 16px; align-items: center; }
+  .blk-bar .nm { font-family: var(--mono); font-size: 11px; font-weight: 600; }
+  .blk-bar .nm.acc { color: var(--accent); }
+  .blk-bar .ti { font-family: var(--display); font-size: 18px; }
+  .blk-bar .ed { font-family: var(--mono); font-size: 10px; color: var(--accent); border-bottom: 1px solid var(--accent); letter-spacing: 0.12em; text-transform: uppercase; padding-bottom: 1px; }
+  .blk-sub { padding: 0 16px 14px; font-family: var(--mono); font-size: 10px; color: var(--subtle); letter-spacing: 0.04em; }
+  .blk-body { padding: 6px 16px 18px; border-top: 1px solid var(--hair); }
+
+  label { display: block; font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle); margin: 14px 0 6px; }
+  input.fld { width: 100%; padding: 11px 12px; border: 1px solid var(--hair-strong); background: var(--paper); font-family: var(--body); font-size: 14px; outline: none; }
+
+  .qr {
+    aspect-ratio: 1/1; width: 200px; margin: 16px auto;
+    background: var(--paper); border: 1px solid var(--ink);
+    background-image:
+      repeating-linear-gradient(0deg, var(--ink) 0 4px, transparent 4px 8px),
+      repeating-linear-gradient(90deg, var(--ink) 0 4px, transparent 4px 8px);
+    background-blend-mode: multiply;
+    position: relative;
+  }
+  .qr::after {
+    content: ""; position: absolute; inset: 28%;
+    background: var(--paper); border: 4px solid var(--ink);
+  }
+  .pi-line { display: flex; justify-content: space-between; padding: 8px 0; font-family: var(--mono); font-size: 11px; }
+
+  .fab { position: fixed; bottom: 0; left: 0; right: 0; background: var(--paper); border-top: 1px solid var(--ink); padding: 14px 18px; display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; z-index: 10; }
+  .fab .t { font-family: var(--display); font-size: 26px; line-height: 1; }
+  .fab .l { font-family: var(--mono); font-size: 10px; color: var(--subtle); letter-spacing: 0.14em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<div class="mhead">
+  <div style="display: flex; align-items: center; gap: 12px;">
+    <span class="mono" style="font-size: 16px;">←</span>
+    <span class="logo">Thuram <em>Cell</em></span>
+  </div>
+  <span class="mono" style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;">№ TC-218</span>
+</div>
+
+<div class="ph-title">
+  <h1>Pagar em<br><em>três blocos.</em></h1>
+  <div class="meta">Total · R$ 4.221,10 · PIX</div>
+</div>
+
+<!-- block 1 done -->
+<div class="blk done">
+  <div class="blk-bar">
+    <span class="nm">01 ✓</span>
+    <span class="ti display">Identificação</span>
+    <span class="ed">Editar</span>
+  </div>
+  <div class="blk-sub">demo@thuramcell.com · 11 99999-9999</div>
+</div>
+
+<!-- block 2 done -->
+<div class="blk done">
+  <div class="blk-bar">
+    <span class="nm">02 ✓</span>
+    <span class="ti display">Entrega</span>
+    <span class="ed">Editar</span>
+  </div>
+  <div class="blk-sub">Retira hoje em Pinheiros · Grátis</div>
+</div>
+
+<!-- block 3 active -->
+<div class="blk active">
+  <div class="blk-bar">
+    <span class="nm acc">03</span>
+    <span class="ti display">Pagamento</span>
+    <span></span>
+  </div>
+  <div class="blk-body">
+    <!-- payment methods -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; border: 1px solid var(--ink); margin-top: 6px;">
+      <div style="padding: 10px 8px; background: var(--ink); color: var(--paper); text-align: center;">
+        <div class="mono" style="font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;">PIX</div>
+        <div class="mono" style="font-size: 9px; opacity: .7;">–5%</div>
+      </div>
+      <div style="padding: 10px 8px; text-align: center; border-left: 1px solid var(--hair-strong);">
+        <div class="mono" style="font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;">Cartão</div>
+        <div class="mono" style="font-size: 9px; color: var(--subtle);">12× s/ juros</div>
+      </div>
+      <div style="padding: 10px 8px; text-align: center; border-left: 1px solid var(--hair-strong);">
+        <div class="mono" style="font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;">PIX 6×</div>
+        <div class="mono" style="font-size: 9px; color: var(--subtle);">sem cartão</div>
+      </div>
+    </div>
+
+    <!-- pix block -->
+    <div style="text-align: center; margin-top: 16px;">
+      <div class="mono" style="font-size: 10px; color: var(--subtle); letter-spacing: 0.14em; text-transform: uppercase;">Aponte a câmera</div>
+      <div class="qr"></div>
+      <button class="btn ghost" style="padding: 10px 16px; font-size: 10px;">Copiar código PIX</button>
+    </div>
+
+    <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--hair);">
+      <div class="pi-line"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Total a pagar</span><span style="font-weight: 600;">R$ 4.221,10</span></div>
+      <div class="pi-line"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Expira em</span><span style="color: var(--accent);">14:52</span></div>
+    </div>
+
+    <div style="margin-top: 12px; font-family: var(--mono); font-size: 10px; color: var(--subtle); letter-spacing: 0.04em; line-height: 1.6;">
+      Após o pagamento, o status atualiza automaticamente. Você recebe o aviso no WhatsApp e por e-mail.
+    </div>
+  </div>
+</div>
+
+<div style="padding: 14px 18px; font-family: var(--mono); font-size: 10px; color: var(--subtle); letter-spacing: 0.04em; line-height: 1.7;">
+  ↻ Pagou agora, sai amanhã · ↻ Troca em 7 dias · ↻ Dúvida? <a href="#" style="color: var(--accent); border-bottom: 1px solid var(--accent);">WhatsApp da loja</a>
+</div>
+
+<div class="fab">
+  <div>
+    <div class="l">Aguardando PIX</div>
+    <div class="t" style="color: var(--accent);">R$ 4.221,10</div>
+  </div>
+  <button class="btn" style="padding: 14px 18px;">Já paguei <span class="arr"></span></button>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,20 @@
+'use client';
+
+import { ErrorState } from '@thuram/ui';
+
+export default function CartError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-8">
+      <ErrorState
+        message={error.message || 'Não foi possível carregar o carrinho. Tente novamente.'}
+        onRetry={reset}
+      />
+    </div>
+  );
+}

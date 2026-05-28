@@ -1,0 +1,1384 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Hangar — Thuram Cell</title>
+<meta name="viewport" content="width=1280">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #0E1014;
+    --bg-2:    #14171C;
+    --panel:   #1A1E25;
+    --ink:     #E8E5DE;
+    --ink-2:   #C0BCB2;
+    --mute:    #6C6E74;
+    --line:    #2B313A;
+    --line-2:  #3A4150;
+    --signal:  #F5C518;
+    --signal-d:#C49B0F;
+    --alert:   #FF453A;
+    --display: "Space Grotesk", sans-serif;
+    --mono:    "IBM Plex Mono", ui-monospace, monospace;
+  }
+  *,*::before,*::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* graph paper */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(232,229,222,0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(232,229,222,0.04) 1px, transparent 1px),
+      linear-gradient(to right, rgba(232,229,222,0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(232,229,222,0.07) 1px, transparent 1px);
+    background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    z-index: 0;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; }
+  h1,h2,h3,h4 { margin: 0; font-weight: 400; }
+  p { margin: 0; }
+
+  .display { font-family: var(--display); font-weight: 700; letter-spacing: -0.025em; line-height: 0.92; }
+  .mono { font-family: var(--mono); }
+  .label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mute); }
+  .signal { color: var(--signal); }
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 32px; position: relative; z-index: 1; }
+
+  /* ----- top + nav ----- */
+  .strip {
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-2);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .strip-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 32px;
+    max-width: 1280px; margin: 0 auto;
+  }
+  .strip-row .live { color: var(--signal); }
+  .strip-row .live::before { content: "●"; margin-right: 6px; animation: blink 1.8s infinite; }
+  @keyframes blink { 0%, 80% { opacity: 1; } 90% { opacity: .25; } }
+
+  .header { border-bottom: 1px solid var(--line); padding: 18px 0; }
+  .header .row { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; gap: 28px; }
+  .logo {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .logo .slash { color: var(--signal); margin: 0 4px; }
+  .logo .v { color: var(--mute); font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; vertical-align: top; }
+
+  .search {
+    border: 1px solid var(--line-2);
+    background: transparent;
+    padding: 10px 14px;
+    font-family: var(--mono); font-size: 12px;
+    color: var(--mute);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .search::before { content: "⌕"; color: var(--signal); }
+
+  .util {
+    display: flex; justify-content: flex-end; gap: 22px;
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .util a { padding: 4px 0; }
+  .util a sup { color: var(--signal); margin-left: 4px; }
+
+  .nav { border-bottom: 1px solid var(--line); }
+  .nav .row {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    padding: 10px 0;
+  }
+  .nav .row .left { display: flex; gap: 26px; }
+  .nav a:hover { color: var(--signal); }
+  .nav .right { color: var(--mute); }
+
+  /* ----- hero / spec sheet ----- */
+  .hero { padding: 56px 0 32px; position: relative; }
+  .hero-meta {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 56px;
+  }
+  .hero-meta > div { padding: 12px 14px; border-right: 1px solid var(--line); }
+  .hero-meta > div:last-child { border-right: 0; }
+  .hero-meta .k { display: block; color: var(--mute); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 5px; }
+  .hero-meta .v { font-family: var(--mono); font-size: 12px; }
+
+  .hero-body { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: start; }
+
+  .hero-title {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 136px;
+    line-height: 0.88;
+    letter-spacing: -0.04em;
+  }
+  .hero-title .slash { color: var(--signal); }
+  .hero-title .lower { color: var(--mute); font-weight: 400; }
+
+  .hero-desc {
+    margin-top: 28px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    max-width: 52ch;
+  }
+
+  /* ----- product schematic ----- */
+  .schematic {
+    position: relative;
+    border: 1px solid var(--line-2);
+    background: var(--bg-2);
+    padding: 28px;
+  }
+  .schematic::before {
+    content: "FIG.001 · MAIN UNIT";
+    position: absolute; top: -1px; left: 24px;
+    background: var(--bg);
+    padding: 0 10px;
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 0.22em; color: var(--signal);
+    transform: translateY(-50%);
+  }
+  .schematic-frame {
+    aspect-ratio: 4/5;
+    position: relative;
+    background:
+      linear-gradient(rgba(232,229,222,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, rgba(232,229,222,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+      radial-gradient(ellipse at center, rgba(245,197,24,0.06), transparent 60%);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  /* crosshair on schematic */
+  .schematic-frame::before, .schematic-frame::after {
+    content: ""; position: absolute; background: var(--line-2);
+  }
+  .schematic-frame::before { top: 50%; left: 0; right: 0; height: 1px; }
+  .schematic-frame::after { left: 50%; top: 0; bottom: 0; width: 1px; }
+
+  /* device drawing (CSS) */
+  .device {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 52%; aspect-ratio: 9/19;
+    background: linear-gradient(180deg, #1F242C, #161A20);
+    border: 2px solid var(--line-2);
+    border-radius: 28px;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.04);
+  }
+  .device::before {
+    content: ""; position: absolute;
+    top: 14px; left: 50%; transform: translateX(-50%);
+    width: 38%; height: 18px;
+    background: var(--bg);
+    border-radius: 12px;
+  }
+  .device .screen {
+    position: absolute; inset: 8px;
+    border-radius: 22px;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(245,197,24,0.16), transparent 50%),
+      radial-gradient(circle at 70% 80%, rgba(232,229,222,0.06), transparent 50%),
+      linear-gradient(180deg, #0B0D11, #15191F);
+    overflow: hidden;
+  }
+  .device .screen::after {
+    content: "9:41";
+    position: absolute; top: 22px; left: 50%; transform: translateX(-50%);
+    font-family: var(--display); font-weight: 600; font-size: 13px;
+    color: var(--ink);
+  }
+  .device .cam {
+    position: absolute;
+    top: 32px; right: 22px;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #2A2F39 30%, #14171C 65%);
+    border: 1px solid var(--line-2);
+  }
+  .device .cam::after {
+    content: ""; position: absolute; inset: 7px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #4A5566 0%, #0E1014 60%);
+    box-shadow: 0 0 8px rgba(245,197,24,0.25);
+  }
+
+  /* callouts on schematic */
+  .callout {
+    position: absolute;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--signal);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .callout .num {
+    width: 22px; height: 22px;
+    border: 1px solid var(--signal);
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--signal); font-weight: 600;
+  }
+  .callout .line {
+    width: 56px; height: 1px; background: var(--signal-d);
+  }
+  .callout .txt { color: var(--ink); }
+  .callout.left { left: 12px; }
+  .callout.right { right: 12px; }
+  .callout.right .line { order: -1; }
+  .callout.c1 { top: 22%; }
+  .callout.c2 { top: 48%; }
+  .callout.c3 { top: 72%; }
+  .callout.r1 { top: 30%; }
+  .callout.r2 { top: 62%; }
+
+  /* spec sheet panel */
+  .spec {
+    margin-top: 24px;
+    border: 1px solid var(--line-2);
+    background: var(--panel);
+    padding: 22px;
+  }
+  .spec .head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px; margin-bottom: 14px;
+  }
+  .spec .head .ttl { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+  .spec .head .ref { color: var(--signal); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; }
+  .spec-row { display: grid; grid-template-columns: 90px 1fr auto; gap: 14px; padding: 6px 0; font-size: 12px; border-top: 1px dotted var(--line); }
+  .spec-row:first-of-type { border-top: 0; }
+  .spec-row .k { color: var(--mute); letter-spacing: 0.06em; text-transform: uppercase; font-size: 10px; padding-top: 2px; }
+  .spec-row .v { color: var(--ink); }
+  .spec-row .u { color: var(--signal); font-size: 10px; letter-spacing: 0.1em; }
+
+  /* CTA bar (under hero left col) */
+  .hero-cta {
+    margin-top: 36px;
+    border: 1px solid var(--line-2);
+    background: var(--bg-2);
+    padding: 18px 22px;
+    display: grid; grid-template-columns: 1fr auto auto;
+    gap: 22px; align-items: center;
+  }
+  .price { display: flex; align-items: baseline; gap: 14px; }
+  .price .now {
+    font-family: var(--display); font-weight: 700; font-size: 44px;
+    color: var(--signal); letter-spacing: -0.02em; line-height: 1;
+  }
+  .price .now small { font-size: 18px; color: var(--ink); }
+  .price .was { color: var(--mute); text-decoration: line-through; font-size: 12px; }
+  .price-meta { font-size: 11px; color: var(--mute); margin-top: 6px; letter-spacing: 0.04em; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--signal); color: var(--bg);
+    font-family: var(--display); font-weight: 600; font-size: 12px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    padding: 13px 20px; border: 1px solid var(--signal); cursor: pointer;
+    transition: all .15s ease;
+  }
+  .btn:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-2); }
+  .btn.ghost:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn .arr { width: 22px; height: 1px; background: currentColor; position: relative; }
+  .btn .arr::after { content: ""; position: absolute; right: 0; top: -3px; width: 7px; height: 7px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); }
+
+  /* ----- section header ----- */
+  .sect { padding: 80px 0 32px; position: relative; }
+  .sect-hd {
+    display: grid;
+    grid-template-columns: 100px 1fr auto;
+    gap: 24px; align-items: end;
+    border-bottom: 1px solid var(--line-2);
+    padding-bottom: 14px; margin-bottom: 36px;
+  }
+  .sect-hd .num { font-size: 11px; letter-spacing: 0.18em; color: var(--signal); font-weight: 500; }
+  .sect-hd .ttl { font-family: var(--display); font-weight: 700; font-size: 56px; line-height: 1; letter-spacing: -0.025em; }
+  .sect-hd .ttl .slash { color: var(--signal); }
+  .sect-hd .tg { font-size: 10px; color: var(--mute); letter-spacing: 0.18em; text-transform: uppercase; padding-bottom: 4px; }
+
+  /* ----- chip variant selector ----- */
+  .variants { display: flex; gap: 10px; flex-wrap: wrap; }
+  .var {
+    border: 1px solid var(--line-2);
+    background: transparent;
+    padding: 10px 14px;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all .12s ease;
+    letter-spacing: 0.06em;
+  }
+  .var .price-sm { color: var(--mute); font-size: 10px; margin-left: 8px; }
+  .var:hover { border-color: var(--signal); }
+  .var.active {
+    background: var(--signal); color: var(--bg); border-color: var(--signal);
+  }
+  .var.active .price-sm { color: rgba(14,16,20,0.7); }
+
+  /* ----- product grid ----- */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    position: relative;
+    display: block;
+    transition: border-color .2s ease, transform .2s ease;
+  }
+  .card:hover { border-color: var(--signal); transform: translateY(-2px); }
+  .card .ph {
+    aspect-ratio: 4/5;
+    background:
+      linear-gradient(rgba(232,229,222,0.04) 1px, transparent 1px) 0 0 / 18px 18px,
+      linear-gradient(90deg, rgba(232,229,222,0.04) 1px, transparent 1px) 0 0 / 18px 18px,
+      linear-gradient(180deg, #1B1F26, #14171D);
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .card .ph::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+    background: rgba(232,229,222,0.07);
+  }
+  .card .ph::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px;
+    background: rgba(232,229,222,0.07);
+  }
+  .card .mini-dev {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 44%; aspect-ratio: 9/19;
+    background: linear-gradient(180deg, #1F242C, #14181F);
+    border: 1.5px solid var(--line-2);
+    border-radius: 18px;
+  }
+  .card .mini-dev::after {
+    content: ""; position: absolute; inset: 6px;
+    background:
+      radial-gradient(circle at 30% 30%, rgba(245,197,24,0.12), transparent 60%),
+      linear-gradient(180deg, #0B0D11, #15191F);
+    border-radius: 14px;
+  }
+  .card .lot {
+    position: absolute; top: 12px; left: 14px;
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 0.18em; color: var(--signal);
+  }
+  .card .stat {
+    position: absolute; top: 12px; right: 14px;
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    padding: 3px 7px;
+    background: var(--signal); color: var(--bg);
+  }
+  .card .stat.new { background: var(--ink); }
+  .card .meta { padding: 14px 16px 12px; }
+  .card .brand { font-family: var(--mono); font-size: 9px; color: var(--mute); letter-spacing: 0.2em; text-transform: uppercase; }
+  .card .name { font-family: var(--display); font-weight: 600; font-size: 19px; letter-spacing: -0.01em; margin-top: 4px; line-height: 1.1; }
+  .card .var-spec { font-family: var(--mono); font-size: 10px; color: var(--ink-2); margin-top: 8px; letter-spacing: 0.04em; }
+  .card .foot {
+    border-top: 1px solid var(--line);
+    padding: 10px 16px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .card .foot .now { font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--signal); }
+  .card .foot .was { font-size: 10px; color: var(--mute); text-decoration: line-through; }
+  .card .foot .stk { font-size: 9px; letter-spacing: 0.14em; color: var(--ink-2); text-transform: uppercase; }
+
+  /* ----- compare strip ----- */
+  .compare {
+    margin-top: 56px;
+    border: 1px solid var(--line-2);
+    background: var(--bg-2);
+  }
+  .compare-bar {
+    background: var(--ink); color: var(--bg);
+    padding: 12px 22px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  .compare-bar .right { color: var(--signal-d); }
+  .compare-grid {
+    display: grid; grid-template-columns: 200px repeat(3, 1fr); gap: 0;
+  }
+  .compare-grid .col { padding: 24px 22px; border-right: 1px solid var(--line); position: relative; }
+  .compare-grid .col:last-child { border-right: 0; }
+  .compare-grid .col.head { border-right: 1px solid var(--line-2); background: var(--panel); }
+  .compare-grid .row-l { font-family: var(--mono); font-size: 10px; color: var(--mute); letter-spacing: 0.16em; text-transform: uppercase; padding: 10px 0; border-top: 1px dotted var(--line); }
+  .compare-grid .row-l:first-of-type { border-top: 0; }
+  .compare-grid .col h4 { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.015em; }
+  .compare-grid .col .sub { font-family: var(--mono); font-size: 10px; color: var(--signal); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 6px; }
+  .compare-grid .col .val { font-family: var(--mono); font-size: 12px; color: var(--ink); padding: 10px 0; border-top: 1px dotted var(--line); }
+  .compare-grid .col .val:first-of-type { border-top: 0; }
+  .compare-grid .col .val .hl { color: var(--signal); }
+
+  /* ----- trust band ----- */
+  .trust {
+    margin-top: 80px;
+    border-top: 1px solid var(--line-2);
+    border-bottom: 1px solid var(--line-2);
+    padding: 24px 0;
+    background: var(--bg-2);
+  }
+  .trust .row {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+  }
+  .trust .item .l { font-family: var(--mono); font-size: 10px; color: var(--mute); letter-spacing: 0.18em; text-transform: uppercase; }
+  .trust .item .v { font-family: var(--display); font-weight: 600; font-size: 22px; margin-top: 6px; letter-spacing: -0.015em; }
+  .trust .item .v .signal { color: var(--signal); }
+
+  /* ----- footer ----- */
+  footer {
+    margin-top: 96px;
+    border-top: 1px solid var(--line-2);
+    padding: 40px 0 32px;
+    background: var(--bg-2);
+  }
+  footer .cols {
+    display: grid; grid-template-columns: 1.4fr repeat(3, 1fr);
+    gap: 32px;
+    font-family: var(--mono); font-size: 11px;
+  }
+  footer h5 { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mute); margin-bottom: 14px; font-weight: 500; }
+  footer a { display: block; padding: 5px 0; color: var(--ink-2); }
+  footer a:hover { color: var(--signal); }
+  footer .logo { margin-bottom: 18px; }
+  footer .legal { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 10px; color: var(--mute); letter-spacing: 0.16em; text-transform: uppercase; }
+
+  /* ============== ACCESSORIES ============== */
+  .acc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .acc {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    transition: border-color .2s ease, transform .2s ease;
+    display: block;
+  }
+  .acc:hover { border-color: var(--signal); transform: translateY(-2px); }
+  .acc-ph {
+    aspect-ratio: 1/1;
+    background:
+      linear-gradient(rgba(232,229,222,0.03) 1px, transparent 1px) 0 0 / 18px 18px,
+      linear-gradient(90deg, rgba(232,229,222,0.03) 1px, transparent 1px) 0 0 / 18px 18px,
+      linear-gradient(180deg, #1B1F26, #14171D);
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .acc-ph::before {
+    content: ""; position: absolute;
+    inset: 14px;
+    border: 1px dashed var(--line-2);
+  }
+  .acc-icon {
+    font-family: var(--display);
+    font-size: 80px; line-height: 1;
+    color: var(--ink-2);
+    transition: color .2s ease, transform .2s ease;
+  }
+  .acc:hover .acc-icon { color: var(--signal); transform: scale(1.08); }
+  .acc-meta { padding: 14px 16px 12px; }
+  .acc-cat { font-family: var(--mono); font-size: 9px; color: var(--signal); letter-spacing: 0.2em; }
+  .acc h4 { font-size: 18px; line-height: 1.05; margin-top: 6px; letter-spacing: -0.01em; font-weight: 600; }
+  .acc-bottom { margin-top: 12px; padding-top: 10px; border-top: 1px dotted var(--line); display: flex; justify-content: space-between; align-items: baseline; }
+  .acc-now { font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--signal); }
+  .acc-stk { font-family: var(--mono); font-size: 9px; color: var(--ink-2); letter-spacing: 0.18em; text-transform: uppercase; }
+
+  /* ============== SERVICES ============== */
+  .services { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--line-2); background: var(--bg-2); }
+  .svc { padding: 30px 28px; border-right: 1px solid var(--line); position: relative; }
+  .svc:last-child { border-right: 0; }
+  .svc::before { content: ""; position: absolute; top: 0; left: 0; width: 56px; height: 3px; background: var(--signal); }
+  .svc-num { font-family: var(--mono); font-size: 10px; color: var(--signal); letter-spacing: 0.22em; margin-top: 14px; }
+  .svc-h { font-size: 32px; line-height: 1.05; margin-top: 14px; letter-spacing: -0.015em; }
+  .svc p { margin-top: 18px; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+  .svc-foot { margin-top: 22px; padding-top: 16px; border-top: 1px dotted var(--line); display: flex; justify-content: space-between; align-items: baseline; }
+  .svc-l { font-family: var(--mono); font-size: 9px; color: var(--mute); letter-spacing: 0.2em; text-transform: uppercase; }
+  .svc-v { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.015em; }
+
+  /* ============== LOGS / TESTIMONIALS ============== */
+  .logs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .log {
+    background: var(--bg-2);
+    border: 1px solid var(--line-2);
+    padding: 22px 24px;
+    position: relative;
+  }
+  .log::before {
+    content: ""; position: absolute; top: 0; left: 0;
+    width: 100%; height: 1px;
+    background: linear-gradient(to right, var(--signal) 0%, var(--signal) 30%, transparent);
+  }
+  .log-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; border-bottom: 1px dotted var(--line); font-family: var(--mono); }
+  .log-id { color: var(--signal); font-size: 11px; letter-spacing: 0.2em; }
+  .log-date { color: var(--mute); font-size: 10px; letter-spacing: 0.14em; }
+  .log-q {
+    margin-top: 16px;
+    font-family: var(--display);
+    font-size: 21px; line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .log-by { margin-top: 18px; display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); }
+  .log-name { font-size: 12px; color: var(--ink); font-weight: 600; letter-spacing: 0.04em; }
+  .log-unit { font-size: 10px; color: var(--mute); letter-spacing: 0.16em; text-transform: uppercase; }
+  .log-stars { margin-top: 14px; padding-top: 12px; border-top: 1px dotted var(--line); color: var(--signal); font-size: 13px; letter-spacing: 0.2em; display: flex; justify-content: space-between; align-items: center; }
+  .log-conf { font-family: var(--mono); font-size: 9px; color: var(--mute); letter-spacing: 0.18em; text-transform: uppercase; }
+
+  /* ============== FAQ ============== */
+  .hangar-faq {
+    border: 1px solid var(--line-2);
+    background: var(--bg-2);
+  }
+  .hfaq { border-top: 1px solid var(--line); }
+  .hfaq:first-child { border-top: 0; }
+  .hfaq summary {
+    padding: 20px 26px;
+    cursor: pointer;
+    list-style: none;
+    display: grid; grid-template-columns: 80px 1fr 32px; gap: 18px;
+    align-items: center;
+    transition: background .15s ease;
+  }
+  .hfaq summary:hover { background: var(--bg); }
+  .hfaq summary::-webkit-details-marker { display: none; }
+  .hfaq-id { font-family: var(--mono); font-size: 10px; color: var(--signal); letter-spacing: 0.22em; }
+  .hfaq-q { font-family: var(--display); font-weight: 600; font-size: 18px; letter-spacing: -0.01em; line-height: 1.2; color: var(--ink); }
+  .hfaq-toggle { font-family: var(--mono); font-size: 22px; color: var(--signal); text-align: center; transition: transform .25s ease; }
+  .hfaq[open] .hfaq-toggle { transform: rotate(45deg); }
+  .hfaq[open] summary { background: var(--bg); }
+  .hfaq p {
+    padding: 0 26px 22px 124px;
+    font-size: 13px; color: var(--ink-2);
+    line-height: 1.7; max-width: 80ch;
+  }
+
+  /* ============== APPOINTMENT ============== */
+  .appt {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start;
+    border-top: 1px solid var(--line-2);
+    padding-top: 48px;
+  }
+  .appt-meta { padding-right: 12px; }
+  .appt-form {
+    border: 1px solid var(--line-2);
+    background: var(--bg-2);
+  }
+  .appt-bar {
+    background: var(--ink); color: var(--bg);
+    padding: 12px 22px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  .appt-bar .signal { color: var(--signal-d); }
+  .appt-body { padding: 24px 26px; }
+  .appt-row { margin-bottom: 16px; }
+  .appt-row label {
+    display: block; font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--mute); margin-bottom: 6px;
+  }
+  .appt-row input {
+    width: 100%; padding: 11px 14px;
+    border: 1px solid var(--line-2);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--mono); font-size: 12px;
+    outline: none;
+    transition: border-color .15s ease;
+  }
+  .appt-row input:focus { border-color: var(--signal); }
+
+  .slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .slot {
+    border: 1px solid var(--line-2);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--mono); font-size: 11px;
+    padding: 9px 0;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: all .12s ease;
+  }
+  .slot:hover { border-color: var(--signal); color: var(--signal); }
+  .slot.active { background: var(--signal); color: var(--bg); border-color: var(--signal); }
+
+  /* responsive guards */
+  @media (max-width: 1100px) {
+    .hero-body { grid-template-columns: 1fr; }
+    .hero-title { font-size: 96px; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+    .acc-grid { grid-template-columns: 1fr 1fr; }
+    .services { grid-template-columns: 1fr; }
+    .logs { grid-template-columns: 1fr; }
+    .appt { grid-template-columns: 1fr; }
+    .slots { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================ TOP STRIP ============================ -->
+<div class="strip">
+  <div class="strip-row">
+    <div><span class="live">LOJA ABERTA</span> · Pinheiros · Seg–Sáb 10–19h</div>
+    <div>Frete grátis acima de R$ 500 · Troca 7 dias · PIX –5%</div>
+  </div>
+</div>
+
+<!-- ============================ HEADER ============================ -->
+<header class="header">
+  <div class="wrap row">
+    <div class="logo">THURAM<span class="slash">/</span>CELL <span class="v">v.21</span></div>
+    <div class="search">Buscar por modelo · IMEI · sku…</div>
+    <div class="util">
+      <a href="#">Entrar</a>
+      <a href="#">Suporte</a>
+      <a href="#">Cart <sup>02</sup></a>
+    </div>
+  </div>
+</header>
+
+<nav class="nav">
+  <div class="wrap row">
+    <div class="left">
+      <a class="signal">Celulares</a>
+      <a>Capinhas</a>
+      <a>Películas</a>
+      <a>Carregadores</a>
+      <a>Fones</a>
+      <a>Suportes</a>
+      <a>Seminovos</a>
+    </div>
+    <div class="right">22 unidades · 14 testadas hoje</div>
+  </div>
+</nav>
+
+<!-- ============================ HERO ============================ -->
+<section class="hero wrap">
+
+  <!-- hero meta strip -->
+  <div class="hero-meta">
+    <div><span class="k">Unit ID</span><span class="v">№ T-001</span></div>
+    <div><span class="k">Model</span><span class="v">iPhone 15 Pro Max</span></div>
+    <div><span class="k">Storage</span><span class="v" id="hMetaStorage">128 GB</span></div>
+    <div><span class="k">Battery</span><span class="v signal">92%</span></div>
+    <div><span class="k">IMEI</span><span class="v">359·••••22</span></div>
+    <div><span class="k">Tech</span><span class="v">R. Castro · 27.05</span></div>
+  </div>
+
+  <div class="hero-body">
+
+    <!-- left: title + spec sheet + cta -->
+    <div>
+      <h1 class="hero-title display">
+        Aparelho<br>
+        <span class="slash">/</span>testado.<br>
+        <span class="lower">com endereço.</span>
+      </h1>
+      <p class="hero-desc">
+        Não vendemos &ldquo;promessas premium&rdquo;. Vendemos esta unidade: este IMEI, esta bateria, este técnico assinando. O laudo está abaixo. A loja física fica na esquina.
+      </p>
+
+      <!-- variant selector -->
+      <div style="margin-top: 32px;">
+        <div class="label" style="margin-bottom: 10px;">Selecione a configuração</div>
+        <div class="variants" id="variants">
+          <button class="var active" data-storage="128" data-price="4299" data-prev="4599">128 GB <span class="price-sm">R$ 4.299</span></button>
+          <button class="var" data-storage="256" data-price="4799" data-prev="5099">256 GB <span class="price-sm">R$ 4.799</span></button>
+          <button class="var" data-storage="512" data-price="5599" data-prev="5899">512 GB <span class="price-sm">R$ 5.599</span></button>
+        </div>
+      </div>
+
+      <!-- spec sheet -->
+      <div class="spec">
+        <div class="head">
+          <div class="ttl">Laudo técnico · Unit T-001</div>
+          <div class="ref">REF. LAUDO-001-2026</div>
+        </div>
+        <div class="spec-row"><div class="k">Display</div><div class="v">6.7" OLED · 120 Hz · sem riscos</div><div class="u">OK</div></div>
+        <div class="spec-row"><div class="k">Bateria</div><div class="v" id="spBat">92% · 184 ciclos</div><div class="u">OK</div></div>
+        <div class="spec-row"><div class="k">Chassi</div><div class="v">Titânio · sem amassados · sem trincas</div><div class="u">OK</div></div>
+        <div class="spec-row"><div class="k">Câmera</div><div class="v">Tripla 48 MP · 4K · todos os modos</div><div class="u">OK</div></div>
+        <div class="spec-row"><div class="k">USB-C</div><div class="v">Carga rápida + MagSafe testados</div><div class="u">OK</div></div>
+        <div class="spec-row"><div class="k">Conexão</div><div class="v">Wi-Fi 6E · 5G · BT 5.3</div><div class="u">OK</div></div>
+        <div class="spec-row"><div class="k">Face ID</div><div class="v">Sensores OK · acelerômetro · giroscópio</div><div class="u">OK</div></div>
+        <div class="spec-row"><div class="k">IMEI</div><div class="v">359·••••22 · livre na operadora</div><div class="u">LIVRE</div></div>
+        <div class="spec-row"><div class="k">Garantia</div><div class="v">90 dias na loja · troca 7 dias</div><div class="u">ATIVA</div></div>
+      </div>
+
+      <!-- CTA -->
+      <div class="hero-cta">
+        <div>
+          <div class="price">
+            <span class="now" id="priceNow">R$ <span id="priceVal">4.299</span></span>
+            <span class="was" id="priceWas">R$ 4.599</span>
+          </div>
+          <div class="price-meta">à vista PIX · ou 12× <span id="installment">R$ 358,25</span> sem juros</div>
+        </div>
+        <button class="btn ghost">Reservar p/ retirada <span class="arr"></span></button>
+        <button class="btn">Comprar agora <span class="arr"></span></button>
+      </div>
+    </div>
+
+    <!-- right: schematic -->
+    <div style="position: sticky; top: 24px;">
+      <div class="schematic">
+        <div class="schematic-frame">
+
+          <!-- callouts left -->
+          <div class="callout left c1">
+            <span class="num">1</span><span class="line"></span><span class="txt">DISPLAY · 6.7" 120Hz</span>
+          </div>
+          <div class="callout left c2">
+            <span class="num">2</span><span class="line"></span><span class="txt">A17 PRO · 6-CORE</span>
+          </div>
+          <div class="callout left c3">
+            <span class="num">3</span><span class="line"></span><span class="txt">USB-C · MAGSAFE</span>
+          </div>
+
+          <!-- callouts right -->
+          <div class="callout right r1">
+            <span class="txt">CÂMERA 48MP · ƒ/1.8</span><span class="line"></span><span class="num">4</span>
+          </div>
+          <div class="callout right r2">
+            <span class="txt">BATERIA 4422 mAh · 92%</span><span class="line"></span><span class="num">5</span>
+          </div>
+
+          <!-- the device -->
+          <div class="device">
+            <div class="cam"></div>
+            <div class="screen"></div>
+          </div>
+
+        </div>
+
+        <!-- below schematic -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 18px;">
+          <div>
+            <div class="label">Fab.</div>
+            <div style="font-size: 11px; margin-top: 4px;">Apple / 09.2023</div>
+          </div>
+          <div>
+            <div class="label">Origem</div>
+            <div style="font-size: 11px; margin-top: 4px;">EUA · livre</div>
+          </div>
+          <div>
+            <div class="label">Lacrado em</div>
+            <div style="font-size: 11px; margin-top: 4px;">17.05.2026</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- pickup matrix -->
+      <div style="margin-top: 18px; border: 1px solid var(--line-2); background: var(--bg-2);">
+        <div style="background: var(--ink); color: var(--bg); padding: 10px 18px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;">Entrega · matriz</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0;">
+          <div style="padding: 14px 18px; border-right: 1px solid var(--line);">
+            <div class="label">Retira hoje · Pinheiros</div>
+            <div class="signal" style="font-family: var(--display); font-weight: 700; font-size: 17px; margin-top: 6px;">GRÁTIS</div>
+          </div>
+          <div style="padding: 14px 18px;">
+            <div class="label">Entrega SP · amanhã</div>
+            <div style="font-family: var(--display); font-weight: 700; font-size: 17px; margin-top: 6px;">R$ 24</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================ FEATURED GRID ============================ -->
+<section class="sect wrap">
+  <div class="sect-hd">
+    <div class="num">SEÇÃO 02.01</div>
+    <h2 class="ttl display">Em estoque <span class="slash">/</span> hoje</h2>
+    <div class="tg">22 unidades · 14 testadas nas últimas 72h</div>
+  </div>
+
+  <div class="grid-4">
+    <a class="card">
+      <div class="ph">
+        <div class="lot">№ T-001</div>
+        <div class="stat">SEMINOVO</div>
+        <div class="mini-dev"></div>
+      </div>
+      <div class="meta">
+        <div class="brand">Apple · iPhone</div>
+        <div class="name">15 Pro Max</div>
+        <div class="var-spec">128 GB · Natural · Bat 92%</div>
+      </div>
+      <div class="foot">
+        <div>
+          <div class="now">R$ 4.299</div>
+          <div class="was">R$ 4.599</div>
+        </div>
+        <div class="stk">07 em estoque</div>
+      </div>
+    </a>
+    <a class="card">
+      <div class="ph">
+        <div class="lot">№ T-005</div>
+        <div class="stat">SEMINOVO</div>
+        <div class="mini-dev"></div>
+      </div>
+      <div class="meta">
+        <div class="brand">Apple · iPhone</div>
+        <div class="name">15 Pro Max</div>
+        <div class="var-spec">256 GB · Blue · Bat 94%</div>
+      </div>
+      <div class="foot">
+        <div>
+          <div class="now">R$ 4.799</div>
+          <div class="was">R$ 5.099</div>
+        </div>
+        <div class="stk">04 em estoque</div>
+      </div>
+    </a>
+    <a class="card">
+      <div class="ph">
+        <div class="lot">№ T-002</div>
+        <div class="stat">SEMINOVO</div>
+        <div class="mini-dev"></div>
+      </div>
+      <div class="meta">
+        <div class="brand">Samsung · Galaxy</div>
+        <div class="name">A55 5G</div>
+        <div class="var-spec">128 GB · Ice Blue · Novo lacrado</div>
+      </div>
+      <div class="foot">
+        <div>
+          <div class="now">R$ 2.099</div>
+          <div class="was">R$ 2.299</div>
+        </div>
+        <div class="stk">09 em estoque</div>
+      </div>
+    </a>
+    <a class="card">
+      <div class="ph">
+        <div class="lot">№ T-008</div>
+        <div class="stat new">NOVO</div>
+        <div class="mini-dev"></div>
+      </div>
+      <div class="meta">
+        <div class="brand">Apple · iPhone</div>
+        <div class="name">14</div>
+        <div class="var-spec">128 GB · Midnight · Bat 88%</div>
+      </div>
+      <div class="foot">
+        <div>
+          <div class="now">R$ 2.899</div>
+          <div class="was">R$ 3.199</div>
+        </div>
+        <div class="stk">12 em estoque</div>
+      </div>
+    </a>
+  </div>
+</section>
+
+<!-- ============================ COMPARE ============================ -->
+<section class="sect wrap" style="padding-top: 32px;">
+  <div class="sect-hd">
+    <div class="num">SEÇÃO 02.02</div>
+    <h2 class="ttl display">Lado <span class="slash">/</span> a lado</h2>
+    <div class="tg">3 unidades comparáveis · escolha pelo dado</div>
+  </div>
+
+  <div class="compare">
+    <div class="compare-bar">
+      <span>Comparador técnico · top-3 mais vistos</span>
+      <span class="right">Atualizado · 27.05.2026 17:04</span>
+    </div>
+    <div class="compare-grid">
+      <!-- Labels column -->
+      <div class="col head">
+        <div class="row-l" style="height: 60px; display: flex; align-items: end;">Unit</div>
+        <div class="row-l">Tela</div>
+        <div class="row-l">Bateria</div>
+        <div class="row-l">RAM / Storage</div>
+        <div class="row-l">Câmera</div>
+        <div class="row-l">5G</div>
+        <div class="row-l">Garantia</div>
+        <div class="row-l">Estoque</div>
+        <div class="row-l">Preço PIX</div>
+      </div>
+
+      <!-- Col 1 -->
+      <div class="col">
+        <div class="sub">№ T-001 · seminovo</div>
+        <h4>iPhone 15 Pro Max</h4>
+        <div class="val">6.7" OLED 120Hz</div>
+        <div class="val"><span class="hl">92%</span> · 184 ciclos</div>
+        <div class="val">8 GB · 128 GB</div>
+        <div class="val">48 MP tripla · 4K</div>
+        <div class="val">✓</div>
+        <div class="val">90 dias loja</div>
+        <div class="val">07 un.</div>
+        <div class="val"><span class="hl">R$ 4.084,05</span></div>
+      </div>
+
+      <!-- Col 2 -->
+      <div class="col">
+        <div class="sub">№ T-002 · seminovo</div>
+        <h4>Galaxy A55 5G</h4>
+        <div class="val">6.6" Super AMOLED 120Hz</div>
+        <div class="val"><span class="hl">novo</span> · ciclos &lt; 10</div>
+        <div class="val">8 GB · 128 GB</div>
+        <div class="val">50 MP tripla · 4K</div>
+        <div class="val">✓</div>
+        <div class="val">90 dias loja</div>
+        <div class="val">09 un.</div>
+        <div class="val"><span class="hl">R$ 1.994,05</span></div>
+      </div>
+
+      <!-- Col 3 -->
+      <div class="col">
+        <div class="sub">№ T-008 · seminovo</div>
+        <h4>iPhone 14</h4>
+        <div class="val">6.1" OLED 60Hz</div>
+        <div class="val">88% · 312 ciclos</div>
+        <div class="val">6 GB · 128 GB</div>
+        <div class="val">12 MP dupla · 4K</div>
+        <div class="val">✓</div>
+        <div class="val">90 dias loja</div>
+        <div class="val">12 un.</div>
+        <div class="val"><span class="hl">R$ 2.754,05</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ TRUST BAND ============================ -->
+<section class="trust">
+  <div class="wrap row">
+    <div class="item"><div class="l">Protocolo</div><div class="v"><span class="signal">14</span> pontos testados</div></div>
+    <div class="item"><div class="l">Tempo médio</div><div class="v">retirada em <span class="signal">90 min</span></div></div>
+    <div class="item"><div class="l">Garantia</div><div class="v">90 dias <span class="signal">na loja</span></div></div>
+    <div class="item"><div class="l">Troca</div><div class="v">7 dias <span class="signal">sem perguntas</span></div></div>
+  </div>
+</section>
+
+<!-- ============================ ACCESSORIES GRID ============================ -->
+<section class="sect wrap" style="padding-top: 32px;">
+  <div class="sect-hd">
+    <div class="num">SEÇÃO 03.01</div>
+    <h2 class="ttl display">Acessórios <span class="slash">/</span> em pares</h2>
+    <div class="tg">Capa · película · carregador · som — testado com a unidade</div>
+  </div>
+
+  <div class="acc-grid">
+    <a class="acc">
+      <div class="acc-ph">
+        <div class="acc-icon">▢</div>
+      </div>
+      <div class="acc-meta">
+        <div class="acc-cat">CAPA · SILICONE</div>
+        <h4 class="display">Capa MagSafe Pro</h4>
+        <div class="acc-bottom">
+          <span class="acc-now">R$ 189</span>
+          <span class="acc-stk">12 un.</span>
+        </div>
+      </div>
+    </a>
+    <a class="acc">
+      <div class="acc-ph">
+        <div class="acc-icon">▱</div>
+      </div>
+      <div class="acc-meta">
+        <div class="acc-cat">PELÍCULA · CERÂMICA</div>
+        <h4 class="display">9H Crystal HD</h4>
+        <div class="acc-bottom">
+          <span class="acc-now">R$ 89</span>
+          <span class="acc-stk">28 un.</span>
+        </div>
+      </div>
+    </a>
+    <a class="acc">
+      <div class="acc-ph">
+        <div class="acc-icon">⌥</div>
+      </div>
+      <div class="acc-meta">
+        <div class="acc-cat">CARREGADOR · 30W</div>
+        <h4 class="display">USB-C PD GaN</h4>
+        <div class="acc-bottom">
+          <span class="acc-now">R$ 149</span>
+          <span class="acc-stk">18 un.</span>
+        </div>
+      </div>
+    </a>
+    <a class="acc">
+      <div class="acc-ph">
+        <div class="acc-icon">⏼</div>
+      </div>
+      <div class="acc-meta">
+        <div class="acc-cat">FONE · BT 5.3</div>
+        <h4 class="display">AirPods Pro · USB-C</h4>
+        <div class="acc-bottom">
+          <span class="acc-now">R$ 1.890</span>
+          <span class="acc-stk">06 un.</span>
+        </div>
+      </div>
+    </a>
+    <a class="acc">
+      <div class="acc-ph">
+        <div class="acc-icon">▦</div>
+      </div>
+      <div class="acc-meta">
+        <div class="acc-cat">SUPORTE · MAGSAFE</div>
+        <h4 class="display">Tripé Alumínio</h4>
+        <div class="acc-bottom">
+          <span class="acc-now">R$ 240</span>
+          <span class="acc-stk">14 un.</span>
+        </div>
+      </div>
+    </a>
+    <a class="acc">
+      <div class="acc-ph">
+        <div class="acc-icon">⊡</div>
+      </div>
+      <div class="acc-meta">
+        <div class="acc-cat">POWERBANK · 10K</div>
+        <h4 class="display">PD Magsafe Slim</h4>
+        <div class="acc-bottom">
+          <span class="acc-now">R$ 320</span>
+          <span class="acc-stk">09 un.</span>
+        </div>
+      </div>
+    </a>
+    <a class="acc">
+      <div class="acc-ph">
+        <div class="acc-icon">○</div>
+      </div>
+      <div class="acc-meta">
+        <div class="acc-cat">CABO · USB-C 2M</div>
+        <h4 class="display">Nylon Braided 100W</h4>
+        <div class="acc-bottom">
+          <span class="acc-now">R$ 79</span>
+          <span class="acc-stk">42 un.</span>
+        </div>
+      </div>
+    </a>
+    <a class="acc">
+      <div class="acc-ph">
+        <div class="acc-icon">◇</div>
+      </div>
+      <div class="acc-meta">
+        <div class="acc-cat">PROTEÇÃO · CÂMERA</div>
+        <h4 class="display">Lens Shield Sapphire</h4>
+        <div class="acc-bottom">
+          <span class="acc-now">R$ 49</span>
+          <span class="acc-stk">38 un.</span>
+        </div>
+      </div>
+    </a>
+  </div>
+</section>
+
+<!-- ============================ SERVICE STRIP ============================ -->
+<section class="sect wrap" style="padding-top: 16px;">
+  <div class="sect-hd">
+    <div class="num">SEÇÃO 04</div>
+    <h2 class="ttl display">Serviço <span class="slash">/</span> hangar</h2>
+    <div class="tg">Tudo na loja física · não terceirizamos · não enviamos para SP</div>
+  </div>
+
+  <div class="services">
+    <article class="svc">
+      <div class="svc-num">01 / TROCA</div>
+      <h3 class="display svc-h">Trade-in <span class="slash">/</span> seu aparelho.</h3>
+      <p>Você traz o usado. Pagamos em R$ ou crédito no novo. Avaliação em 15 minutos pelo IMEI + 14 pontos. Sem juros, sem letrinha, sem proposta &ldquo;por aproximação&rdquo;.</p>
+      <div class="svc-foot">
+        <span class="svc-l">Tempo médio</span>
+        <span class="svc-v signal">15 min</span>
+      </div>
+    </article>
+    <article class="svc">
+      <div class="svc-num">02 / CONSERTO</div>
+      <h3 class="display svc-h">Tela <span class="slash">/</span> bateria · in-house.</h3>
+      <p>Troca de tela e bateria feita no balcão, com peças originais Apple/Samsung. 90 minutos para iPhone, 60 para Galaxy. Garantia de 60 dias na própria peça.</p>
+      <div class="svc-foot">
+        <span class="svc-l">Garantia peça</span>
+        <span class="svc-v signal">60 dias</span>
+      </div>
+    </article>
+    <article class="svc">
+      <div class="svc-num">03 / CONFIG</div>
+      <h3 class="display svc-h">Setup <span class="slash">/</span> grátis na compra.</h3>
+      <p>Transfere contatos, fotos, WhatsApp e configurações do antigo para o novo, com café. Demora 25 minutos. Não cobramos, não pedimos avaliação, não fazemos upsell.</p>
+      <div class="svc-foot">
+        <span class="svc-l">Cobrança</span>
+        <span class="svc-v signal">R$ 0</span>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============================ TESTIMONIALS ============================ -->
+<section class="sect wrap" style="padding-top: 16px;">
+  <div class="sect-hd">
+    <div class="num">SEÇÃO 05</div>
+    <h2 class="ttl display">Log <span class="slash">/</span> de clientes</h2>
+    <div class="tg">Cada unidade vendida vira protocolo · 1.842 desde 2023</div>
+  </div>
+
+  <div class="logs">
+    <article class="log">
+      <div class="log-head">
+        <span class="log-id">№ T-001</span>
+        <span class="log-date">17.05.2026 · 14:22</span>
+      </div>
+      <p class="log-q">&ldquo;Comprei e o cara <span class="signal">abriu o aparelho na minha frente</span> pra mostrar a bateria. Nunca tinha visto isso.&rdquo;</p>
+      <div class="log-by">
+        <span class="log-name">P. Andrade</span>
+        <span class="log-unit">iPhone 15 Pro Max · 128 GB</span>
+      </div>
+      <div class="log-stars">★★★★★ <span class="log-conf">verified · NF-e</span></div>
+    </article>
+
+    <article class="log">
+      <div class="log-head">
+        <span class="log-id">№ T-014</span>
+        <span class="log-date">12.05.2026 · 11:08</span>
+      </div>
+      <p class="log-q">&ldquo;Quebrei o vidro. Trocaram em 90 min no balcão, <span class="signal">peça original</span>, com nota. Custou metade do que outros lugares.&rdquo;</p>
+      <div class="log-by">
+        <span class="log-name">M. Santos</span>
+        <span class="log-unit">Galaxy A55 · serviço de tela</span>
+      </div>
+      <div class="log-stars">★★★★★ <span class="log-conf">verified · NF-e</span></div>
+    </article>
+
+    <article class="log">
+      <div class="log-head">
+        <span class="log-id">№ T-031</span>
+        <span class="log-date">28.04.2026 · 09:45</span>
+      </div>
+      <p class="log-q">&ldquo;Trade-in do meu 12 pro pelo 15. Pagaram <span class="signal">R$ 1.800</span> no usado e ainda configuraram o novo. Saí da loja com tudo pronto.&rdquo;</p>
+      <div class="log-by">
+        <span class="log-name">R. Castro</span>
+        <span class="log-unit">iPhone 15 Pro · trade-in 12 Pro</span>
+      </div>
+      <div class="log-stars">★★★★★ <span class="log-conf">verified · NF-e</span></div>
+    </article>
+
+    <article class="log">
+      <div class="log-head">
+        <span class="log-id">№ T-077</span>
+        <span class="log-date">22.04.2026 · 16:30</span>
+      </div>
+      <p class="log-q">&ldquo;Levei o aparelho da minha mãe (que comprou aqui em 2024). Sem perguntar, deram <span class="signal">limpeza grátis</span>. Ela me liga até hoje pra elogiar.&rdquo;</p>
+      <div class="log-by">
+        <span class="log-name">A. Pereira</span>
+        <span class="log-unit">iPhone 13 · suporte pós-venda</span>
+      </div>
+      <div class="log-stars">★★★★★ <span class="log-conf">verified · NF-e</span></div>
+    </article>
+  </div>
+</section>
+
+<!-- ============================ FAQ ============================ -->
+<section class="sect wrap" style="padding-top: 16px;">
+  <div class="sect-hd">
+    <div class="num">SEÇÃO 06</div>
+    <h2 class="ttl display">FAQ <span class="slash">/</span> técnica</h2>
+    <div class="tg">As 6 que clientes mais perguntam no balcão · resposta direta</div>
+  </div>
+
+  <div class="hangar-faq">
+    <details class="hfaq" open>
+      <summary>
+        <span class="hfaq-id">№ 01</span>
+        <span class="hfaq-q">O que é &ldquo;14 pontos&rdquo; do protocolo?</span>
+        <span class="hfaq-toggle">+</span>
+      </summary>
+      <p>Display (riscos/dead pixels) · bateria (capacidade + ciclos) · chassi (amassos/trincas) · câmeras (todas as lentes + flash) · alto-falantes · microfone · USB-C/Lightning · botões físicos · Face ID/Touch ID · acelerômetro · giroscópio · Wi-Fi · Bluetooth · IMEI livre. Cada item tem PASS/FAIL impresso no laudo que acompanha a NF-e.</p>
+    </details>
+    <details class="hfaq">
+      <summary>
+        <span class="hfaq-id">№ 02</span>
+        <span class="hfaq-q">Vocês vendem aparelho com bateria abaixo de 85%?</span>
+        <span class="hfaq-toggle">+</span>
+      </summary>
+      <p>Não. Threshold da casa é 85% de capacidade real, medido em iOS Settings ou Galaxy Members. Abaixo disso, oferecemos como peça de canibalismo ou trocamos a bateria antes da venda — sempre com o cliente decidindo.</p>
+    </details>
+    <details class="hfaq">
+      <summary>
+        <span class="hfaq-id">№ 03</span>
+        <span class="hfaq-q">Como é a garantia de 90 dias?</span>
+        <span class="hfaq-toggle">+</span>
+      </summary>
+      <p>Cobertura total contra defeito de fabricação, bateria, tela ou software que travar. Quebra por queda ou líquido: troca pelo custo, sem juros, prioridade na fila. Garantia é da loja, não do fabricante — você fala com a gente, não com call center.</p>
+    </details>
+    <details class="hfaq">
+      <summary>
+        <span class="hfaq-id">№ 04</span>
+        <span class="hfaq-q">Tem aparelho com nota fria? Aparelho ilegal?</span>
+        <span class="hfaq-toggle">+</span>
+      </summary>
+      <p>Zero. Todo aparelho passa por checagem de IMEI nos sistemas Anatel + DENATRAN. Aparelhos travados ou bloqueados nunca entram em estoque. Cada venda gera NF-e eletrônica, com origem rastreável até a primeira fatura.</p>
+    </details>
+    <details class="hfaq">
+      <summary>
+        <span class="hfaq-id">№ 05</span>
+        <span class="hfaq-q">Vocês enviam para fora de São Paulo?</span>
+        <span class="hfaq-toggle">+</span>
+      </summary>
+      <p>Sim, em todo o Brasil via Sedex prioritário com seguro total. Prazo 24h em SP, 48h em capitais, 5 dias úteis em interior. O aparelho vai com lacre fotografado e código de rastreio em tempo real.</p>
+    </details>
+    <details class="hfaq">
+      <summary>
+        <span class="hfaq-id">№ 06</span>
+        <span class="hfaq-q">Posso parcelar sem juros em quantas vezes?</span>
+        <span class="hfaq-toggle">+</span>
+      </summary>
+      <p>12× sem juros no Visa/Master, 10× sem juros no Elo/Amex, PIX com 5% de desconto à vista. Boleto: 5 dias para vencer. Não trabalhamos com Crediário próprio — quem quer juros vai ao banco.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============================ APPOINTMENT BOOKING ============================ -->
+<section class="sect wrap" style="padding-top: 16px;">
+  <div class="appt">
+    <div class="appt-meta">
+      <div class="num signal" style="font-size: 11px; letter-spacing: 0.18em; font-weight: 500;">SEÇÃO 07 · AGENDAMENTO</div>
+      <h2 class="display" style="font-size: 88px; line-height: 0.9; margin-top: 14px;">
+        Reserva <span class="slash">/</span><br>
+        15 min<br>
+        <span style="color: var(--mute);">no balcão.</span>
+      </h2>
+      <p style="margin-top: 22px; font-size: 14px; color: var(--ink-2); max-width: 48ch; line-height: 1.6;">
+        Não gosta de comprar online? Não gosta de fila? Escolha um horário, chega na loja em Pinheiros, pega o aparelho já testado e pronto pra retirar. Sem espera, sem &ldquo;próximo&rdquo;.
+      </p>
+
+      <div style="margin-top: 26px; display: flex; gap: 28px;">
+        <div>
+          <div class="label">Endereço</div>
+          <div style="font-family: var(--mono); font-size: 13px; margin-top: 6px;">R. Cardeal Arcoverde 1840</div>
+          <div style="font-family: var(--mono); font-size: 11px; color: var(--mute); margin-top: 2px;">Pinheiros · São Paulo · 1 min do Metrô</div>
+        </div>
+        <div>
+          <div class="label">Horário</div>
+          <div style="font-family: var(--mono); font-size: 13px; margin-top: 6px;">Seg – Sáb · 10h – 19h</div>
+          <div style="font-family: var(--mono); font-size: 11px; color: var(--mute); margin-top: 2px;">Domingo fechado · feriados sob agenda</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="appt-form">
+      <div class="appt-bar">
+        <span>Agenda · Hangar T1 · 27.05.2026</span>
+        <span class="signal">14 horários disponíveis hoje</span>
+      </div>
+      <div class="appt-body">
+        <div class="appt-row">
+          <label>Unidade alvo</label>
+          <input value="iPhone 15 Pro Max · 128 GB · № T-001" />
+        </div>
+        <div class="appt-row">
+          <label>Seu nome</label>
+          <input placeholder="Nome completo" />
+        </div>
+        <div class="appt-row">
+          <label>WhatsApp</label>
+          <input placeholder="+55 11 9 9999-0000" />
+        </div>
+        <div>
+          <div class="label" style="margin-bottom: 10px;">Escolha o horário</div>
+          <div class="slots">
+            <button class="slot">11:00</button>
+            <button class="slot active">11:30</button>
+            <button class="slot">12:00</button>
+            <button class="slot">14:00</button>
+            <button class="slot">14:30</button>
+            <button class="slot">15:00</button>
+            <button class="slot">15:30</button>
+            <button class="slot">16:00</button>
+            <button class="slot">16:30</button>
+            <button class="slot">17:00</button>
+            <button class="slot">17:30</button>
+            <button class="slot">18:00</button>
+          </div>
+        </div>
+        <button class="btn" style="margin-top: 20px; width: 100%; justify-content: center;">Confirmar reserva <span class="arr"></span></button>
+        <div style="margin-top: 10px; font-family: var(--mono); font-size: 10px; color: var(--mute); text-align: center; letter-spacing: 0.14em;">SEM SINAL DE PAGAMENTO · APARECEU, FECHOU</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ FOOTER ============================ -->
+<footer>
+  <div class="wrap cols">
+    <div>
+      <div class="logo">THURAM<span class="slash">/</span>CELL <span class="v">v.21</span></div>
+      <p style="font-size: 11px; color: var(--ink-2); max-width: 36ch; line-height: 1.6; letter-spacing: 0.02em;">
+        Loja-laboratório em Pinheiros. Cada aparelho seminovo é testado em 14 pontos pela equipe técnica antes de entrar no estoque. Sem distribuidor, sem intermediário, sem garantia &ldquo;promessa&rdquo;.
+      </p>
+      <p style="font-size: 10px; color: var(--mute); margin-top: 18px; letter-spacing: 0.16em;">
+        CNPJ 00.000.000/0001-00 · R. Cardeal Arcoverde, 1840 · SP
+      </p>
+    </div>
+    <div><h5>Comprar</h5><a>Celulares</a><a>Capinhas</a><a>Carregadores</a><a>Fones</a><a>Suportes</a></div>
+    <div><h5>Loja</h5><a>Sobre</a><a>Equipe técnica</a><a>Endereço · horários</a><a>WhatsApp</a></div>
+    <div><h5>Suporte</h5><a>Acompanhar pedido</a><a>Política de troca</a><a>FAQ técnico</a><a>Termos · privacidade</a></div>
+  </div>
+  <div class="wrap legal">
+    <div>© 2026 · Thuram Cell</div>
+    <div>PIX · Visa · Master · Amex · Pix parcelado</div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const fmt = n => 'R$ ' + n.toLocaleString('pt-BR');
+  const variants = document.querySelectorAll('#variants .var');
+  variants.forEach(b => b.addEventListener('click', () => {
+    variants.forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    const price = +b.dataset.price;
+    const prev  = +b.dataset.prev;
+    const storage = b.dataset.storage;
+    document.getElementById('priceVal').textContent = price.toLocaleString('pt-BR');
+    document.getElementById('priceWas').textContent = fmt(prev);
+    document.getElementById('installment').textContent = fmt(+(price / 12).toFixed(2));
+    document.getElementById('hMetaStorage').textContent = storage + ' GB';
+  }));
+})();
+</script>
+
+</body>
+</html>

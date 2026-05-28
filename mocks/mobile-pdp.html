@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>PDP mobile</title>
+<meta name="viewport" content="width=390">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_mock.css">
+<style>
+  body { padding-bottom: 80px; }
+  .mhead {
+    border-bottom: 1px solid var(--ink);
+    padding: 12px 18px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .mhead .logo { font-family: var(--display); font-size: 22px; }
+  .mhead .logo em { color: var(--accent); font-style: italic; }
+  .mhead .icons { display: flex; gap: 16px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .mhead .icons sup { background: var(--accent); color: #FFF8F2; padding: 1px 5px; font-size: 9px; }
+  .crumb { padding: 12px 18px; font-family: var(--mono); font-size: 10px; color: var(--subtle); letter-spacing: 0.1em; text-transform: uppercase; }
+  .mainph {
+    aspect-ratio: 4/5;
+    margin: 0 18px; border: 1px solid var(--ink);
+  }
+  .pgind { display: flex; justify-content: center; gap: 4px; margin: 12px 0 4px; }
+  .pgind span { width: 18px; height: 2px; background: var(--hair-strong); }
+  .pgind span.a { background: var(--ink); }
+  .mp-name { font-family: var(--display); font-size: 38px; line-height: 0.95; padding: 18px 18px 8px; letter-spacing: -0.015em; }
+  .mp-name em { color: var(--accent); font-style: italic; }
+  .mp-eb { font-family: var(--mono); font-size: 10px; color: var(--accent); letter-spacing: 0.14em; text-transform: uppercase; padding: 0 18px; }
+  .mp-price-block { display: flex; justify-content: space-between; align-items: baseline; padding: 18px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hair); margin: 18px 0 0; }
+  .mp-price-block .pmain { font-family: var(--display); font-size: 36px; line-height: 1; }
+  .mp-price-block .pmain small { font-size: 16px; color: var(--mute); }
+  .mp-price-block .pmeta { text-align: right; font-family: var(--mono); font-size: 10px; color: var(--mute); }
+  .mp-price-block .pmeta .was { text-decoration: line-through; }
+  .mp-variant { padding: 18px; border-bottom: 1px solid var(--hair); }
+  .mp-variant .lab { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle); margin-bottom: 8px; }
+  .mp-variant .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .variant-pill {
+    padding: 8px 12px;
+    border: 1px solid var(--hair-strong);
+    background: var(--card);
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .variant-pill.a { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .variant-pill.oos { opacity: .4; background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(13,12,10,0.08) 5px 6px); }
+  .swcol { width: 30px; height: 30px; border: 1px solid var(--hair-strong); }
+  .swcol.a { outline: 1px solid var(--ink); outline-offset: 3px; }
+  .proof-mini { padding: 0 18px 18px; }
+  .proof-mini .row { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--hair); font-family: var(--mono); font-size: 11px; }
+  .proof-mini .row:first-child { border-top: 1px solid var(--ink); }
+  .proof-mini .row:last-child { border-bottom: 1px solid var(--ink); }
+  .proof-mini .k { color: var(--subtle); text-transform: uppercase; letter-spacing: 0.12em; font-size: 10px; }
+  .fab {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--paper); border-top: 1px solid var(--ink);
+    padding: 12px 18px;
+    display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center;
+    z-index: 10;
+  }
+  .fab .pi { font-family: var(--mono); font-size: 10px; color: var(--subtle); letter-spacing: 0.12em; text-transform: uppercase; }
+  .fab .pm { font-family: var(--display); font-size: 24px; line-height: 1; }
+</style>
+</head>
+<body>
+
+<div class="mhead">
+  <div style="display: flex; align-items: center; gap: 12px;">
+    <span class="mono" style="font-size: 16px;">≡</span>
+    <span class="logo">Thuram <em>Cell</em></span>
+  </div>
+  <div class="icons">
+    <span>⌕</span>
+    <span>♡</span>
+    <span>⌂ <sup>2</sup></span>
+  </div>
+</div>
+
+<div class="crumb">← Celulares · Apple</div>
+
+<div class="mainph photo">
+  <span class="ph-lot" style="font-size: 9px;">№ 001 · IMEI ••••22</span>
+  <span class="ph-badge acc" style="font-size: 8px; padding: 3px 6px;">Seminovo</span>
+  <span class="ph-cap" style="font-size: 9px;">iphone-15-pro-max · natural</span>
+</div>
+
+<div class="pgind">
+  <span class="a"></span><span></span><span></span><span></span><span></span><span></span><span></span>
+</div>
+<div class="mono" style="font-size: 10px; color: var(--subtle); text-align: center; letter-spacing: 0.14em; text-transform: uppercase;">01 / 07 fotos · arraste</div>
+
+<div style="padding-top: 12px;">
+  <div class="mp-eb">Apple · Lote № 001</div>
+  <h1 class="mp-name">iPhone 15 Pro Max,<br><em>seminovo.</em></h1>
+  <p style="padding: 0 18px; font-size: 14px; color: var(--ink-2); line-height: 1.5;">Revisado em 14 pontos. Bateria 92%, garantia 90 dias, nota fiscal.</p>
+</div>
+
+<div class="mp-price-block">
+  <div>
+    <div class="mp-eb" style="padding: 0; margin-bottom: 4px;">À vista · PIX</div>
+    <div class="pmain display">R$ 4.084<small>,05</small></div>
+  </div>
+  <div class="pmeta">
+    <div class="was">R$ 4.599</div>
+    <div style="margin-top: 4px;">12× R$ 358,25</div>
+  </div>
+</div>
+
+<div class="mp-variant">
+  <div class="lab">Armazenamento</div>
+  <div class="row">
+    <span class="variant-pill a">128 GB</span>
+    <span class="variant-pill">256 GB</span>
+    <span class="variant-pill oos">512 GB</span>
+  </div>
+</div>
+
+<div class="mp-variant">
+  <div class="lab">Cor · Natural Titanium</div>
+  <div class="row">
+    <div class="swcol a" style="background: #C8C0B0;"></div>
+    <div class="swcol" style="background: #4B5365;"></div>
+    <div class="swcol" style="background: #2F2F33;"></div>
+    <div class="swcol" style="background: #E0DACE;"></div>
+  </div>
+</div>
+
+<div style="padding: 18px;">
+  <div class="mp-eb" style="padding: 0; margin-bottom: 10px;">Procedência</div>
+</div>
+<div class="proof-mini">
+  <div class="row"><span class="k">Bateria</span><span>92% · ciclos 184</span></div>
+  <div class="row"><span class="k">Tela</span><span>Sem riscos</span></div>
+  <div class="row"><span class="k">Chassi</span><span>Sem amassados</span></div>
+  <div class="row"><span class="k">Garantia</span><span>90 dias loja</span></div>
+  <div class="row"><span class="k">Técnico</span><span>R. Castro · 27.05</span></div>
+</div>
+
+<div style="padding: 18px;">
+  <div style="border: 1px dotted var(--hair-strong); padding: 14px;">
+    <div class="mono" style="font-size: 11px;"><span style="color: var(--accent);">↻</span> Retira hoje em Pinheiros · grátis</div>
+    <div class="mono" style="font-size: 11px; margin-top: 6px;">→ Entrega SP amanhã · R$ 24</div>
+  </div>
+</div>
+
+<div style="padding: 0 18px 24px; text-align: center;">
+  <a href="#" class="link-arrow" style="font-size: 11px;">Falar com a loja no WhatsApp →</a>
+</div>
+
+<!-- sticky CTA -->
+<div class="fab">
+  <div>
+    <div class="pi">PIX · 5% OFF</div>
+    <div class="pm">R$ 4.084,05</div>
+  </div>
+  <button class="btn acc" style="padding: 14px 18px;">Comprar <span class="arr"></span></button>
+</div>
+
+</body>
+</html>

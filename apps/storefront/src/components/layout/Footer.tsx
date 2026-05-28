@@ -1,125 +1,128 @@
-import Link from 'next/link';
-import { Phone, MapPin, Clock, ShieldCheck, Truck } from 'lucide-react';
+'use client';
 
-const footerLinks = {
-  produtos: [
-    { label: 'Celulares', href: '/produtos' },
-    { label: 'Capinhas', href: '/produtos' },
-    { label: 'Películas', href: '/produtos' },
-    { label: 'Carregadores', href: '/produtos' },
-    { label: 'Fones', href: '/produtos' },
-    { label: 'Acessórios', href: '/produtos' },
-  ],
-  atendimento: [
-    { label: 'WhatsApp', href: 'https://wa.me/5511999999999' },
-    { label: 'Contato', href: '/contato' },
-    { label: 'Trocas e Devoluções', href: '/trocas' },
-    { label: 'Política de Privacidade', href: '/privacidade' },
-    { label: 'Termos de Uso', href: '/termos' },
-  ],
+import Link from 'next/link';
+import { useStoreConfig } from '@/components/layout/Providers';
+
+const PAYMENT_LABELS: Record<string, string> = {
+  pix: 'PIX',
+  card: 'Cartão',
+  boleto: 'Boleto',
 };
 
 export function Footer() {
+  const config = useStoreConfig();
+  const whatsapp = config.merch.whatsapp;
+
   return (
-    <footer className="bg-surface-dark border-t border-border mt-16">
-      {/* Benefits Bar */}
-      <div className="border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-2 md:grid-cols-4 gap-6">
+    <footer className="mt-16 border-t border-hair-strong">
+      {/* ── Benefits Strip ── */}
+      <div className="border-b border-hair">
+        <div className="wrap py-8 grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
-            { icon: Truck, title: 'Entrega Rápida', desc: 'Capital e região' },
-            { icon: MapPin, title: 'Retirada na Loja', desc: 'Centro — SP' },
-            { icon: ShieldCheck, title: 'Garantia', desc: '90 dias nos produtos' },
-            { icon: Clock, title: 'Suporte Rápido', desc: 'WhatsApp 24h' },
-          ].map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="flex items-center gap-3">
-              <Icon className="h-8 w-8 text-gold shrink-0" />
-              <div>
-                <p className="text-sm font-semibold text-premium-text">{title}</p>
-                <p className="text-xs text-premium-muted">{desc}</p>
-              </div>
+            { label: 'Envio', desc: 'Para todo Brasil' },
+            { label: 'Pagamento', desc: config.merch.payment_priority.map(p => PAYMENT_LABELS[p] || p).join(' · ') },
+            { label: 'Garantia', desc: 'Compra segura' },
+            { label: 'Atendimento', desc: whatsapp.enabled ? 'WhatsApp' : 'E-mail' },
+          ].map(({ label, desc }) => (
+            <div key={label}>
+              <span className="eyebrow block mb-1">{label}</span>
+              <span className="font-mono text-sm text-ink">{desc}</span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Main Footer */}
-      <div className="max-w-7xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Store Info */}
+      {/* ── Main Footer ── */}
+      <div className="wrap py-12">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-12">
+          {/* Brand */}
           <div>
-            <h3 className="text-lg font-bold mb-4">
-              <span className="text-gold">THURAM</span>
-              <span className="text-premium-text">CELL</span>
+            <h3 className="display text-xl text-ink mb-3">
+              {config.theme.wordmark}
             </h3>
-            <p className="text-sm text-premium-muted leading-relaxed">
-              Sua loja premium de celulares, acessórios e assistência técnica.
-              Qualidade, garantia e o melhor atendimento.
+            <p className="text-sm text-mute leading-relaxed max-w-[28ch]">
+              {config.store.name} — sua loja online de confiança.
             </p>
-            <a
-              href="https://wa.me/5511999999999"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 mt-4 text-gold hover:text-gold-light transition-colors"
-            >
-              <Phone className="h-4 w-4" />
-              <span className="text-sm font-medium">(11) 99999-9999</span>
-            </a>
+            {whatsapp.enabled && (
+              <a
+                href={`https://wa.me/${whatsapp.number.replace(/\D/g, '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block mt-4 micro text-accent hover:text-ink transition-colors"
+              >
+                WhatsApp →
+              </a>
+            )}
           </div>
 
-          {/* Product Links */}
+          {/* Categories */}
           <div>
-            <h4 className="text-sm font-semibold text-premium-text mb-4">Produtos</h4>
+            <h4 className="eyebrow mb-4">Categorias</h4>
             <ul className="space-y-2">
-              {footerLinks.produtos.map((link) => (
-                <li key={link.label}>
+              {config.merch.featured_categories.slice(0, 6).map((cat) => (
+                <li key={cat}>
                   <Link
-                    href={link.href}
-                    className="text-sm text-premium-muted hover:text-gold transition-colors"
+                    href={`/produtos?category=${cat}`}
+                    className="text-sm text-mute hover:text-accent transition-colors capitalize"
                   >
-                    {link.label}
+                    {cat.replace(/-/g, ' ')}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Support Links */}
+          {/* Support */}
           <div>
-            <h4 className="text-sm font-semibold text-premium-text mb-4">Atendimento</h4>
+            <h4 className="eyebrow mb-4">Atendimento</h4>
             <ul className="space-y-2">
-              {footerLinks.atendimento.map((link) => (
-                <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-premium-muted hover:text-gold transition-colors"
+              {whatsapp.enabled && (
+                <li>
+                  <a
+                    href={`https://wa.me/${whatsapp.number.replace(/\D/g, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-mute hover:text-accent transition-colors"
                   >
-                    {link.label}
-                  </Link>
+                    WhatsApp
+                  </a>
                 </li>
-              ))}
+              )}
+              <li><Link href="/trocas" className="text-sm text-mute hover:text-accent transition-colors">Trocas e Devoluções</Link></li>
+              <li><Link href="/privacidade" className="text-sm text-mute hover:text-accent transition-colors">Privacidade</Link></li>
+              <li><Link href="/termos" className="text-sm text-mute hover:text-accent transition-colors">Termos de Uso</Link></li>
             </ul>
           </div>
 
-          {/* Payment Badge */}
+          {/* Payment */}
           <div>
-            <h4 className="text-sm font-semibold text-premium-text mb-4">Pagamento</h4>
+            <h4 className="eyebrow mb-4">Pagamento</h4>
             <div className="space-y-2">
-              <div className="bg-surface rounded-lg p-3 border border-border">
-                <p className="text-xs text-premium-muted mb-1">Pagamento via</p>
-                <p className="text-sm font-semibold text-success">PIX</p>
-                <p className="text-xs text-premium-muted mt-1">Aprovação instantânea</p>
-              </div>
-              <div className="bg-surface rounded-lg p-3 border border-border">
-                <p className="text-xs text-premium-muted mb-1">Também aceitamos</p>
-                <p className="text-sm font-semibold text-premium-text">Pagamento na Retirada</p>
-              </div>
+              {config.merch.payment_priority.map((method) => (
+                <div
+                  key={method}
+                  className="border border-hair rounded-theme p-3"
+                >
+                  <span className="font-mono text-xs tracking-wider uppercase text-mute block">
+                    {method === config.merch.payment_priority[0] ? 'Preferencial' : 'Aceito'}
+                  </span>
+                  <span className="font-mono text-sm font-semibold text-ink">
+                    {PAYMENT_LABELS[method] || method}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-border text-center">
-          <p className="text-xs text-premium-muted">
-            &copy; {new Date().getFullYear()} Thuram Cell. Todos os direitos reservados.
+        {/* ── Bottom Rule ── */}
+        <hr className="rule-strong mt-10 mb-6" />
+        <div className="flex flex-col md:flex-row justify-between items-center gap-2">
+          <p className="micro text-mute">
+            &copy; {new Date().getFullYear()} {config.store.name}. Todos os direitos reservados.
+          </p>
+          <p className="micro text-mute opacity-60">
+            {config.store.currency} · {config.store.timezone.split('/')[1]}
           </p>
         </div>
       </div>

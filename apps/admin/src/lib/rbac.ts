@@ -72,6 +72,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission> = {
   '/integracoes': 'manage_settings',
   '/notificacoes': 'manage_settings',
   '/configuracoes': 'manage_settings',
+  '/configuracoes/aparencia': 'manage_settings',
   '/auditoria': 'manage_audit',
   '/usuarios': 'manage_users',
   '/usuarios/permissoes': 'manage_users',
