@@ -26,6 +26,8 @@ RUN python3 /restore_package.py /app/package.json
 
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_PUBLIC_API_URL=/api/v1
+ENV API_INTERNAL_URL=http://api:8000/api/v1
+ENV NEXT_PUBLIC_STORE_SLUG=thuram-cell
 EXPOSE 3000
 
 RUN npx next build --no-lint
