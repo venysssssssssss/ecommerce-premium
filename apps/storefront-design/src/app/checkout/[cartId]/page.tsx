@@ -1,0 +1,687 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  User,
+  Mail,
+  Phone,
+  Truck,
+  Store,
+  CreditCard,
+  QrCode,
+  Banknote,
+  CheckCircle,
+  AlertTriangle,
+  Loader2,
+} from 'lucide-react';
+import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { api } from '@/lib/api';
+import { useCartStore } from '@/lib/store';
+import { Button } from '@/components/ui/button';
+import { lookupAddressByZipCode } from '@/mocks/catalog';
+import { formatPrice } from '@/lib/format';
+import type {
+  ApiResponse,
+  Cart,
+  CheckoutCompleteResponse,
+} from '@thuram/types';
+
+// ---- CPF/CNPJ Validation Helpers ----
+
+function validateCPF(cpf: string) {
+  const clean = cpf.replace(/\D/g, '');
+  if (clean.length !== 11 || /^(\d)\1{10}$/.test(clean)) return false;
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += parseInt(clean[i]) * (10 - i);
+  let rev = 11 - (sum % 11);
+  if (rev === 10 || rev === 11) rev = 0;
+  if (rev !== parseInt(clean[9])) return false;
+  sum = 0;
+  for (let i = 0; i < 10; i++) sum += parseInt(clean[i]) * (11 - i);
+  rev = 11 - (sum % 11);
+  if (rev === 10 || rev === 11) rev = 0;
+  if (rev !== parseInt(clean[10])) return false;
+  return true;
+}
+
+function validateCNPJ(cnpj: string) {
+  const clean = cnpj.replace(/\D/g, '');
+  if (clean.length !== 14 || /^(\d)\1{13}$/.test(clean)) return false;
+  let size = clean.length - 2;
+  let numbers = clean.substring(0, size);
+  const digits = clean.substring(size);
+  let sum = 0;
+  let pos = size - 7;
+  for (let i = size; i >= 1; i--) {
+    sum += parseInt(numbers[size - i]) * pos--;
+    if (pos < 2) pos = 9;
+  }
+  let results = sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  if (results !== parseInt(digits[0])) return false;
+  size = size + 1;
+  numbers = clean.substring(0, size);
+  sum = 0;
+  pos = size - 7;
+  for (let i = size; i >= 1; i--) {
+    sum += parseInt(numbers[size - i]) * pos--;
+    if (pos < 2) pos = 9;
+  }
+  results = sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  if (results !== parseInt(digits[1])) return false;
+  return true;
+}
+
+function validateDocument(value: string) {
+  const clean = value.replace(/\D/g, '');
+  if (clean.length === 11) return validateCPF(clean);
+  if (clean.length === 14) return validateCNPJ(clean);
+  return false;
+}
+
+function formatDocument(value: string) {
+  const clean = value.replace(/\D/g, '');
+  if (clean.length <= 11) {
+    return clean
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  }
+  return clean
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d)/, '$1-$2')
+    .substring(0, 18);
+}
+
+// ---- Zod Schemas ----
+
+const customerSchema = z.object({
+  name: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
+  email: z.string().email('E-mail inválido').optional().or(z.literal('')),
+  phone: z
+    .string()
+    .min(10, 'Telefone deve ter pelo menos 10 dígitos')
+    .max(15, 'Telefone muito longo'),
+  document: z.string().refine((val) => validateDocument(val), {
+    message: 'CPF ou CNPJ inválido',
+  }),
+});
+
+const shippingSchema = z.object({
+  method: z.enum(['store_pickup', 'delivery', 'local_delivery']),
+  street: z.string().optional(),
+  number: z.string().optional(),
+  complement: z.string().optional(),
+  neighborhood: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  zip_code: z.string().optional(),
+  recipient_name: z.string().optional(),
+  recipient_phone: z.string().optional(),
+});
+
+type CustomerFormData = z.infer<typeof customerSchema>;
+type ShippingFormData = z.infer<typeof shippingSchema>;
+
+// Conditional validation: if delivery, address fields are required
+function buildShippingSchema(method: string) {
+  if (method === 'delivery') {
+    return shippingSchema.extend({
+      street: z.string().min(3, 'Rua é obrigatória'),
+      number: z.string().min(1, 'Número é obrigatório'),
+      neighborhood: z.string().min(2, 'Bairro é obrigatório'),
+      city: z.string().min(2, 'Cidade é obrigatória'),
+      state: z.string().length(2, 'UF deve ter 2 letras'),
+      zip_code: z.string().min(8, 'CEP é obrigatório'),
+    });
+  }
+  return shippingSchema;
+}
+
+// ---- Input component ----
+
+function FormField({
+  id,
+  label,
+  error,
+  ...inputProps
+}: {
+  id: string;
+  label: string;
+  error?: string;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div>
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <input
+        id={id}
+        className={`input-premium w-full ${error ? 'border-danger/50 focus:border-danger' : ''}`}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...inputProps}
+      />
+      {error && (
+        <p id={`${id}-error`} className="text-xs text-danger mt-1">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---- Page component ----
+
+export default function CheckoutPage({
+  params,
+}: {
+  params: { cartId: string };
+}) {
+  const router = useRouter();
+  const { clearCart } = useCartStore();
+  const [step, setStep] = useState<'details' | 'payment' | 'done'>('details');
+  const [paymentMethod, setPaymentMethod] = useState<string>('pix');
+  const [orderResult, setOrderResult] = useState<CheckoutCompleteResponse | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  // Customer form
+  const customerForm = useForm<CustomerFormData>({
+    resolver: zodResolver(customerSchema),
+    defaultValues: { name: '', email: '', phone: '', document: '' },
+  });
+
+  // Shipping form
+  const [shippingMethod, setShippingMethod] = useState<'store_pickup' | 'delivery'>('store_pickup');
+  const shippingForm = useForm<ShippingFormData>({
+    resolver: zodResolver(buildShippingSchema(shippingMethod)),
+    defaultValues: {
+      method: 'store_pickup',
+      street: '',
+      number: '',
+      complement: '',
+      neighborhood: '',
+      city: '',
+      state: '',
+      zip_code: '',
+      recipient_name: '',
+      recipient_phone: '',
+    },
+  });
+
+  const zipCodeVal = shippingForm.watch('zip_code');
+
+  useEffect(() => {
+    const cleanCep = (zipCodeVal || '').replace(/\D/g, '');
+    if (cleanCep.length === 8) {
+      const address = lookupAddressByZipCode(cleanCep);
+      if (address) {
+        shippingForm.setValue('street', address.street || '', { shouldValidate: true });
+        shippingForm.setValue('neighborhood', address.neighborhood || '', { shouldValidate: true });
+        shippingForm.setValue('city', address.city || '', { shouldValidate: true });
+        shippingForm.setValue('state', address.state || '', { shouldValidate: true });
+      }
+    }
+  }, [zipCodeVal, shippingForm]);
+
+  const handleShippingMethodChange = (method: 'store_pickup' | 'delivery') => {
+    setShippingMethod(method);
+    shippingForm.reset({
+      method,
+      street: '',
+      number: '',
+      complement: '',
+      neighborhood: '',
+      city: '',
+      state: '',
+      zip_code: '',
+      recipient_name: '',
+      recipient_phone: '',
+    });
+  };
+
+  // Fetch cart
+  const { data, isLoading } = useQuery<ApiResponse<Cart>>({
+    queryKey: ['cart', params.cartId],
+    queryFn: () => api.get(`/cart/${params.cartId}`),
+    enabled: !!params.cartId,
+  });
+
+  const cart = data?.data;
+
+  // Step 1: Start checkout (sends customer + shipping info)
+  const startCheckoutMutation = useMutation({
+    mutationFn: async () => {
+      const customer = customerForm.getValues();
+      const shipping = shippingForm.getValues();
+      return api.post(`/checkout/${params.cartId}/start`, {
+        customer,
+        shipping,
+      });
+    },
+    onSuccess: () => {
+      setStartError(null);
+      setStep('payment');
+    },
+    onError: (err: Error) => {
+      setStartError(err.message || 'Erro ao iniciar checkout');
+    },
+  });
+
+  // Step 2: Complete checkout (sends payment method)
+  const checkoutMutation = useMutation({
+    mutationFn: async () => {
+      return api.post<{ data: CheckoutCompleteResponse }>(
+        `/checkout/${params.cartId}/complete`,
+        { method: paymentMethod }
+      );
+    },
+    onSuccess: (res: any) => {
+      if (res.data) {
+        setOrderResult(res.data);
+        setStep('done');
+        clearCart();
+      }
+    },
+  });
+
+  const handleContinueToPayment = async () => {
+    const customerValid = await customerForm.trigger();
+    const shippingSchema = buildShippingSchema(shippingMethod);
+    const shippingResult = shippingSchema.safeParse(shippingForm.getValues());
+
+    if (!shippingResult.success) {
+      // Map zod errors to react-hook-form error format
+      shippingResult.error.issues.forEach((issue) => {
+        const field = issue.path[0] as keyof ShippingFormData;
+        shippingForm.setError(field, { message: issue.message });
+      });
+      return;
+    }
+
+    if (customerValid) {
+      startCheckoutMutation.mutate();
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-8 animate-pulse space-y-4">
+        <div className="h-8 bg-surface rounded w-1/3" />
+        <div className="h-64 bg-surface rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (!cart || cart.items.length === 0) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+        <h2 className="text-xl font-bold mb-4">Carrinho vazio ou expirado</h2>
+        <Link href="/produtos">
+          <Button>Ver Produtos</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  // ============================================================
+  // Confirmation Screen
+  // ============================================================
+  if (step === 'done' && orderResult) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-12 text-center">
+        <CheckCircle className="h-16 w-16 text-success mx-auto mb-4" aria-hidden="true" />
+        <h1 className="text-2xl font-bold mb-2">Pedido Confirmado!</h1>
+        <p className="text-premium-muted mb-6">
+          Seu pedido{' '}
+          <strong className="text-gold">{orderResult.order_number}</strong> foi
+          registrado com sucesso.
+        </p>
+
+        {orderResult.payment_method === 'pix' && orderResult.pix_code && (
+          <div className="card-premium p-6 mb-6 text-left">
+            <h3 className="font-semibold text-premium-text mb-2">Pagamento via PIX</h3>
+            <p className="text-sm text-premium-muted mb-3">
+              Copie o código PIX abaixo ou escaneie o QR Code:
+            </p>
+            <div className="bg-surface rounded-xl p-4 mb-3">
+              <code className="text-xs text-premium-muted break-all">
+                {orderResult.pix_code}
+              </code>
+            </div>
+            {orderResult.pix_qr_code_url ? (
+              <img
+                src={orderResult.pix_qr_code_url}
+                alt="QR Code PIX"
+                className="aspect-square w-40 mx-auto rounded-xl mb-3"
+              />
+            ) : (
+              <div className="aspect-square w-40 mx-auto bg-white rounded-xl flex items-center justify-center mb-3">
+                <QrCode className="h-24 w-24 text-surface-black" aria-hidden="true" />
+              </div>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full"
+              onClick={() => {
+                navigator.clipboard.writeText(orderResult.pix_code || '');
+              }}
+            >
+              Copiar Código PIX
+            </Button>
+          </div>
+        )}
+
+        <div className="flex gap-3 justify-center flex-wrap">
+          <Link href={`/pedido/${orderResult.order_id}`}>
+            <Button variant="secondary">Acompanhar Pedido</Button>
+          </Link>
+          <Link href="/produtos">
+            <Button>Continuar Comprando</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================
+  // Checkout Form
+  // ============================================================
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-8">
+      <Link
+        href="/carrinho"
+        className="inline-flex items-center gap-1 text-sm text-premium-muted hover:text-gold mb-6 transition-colors"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Voltar ao carrinho
+      </Link>
+
+      <h1 className="text-2xl font-bold mb-6">Finalizar Pedido</h1>
+
+      {/* Order Summary */}
+      <div className="card-premium p-4 mb-6">
+        <h3 className="font-semibold text-sm mb-3">Resumo do Pedido</h3>
+        {cart.items.map((item) => (
+          <div key={item.id} className="flex justify-between text-sm py-1">
+            <span className="text-premium-muted">
+              {item.product_name}{' '}
+              {item.variant_name ? `(${item.variant_name})` : ''} x{item.quantity}
+            </span>
+            <span className="text-premium-text">
+              {formatPrice(item.total_price)}
+            </span>
+          </div>
+        ))}
+        {cart.coupon_code && (
+          <div className="flex justify-between text-sm py-1 text-success">
+            <span>Cupom: {cart.coupon_code}</span>
+            <span>-{formatPrice(cart.discount)}</span>
+          </div>
+        )}
+        <div className="border-t border-border pt-2 mt-2 flex justify-between">
+          <span className="font-bold">Total</span>
+          <span className="font-bold text-gold">{formatPrice(cart.total)}</span>
+        </div>
+      </div>
+
+      {step === 'details' ? (
+        <>
+          {/* Customer Info */}
+          <div className="card-premium p-6 mb-6">
+            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
+              <User className="h-5 w-5 text-gold" aria-hidden="true" />
+              Dados do Cliente
+            </h3>
+            <div className="space-y-3">
+              <FormField
+                id="customer-name"
+                label="Nome completo"
+                placeholder="Nome completo *"
+                {...customerForm.register('name')}
+                error={customerForm.formState.errors.name?.message}
+              />
+              <FormField
+                id="customer-email"
+                label="E-mail"
+                type="email"
+                placeholder="E-mail"
+                {...customerForm.register('email')}
+                error={customerForm.formState.errors.email?.message}
+              />
+              <FormField
+                id="customer-phone"
+                label="Telefone / WhatsApp"
+                placeholder="Telefone / WhatsApp *"
+                {...customerForm.register('phone')}
+                error={customerForm.formState.errors.phone?.message}
+              />
+              <FormField
+                id="customer-document"
+                label="CPF ou CNPJ"
+                placeholder="CPF ou CNPJ *"
+                {...customerForm.register('document', {
+                  onChange: (e) => {
+                    e.target.value = formatDocument(e.target.value);
+                  },
+                })}
+                error={customerForm.formState.errors.document?.message}
+              />
+            </div>
+          </div>
+
+          {/* Shipping */}
+          <div className="card-premium p-6 mb-6">
+            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
+              <Truck className="h-5 w-5 text-gold" aria-hidden="true" />
+              Entrega ou Retirada
+            </h3>
+            <div className="flex gap-3 mb-4">
+              {[
+                { value: 'store_pickup' as const, label: 'Retirar na Loja', icon: Store },
+                { value: 'delivery' as const, label: 'Entrega', icon: Truck },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => handleShippingMethodChange(opt.value)}
+                  className={`flex-1 p-4 rounded-xl border text-sm font-medium text-center transition-all ${
+                    shippingMethod === opt.value
+                      ? 'border-gold bg-gold/10 text-gold'
+                      : 'border-border text-premium-muted hover:border-gold/50'
+                  }`}
+                >
+                  <opt.icon className="h-6 w-6 mx-auto mb-1" aria-hidden="true" />
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Delivery address fields */}
+            {shippingMethod === 'delivery' && (
+              <div className="space-y-3 border-t border-border pt-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="col-span-2">
+                    <FormField
+                      id="shipping-street"
+                      label="Rua"
+                      placeholder="Rua *"
+                      {...shippingForm.register('street')}
+                      error={shippingForm.formState.errors.street?.message}
+                    />
+                  </div>
+                  <div>
+                    <FormField
+                      id="shipping-number"
+                      label="Número"
+                      placeholder="Número *"
+                      {...shippingForm.register('number')}
+                      error={shippingForm.formState.errors.number?.message}
+                    />
+                  </div>
+                  <div>
+                    <FormField
+                      id="shipping-complement"
+                      label="Complemento"
+                      placeholder="Complemento"
+                      {...shippingForm.register('complement')}
+                      error={shippingForm.formState.errors.complement?.message}
+                    />
+                  </div>
+                  <div>
+                    <FormField
+                      id="shipping-neighborhood"
+                      label="Bairro"
+                      placeholder="Bairro *"
+                      {...shippingForm.register('neighborhood')}
+                      error={shippingForm.formState.errors.neighborhood?.message}
+                    />
+                  </div>
+                  <div>
+                    <FormField
+                      id="shipping-city"
+                      label="Cidade"
+                      placeholder="Cidade *"
+                      {...shippingForm.register('city')}
+                      error={shippingForm.formState.errors.city?.message}
+                    />
+                  </div>
+                  <div>
+                    <FormField
+                      id="shipping-state"
+                      label="Estado"
+                      placeholder="UF *"
+                      maxLength={2}
+                      {...shippingForm.register('state')}
+                      error={shippingForm.formState.errors.state?.message}
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <FormField
+                      id="shipping-zip"
+                      label="CEP"
+                      placeholder="CEP *"
+                      {...shippingForm.register('zip_code')}
+                      error={shippingForm.formState.errors.zip_code?.message}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {startError && (
+            <div className="card-premium p-4 mb-6 border-danger/30 bg-danger/5 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium text-danger">{startError}</p>
+                <p className="text-xs text-premium-muted mt-1">
+                  Verifique os dados e tente novamente.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex gap-3">
+            <Link href="/carrinho">
+              <Button variant="secondary">Voltar</Button>
+            </Link>
+            <Button
+              className="flex-1"
+              onClick={handleContinueToPayment}
+              disabled={startCheckoutMutation.isPending}
+            >
+              {startCheckoutMutation.isPending ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Processando...
+                </span>
+              ) : (
+                'Continuar para Pagamento'
+              )}
+            </Button>
+          </div>
+        </>
+      ) : (
+        /* Payment Step */
+        <>
+          <div className="card-premium p-6 mb-6">
+            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-gold" aria-hidden="true" />
+              Método de Pagamento
+            </h3>
+            <div className="space-y-3">
+              {[
+                { value: 'pix', label: 'PIX', icon: QrCode },
+                { value: 'pickup_payment', label: 'Pagar na Retirada', icon: Banknote },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setPaymentMethod(opt.value)}
+                  className={`w-full p-4 rounded-xl border text-left flex items-center gap-3 transition-all ${
+                    paymentMethod === opt.value
+                      ? 'border-gold bg-gold/10'
+                      : 'border-border hover:border-gold/50'
+                  }`}
+                >
+                  <opt.icon
+                    className={`h-5 w-5 ${paymentMethod === opt.value ? 'text-gold' : 'text-premium-muted'}`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={`font-medium ${paymentMethod === opt.value ? 'text-gold' : 'text-premium-text'}`}
+                  >
+                    {opt.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {checkoutMutation.isError && (
+            <div className="card-premium p-4 mb-6 border-danger/30 bg-danger/5 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium text-danger">
+                  {(checkoutMutation.error as Error)?.message || 'Erro ao finalizar pedido'}
+                </p>
+                <p className="text-xs text-premium-muted mt-1">
+                  Verifique os dados e tente novamente.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex gap-3">
+            <Button variant="secondary" onClick={() => setStep('details')}>
+              Voltar
+            </Button>
+            <Button
+              className="flex-1"
+              onClick={() => checkoutMutation.mutate()}
+              disabled={checkoutMutation.isPending}
+            >
+              {checkoutMutation.isPending ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Processando...
+                </span>
+              ) : (
+                `Pagar ${formatPrice(cart.total)}`
+              )}
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
