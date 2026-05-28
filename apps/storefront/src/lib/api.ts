@@ -1,4 +1,5 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+const STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || 'thuram-cell';
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | undefined>;
@@ -38,6 +39,7 @@ async function apiRequest<T>(endpoint: string, options: RequestOptions = {}): Pr
   const response = await fetch(url, {
     headers: {
       'Content-Type': 'application/json',
+      'X-Store-Slug': STORE_SLUG,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...fetchOptions.headers,
     },

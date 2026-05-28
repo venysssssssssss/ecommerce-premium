@@ -13,6 +13,21 @@ const baseProduct = {
   images: [{ id: 'img-1', url: 'https://example.com/phone.jpg', alt_text: 'iPhone', sort_order: 1, is_primary: true }],
   brand: { id: 'br-1', name: 'Apple', slug: 'apple', description: undefined, logo_url: undefined, is_active: true },
   category: { id: 'cat-1', name: 'Celulares', slug: 'celulares', description: undefined, image_url: undefined, parent_id: null, sort_order: 1, seo_title: undefined, seo_description: undefined },
+  variants: [
+    {
+      id: 'var-1',
+      sku: 'IP15PM',
+      name: 'Standard',
+      color: 'Preto',
+      storage: '256GB',
+      ram: '8GB',
+      condition: 'new' as any,
+      price: 4599.0,
+      promotional_price: null,
+      weight_grams: 200,
+      is_active: true,
+    }
+  ],
 };
 
 describe('ProductCard', () => {

@@ -1,9 +1,24 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
+import type { StoreConfig } from '@thuram/ui';
 
-export function Providers({ children }: { children: React.ReactNode }) {
+// ─── Store config context ───
+const StoreConfigContext = createContext<StoreConfig | null>(null);
+
+export function useStoreConfig(): StoreConfig {
+  const config = useContext(StoreConfigContext);
+  if (!config) throw new Error('useStoreConfig must be used within Providers');
+  return config;
+}
+
+interface ProvidersProps {
+  children: React.ReactNode;
+  storeConfig: StoreConfig;
+}
+
+export function Providers({ children, storeConfig }: ProvidersProps) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -17,8 +32,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-    </QueryClientProvider>
+    <StoreConfigContext.Provider value={storeConfig}>
+      <QueryClientProvider client={queryClient}>
+        {children}
+      </QueryClientProvider>
+    </StoreConfigContext.Provider>
   );
 }

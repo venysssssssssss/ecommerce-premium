@@ -83,7 +83,7 @@ function validateDocument(value: string) {
   return false;
 }
 
-export function formatDocument(value: string) {
+function formatDocument(value: string) {
   const clean = value.replace(/\D/g, '');
   if (clean.length <= 11) {
     return clean
@@ -163,13 +163,13 @@ function FormField({
       </label>
       <input
         id={id}
-        className={`input-premium w-full ${error ? 'border-danger/50 focus:border-danger' : ''}`}
+        className={`input-editorial w-full ${error ? 'border-alert/50 focus:border-alert' : ''}`}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
         {...inputProps}
       />
       {error && (
-        <p id={`${id}-error`} className="text-xs text-danger mt-1">
+        <p id={`${id}-error`} className="text-xs text-alert mt-1 font-mono">
           {error}
         </p>
       )}
@@ -320,17 +320,17 @@ export default function CheckoutPage({
 
   if (isLoading) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-8 animate-pulse space-y-4">
-        <div className="h-8 bg-surface rounded w-1/3" />
-        <div className="h-64 bg-surface rounded-2xl" />
+      <div className="wrap py-8 animate-pulse space-y-4">
+        <div className="h-8 bg-paper-2 rounded-theme w-1/3" />
+        <div className="h-64 bg-paper-2 rounded-theme" />
       </div>
     );
   }
 
   if (!cart || cart.items.length === 0) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-        <h2 className="text-xl font-bold mb-4">Carrinho vazio ou expirado</h2>
+      <div className="wrap py-20 text-center">
+        <h2 className="text-xl font-bold mb-4 text-ink">Carrinho vazio ou expirado</h2>
         <Link href="/produtos">
           <Button>Ver Produtos</Button>
         </Link>
@@ -343,23 +343,23 @@ export default function CheckoutPage({
   // ============================================================
   if (step === 'done' && orderResult) {
     return (
-      <div className="max-w-lg mx-auto px-4 py-12 text-center">
+      <div className="wrap max-w-lg py-12 text-center">
         <CheckCircle className="h-16 w-16 text-success mx-auto mb-4" aria-hidden="true" />
-        <h1 className="text-2xl font-bold mb-2">Pedido Confirmado!</h1>
-        <p className="text-premium-muted mb-6">
+        <h1 className="text-2xl font-bold mb-2 text-ink">Pedido Confirmado!</h1>
+        <p className="text-mute mb-6">
           Seu pedido{' '}
-          <strong className="text-gold">{orderResult.order_number}</strong> foi
+          <strong className="text-accent font-mono">{orderResult.order_number}</strong> foi
           registrado com sucesso.
         </p>
 
         {orderResult.payment_method === 'pix' && orderResult.pix_code && (
-          <div className="card-premium p-6 mb-6 text-left">
-            <h3 className="font-semibold text-premium-text mb-2">Pagamento via PIX</h3>
-            <p className="text-sm text-premium-muted mb-3">
+          <div className="card-editorial p-6 mb-6 text-left">
+            <h3 className="font-semibold text-ink mb-2">Pagamento via PIX</h3>
+            <p className="text-sm text-mute mb-3">
               Copie o código PIX abaixo ou escaneie o QR Code:
             </p>
-            <div className="bg-surface rounded-xl p-4 mb-3">
-              <code className="text-xs text-premium-muted break-all">
+            <div className="bg-paper-2 rounded-theme p-4 mb-3">
+              <code className="text-xs text-mute break-all font-mono">
                 {orderResult.pix_code}
               </code>
             </div>
@@ -367,17 +367,17 @@ export default function CheckoutPage({
               <img
                 src={orderResult.pix_qr_code_url}
                 alt="QR Code PIX"
-                className="aspect-square w-40 mx-auto rounded-xl mb-3"
+                className="aspect-square w-40 mx-auto rounded-theme mb-3 bg-white p-2"
               />
             ) : (
-              <div className="aspect-square w-40 mx-auto bg-white rounded-xl flex items-center justify-center mb-3">
-                <QrCode className="h-24 w-24 text-surface-black" aria-hidden="true" />
+              <div className="aspect-square w-40 mx-auto bg-white rounded-theme flex items-center justify-center mb-3">
+                <QrCode className="h-24 w-24 text-ink" aria-hidden="true" />
               </div>
             )}
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
-              className="w-full"
+              className="w-full font-mono text-xs"
               onClick={() => {
                 navigator.clipboard.writeText(orderResult.pix_code || '');
               }}
@@ -389,7 +389,7 @@ export default function CheckoutPage({
 
         <div className="flex gap-3 justify-center flex-wrap">
           <Link href={`/pedido/${orderResult.order_id}`}>
-            <Button variant="secondary">Acompanhar Pedido</Button>
+            <Button variant="ghost" className="font-mono text-xs">Acompanhar Pedido</Button>
           </Link>
           <Link href="/produtos">
             <Button>Continuar Comprando</Button>
@@ -403,27 +403,27 @@ export default function CheckoutPage({
   // Checkout Form
   // ============================================================
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
+    <div className="wrap py-8">
       <Link
         href="/carrinho"
-        className="inline-flex items-center gap-1 text-sm text-premium-muted hover:text-gold mb-6 transition-colors"
+        className="inline-flex items-center gap-1 text-sm text-mute hover:text-accent mb-6 transition-colors font-mono"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Voltar ao carrinho
       </Link>
 
-      <h1 className="text-2xl font-bold mb-6">Finalizar Pedido</h1>
+      <h1 className="text-2xl font-bold mb-6 text-ink">Finalizar Pedido</h1>
 
       {/* Order Summary */}
-      <div className="card-premium p-4 mb-6">
-        <h3 className="font-semibold text-sm mb-3">Resumo do Pedido</h3>
+      <div className="card-editorial p-4 mb-6">
+        <h3 className="font-semibold text-sm mb-3 text-ink">Resumo do Pedido</h3>
         {cart.items.map((item) => (
           <div key={item.id} className="flex justify-between text-sm py-1">
-            <span className="text-premium-muted">
+            <span className="text-mute">
               {item.product_name}{' '}
               {item.variant_name ? `(${item.variant_name})` : ''} x{item.quantity}
             </span>
-            <span className="text-premium-text">
+            <span className="text-ink font-mono">
               {formatPrice(item.total_price)}
             </span>
           </div>
@@ -431,21 +431,21 @@ export default function CheckoutPage({
         {cart.coupon_code && (
           <div className="flex justify-between text-sm py-1 text-success">
             <span>Cupom: {cart.coupon_code}</span>
-            <span>-{formatPrice(cart.discount)}</span>
+            <span className="font-mono">-{formatPrice(cart.discount)}</span>
           </div>
         )}
-        <div className="border-t border-border pt-2 mt-2 flex justify-between">
-          <span className="font-bold">Total</span>
-          <span className="font-bold text-gold">{formatPrice(cart.total)}</span>
+        <div className="border-t border-hair pt-2 mt-2 flex justify-between items-baseline">
+          <span className="font-bold text-ink">Total</span>
+          <span className="display text-2xl text-accent">{formatPrice(cart.total)}</span>
         </div>
       </div>
 
       {step === 'details' ? (
         <>
           {/* Customer Info */}
-          <div className="card-premium p-6 mb-6">
-            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-              <User className="h-5 w-5 text-gold" aria-hidden="true" />
+          <div className="card-editorial p-6 mb-6">
+            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2 text-ink">
+              <User className="h-5 w-5 text-accent" aria-hidden="true" />
               Dados do Cliente
             </h3>
             <div className="space-y-3">
@@ -486,9 +486,9 @@ export default function CheckoutPage({
           </div>
 
           {/* Shipping */}
-          <div className="card-premium p-6 mb-6">
-            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-              <Truck className="h-5 w-5 text-gold" aria-hidden="true" />
+          <div className="card-editorial p-6 mb-6">
+            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2 text-ink">
+              <Truck className="h-5 w-5 text-accent" aria-hidden="true" />
               Entrega ou Retirada
             </h3>
             <div className="flex gap-3 mb-4">
@@ -500,10 +500,10 @@ export default function CheckoutPage({
                   key={opt.value}
                   type="button"
                   onClick={() => handleShippingMethodChange(opt.value)}
-                  className={`flex-1 p-4 rounded-xl border text-sm font-medium text-center transition-all ${
+                  className={`flex-1 p-4 rounded-theme border text-sm font-medium text-center transition-all ${
                     shippingMethod === opt.value
-                      ? 'border-gold bg-gold/10 text-gold'
-                      : 'border-border text-premium-muted hover:border-gold/50'
+                      ? 'border-accent bg-accent/5 text-accent font-semibold'
+                      : 'border-hair bg-card text-mute hover:border-accent/50'
                   }`}
                 >
                   <opt.icon className="h-6 w-6 mx-auto mb-1" aria-hidden="true" />
@@ -514,7 +514,7 @@ export default function CheckoutPage({
 
             {/* Delivery address fields */}
             {shippingMethod === 'delivery' && (
-              <div className="space-y-3 border-t border-border pt-4">
+              <div className="space-y-3 border-t border-hair pt-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="col-span-2">
                     <FormField
@@ -586,11 +586,11 @@ export default function CheckoutPage({
           </div>
 
           {startError && (
-            <div className="card-premium p-4 mb-6 border-danger/30 bg-danger/5 flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="card-editorial p-4 mb-6 border-alert/30 bg-alert/5 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-alert shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-sm font-medium text-danger">{startError}</p>
-                <p className="text-xs text-premium-muted mt-1">
+                <p className="text-sm font-medium text-alert">{startError}</p>
+                <p className="text-xs text-mute mt-1">
                   Verifique os dados e tente novamente.
                 </p>
               </div>
@@ -599,7 +599,7 @@ export default function CheckoutPage({
 
           <div className="flex gap-3">
             <Link href="/carrinho">
-              <Button variant="secondary">Voltar</Button>
+              <Button variant="ghost" className="font-mono text-xs">Voltar</Button>
             </Link>
             <Button
               className="flex-1"
@@ -620,9 +620,9 @@ export default function CheckoutPage({
       ) : (
         /* Payment Step */
         <>
-          <div className="card-premium p-6 mb-6">
-            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-              <CreditCard className="h-5 w-5 text-gold" aria-hidden="true" />
+          <div className="card-editorial p-6 mb-6">
+            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2 text-ink">
+              <CreditCard className="h-5 w-5 text-accent" aria-hidden="true" />
               Método de Pagamento
             </h3>
             <div className="space-y-3">
@@ -634,18 +634,18 @@ export default function CheckoutPage({
                   key={opt.value}
                   type="button"
                   onClick={() => setPaymentMethod(opt.value)}
-                  className={`w-full p-4 rounded-xl border text-left flex items-center gap-3 transition-all ${
+                  className={`w-full p-4 rounded-theme border text-left flex items-center gap-3 transition-all ${
                     paymentMethod === opt.value
-                      ? 'border-gold bg-gold/10'
-                      : 'border-border hover:border-gold/50'
+                      ? 'border-accent bg-accent/5'
+                      : 'border-hair bg-card hover:border-accent/50'
                   }`}
                 >
                   <opt.icon
-                    className={`h-5 w-5 ${paymentMethod === opt.value ? 'text-gold' : 'text-premium-muted'}`}
+                    className={`h-5 w-5 ${paymentMethod === opt.value ? 'text-accent' : 'text-mute'}`}
                     aria-hidden="true"
                   />
                   <span
-                    className={`font-medium ${paymentMethod === opt.value ? 'text-gold' : 'text-premium-text'}`}
+                    className={`font-medium ${paymentMethod === opt.value ? 'text-accent font-semibold' : 'text-ink'}`}
                   >
                     {opt.label}
                   </span>
@@ -655,13 +655,13 @@ export default function CheckoutPage({
           </div>
 
           {checkoutMutation.isError && (
-            <div className="card-premium p-4 mb-6 border-danger/30 bg-danger/5 flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="card-editorial p-4 mb-6 border-alert/30 bg-alert/5 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-alert shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-sm font-medium text-danger">
+                <p className="text-sm font-medium text-alert">
                   {(checkoutMutation.error as Error)?.message || 'Erro ao finalizar pedido'}
                 </p>
-                <p className="text-xs text-premium-muted mt-1">
+                <p className="text-xs text-mute mt-1">
                   Verifique os dados e tente novamente.
                 </p>
               </div>
@@ -669,7 +669,7 @@ export default function CheckoutPage({
           )}
 
           <div className="flex gap-3">
-            <Button variant="secondary" onClick={() => setStep('details')}>
+            <Button variant="ghost" className="font-mono text-xs" onClick={() => setStep('details')}>
               Voltar
             </Button>
             <Button
