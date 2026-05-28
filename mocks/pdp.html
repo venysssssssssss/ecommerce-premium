@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>iPhone 15 Pro Max — Thuram Cell</title>
+<meta name="viewport" content="width=1240">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_mock.css">
+<style>
+  .variant {
+    border: 1px solid var(--hair-strong);
+    padding: 10px 14px;
+    background: var(--card);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    transition: all .15s ease;
+  }
+  .variant:hover { border-color: var(--ink); }
+  .variant.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .variant.oos { opacity: .4; background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(13,12,10,0.08) 6px 7px); cursor: not-allowed; }
+
+  .swatch-color {
+    width: 32px; height: 32px;
+    border: 1px solid var(--hair-strong);
+    cursor: pointer;
+    position: relative;
+  }
+  .swatch-color.active {
+    outline: 1px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  .proof-row {
+    display: grid; grid-template-columns: 110px 1fr;
+    padding: 12px 0;
+    border-top: 1px solid var(--hair);
+    font-family: var(--mono); font-size: 12px;
+  }
+  .proof-row:first-of-type { border-top: 1px solid var(--ink); }
+  .proof-row:last-child { border-bottom: 1px solid var(--ink); }
+  .proof-row .k { color: var(--subtle); text-transform: uppercase; letter-spacing: 0.12em; font-size: 11px; }
+  .proof-row .v { color: var(--ink); font-weight: 500; }
+
+  .thumb {
+    aspect-ratio: 1/1;
+    border: 1px solid var(--hair);
+    cursor: pointer;
+    transition: border-color .15s;
+  }
+  .thumb.active { border: 1px solid var(--ink); }
+  .thumb:hover { border-color: var(--ink); }
+
+  .review {
+    border-top: 1px solid var(--hair);
+    padding: 20px 0;
+  }
+  .review .stars {
+    font-family: var(--mono); font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============= top strip ============= -->
+<div class="top-strip">
+  <div class="ts-row">
+    <div class="left"><span>Frete grátis acima de R$ 500</span><span>·</span><span>Troca em 7 dias</span></div>
+    <div class="right"><span>Retira hoje · Pinheiros</span></div>
+  </div>
+</div>
+
+<!-- ============= header ============= -->
+<header class="header">
+  <div class="wrap row">
+    <div class="logo">Thuram <em>Cell</em></div>
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      Buscar por modelo, marca ou IMEI…
+    </div>
+    <div class="util">
+      <a href="#">Entrar</a>
+      <a href="#" class="badge">Carrinho <sup>2</sup></a>
+    </div>
+  </div>
+</header>
+
+<nav class="nav">
+  <div class="wrap row">
+    <div class="left">
+      <a href="#">Celulares</a><a href="#">Capinhas</a><a href="#">Películas</a><a href="#">Carregadores</a><a href="#">Fones</a><a href="#">Suportes</a>
+    </div>
+    <div class="right">Loja física · Pinheiros · SP</div>
+  </div>
+</nav>
+
+<!-- ============= breadcrumb ============= -->
+<section class="wrap" style="padding: 28px 36px 16px;">
+  <div class="mono" style="font-size: 11px; color: var(--subtle); letter-spacing: 0.12em; text-transform: uppercase;">Início → Celulares → Apple → iPhone 15 Pro Max</div>
+</section>
+
+<!-- ============= main product ============= -->
+<section class="wrap" style="padding: 0 36px 32px;">
+  <div style="display: grid; grid-template-columns: 80px 1fr 1fr; gap: 32px; align-items: start;">
+
+    <!-- thumbs column -->
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <div class="thumb active photo" style="aspect-ratio:1/1;"><span class="ph-cap" style="font-size: 8px; padding: 2px 4px;">01</span></div>
+      <div class="thumb photo" style="aspect-ratio:1/1;"><span class="ph-cap" style="font-size: 8px; padding: 2px 4px;">02</span></div>
+      <div class="thumb photo" style="aspect-ratio:1/1;"><span class="ph-cap" style="font-size: 8px; padding: 2px 4px;">03</span></div>
+      <div class="thumb photo" style="aspect-ratio:1/1;"><span class="ph-cap" style="font-size: 8px; padding: 2px 4px;">04</span></div>
+      <div class="thumb photo" style="aspect-ratio:1/1; background: var(--paper); display: flex; align-items: center; justify-content: center;">
+        <span class="mono" style="font-size: 9px; color: var(--subtle); letter-spacing: 0.1em;">+ 03</span>
+      </div>
+    </div>
+
+    <!-- main photo -->
+    <div>
+      <div class="photo" style="aspect-ratio: 4/5; border: 1px solid var(--ink);">
+        <span class="ph-lot">№ 001 / SP · IMEI · 359·••••••••·22</span>
+        <span class="ph-badge acc">Seminovo</span>
+        <span class="ph-cap">photo — iphone-15-pro-max · 128GB · natural titanium · 4:5</span>
+      </div>
+      <div style="margin-top: 12px; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--subtle); letter-spacing: 0.1em; text-transform: uppercase;">
+        <span>01 / 07 fotos</span>
+        <span>Clique para ampliar</span>
+      </div>
+    </div>
+
+    <!-- buy box -->
+    <div style="position: sticky; top: 16px;">
+      <div class="mono" style="font-size: 11px; color: var(--accent); letter-spacing: 0.14em; text-transform: uppercase;">Apple · Lote № 001</div>
+      <h1 class="display" style="font-size: 52px; line-height: 0.95; margin: 8px 0 0; letter-spacing: -0.015em;">
+        iPhone 15 Pro Max,<br><em style="color: var(--accent); font-style: italic;">seminovo.</em>
+      </h1>
+      <p style="font-size: 15px; color: var(--ink-2); margin-top: 12px; max-width: 42ch; line-height: 1.5;">
+        Revisado em 14 pontos pela nossa equipe técnica em Pinheiros. Acabamento em titânio, bateria validada e nota fiscal.
+      </p>
+
+      <!-- price -->
+      <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--ink);">
+        <div style="display: flex; align-items: baseline; justify-content: space-between;">
+          <div>
+            <div class="eyebrow">À vista · PIX</div>
+            <div class="display" style="font-size: 56px; line-height: 1;">R$ 4.084<span style="font-size: 24px; color: var(--mute);">,05</span></div>
+          </div>
+          <div style="text-align: right;">
+            <div class="eyebrow">De</div>
+            <div class="mono" style="font-size: 13px; color: var(--mute); text-decoration: line-through;">R$ 4.599</div>
+          </div>
+        </div>
+        <div class="mono" style="font-size: 11px; color: var(--subtle); margin-top: 10px; letter-spacing: 0.04em;">ou <strong style="color: var(--ink)">12× de R$ 358,25</strong> sem juros no cartão</div>
+      </div>
+
+      <!-- variants -->
+      <div style="margin-top: 28px;">
+        <div class="eyebrow" style="margin-bottom: 10px;">Armazenamento</div>
+        <div style="display: flex; gap: 8px;">
+          <button class="variant active">128 GB · R$ 4.299</button>
+          <button class="variant">256 GB · R$ 4.799</button>
+          <button class="variant oos">512 GB</button>
+        </div>
+      </div>
+
+      <div style="margin-top: 22px;">
+        <div class="eyebrow" style="margin-bottom: 10px;">Cor · Natural Titanium</div>
+        <div style="display: flex; gap: 10px;">
+          <div class="swatch-color active" style="background: #C8C0B0;" title="Natural"></div>
+          <div class="swatch-color" style="background: #4B5365;" title="Blue"></div>
+          <div class="swatch-color" style="background: #2F2F33;" title="Black"></div>
+          <div class="swatch-color" style="background: #E0DACE;" title="White"></div>
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <div style="margin-top: 32px;">
+        <button class="btn block">Comprar agora — R$ 4.084 no PIX <span class="arr"></span></button>
+        <button class="btn ghost block" style="margin-top: 10px;">Adicionar ao carrinho</button>
+      </div>
+
+      <!-- pickup / shipping -->
+      <div style="margin-top: 20px; padding: 16px 0; border-top: 1px dotted var(--hair-strong); border-bottom: 1px dotted var(--hair-strong);">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0;">
+          <span class="mono" style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;">↻ Retira hoje · Pinheiros</span>
+          <span class="mono" style="font-size: 11px; color: var(--accent);">Grátis</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0;">
+          <span class="mono" style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;">→ Entrega em SP capital</span>
+          <span class="mono" style="font-size: 11px;">Amanhã · R$ 24</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0;">
+          <span class="mono" style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;">→ Entrega Brasil</span>
+          <span class="mono" style="font-size: 11px;">3–7 dias úteis</span>
+        </div>
+      </div>
+
+      <!-- whatsapp link discreet -->
+      <div style="margin-top: 16px; text-align: center;">
+        <a href="#" class="link-arrow" style="font-size: 11px;">Dúvida? Falar com a loja no WhatsApp →</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============= proof / specs band ============= -->
+<section style="border-top: 1px solid var(--ink); margin-top: 48px; background: var(--paper-2);">
+  <div class="wrap" style="padding: 56px 36px;">
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 56px; align-items: start;">
+
+      <div>
+        <div class="eyebrow">§ Procedência</div>
+        <h2 class="display" style="font-size: 44px; line-height: 0.95; margin-top: 12px;">
+          14 pontos<br>testados,<br><em style="color: var(--accent); font-style: italic;">documentados.</em>
+        </h2>
+        <p style="font-size: 14px; color: var(--ink-2); margin-top: 18px; max-width: 32ch; line-height: 1.5;">
+          Cada aparelho seminovo da Thuram passa por um protocolo escrito de checagem. Você recebe a ficha técnica do aparelho específico no e-mail de confirmação.
+        </p>
+        <a href="#" class="link-arrow" style="margin-top: 18px; display: inline-block; font-size: 11px;">Ver protocolo completo →</a>
+      </div>
+
+      <div>
+        <div class="proof-row"><span class="k">Bateria</span><span class="v">92% de saúde · ciclos 184</span></div>
+        <div class="proof-row"><span class="k">Tela</span><span class="v">Sem riscos · sensor de toque íntegro</span></div>
+        <div class="proof-row"><span class="k">Câmera</span><span class="v">Tripla 48MP testada · grava 4K</span></div>
+        <div class="proof-row"><span class="k">Chassi</span><span class="v">Titânio natural · sem amassados</span></div>
+        <div class="proof-row"><span class="k">Carregamento</span><span class="v">USB-C testado · MagSafe testado</span></div>
+        <div class="proof-row"><span class="k">Conexões</span><span class="v">Wi-Fi 6E · 5G · Bluetooth 5.3 · OK</span></div>
+        <div class="proof-row"><span class="k">Sensores</span><span class="v">Face ID · acelerômetro · giroscópio · OK</span></div>
+        <div class="proof-row"><span class="k">IMEI</span><span class="v">359·••••••••·22 · livre</span></div>
+        <div class="proof-row"><span class="k">Garantia</span><span class="v">90 dias na loja · troca 7 dias</span></div>
+        <div class="proof-row"><span class="k">Técnico</span><span class="v">R. Castro · 27.05.2026</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============= reviews ============= -->
+<section class="wrap" style="padding: 72px 36px 32px;">
+  <div class="section-head">
+    <span class="num">§ 04</span>
+    <h2 class="ttl display">Avaliações</h2>
+    <span class="tg">12 avaliações · 4.8 / 5.0</span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 56px;">
+    <div>
+      <div class="display" style="font-size: 96px; line-height: 1;">4.8<span style="font-size: 32px; color: var(--mute);">/5</span></div>
+      <div class="stars" style="font-family: var(--mono); font-size: 14px; color: var(--accent); letter-spacing: 0.08em; margin-top: 4px;">★ ★ ★ ★ ★</div>
+      <div class="mono" style="font-size: 11px; color: var(--subtle); margin-top: 10px; letter-spacing: 0.06em;">Baseado em 12 avaliações verificadas</div>
+      <button class="btn ghost" style="margin-top: 24px;">Escrever avaliação <span class="arr"></span></button>
+    </div>
+
+    <div>
+      <div class="review" style="border-top: 1px solid var(--ink);">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <div>
+            <div class="stars">★ ★ ★ ★ ★</div>
+            <h4 class="display" style="font-size: 22px; margin-top: 6px;">Aparelho impecável</h4>
+          </div>
+          <div class="mono" style="font-size: 11px; color: var(--subtle);">Mariana C. · 20.05.2026</div>
+        </div>
+        <p style="font-size: 14px; color: var(--ink-2); margin-top: 10px; max-width: 60ch; line-height: 1.55;">Chegou muito bem embalado, bateria excelente e visual premium. Retirei em loja, fui atendida pelo R. Castro que mostrou o aparelho ligando e o resultado dos testes na minha frente.</p>
+        <div class="mono" style="font-size: 10px; color: var(--accent); margin-top: 10px; letter-spacing: 0.12em; text-transform: uppercase;">Compra verificada · 128 GB · Natural</div>
+      </div>
+      <div class="review">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <div>
+            <div class="stars">★ ★ ★ ★ ☆</div>
+            <h4 class="display" style="font-size: 22px; margin-top: 6px;">Recomendo · só demorou um pouco</h4>
+          </div>
+          <div class="mono" style="font-size: 11px; color: var(--subtle);">Carlos M. · 18.05.2026</div>
+        </div>
+        <p style="font-size: 14px; color: var(--ink-2); margin-top: 10px; max-width: 60ch; line-height: 1.55;">Comprei para presente, chegou em Belo Horizonte em 4 dias. Aparelho exatamente como descrito, bateria de fato em 92%. Diminuo uma estrela só pelo prazo do correio.</p>
+        <div class="mono" style="font-size: 10px; color: var(--accent); margin-top: 10px; letter-spacing: 0.12em; text-transform: uppercase;">Compra verificada · 256 GB · Blue</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============= footer ============= -->
+<footer class="footer">
+  <div class="wrap cols">
+    <div>
+      <div class="logo">Thuram <em>Cell</em></div>
+      <p style="font-size: 12px; color: var(--ink-2); max-width: 36ch; line-height: 1.5;">Celulares seminovos e acessórios premium.</p>
+    </div>
+    <div><h5>Comprar</h5><a>Celulares</a><a>Capinhas</a><a>Fones</a></div>
+    <div><h5>Loja</h5><a>Sobre</a><a>Endereço</a><a>WhatsApp</a></div>
+    <div><h5>Suporte</h5><a>Minha conta</a><a>Pedidos</a><a>FAQ</a></div>
+  </div>
+  <div class="wrap legal">
+    <div>© 2026 Thuram Cell</div>
+    <div>PIX · Visa · Master · Amex</div>
+  </div>
+</footer>
+
+</body>
+</html>
