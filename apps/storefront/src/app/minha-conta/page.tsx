@@ -7,7 +7,8 @@ import { User, LogOut, Package, ShoppingBag } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth-store';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { SectionHeader } from '@/components/ui/SectionHeader';
+import { ProfileSettings } from '@/components/account/ProfileSettings';
+import { AddressBook } from '@/components/account/AddressBook';
 import type { Order } from '@thuram/types';
 
 export default function MinhaContaPage() {
@@ -92,6 +93,12 @@ export default function MinhaContaPage() {
             </button>
           </div>
         </div>
+
+        {/* Profile + password */}
+        <ProfileSettings />
+
+        {/* Address book */}
+        <AddressBook />
 
         {/* Orders */}
         <div className="card-editorial p-6">

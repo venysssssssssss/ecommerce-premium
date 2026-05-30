@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, forwardRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import {
@@ -146,16 +146,14 @@ function buildShippingSchema(method: string) {
 
 // ---- Input component ----
 
-function FormField({
-  id,
-  label,
-  error,
-  ...inputProps
-}: {
-  id: string;
-  label: string;
-  error?: string;
-} & React.InputHTMLAttributes<HTMLInputElement>) {
+const FormField = forwardRef<
+  HTMLInputElement,
+  {
+    id: string;
+    label: string;
+    error?: string;
+  } & React.InputHTMLAttributes<HTMLInputElement>
+>(function FormField({ id, label, error, ...inputProps }, ref) {
   return (
     <div>
       <label htmlFor={id} className="sr-only">
@@ -163,6 +161,7 @@ function FormField({
       </label>
       <input
         id={id}
+        ref={ref}
         className={`input-editorial w-full ${error ? 'border-alert/50 focus:border-alert' : ''}`}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
@@ -175,7 +174,7 @@ function FormField({
       )}
     </div>
   );
-}
+});
 
 // ---- Page component ----
 
@@ -292,9 +291,14 @@ export default function CheckoutPage({
     },
     onSuccess: (res: any) => {
       if (res.data) {
+        clearCart();
+        // Card/Stripe returns a hosted checkout URL — redirect the buyer there.
+        if (res.data.redirect_url) {
+          window.location.href = res.data.redirect_url;
+          return;
+        }
         setOrderResult(res.data);
         setStep('done');
-        clearCart();
       }
     },
   });
@@ -387,6 +391,30 @@ export default function CheckoutPage({
           </div>
         )}
 
+        {orderResult.boleto_url && (
+          <div className="card-editorial p-6 mb-6 text-left">
+            <h3 className="font-semibold text-ink mb-2">Boleto gerado</h3>
+            <p className="text-sm text-mute mb-4">
+              Seu boleto está pronto. O pedido será confirmado após a compensação (1-2 dias úteis).
+            </p>
+            <a href={orderResult.boleto_url} target="_blank" rel="noopener noreferrer" className="block">
+              <Button className="w-full">
+                <Banknote className="h-4 w-4" aria-hidden="true" />
+                Visualizar / baixar boleto
+              </Button>
+            </a>
+          </div>
+        )}
+
+        {orderResult.payment_method === 'pickup_payment' && (
+          <div className="card-editorial p-6 mb-6 text-left">
+            <h3 className="font-semibold text-ink mb-2">Pagamento na retirada</h3>
+            <p className="text-sm text-mute">
+              Separe o valor de <strong className="text-accent font-mono">{formatPrice(orderResult.total)}</strong> para pagar ao retirar o pedido na loja.
+            </p>
+          </div>
+        )}
+
         <div className="flex gap-3 justify-center flex-wrap">
           <Link href={`/pedido/${orderResult.order_id}`}>
             <Button variant="ghost" className="font-mono text-xs">Acompanhar Pedido</Button>
@@ -413,6 +441,36 @@ export default function CheckoutPage({
       </Link>
 
       <h1 className="text-2xl font-bold mb-6 text-ink">Finalizar Pedido</h1>
+
+      {/* Step indicator */}
+      <ol className="flex items-center gap-2 mb-8" aria-label="Progresso do checkout">
+        {[
+          { id: 'details', label: 'Dados & Entrega' },
+          { id: 'payment', label: 'Pagamento' },
+          { id: 'done', label: 'Confirmação' },
+        ].map((s, i) => {
+          const order = { details: 0, payment: 1, done: 2 }[step];
+          const done = i < order;
+          const current = i === order;
+          return (
+            <li key={s.id} className="flex items-center gap-2 flex-1 last:flex-none">
+              <span
+                className={`flex items-center justify-center h-7 w-7 rounded-full text-xs font-mono font-bold shrink-0 transition-colors ${
+                  current
+                    ? 'bg-accent text-accent-ink'
+                    : done
+                    ? 'bg-accent/20 text-accent'
+                    : 'bg-card border border-hair text-mute'
+                }`}
+              >
+                {done ? '✓' : i + 1}
+              </span>
+              <span className={`micro hidden sm:block ${current ? 'text-ink' : 'text-mute'}`}>{s.label}</span>
+              {i < 2 && <span className={`flex-1 h-px ${done ? 'bg-accent/40' : 'bg-hair'}`} />}
+            </li>
+          );
+        })}
+      </ol>
 
       {/* Order Summary */}
       <div className="card-editorial p-4 mb-6">
@@ -627,30 +685,44 @@ export default function CheckoutPage({
             </h3>
             <div className="space-y-3">
               {[
-                { value: 'pix', label: 'PIX', icon: QrCode },
-                { value: 'pickup_payment', label: 'Pagar na Retirada', icon: Banknote },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setPaymentMethod(opt.value)}
-                  className={`w-full p-4 rounded-theme border text-left flex items-center gap-3 transition-all ${
-                    paymentMethod === opt.value
-                      ? 'border-accent bg-accent/5'
-                      : 'border-hair bg-card hover:border-accent/50'
-                  }`}
-                >
-                  <opt.icon
-                    className={`h-5 w-5 ${paymentMethod === opt.value ? 'text-accent' : 'text-mute'}`}
-                    aria-hidden="true"
-                  />
-                  <span
-                    className={`font-medium ${paymentMethod === opt.value ? 'text-accent font-semibold' : 'text-ink'}`}
+                { value: 'pix', label: 'PIX', desc: 'Aprovação imediata via QR Code', icon: QrCode },
+                { value: 'credit_card', label: 'Cartão de Crédito', desc: 'Checkout seguro, em até 12x', icon: CreditCard },
+                { value: 'boleto', label: 'Boleto Bancário', desc: 'Compensa em 1-2 dias úteis', icon: Banknote },
+                { value: 'pickup_payment', label: 'Pagar na Retirada', desc: 'Pague ao retirar na loja', icon: Store },
+              ].map((opt) => {
+                const selected = paymentMethod === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setPaymentMethod(opt.value)}
+                    aria-pressed={selected}
+                    className={`w-full p-4 rounded-theme border text-left flex items-center gap-3 transition-all ${
+                      selected
+                        ? 'border-accent bg-accent/5 ring-1 ring-accent/30'
+                        : 'border-hair bg-card hover:border-accent/50'
+                    }`}
                   >
-                    {opt.label}
-                  </span>
-                </button>
-              ))}
+                    <opt.icon
+                      className={`h-5 w-5 shrink-0 ${selected ? 'text-accent' : 'text-mute'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="flex-1 min-w-0">
+                      <span className={`block font-medium ${selected ? 'text-accent font-semibold' : 'text-ink'}`}>
+                        {opt.label}
+                      </span>
+                      <span className="block text-xs text-mute">{opt.desc}</span>
+                    </span>
+                    <span
+                      className={`grid place-items-center h-5 w-5 rounded-full border-2 shrink-0 transition-colors ${
+                        selected ? 'border-accent' : 'border-hair-strong'
+                      }`}
+                    >
+                      {selected && <span className="h-2.5 w-2.5 rounded-full bg-accent" />}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

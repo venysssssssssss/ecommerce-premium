@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -14,6 +14,7 @@ import {
   ShoppingCart,
   Star,
   MessageSquare,
+  Loader2,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
@@ -21,8 +22,14 @@ import { Button } from '@/components/ui/button';
 import { formatPrice } from '@/lib/format';
 import { JsonLdProduct } from '@/components/seo/JsonLdProduct';
 import { JsonLdBreadcrumb } from '@/components/seo/JsonLdBreadcrumb';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
+import { ProductGallery } from '@/components/products/ProductGallery';
+import { RelatedProducts } from '@/components/products/RelatedProducts';
+import { WishlistButton } from '@/components/products/WishlistButton';
 import { useStoreConfig } from '@/components/layout/Providers';
-import type { ApiResponse, Product, Cart, Review } from '@thuram/types';
+import type { ApiResponse, Product, ProductVariant, Cart, Review } from '@thuram/types';
+
+type TabId = 'descricao' | 'especificacoes' | 'avaliacoes' | 'frete';
 
 export default function ProductDetailPage({
   params,
@@ -30,9 +37,10 @@ export default function ProductDetailPage({
   params: { slug: string };
 }) {
   const [quantity, setQuantity] = useState(1);
-  const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [addingToCart, setAddingToCart] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabId>('descricao');
   const { cartId, setCartId, setCart, setError } = useCartStore();
   const config = useStoreConfig();
   const whatsapp = config.merch.whatsapp;
@@ -44,6 +52,17 @@ export default function ProductDetailPage({
 
   const product = data?.data;
 
+  // Resolve the active variant → drives price + SKU display.
+  const activeVariant: ProductVariant | undefined = useMemo(() => {
+    if (!product?.variants.length) return undefined;
+    return product.variants.find((v) => v.id === selectedVariantId) || product.variants[0];
+  }, [product, selectedVariantId]);
+
+  const displayPrice = activeVariant?.price ?? product?.min_price ?? 0;
+  const displayPromo = activeVariant?.promotional_price ?? product?.min_promotional_price ?? null;
+  const hasPromo = displayPromo != null && displayPromo < displayPrice;
+
+  // ---- Reviews ----
   const queryClient = useQueryClient();
   const [rating, setRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState('');
@@ -58,15 +77,18 @@ export default function ProductDetailPage({
   });
 
   const reviews = reviewsData?.data || [];
+  const avgRating =
+    reviews.length > 0
+      ? reviews.reduce((s, r: any) => s + (r.rating || 0), 0) / reviews.length
+      : 0;
 
   const submitReviewMutation = useMutation({
-    mutationFn: async () => {
-      return api.post(`/customer/products/${product?.id}/reviews`, {
+    mutationFn: async () =>
+      api.post(`/customer/products/${product?.id}/reviews`, {
         rating,
         title: reviewTitle,
         comment: reviewComment,
-      });
-    },
+      }),
     onSuccess: () => {
       setReviewSuccess(true);
       setReviewTitle('');
@@ -80,27 +102,55 @@ export default function ProductDetailPage({
     },
   });
 
-  const handleAddToCart = async () => {
-    if (!product?.variants.length) return;
+  // ---- Shipping estimate (Frete tab) ----
+  const [zip, setZip] = useState('');
+  const [shipResult, setShipResult] = useState<{ city: string; uf: string } | null>(null);
+  const [shipLoading, setShipLoading] = useState(false);
+  const [shipError, setShipError] = useState<string | null>(null);
 
-    const variantId = selectedVariant || product.variants[0]?.id;
+  const estimateShipping = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = zip.replace(/\D/g, '');
+    if (clean.length !== 8) {
+      setShipError('CEP inválido (8 dígitos)');
+      setShipResult(null);
+      return;
+    }
+    setShipLoading(true);
+    setShipError(null);
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
+      const d = await res.json();
+      if (d.erro) {
+        setShipError('CEP não encontrado');
+        setShipResult(null);
+      } else {
+        setShipResult({ city: d.localidade, uf: d.uf });
+      }
+    } catch {
+      setShipError('Erro ao consultar o CEP');
+      setShipResult(null);
+    } finally {
+      setShipLoading(false);
+    }
+  };
+
+  const handleAddToCart = async () => {
+    const variantId = activeVariant?.id;
     if (!variantId) return;
 
     setAddingToCart(true);
     try {
       let cId = cartId;
-
       if (!cId) {
         const res = await api.post<ApiResponse<{ id: string }>>('/cart');
         cId = res.data.id;
         setCartId(cId);
       }
-
       const res = await api.post<ApiResponse<Cart>>(`/cart/${cId}/items`, {
         variant_id: variantId,
         quantity,
       });
-
       if (res.data) {
         setCart(res.data);
         setAddedFeedback(true);
@@ -132,9 +182,7 @@ export default function ProductDetailPage({
     return (
       <div className="wrap py-20 text-center">
         <Smartphone className="h-16 w-16 text-mute mx-auto mb-4" />
-        <h2 className="display text-xl text-ink mb-2">
-          Produto não encontrado
-        </h2>
+        <h2 className="display text-xl text-ink mb-2">Produto não encontrado</h2>
         <Link href="/produtos" className="text-accent hover:underline">
           Ver todos os produtos
         </Link>
@@ -143,6 +191,39 @@ export default function ProductDetailPage({
   }
 
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+
+  // Spec rows — only those with a value render.
+  const specs: { label: string; value: React.ReactNode }[] = [
+    { label: 'Marca', value: product.brand?.name },
+    { label: 'Categoria', value: product.category?.name },
+    { label: 'SKU', value: activeVariant?.sku },
+    { label: 'Cor', value: activeVariant?.color },
+    { label: 'Armazenamento', value: activeVariant?.storage },
+    { label: 'Memória RAM', value: activeVariant?.ram },
+    { label: 'Condição', value: activeVariant?.condition },
+    {
+      label: 'Peso',
+      value: activeVariant?.weight_grams ? `${activeVariant.weight_grams} g` : null,
+    },
+    { label: 'Modelo compatível', value: product.model_compatible },
+    { label: 'Material', value: product.material },
+    { label: 'Proteção', value: product.protection_type },
+    { label: 'Borda reforçada', value: product.reinforced_edge ? 'Sim' : null },
+    {
+      label: 'Saúde da bateria',
+      value: product.battery_health ? `${product.battery_health}%` : null,
+    },
+    { label: 'Garantia', value: product.warranty },
+    { label: 'Acessórios', value: product.accessories_included },
+    { label: 'Nota fiscal', value: product.invoice_available ? 'Disponível' : null },
+  ].filter((s) => s.value);
+
+  const TABS: { id: TabId; label: string }[] = [
+    { id: 'descricao', label: 'Descrição' },
+    { id: 'especificacoes', label: 'Especificações' },
+    { id: 'avaliacoes', label: `Avaliações${reviews.length ? ` (${reviews.length})` : ''}` },
+    { id: 'frete', label: 'Frete' },
+  ];
 
   return (
     <div className="wrap py-8">
@@ -153,94 +234,91 @@ export default function ProductDetailPage({
           { name: 'Início', href: `${baseUrl}/` },
           { name: 'Produtos', href: `${baseUrl}/produtos` },
           ...(product.category
-            ? [{ name: product.category.name, href: `${baseUrl}/produtos?categoria=${product.category.slug}` }]
+            ? [{ name: product.category.name, href: `${baseUrl}/produtos?category=${product.category.slug}` }]
             : []),
           { name: product.name, href: `${baseUrl}/produtos/${product.slug}` },
         ]}
       />
 
-      <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-        {/* Image Gallery */}
-        <div className="space-y-4">
-          <div className="aspect-[4/5] bg-paper-2 rounded-theme border border-hair flex items-center justify-center">
-            {product.images.length > 0 ? (
-              <img
-                src={product.images[0].url}
-                alt={product.images[0].alt_text || product.name}
-                className="w-full h-full object-contain rounded-theme"
-              />
-            ) : (
-              <div className="text-center">
-                <Smartphone className="h-24 w-24 text-accent/30 mx-auto" />
-                <p className="text-mute text-sm mt-4">Imagem do produto</p>
-              </div>
-            )}
-          </div>
+      {/* Visible breadcrumbs */}
+      <Breadcrumbs
+        className="mb-6"
+        items={[
+          { name: 'Início', href: '/' },
+          { name: 'Produtos', href: '/produtos' },
+          ...(product.category
+            ? [{ name: product.category.name, href: `/produtos?category=${product.category.slug}` }]
+            : []),
+          { name: product.name },
+        ]}
+      />
 
-          {product.images.length > 1 && (
-            <div className="flex gap-2">
-              {product.images.map((img) => (
-                <div
-                  key={img.id}
-                  className="h-20 w-20 rounded-theme bg-card border border-hair overflow-hidden"
-                >
-                  <img
-                    src={img.url}
-                    alt={img.alt_text || product.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+      <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
+        {/* Gallery */}
+        <ProductGallery images={product.images} productName={product.name} />
 
         {/* Product Info */}
         <div>
-          {/* Brand */}
-          {product.brand && (
-            <span className="micro text-accent">{product.brand.name}</span>
-          )}
+          {product.brand && <span className="micro text-accent">{product.brand.name}</span>}
 
-          <h1 className="display text-2xl md:text-3xl text-ink mt-1 mb-4">{product.name}</h1>
+          <h1 className="display text-2xl md:text-3xl text-ink mt-1 mb-3">{product.name}</h1>
+
+          {/* Rating summary */}
+          {reviews.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('avaliacoes')}
+              className="flex items-center gap-2 mb-4 text-sm text-mute hover:text-ink transition-colors"
+            >
+              <span className="flex gap-0.5">
+                {Array.from({ length: 5 }).map((_, idx) => (
+                  <Star
+                    key={idx}
+                    className={`h-4 w-4 ${idx < Math.round(avgRating) ? 'fill-accent text-accent' : 'text-mute/40'}`}
+                  />
+                ))}
+              </span>
+              <span className="font-mono">
+                {avgRating.toFixed(1)} · {reviews.length} {reviews.length === 1 ? 'avaliação' : 'avaliações'}
+              </span>
+            </button>
+          )}
 
           {/* Price */}
           <div className="mb-6">
-            {product.min_promotional_price ? (
+            {hasPromo ? (
               <>
                 <div className="flex items-baseline gap-3">
                   <span className="font-mono text-3xl font-semibold text-accent">
-                    {formatPrice(product.min_promotional_price)}
+                    {formatPrice(displayPromo!)}
                   </span>
                   <span className="font-mono text-lg text-mute line-through">
-                    {formatPrice(product.min_price)}
+                    {formatPrice(displayPrice)}
                   </span>
                 </div>
                 <span className="badge-success mt-1 inline-block">Em oferta</span>
               </>
             ) : (
               <span className="font-mono text-3xl font-semibold text-ink">
-                {formatPrice(product.min_price)}
+                {formatPrice(displayPrice)}
               </span>
             )}
-            <p className="text-sm text-mute mt-1">
-              ou em até 12x no cartão
-            </p>
+            <p className="text-sm text-mute mt-1">ou em até 12x no cartão</p>
           </div>
 
           {/* Variants */}
-          {product.variants.length > 0 && (
+          {product.variants.length > 1 && (
             <div className="mb-6">
               <h3 className="eyebrow mb-3">Variações</h3>
               <div className="flex flex-wrap gap-2">
                 {product.variants.map((variant) => (
                   <button
                     key={variant.id}
-                    onClick={() => setSelectedVariant(variant.id)}
-                    aria-pressed={(selectedVariant || product.variants[0]?.id) === variant.id}
+                    onClick={() => setSelectedVariantId(variant.id)}
+                    aria-pressed={activeVariant?.id === variant.id}
                     aria-label={`Variação: ${variant.name || variant.color || variant.sku}`}
                     className={`px-4 py-2 rounded-theme text-sm border transition-all ${
-                      (selectedVariant || product.variants[0]?.id) === variant.id
+                      activeVariant?.id === variant.id
                         ? 'border-accent bg-accent/10 text-accent'
                         : 'border-hair text-mute hover:border-accent/50'
                     }`}
@@ -289,6 +367,20 @@ export default function ProductDetailPage({
             </Button>
           </div>
 
+          {/* Wishlist */}
+          <div className="mb-6">
+            <WishlistButton
+              variant="full"
+              item={{
+                id: product.id,
+                slug: product.slug,
+                name: product.name,
+                price: displayPromo ?? displayPrice,
+                image_url: product.images?.[0]?.url,
+              }}
+            />
+          </div>
+
           {/* WhatsApp CTA */}
           {whatsapp.enabled && (
             <a
@@ -321,170 +413,234 @@ export default function ProductDetailPage({
 
           {/* Stock */}
           <div className="mt-4">
-            {product.total_stock > 10 && (
-              <span className="badge-success">Em estoque</span>
-            )}
+            {product.total_stock > 10 && <span className="badge-success">Em estoque</span>}
             {product.total_stock > 0 && product.total_stock <= 10 && (
-              <span className="badge-warning">
-                Apenas {product.total_stock} unidades
-              </span>
+              <span className="badge-warning">Apenas {product.total_stock} unidades</span>
             )}
-            {product.total_stock === 0 && (
-              <span className="badge-danger">Fora de estoque</span>
-            )}
+            {product.total_stock === 0 && <span className="badge-danger">Fora de estoque</span>}
           </div>
         </div>
       </div>
 
-      {/* Description / Specs */}
-      {product.description && (
-        <div className="mt-12 card-editorial p-6">
-          <h2 className="display text-xl text-ink mb-4">Descrição</h2>
-          <div className="text-mute leading-relaxed whitespace-pre-wrap">
-            {product.description}
-          </div>
+      {/* ── Tabbed content ── */}
+      <div className="mt-12">
+        <div className="flex gap-1 border-b border-hair overflow-x-auto" role="tablist">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`shrink-0 px-5 py-3 micro transition-colors border-b-2 -mb-px ${
+                activeTab === tab.id
+                  ? 'border-accent text-accent'
+                  : 'border-transparent text-mute hover:text-ink'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-      )}
 
-      {/* Reviews Section */}
-      <div className="mt-12 grid md:grid-cols-3 gap-8">
-        {/* Reviews List (2/3 width) */}
-        <div className="md:col-span-2 space-y-6">
-          <h2 className="display text-xl text-ink flex items-center gap-2">
-            <MessageSquare className="h-5 w-5 text-accent" />
-            Avaliações do Produto
-          </h2>
-
-          {reviews.length === 0 ? (
-            <div className="card-editorial p-8 text-center text-mute">
-              Nenhuma avaliação para este produto ainda. Seja o primeiro a avaliar!
+        <div className="py-8" role="tabpanel">
+          {/* Descrição */}
+          {activeTab === 'descricao' && (
+            <div className="text-mute leading-relaxed whitespace-pre-wrap max-w-3xl">
+              {product.description || product.short_description || 'Sem descrição disponível para este produto.'}
             </div>
-          ) : (
-            <div className="space-y-4">
-              {reviews.map((rev: any) => (
-                <div key={rev.id} className="card-editorial p-5 border-l-4 border-l-accent">
-                  <div className="flex justify-between items-start gap-4">
-                    <div>
-                      <h4 className="font-semibold text-ink text-sm">
-                        {rev.title || 'Avaliação sem título'}
-                      </h4>
-                      <p className="text-xs text-mute">Por {rev.user_name || 'Cliente'}</p>
-                    </div>
-                    <div className="flex gap-0.5">
-                      {Array.from({ length: 5 }).map((_, idx) => (
-                        <Star
-                          key={idx}
-                          className={`h-3.5 w-3.5 ${
-                            idx < rev.rating ? 'fill-accent text-accent' : 'text-mute'
-                          }`}
-                        />
-                      ))}
-                    </div>
+          )}
+
+          {/* Especificações */}
+          {activeTab === 'especificacoes' && (
+            specs.length > 0 ? (
+              <dl className="max-w-2xl divide-y divide-hair border border-hair rounded-theme overflow-hidden">
+                {specs.map((s) => (
+                  <div key={s.label} className="grid grid-cols-[40%_60%] sm:grid-cols-[30%_70%]">
+                    <dt className="px-4 py-3 text-xs micro text-mute bg-card">{s.label}</dt>
+                    <dd className="px-4 py-3 text-sm text-ink">{s.value}</dd>
                   </div>
-                  {rev.comment && (
-                    <p className="text-xs text-mute mt-3 leading-relaxed">
-                      {rev.comment}
-                    </p>
+                ))}
+              </dl>
+            ) : (
+              <p className="text-mute text-sm">Especificações não informadas.</p>
+            )
+          )}
+
+          {/* Avaliações */}
+          {activeTab === 'avaliacoes' && (
+            <div className="grid md:grid-cols-3 gap-8">
+              <div className="md:col-span-2 space-y-6">
+                <h2 className="display text-xl text-ink flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5 text-accent" />
+                  Avaliações do Produto
+                </h2>
+                {reviews.length === 0 ? (
+                  <div className="card-editorial p-8 text-center text-mute">
+                    Nenhuma avaliação para este produto ainda. Seja o primeiro a avaliar!
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {reviews.map((rev: any) => (
+                      <div key={rev.id} className="card-editorial p-5 border-l-4 border-l-accent">
+                        <div className="flex justify-between items-start gap-4">
+                          <div>
+                            <h4 className="font-semibold text-ink text-sm">
+                              {rev.title || 'Avaliação sem título'}
+                            </h4>
+                            <p className="text-xs text-mute">Por {rev.user_name || 'Cliente'}</p>
+                          </div>
+                          <div className="flex gap-0.5">
+                            {Array.from({ length: 5 }).map((_, idx) => (
+                              <Star
+                                key={idx}
+                                className={`h-3.5 w-3.5 ${idx < rev.rating ? 'fill-accent text-accent' : 'text-mute'}`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                        {rev.comment && (
+                          <p className="text-xs text-mute mt-3 leading-relaxed">{rev.comment}</p>
+                        )}
+                        <p className="text-[10px] text-mute mt-2 text-right">
+                          {new Date(rev.created_at).toLocaleDateString('pt-BR')}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Submit Review */}
+              <div>
+                <div className="card-editorial p-6 sticky top-6">
+                  <h3 className="display text-lg text-ink mb-4">Deixe sua Avaliação</h3>
+                  {reviewSuccess ? (
+                    <div className="p-4 bg-accent/10 border border-accent/20 text-accent text-xs rounded-theme text-center">
+                      Sua avaliação foi enviada com sucesso e está aguardando moderação!
+                      <Button className="mt-3 w-full" size="sm" onClick={() => setReviewSuccess(false)}>
+                        Avaliar Novamente
+                      </Button>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        submitReviewMutation.mutate();
+                      }}
+                      className="space-y-4"
+                    >
+                      <div>
+                        <label className="block text-xs text-mute mb-1">Nota</label>
+                        <div className="flex gap-1">
+                          {Array.from({ length: 5 }).map((_, idx) => {
+                            const starVal = idx + 1;
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => setRating(starVal)}
+                                className="focus:outline-none"
+                                aria-label={`${starVal} ${starVal === 1 ? 'estrela' : 'estrelas'}`}
+                              >
+                                <Star
+                                  className={`h-6 w-6 transition-all ${
+                                    starVal <= rating ? 'fill-accent text-accent scale-110' : 'text-mute hover:text-accent/50'
+                                  }`}
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <div>
+                        <label htmlFor="review-title" className="sr-only">Título</label>
+                        <input
+                          id="review-title"
+                          type="text"
+                          placeholder="Título da avaliação"
+                          value={reviewTitle}
+                          onChange={(e) => setReviewTitle(e.target.value)}
+                          className="input-editorial w-full text-xs"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="review-comment" className="sr-only">Comentário</label>
+                        <textarea
+                          id="review-comment"
+                          placeholder="Escreva seu comentário..."
+                          value={reviewComment}
+                          onChange={(e) => setReviewComment(e.target.value)}
+                          rows={4}
+                          className="input-editorial w-full text-xs resize-none"
+                        />
+                      </div>
+                      {reviewError && <p className="text-xs text-danger">{reviewError}</p>}
+                      <Button type="submit" className="w-full" disabled={submitReviewMutation.isPending}>
+                        {submitReviewMutation.isPending ? 'Enviando...' : 'Enviar Avaliação'}
+                      </Button>
+                    </form>
                   )}
-                  <p className="text-[10px] text-mute mt-2 text-right">
-                    {new Date(rev.created_at).toLocaleDateString('pt-BR')}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Frete */}
+          {activeTab === 'frete' && (
+            <div className="max-w-lg">
+              <div className="flex items-center gap-2 mb-3">
+                <Truck className="h-4 w-4 text-accent" aria-hidden="true" />
+                <span className="text-sm font-medium text-ink">Calcule o prazo de entrega</span>
+              </div>
+              <form onSubmit={estimateShipping} className="flex gap-2">
+                <label htmlFor="pdp-cep" className="sr-only">CEP de destino</label>
+                <input
+                  id="pdp-cep"
+                  value={zip}
+                  onChange={(e) => setZip(e.target.value)}
+                  placeholder="00000-000"
+                  className="input-editorial flex-1 text-sm font-mono"
+                  inputMode="numeric"
+                />
+                <Button type="submit" variant="ghost" size="sm" disabled={shipLoading}>
+                  {shipLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Calcular'}
+                </Button>
+              </form>
+              {shipError && <p className="text-xs text-alert mt-2 font-mono">{shipError}</p>}
+              {shipResult && (
+                <div className="mt-4 space-y-2">
+                  <p className="text-xs text-mute">
+                    Entrega para <strong className="text-ink">{shipResult.city} / {shipResult.uf}</strong>
+                  </p>
+                  {[
+                    { label: 'Entrega padrão', eta: '5 a 8 dias úteis', icon: Truck },
+                    { label: 'Entrega expressa', eta: '2 a 3 dias úteis', icon: Truck },
+                    { label: 'Retirada na loja', eta: 'Disponível hoje', icon: Store },
+                  ].map((opt) => (
+                    <div
+                      key={opt.label}
+                      className="flex items-center justify-between p-3 bg-card border border-hair rounded-theme"
+                    >
+                      <span className="flex items-center gap-2 text-sm text-ink">
+                        <opt.icon className="h-4 w-4 text-accent" />
+                        {opt.label}
+                      </span>
+                      <span className="text-xs text-mute font-mono">{opt.eta}</span>
+                    </div>
+                  ))}
+                  <p className="text-[11px] text-mute">
+                    Os valores finais de frete são calculados no carrinho.
                   </p>
                 </div>
-              ))}
+              )}
             </div>
           )}
         </div>
-
-        {/* Submit Review Form (1/3 width) */}
-        <div>
-          <div className="card-editorial p-6 sticky top-6">
-            <h3 className="display text-lg text-ink mb-4">Deixe sua Avaliação</h3>
-
-            {reviewSuccess ? (
-              <div className="p-4 bg-accent/10 border border-accent/20 text-accent text-xs rounded-theme text-center">
-                Sua avaliação foi enviada com sucesso e está aguardando moderação!
-                <Button
-                  className="mt-3 w-full"
-                  size="sm"
-                  onClick={() => setReviewSuccess(false)}
-                >
-                  Avaliar Novamente
-                </Button>
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  submitReviewMutation.mutate();
-                }}
-                className="space-y-4"
-              >
-                <div>
-                  <label className="block text-xs text-mute mb-1">Nota</label>
-                  <div className="flex gap-1">
-                    {Array.from({ length: 5 }).map((_, idx) => {
-                      const starVal = idx + 1;
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setRating(starVal)}
-                          className="focus:outline-none"
-                        >
-                          <Star
-                            className={`h-6 w-6 transition-all ${
-                              starVal <= rating
-                                ? 'fill-accent text-accent scale-110'
-                                : 'text-mute hover:text-accent/50'
-                            }`}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="review-title" className="sr-only">Título</label>
-                  <input
-                    id="review-title"
-                    type="text"
-                    placeholder="Título da avaliação"
-                    value={reviewTitle}
-                    onChange={(e) => setReviewTitle(e.target.value)}
-                    className="input-editorial w-full text-xs"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="review-comment" className="sr-only">Comentário</label>
-                  <textarea
-                    id="review-comment"
-                    placeholder="Escreva seu comentário..."
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    rows={4}
-                    className="input-editorial w-full text-xs resize-none"
-                  />
-                </div>
-
-                {reviewError && (
-                  <p className="text-xs text-danger">{reviewError}</p>
-                )}
-
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={submitReviewMutation.isPending}
-                >
-                  {submitReviewMutation.isPending ? 'Enviando...' : 'Enviar Avaliação'}
-                </Button>
-              </form>
-            )}
-          </div>
-        </div>
       </div>
+
+      {/* Related products */}
+      <RelatedProducts categorySlug={product.category?.slug} excludeId={product.id} />
     </div>
   );
 }

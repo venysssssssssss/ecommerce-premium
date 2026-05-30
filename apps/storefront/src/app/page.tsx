@@ -55,19 +55,19 @@ export default async function HomePage() {
       <section className="relative border-b border-hair-strong">
         <div className="wrap py-16 md:py-24 lg:py-32">
           <div className="max-w-3xl">
-            <span className="eyebrow block mb-4">
+            <span className="eyebrow block mb-4 reveal reveal-1">
               {config.theme.voice === 'editorial' && 'Curadoria'}
               {config.theme.voice === 'comercial' && 'Destaques'}
               {config.theme.voice === 'industrial' && 'Catálogo'}
             </span>
-            <h1 className="display text-5xl md:text-7xl lg:text-8xl text-ink mb-6">
+            <h1 className="display text-5xl md:text-7xl lg:text-8xl text-ink mb-6 reveal reveal-2">
               {config.theme.wordmark}
             </h1>
-            <p className="text-lg md:text-xl text-ink-2 max-w-[48ch] leading-relaxed mb-10">
+            <p className="text-lg md:text-xl text-ink-2 max-w-[48ch] leading-relaxed mb-10 reveal reveal-3">
               {config.store.name} — qualidade, garantia e o melhor atendimento.
               Encontre o produto ideal para você.
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 reveal reveal-4">
               <Link href="/produtos">
                 <Button size="lg">
                   Ver Catálogo
@@ -89,7 +89,7 @@ export default async function HomePage() {
           </div>
         </div>
         {/* Decorative accent line */}
-        <div className="absolute bottom-0 left-0 w-full h-[3px] bg-accent" />
+        <div className="hero-rule absolute bottom-0 left-0 w-full h-[3px] bg-accent" />
       </section>
 
       {/* ── Category List ── */}
