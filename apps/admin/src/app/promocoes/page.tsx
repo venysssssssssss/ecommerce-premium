@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Tag, Pencil, Trash2, Search, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Tag, Pencil, Trash2, Search, Eye, ChevronLeft, ChevronRight, Zap } from 'lucide-react';
 import { api } from '@/lib/api';
 
 interface Promotion {
@@ -36,12 +36,21 @@ const typeLabels: Record<string, string> = {
 export default function PromocoesPage() {
   const qc = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
+  const [showFlashPix, setShowFlashPix] = useState(false);
+  const [flashResult, setFlashResult] = useState<any | null>(null);
   const [editing, setEditing] = useState<Promotion | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [preview, setPreview] = useState<{ subtotal: number; discount: number; final: number; label: string } | null>(null);
   const [previewSubtotal, setPreviewSubtotal] = useState(200);
+
+  const [flashForm, setFlashForm] = useState({
+    name: 'Pix Relâmpago',
+    product_ids: [] as string[],
+    discount_percent: 10,
+    duration_hours: 6,
+  });
 
   const [form, setForm] = useState({
     name: '', description: '', type: 'percentage_discount',
@@ -67,7 +76,7 @@ export default function PromocoesPage() {
   const { data: productsData } = useQuery({
     queryKey: ['admin-products-select'],
     queryFn: () => api.get<{ data: { id: string; name: string }[] }>('/admin/products', { per_page: 200 }),
-    enabled: showCreate || !!editing,
+    enabled: showCreate || !!editing || showFlashPix,
   });
   const { data: categoriesData } = useQuery({
     queryKey: ['admin-categories-select'],
@@ -87,6 +96,15 @@ export default function PromocoesPage() {
   const createMutation = useMutation({
     mutationFn: (body: any) => api.post('/admin/promotions', body),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-promotions'] }); setShowCreate(false); resetForm(); },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const flashPixMutation = useMutation({
+    mutationFn: (body: any) => api.post<{ data: any }>('/admin/campaigns/flash-pix', body),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['admin-promotions'] });
+      setFlashResult(res.data);
+    },
     onError: (err: Error) => setError(err.message),
   });
 
@@ -171,12 +189,20 @@ export default function PromocoesPage() {
           <h1 className="text-2xl font-bold">Promoções</h1>
           <p className="text-premium-muted text-sm">{total} promoções</p>
         </div>
-        <button
-          onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
-          className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
-        >
-          <Plus className="h-4 w-4" /> Nova Promoção
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => { setShowFlashPix(true); setFlashResult(null); setError(''); }}
+            className="inline-flex items-center gap-2 border border-gold/40 text-gold px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gold/10 transition-all"
+          >
+            <Zap className="h-4 w-4" /> Pix Relâmpago
+          </button>
+          <button
+            onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
+            className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
+          >
+            <Plus className="h-4 w-4" /> Nova Promoção
+          </button>
+        </div>
       </div>
 
       {/* Search */}
@@ -189,6 +215,65 @@ export default function PromocoesPage() {
           onChange={e => { setSearch(e.target.value); setPage(1); }}
         />
       </div>
+
+      {/* Flash Pix Modal */}
+      {showFlashPix && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setShowFlashPix(false)}>
+          <div className="card-admin p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <h2 className="text-lg font-bold mb-2 flex items-center gap-2"><Zap className="h-5 w-5 text-gold" /> Campanha Pix Relâmpago</h2>
+            <p className="text-sm text-premium-muted mb-4">Escolha produtos, desconto e duração. A campanha gera link e mensagem WhatsApp.</p>
+            {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-lg mb-4">{error}</div>}
+            <form
+              onSubmit={(e) => { e.preventDefault(); setError(''); setFlashResult(null); flashPixMutation.mutate(flashForm); }}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-sm text-premium-muted mb-1">Nome</label>
+                <input className="input-admin w-full" value={flashForm.name} onChange={e => setFlashForm({ ...flashForm, name: e.target.value })} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm text-premium-muted mb-1">Desconto Pix (%)</label>
+                  <input className="input-admin w-full" type="number" min={1} max={90} value={flashForm.discount_percent} onChange={e => setFlashForm({ ...flashForm, discount_percent: Number(e.target.value) })} />
+                </div>
+                <div>
+                  <label className="block text-sm text-premium-muted mb-1">Duração (horas)</label>
+                  <input className="input-admin w-full" type="number" min={1} max={168} value={flashForm.duration_hours} onChange={e => setFlashForm({ ...flashForm, duration_hours: Number(e.target.value) })} />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm text-premium-muted mb-1">Produtos ({flashForm.product_ids.length})</label>
+                <div className="max-h-48 overflow-y-auto border border-border rounded-lg p-2 space-y-1 bg-surface">
+                  {products.slice(0, 80).map(p => (
+                    <label key={p.id} className="flex items-center gap-2 text-sm p-1 hover:bg-background rounded cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={flashForm.product_ids.includes(p.id)}
+                        onChange={() => setFlashForm({ ...flashForm, product_ids: toggleArrayItem(flashForm.product_ids, p.id) })}
+                      />
+                      {p.name}
+                    </label>
+                  ))}
+                  {products.length === 0 && <p className="text-sm text-premium-muted p-2">Carregando produtos...</p>}
+                </div>
+              </div>
+              {flashResult && (
+                <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 space-y-2">
+                  <p className="text-sm text-green-400 font-semibold">Campanha criada.</p>
+                  <input className="input-admin w-full text-xs" readOnly value={flashResult.campaign_link} />
+                  <textarea className="input-admin w-full h-24 text-xs" readOnly value={flashResult.whatsapp_message} />
+                </div>
+              )}
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setShowFlashPix(false)} className="btn-outline px-4 py-2 rounded-lg text-sm">Fechar</button>
+                <button type="submit" disabled={flashPixMutation.isPending || flashForm.product_ids.length === 0} className="bg-gold text-surface-black px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50">
+                  {flashPixMutation.isPending ? 'Criando...' : 'Criar campanha'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Create/Edit Modal */}
       {(showCreate || editing) && (

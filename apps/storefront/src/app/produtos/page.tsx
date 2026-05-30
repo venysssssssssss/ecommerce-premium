@@ -211,6 +211,7 @@ export default function ProductsPage() {
   return (
     <div className="wrap py-8">
       <SectionHeader
+        as="h1"
         eyebrow="Catálogo"
         title="Produtos"
         subtitle={meta ? `${meta.total} produtos encontrados` : 'Carregando...'}

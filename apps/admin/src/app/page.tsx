@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DollarSign,
   ShoppingBag,
@@ -13,6 +13,9 @@ import {
   Bell,
   Download,
   FileText,
+  Lightbulb,
+  CheckCircle2,
+  EyeOff,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Skeleton, ErrorState } from '@thuram/ui';
@@ -56,7 +59,30 @@ function exportCSV(rows: any[], filename: string) {
   URL.revokeObjectURL(url);
 }
 
+interface GrowthAction {
+  id: string;
+  title: string;
+  impact: string;
+  reason: string;
+  severity: 'urgent' | 'opportunity' | 'info';
+  count: number;
+  cta: { label: string; href: string };
+}
+
+const ACTION_SEVERITY_STYLES: Record<GrowthAction['severity'], string> = {
+  urgent: 'border-red-500/40 bg-red-500/5 text-red-300',
+  opportunity: 'border-gold/40 bg-gold/5 text-gold',
+  info: 'border-blue-500/40 bg-blue-500/5 text-blue-300',
+};
+
+const ACTION_SEVERITY_LABELS: Record<GrowthAction['severity'], string> = {
+  urgent: 'Urgente',
+  opportunity: 'Oportunidade',
+  info: 'Info',
+};
+
 function DashboardContent() {
+  const queryClient = useQueryClient();
   const [period, setPeriod] = useState('30');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
@@ -74,6 +100,18 @@ function DashboardContent() {
     refetchInterval: 30_000,
     staleTime: 60_000,
     gcTime: 5 * 60_000,
+  });
+
+  const { data: growthActionsData, isLoading: growthActionsLoading } = useQuery<{ data: GrowthAction[] }>({
+    queryKey: ['admin-growth-actions'],
+    queryFn: () => api.get('/admin/growth/actions'),
+    staleTime: 60_000,
+  });
+
+  const dismissGrowthAction = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: 'dismissed' | 'completed' }) =>
+      api.patch(`/admin/growth/actions/${id}/dismiss`, { status }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-growth-actions'] }),
   });
 
   if (error) {
@@ -94,6 +132,7 @@ function DashboardContent() {
   const alerts = data?.data?.alerts || { low_stock: 0, pending_orders: 0, pending_reviews: 0 };
   const ordersByHour = data?.data?.orders_by_hour || [];
   const conversionData = data?.data?.conversion || { visits: 0, orders: 0, paid: 0 };
+  const growthActions = growthActionsData?.data || [];
 
   const kpis = [
     { label: 'Faturamento Bruto', value: stats?.gross_revenue != null ? formatCurrency(stats.gross_revenue) : '\u2014', sub: `${stats?.paid_orders ?? 0} pedidos pagos`, icon: DollarSign, color: 'text-green-400', bg: 'bg-green-500/10', dot: 'status-active', trendPct: stats?.gross_revenue_trend_pct ?? null },
@@ -180,6 +219,80 @@ function DashboardContent() {
           <input type="date" className="input-admin text-sm" value={customStart} onChange={(e) => setCustomStart(e.target.value)} />
           <label className="text-xs text-[#A0A0A0]">Ate:</label>
           <input type="date" className="input-admin text-sm" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} />
+        </div>
+      )}
+
+      {/* Command Center */}
+      {(growthActionsLoading || growthActions.length > 0) && (
+        <div className="card-admin p-5 mb-6">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <Lightbulb className="h-5 w-5 text-gold" /> O que fazer hoje
+              </h2>
+              <p className="text-xs text-premium-muted mt-1">
+                Ações práticas calculadas pelos dados da loja.
+              </p>
+            </div>
+            {growthActions.length > 0 && (
+              <span className="text-xs text-premium-muted font-mono">{growthActions.length}/7 ações</span>
+            )}
+          </div>
+
+          {growthActionsLoading ? (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="border border-border rounded-xl p-4 animate-pulse">
+                  <div className="h-4 bg-surface rounded w-24 mb-3" />
+                  <div className="h-5 bg-surface rounded w-4/5 mb-2" />
+                  <div className="h-3 bg-surface rounded w-full" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {growthActions.map((action) => (
+                <div
+                  key={action.id}
+                  className={`rounded-xl border p-4 ${ACTION_SEVERITY_STYLES[action.severity]}`}
+                >
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <span className="text-[10px] uppercase tracking-wider font-semibold">
+                      {ACTION_SEVERITY_LABELS[action.severity]}
+                    </span>
+                    <span className="text-xs font-mono opacity-80">{action.count}</span>
+                  </div>
+                  <h3 className="font-semibold text-sm text-white mb-2">{action.title}</h3>
+                  <p className="text-xs text-premium-muted mb-2">{action.impact}</p>
+                  <p className="text-[11px] text-premium-muted/80 mb-4">Por que apareceu: {action.reason}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={action.cta.href}
+                      className="inline-flex items-center rounded-lg bg-gold px-3 py-1.5 text-xs font-semibold text-surface-black hover:shadow-gold transition-all"
+                    >
+                      {action.cta.label}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => dismissGrowthAction.mutate({ id: action.id, status: 'completed' })}
+                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs text-premium-muted hover:text-white"
+                      disabled={dismissGrowthAction.isPending}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Concluir
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => dismissGrowthAction.mutate({ id: action.id, status: 'dismissed' })}
+                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs text-premium-muted hover:text-white"
+                      disabled={dismissGrowthAction.isPending}
+                    >
+                      <EyeOff className="h-3.5 w-3.5" /> Ocultar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
