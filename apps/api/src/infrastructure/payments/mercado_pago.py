@@ -29,7 +29,7 @@ def _verify_mp_signature(payload: str, signature: str, secret: str) -> bool:
     return hmac.compare_digest(expected, signature)
 
 
-def _get_headers() -> dict[str, str]:
+def _get_headers_fallback() -> dict[str, str]:
     token = settings.mercado_pago_access_token
     return {
         "Authorization": f"Bearer {token}",
@@ -44,10 +44,34 @@ class MercadoPagoProvider(PaymentProvider):
     Uses Mercado Pago's REST API via httpx.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, store: Any | None = None) -> None:
         self._base_url: str = "https://api.mercadopago.com"
-        if not settings.mercado_pago_access_token:
+        
+        token = ""
+        if store and store.settings:
+            import json
+            from apps.api.src.core.security import decrypt_value
+            try:
+                s_data = json.loads(store.settings)
+                token_enc = s_data.get("mercado_pago_access_token", "")
+                if token_enc:
+                    token = decrypt_value(token_enc)
+            except Exception:
+                pass
+                
+        if not token:
+            token = settings.mercado_pago_access_token
+            
+        if not token:
             raise RuntimeError("MERCADO_PAGO_ACCESS_TOKEN is not configured")
+            
+        self._token = token
+
+    def _get_headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self._token}",
+            "Content-Type": "application/json",
+        }
 
     @property
     def base_url(self) -> str:
@@ -93,7 +117,7 @@ class MercadoPagoProvider(PaymentProvider):
         url = f"{self.base_url}/v1/payments"
         try:
             async with httpx.AsyncClient(timeout=30) as client:
-                resp = await client.post(url, json=body, headers=_get_headers())
+                resp = await client.post(url, json=body, headers=self._get_headers())
                 resp.raise_for_status()
                 data = resp.json()
         except httpx.HTTPStatusError as exc:
@@ -140,7 +164,7 @@ class MercadoPagoProvider(PaymentProvider):
         url = f"{self.base_url}/v1/payments/{provider_id}"
         try:
             async with httpx.AsyncClient(timeout=30) as client:
-                resp = await client.get(url, headers=_get_headers())
+                resp = await client.get(url, headers=self._get_headers())
                 resp.raise_for_status()
                 data = resp.json()
         except (httpx.HTTPStatusError, httpx.RequestError):
@@ -196,10 +220,10 @@ class MercadoPagoProvider(PaymentProvider):
         )
 
     async def refund_payment(self, provider_id: str, amount: Decimal) -> bool:
-        if not settings.mercado_pago_access_token:
+        if not self._token:
             return True
         url = f"https://api.mercadopago.com/v1/payments/{provider_id}/refunds"
-        headers = _get_headers()
+        headers = self._get_headers()
         payload = {"amount": float(amount)}
         async with httpx.AsyncClient(timeout=5.0) as client:
             resp = await client.post(url, json=payload, headers=headers)

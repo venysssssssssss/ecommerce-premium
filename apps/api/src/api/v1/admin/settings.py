@@ -43,6 +43,11 @@ class SettingsUpdate(BaseModel):
     card_gateway_enabled: bool | None = None
     card_gateway_api_key: str | None = None
     simulation_mode: bool | None = None
+
+    # Mercado Pago specific settings
+    mercado_pago_enabled: bool | None = None
+    mercado_pago_access_token: str | None = None
+    mercado_pago_public_key: str | None = None
     
     # Shipping settings
     default_shipping_cost: float | None = None
@@ -56,6 +61,10 @@ class SettingsUpdate(BaseModel):
     smtp_password: str | None = None
     smtp_from_email: str | None = None
     smtp_from_name: str | None = None
+    
+    # WhatsApp specific settings
+    whatsapp_enabled: bool | None = None
+    whatsapp_number: str | None = None
     
     # Marketing / Analytics integrations
     meta_pixel_id: str | None = None
@@ -83,7 +92,7 @@ async def get_settings(
         settings_data = {}
 
     # Mask sensitive credentials
-    for key in ["card_gateway_api_key", "smtp_password"]:
+    for key in ["card_gateway_api_key", "smtp_password", "mercado_pago_access_token"]:
         if settings_data.get(key):
             settings_data[key] = "********"
 
@@ -147,6 +156,15 @@ async def update_settings(
         if body.card_gateway_api_key != "********" and body.card_gateway_api_key.strip() != "":
             current_settings["card_gateway_api_key"] = encrypt_value(body.card_gateway_api_key)
 
+    # Mercado Pago specific settings
+    if body.mercado_pago_enabled is not None:
+        current_settings["mercado_pago_enabled"] = body.mercado_pago_enabled
+    if body.mercado_pago_public_key is not None:
+        current_settings["mercado_pago_public_key"] = body.mercado_pago_public_key
+    if body.mercado_pago_access_token is not None:
+        if body.mercado_pago_access_token != "********" and body.mercado_pago_access_token.strip() != "":
+            current_settings["mercado_pago_access_token"] = encrypt_value(body.mercado_pago_access_token)
+
     # Shipping settings
     if body.default_shipping_cost is not None:
         current_settings["default_shipping_cost"] = body.default_shipping_cost
@@ -169,6 +187,22 @@ async def update_settings(
     if body.smtp_password is not None:
         if body.smtp_password != "********" and body.smtp_password.strip() != "":
             current_settings["smtp_password"] = encrypt_value(body.smtp_password)
+
+    # WhatsApp settings
+    if body.whatsapp_enabled is not None:
+        current_settings["whatsapp_enabled"] = body.whatsapp_enabled
+        if "merch" not in current_settings:
+            current_settings["merch"] = {}
+        if "whatsapp" not in current_settings["merch"]:
+            current_settings["merch"]["whatsapp"] = {}
+        current_settings["merch"]["whatsapp"]["enabled"] = body.whatsapp_enabled
+    if body.whatsapp_number is not None:
+        current_settings["whatsapp_number"] = body.whatsapp_number
+        if "merch" not in current_settings:
+            current_settings["merch"] = {}
+        if "whatsapp" not in current_settings["merch"]:
+            current_settings["merch"]["whatsapp"] = {}
+        current_settings["merch"]["whatsapp"]["number"] = body.whatsapp_number
 
     # Marketing integrations
     if body.meta_pixel_id is not None:
@@ -200,7 +234,7 @@ async def update_settings(
     await db.commit()
 
     # Mask sensitive credentials in response
-    for key in ["card_gateway_api_key", "smtp_password"]:
+    for key in ["card_gateway_api_key", "smtp_password", "mercado_pago_access_token"]:
         if current_settings.get(key):
             current_settings[key] = "********"
 
@@ -228,7 +262,7 @@ async def test_payment_connection(
         s_data = {}
 
     api_key_enc = s_data.get("card_gateway_api_key", "")
-    api_key = decrypt_value(api_key_enc)
+    api_key = decrypt_value(api_key_enc) if api_key_enc else ""
     simulation_mode = s_data.get("simulation_mode", True)
 
     if simulation_mode:
@@ -254,6 +288,41 @@ async def test_payment_connection(
         raise HTTPException(status_code=500, detail=f"Erro de conexão: {str(exc)}")
 
 
+@router.get("/mercadopago/test")
+async def test_mercadopago_connection(
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    try:
+        s_data = json.loads(store.settings) if store.settings else {}
+    except json.JSONDecodeError:
+        s_data = {}
+
+    token_enc = s_data.get("mercado_pago_access_token", "")
+    token = decrypt_value(token_enc) if token_enc else ""
+    simulation_mode = s_data.get("simulation_mode", True)
+
+    if simulation_mode:
+        return {"data": {"ok": True, "message": "Modo simulação ativo. Conexão OK."}}
+
+    if not token:
+        raise HTTPException(status_code=400, detail="Token do Mercado Pago não configurado.")
+
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(
+                "https://api.mercadopago.com/v1/payment_methods",
+                headers={"Authorization": f"Bearer {token}"}
+            )
+        if resp.status_code == 200:
+            return {"data": {"ok": True, "message": "Conexão com Mercado Pago estabelecida!"}}
+        else:
+            err_msg = resp.json().get("message", "Erro desconhecido")
+            raise HTTPException(status_code=400, detail=f"Erro Mercado Pago: {err_msg}")
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Erro de conexão: {str(exc)}")
+
+
 @router.get("/email/test")
 async def test_email_connection(
     store: Store = Depends(require_store),
@@ -267,7 +336,7 @@ async def test_email_connection(
     port = int(s_data.get("smtp_port", 587))
     user = s_data.get("smtp_user", "")
     pass_enc = s_data.get("smtp_password", "")
-    password = decrypt_value(pass_enc)
+    password = decrypt_value(pass_enc) if pass_enc else ""
 
     if not host:
         raise HTTPException(status_code=400, detail="Servidor SMTP não configurado.")

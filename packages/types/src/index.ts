@@ -347,6 +347,8 @@ export interface CheckoutCompleteResponse {
   payment_method: PaymentMethod;
   pix_code: string | null;
   pix_qr_code_url: string | null;
+  boleto_url: string | null;
+  redirect_url: string | null;
   created_at: string;
 }
 

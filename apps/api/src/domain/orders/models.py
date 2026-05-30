@@ -95,6 +95,8 @@ class OrderPayment:
     external_id: str = ""
     pix_code: str = ""
     pix_qr_code_url: str = ""
+    boleto_url: str = ""
+    redirect_url: str = ""
     paid_at: datetime | None = None
 
 

@@ -254,13 +254,21 @@ async def complete_checkout(
     db.add(address)
 
     # Use PaymentProvider abstraction via factory
-    provider = get_payment_provider()
+    provider = get_payment_provider(store)
     payment_result = await provider.create_payment(
         order_id=str(order.id),
         amount=order.total,
         method=body.method,
         customer={"name": customer_name, "email": customer_email},
     )
+
+    # Normalize provider output per method. Card/Stripe returns the hosted
+    # checkout URL in pix_qr_url; treat it as a redirect target.
+    is_card = body.method in ("card", "credit_card", "stripe")
+    pix_code = payment_result.pix_code or "" if body.method == "pix" else ""
+    pix_qr_code_url = payment_result.pix_qr_url or "" if body.method == "pix" else ""
+    boleto_url = payment_result.boleto_url or ""
+    redirect_url = (payment_result.pix_qr_url or "") if is_card else ""
 
     # Add payment
     payment = OrderPayment(
@@ -270,8 +278,10 @@ async def complete_checkout(
         amount=order.total,
         status="pending",
         external_id=payment_result.provider_id,
-        pix_code=payment_result.pix_code or "",
-        pix_qr_code_url=payment_result.pix_qr_url or "",
+        pix_code=pix_code,
+        pix_qr_code_url=pix_qr_code_url,
+        boleto_url=boleto_url,
+        redirect_url=redirect_url,
     )
     db.add(payment)
 
@@ -318,8 +328,10 @@ async def complete_checkout(
             "status": order.status,
             "total": float(order.total),
             "payment_method": body.method,
-            "pix_code": payment_result.pix_code if body.method == "pix" else None,
-            "pix_qr_code_url": payment_result.pix_qr_url if body.method == "pix" else None,
+            "pix_code": pix_code or None,
+            "pix_qr_code_url": pix_qr_code_url or None,
+            "boleto_url": boleto_url or None,
+            "redirect_url": redirect_url or None,
             "created_at": order.created_at.isoformat(),
         }
     }

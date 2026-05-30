@@ -4,7 +4,7 @@ from fastapi import APIRouter
 
 from apps.api.src.api.v1 import auth
 from apps.api.src.api.v1.admin.router import admin_router
-from apps.api.src.api.v1.customer import cart, checkout, orders, reviews
+from apps.api.src.api.v1.customer import cart, checkout, orders, profile, reviews
 from apps.api.src.api.v1.public import catalog, search, storefront
 from apps.api.src.api.v1.webhooks import payment as payment_webhooks
 from apps.api.src.api.v1.webhooks import stripe as stripe_webhooks
@@ -24,6 +24,7 @@ api_router.include_router(cart.router, prefix="/cart", tags=["cart"])
 api_router.include_router(checkout.router, prefix="/checkout", tags=["checkout"])
 api_router.include_router(orders.router, prefix="/customer/orders", tags=["customer-orders"])
 api_router.include_router(reviews.router, prefix="/customer", tags=["customer-reviews"])
+api_router.include_router(profile.router, prefix="/customer", tags=["customer-profile"])
 
 # Admin endpoints
 api_router.include_router(admin_router, prefix="/admin", tags=["admin"])

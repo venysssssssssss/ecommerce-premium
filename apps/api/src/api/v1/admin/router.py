@@ -9,6 +9,7 @@ from apps.api.src.api.v1.admin import (
     bulk,
     categories,
     coupons,
+    custom_design,
     customers,
     dashboard,
     integrations,
@@ -53,3 +54,4 @@ admin_router.include_router(billing.router, prefix="", tags=["admin-billing"])
 admin_router.include_router(integrations.router, prefix="", tags=["admin-integrations"])
 admin_router.include_router(notifications_admin.router, prefix="", tags=["admin-notifications"])
 admin_router.include_router(roles.router, prefix="", tags=["admin-roles"])
+admin_router.include_router(custom_design.router, prefix="", tags=["admin-custom-design"])

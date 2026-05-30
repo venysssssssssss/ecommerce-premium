@@ -91,17 +91,17 @@ async def get_dashboard(
             .where(Promotion.store_id == store.id, Promotion.is_active.is_(True))
         )
 
-        results = await asyncio.gather(
-            db.execute(q_total_orders),
-            db.execute(q_revenue),
-            db.execute(q_pending),
-            db.execute(q_paid),
-            db.execute(q_canceled),
-            db.execute(q_total_products),
-            db.execute(q_published),
-            db.execute(q_low_stock),
-            db.execute(q_active_promos),
-        )
+        results = [
+            await db.execute(q_total_orders),
+            await db.execute(q_revenue),
+            await db.execute(q_pending),
+            await db.execute(q_paid),
+            await db.execute(q_canceled),
+            await db.execute(q_total_products),
+            await db.execute(q_published),
+            await db.execute(q_low_stock),
+            await db.execute(q_active_promos),
+        ]
         return {
             "total_orders": results[0].scalar() or 0,  # type: ignore[union-attr,attr-defined]
             "gross_revenue": float(results[1].scalar() or Decimal("0")),  # type: ignore[union-attr,attr-defined]
@@ -209,15 +209,13 @@ async def get_dashboard(
             {"name": row[0], "units": int(row[1]), "revenue": float(row[2])} for row in result.all()
         ]
 
-    # Run all 6 groups concurrently
-    kpis, status, recent, revenue, fun, tops = await asyncio.gather(
-        kpi_queries(),
-        status_counts(),
-        recent_orders(),
-        revenue_by_day(),
-        funnel(),
-        top_products(),
-    )
+    # Run all 6 groups sequentially to avoid concurrent AsyncSession usage
+    kpis = await kpi_queries()
+    status = await status_counts()
+    recent = await recent_orders()
+    revenue = await revenue_by_day()
+    fun = await funnel()
+    tops = await top_products()
 
     avg_ticket = kpis["gross_revenue"] / kpis["total_orders"] if kpis["total_orders"] > 0 else 0
 

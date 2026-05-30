@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from arq.cron import CronJob
+from arq.cron import cron
+from arq.connections import RedisSettings
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -234,7 +235,7 @@ async def shutdown(ctx: dict[str, Any]) -> None:
 
 
 class WorkerSettings:
-    redis_settings = settings.redis_queue_url
+    redis_settings = RedisSettings.from_dsn(settings.redis_queue_url)
     functions = [
         process_outbox_events,
         process_notifications,
@@ -243,17 +244,17 @@ class WorkerSettings:
     ]
     on_startup = startup
     on_shutdown = shutdown
-    cron_jobs: list[CronJob] = [
-        CronJob(name="process_outbox_events", coroutine=process_outbox_events),  # type: ignore[call-arg]
-        CronJob(name="process_notifications", coroutine=process_notifications),  # type: ignore[call-arg]
-        CronJob(
+    cron_jobs = [
+        cron(process_outbox_events, name="process_outbox_events"),
+        cron(process_notifications, name="process_notifications"),
+        cron(
+            cleanup_expired_carts,
             name="cleanup_expired_carts",
-            coroutine=cleanup_expired_carts,  # type: ignore[call-arg]
             hour={0, 6, 12, 18},
         ),
-        CronJob(
+        cron(
+            release_expired_reservations,
             name="release_expired_reservations",
-            coroutine=release_expired_reservations,  # type: ignore[call-arg]
             minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55},
         ),
     ]

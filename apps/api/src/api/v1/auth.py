@@ -20,6 +20,8 @@ from apps.api.src.core.security import (
     verify_token,
 )
 from apps.api.src.infrastructure.db.models import Store, TenantMember, User
+from apps.api.src.domain.notifications.channels import EmailChannel
+from apps.api.src.core.config import settings
 
 router = APIRouter()
 
@@ -251,7 +253,41 @@ async def forgot_password(
             "user_id": str(user.id),
             "expires": datetime.now(UTC) + timedelta(hours=1),
         }
-        # Dev: log token; production: send email
+        
+        # Resolve Store associated with the user for SMTP config/metadata
+        store = None
+        if user.is_admin:
+            store_res = await db.execute(select(Store).where(Store.is_active.is_(True)).limit(1))
+            store = store_res.scalar_one_or_none()
+        else:
+            member_res = await db.execute(select(TenantMember).where(TenantMember.user_id == user.id).limit(1))
+            member = member_res.scalar_one_or_none()
+            if member:
+                store_res = await db.execute(
+                    select(Store).where(Store.tenant_id == member.tenant_id, Store.is_active.is_(True)).limit(1)
+                )
+                store = store_res.scalar_one_or_none()
+
+        email_channel = EmailChannel()
+        reset_url = f"{settings.admin_app_url}/login/reset?token={token}"
+        
+        store_name = store.name if store else settings.store_name
+        email_body = (
+            f"Olá, {user.name}!\n\n"
+            f"Recebemos uma solicitação de redefinição de senha para sua conta vinculada à loja {store_name}.\n"
+            f"Para definir uma nova senha, clique no link abaixo ou copie-o no seu navegador:\n\n"
+            f"{reset_url}\n\n"
+            f"Este link é válido por 1 hora.\n"
+            f"Se você não solicitou essa redefinição, por favor ignore este e-mail."
+        )
+        
+        await email_channel.send(
+            to=user.email,
+            subject="Recuperação de senha",
+            body=email_body,
+            metadata={"store": store} if store else None
+        )
+        
         print(f"[DEV] Password reset token for {body.email}: {token}")
     return {"message": "Se o e-mail existir, você receberá instruções de recuperação."}
 
