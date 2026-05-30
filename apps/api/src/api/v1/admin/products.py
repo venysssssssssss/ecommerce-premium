@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
-from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
+from apps.api.src.domain.commerce_events import emit_commerce_event
 from apps.api.src.domain.inventory.service import get_stock_for_variants
 from apps.api.src.infrastructure.cache.catalog import catalog_cache
 from apps.api.src.infrastructure.db.models import (
@@ -36,6 +36,30 @@ def _parse_uuid(val: str, name: str = "id") -> UUID:
             status_code=422,
             detail=f"Invalid UUID format for {name}: {val}",
         ) from None
+
+
+async def _get_or_create_default_stock_location(
+    db: AsyncSession,
+    store: Store,
+) -> StockLocation:
+    result = await db.execute(
+        select(StockLocation)
+        .where(StockLocation.store_id == store.id, StockLocation.is_active.is_(True))
+        .order_by(StockLocation.name)
+        .limit(1)
+    )
+    location = result.scalar_one_or_none()
+    if location:
+        return location
+
+    location = StockLocation(
+        id=uuid4(),
+        store_id=store.id,
+        name="Loja Principal",
+        code=f"MAIN-{str(store.id)[:8]}",
+    )
+    db.add(location)
+    return location
 
 
 class VariantCreate(BaseModel):
@@ -258,14 +282,8 @@ async def create_product(
     )
     db.add(product)
 
-    # Resolve stock location once (create default if none exists)
-    from apps.api.src.infrastructure.db.models import StockLocation
-
-    loc_result = await db.execute(select(StockLocation).limit(1))
-    location = loc_result.scalar_one_or_none()
-    if not location:
-        location = StockLocation(id=uuid4(), name="Loja Principal", code="MAIN")
-        db.add(location)
+    # Resolve a store-scoped stock location once (create default if none exists).
+    location = await _get_or_create_default_stock_location(db, store)
 
     for v_data in body.variants:
         variant = ProductVariant(
@@ -289,13 +307,22 @@ async def create_product(
             id=uuid4(),
             variant_id=variant.id,
             location_id=location.id,
-            quantity=10,
+            quantity=v_data.stock_quantity,
             reserved_quantity=0,
         )
         db.add(inventory)
 
+    await emit_commerce_event(
+        db,
+        event="product.created",
+        store_id=store.id,
+        tenant_id=store.tenant_id,
+        aggregate_type="product",
+        aggregate_id=product_id,
+        payload={"slug": slug, "status": product.status},
+    )
     await db.commit()
-    await catalog_cache.invalidate(settings.store_slug)
+    await catalog_cache.invalidate(store.slug)
 
     return {"data": {"id": str(product_id), "slug": slug}}
 
@@ -489,7 +516,7 @@ async def update_product(
                 db.add(new_var)
 
     await db.commit()
-    await catalog_cache.invalidate(settings.store_slug)
+    await catalog_cache.invalidate(store.slug)
     return {"data": {"id": str(product.id), "updated": True}}
 
 
@@ -552,7 +579,7 @@ async def delete_product(
 
     await db.delete(product)
     await db.commit()
-    await catalog_cache.invalidate(settings.store_slug)
+    await catalog_cache.invalidate(store.slug)
 
     return {"data": {"id": product_id, "deleted": True}}
 
@@ -611,13 +638,7 @@ async def duplicate_product(
     )
     db.add(clone)
 
-    from apps.api.src.infrastructure.db.models import StockLocation
-
-    loc_result = await db.execute(select(StockLocation).limit(1))
-    location = loc_result.scalar_one_or_none()
-    if not location:
-        location = StockLocation(id=uuid4(), name="Loja Principal", code="MAIN")
-        db.add(location)
+    location = await _get_or_create_default_stock_location(db, store)
 
     for idx, v in enumerate(source.variants):
         new_variant = ProductVariant(
@@ -647,7 +668,7 @@ async def duplicate_product(
         )
 
     await db.commit()
-    await catalog_cache.invalidate(settings.store_slug)
+    await catalog_cache.invalidate(store.slug)
 
     return {"data": {"id": str(new_id), "slug": slug}}
 
@@ -755,20 +776,19 @@ async def add_variant(
     )
     db.add(variant)
 
-    # Create inventory level
-    loc_result = await db.execute(select(StockLocation).limit(1))
-    location = loc_result.scalar_one_or_none()
-    if location:
-        inventory = InventoryLevel(
-            id=uuid4(),
-            variant_id=variant_id,
-            location_id=location.id,
-            quantity=body.stock_quantity if body.stock_quantity is not None else 10,
-            reserved_quantity=0,
-        )
-        db.add(inventory)
+    # Create inventory level in this store's default location.
+    location = await _get_or_create_default_stock_location(db, store)
+    inventory = InventoryLevel(
+        id=uuid4(),
+        variant_id=variant_id,
+        location_id=location.id,
+        quantity=body.stock_quantity if body.stock_quantity is not None else 0,
+        reserved_quantity=0,
+    )
+    db.add(inventory)
 
     await db.commit()
+    await catalog_cache.invalidate(store.slug)
     await db.refresh(variant)
     return {
         "data": {

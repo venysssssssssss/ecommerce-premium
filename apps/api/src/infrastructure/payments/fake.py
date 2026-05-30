@@ -15,6 +15,22 @@ class FakePaymentProvider(PaymentProvider):
         method: str,
         customer: dict[str, Any],
     ) -> PaymentResult:
+        if method in ("card", "credit_card", "stripe"):
+            payment_id = f"fake_card_{uuid4().hex[:16]}"
+            return PaymentResult(
+                success=True,
+                provider_id=payment_id,
+                pix_qr_url=f"/checkout/simulado?payment_id={payment_id}&order_id={order_id}",
+            )
+
+        if method == "boleto":
+            payment_id = f"fake_boleto_{uuid4().hex[:16]}"
+            return PaymentResult(
+                success=True,
+                provider_id=payment_id,
+                boleto_url=f"https://boleto.example.com/{payment_id}",
+            )
+
         pix_id = f"fake_pix_{uuid4().hex[:16]}"
         return PaymentResult(
             success=True,

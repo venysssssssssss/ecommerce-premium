@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState, useCallback, useEffect } from 'react';
 import { Smartphone, ZoomIn, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@thuram/ui';
@@ -85,10 +86,13 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
           }
         }}
       >
-        <img
+        <Image
           src={current.url}
           alt={current.alt_text || productName}
-          className="w-full h-full object-contain transition-transform duration-200 ease-out"
+          fill
+          priority
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          className="object-contain transition-transform duration-200 ease-out"
           style={{
             transform: zoom ? 'scale(1.8)' : 'scale(1)',
             transformOrigin: origin,
@@ -122,9 +126,11 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                   : 'border-hair hover:border-accent/50'
               )}
             >
-              <img
+              <Image
                 src={img.url}
                 alt={img.alt_text || `${productName} — imagem ${i + 1}`}
+                width={80}
+                height={80}
                 className="h-full w-full object-cover"
               />
             </button>
@@ -150,12 +156,15 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             <X className="h-7 w-7" />
           </button>
 
-          <img
-            src={current.url}
-            alt={current.alt_text || productName}
-            className="max-h-[85vh] max-w-[90vw] object-contain"
-            onClick={(e) => e.stopPropagation()}
-          />
+          <div className="relative h-[85vh] w-[90vw]" onClick={(e) => e.stopPropagation()}>
+            <Image
+              src={current.url}
+              alt={current.alt_text || productName}
+              fill
+              sizes="90vw"
+              className="object-contain"
+            />
+          </div>
 
           {count > 1 && (
             <>

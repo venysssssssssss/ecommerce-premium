@@ -17,7 +17,7 @@ interface AuthState {
   isAuthenticated: boolean;
 
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, phone?: string) => Promise<void>;
+  register: (name: string, email: string, password: string, phone?: string, whatsappOptIn?: boolean) => Promise<void>;
   logout: () => void;
   setAuth: (token: string, user: User) => void;
 }
@@ -41,10 +41,10 @@ export const useAuthStore = create<AuthState>()(
         });
       },
 
-      register: async (name, email, password, phone) => {
+      register: async (name, email, password, phone, whatsappOptIn = false) => {
         const res = await api.post<{ access_token: string; token_type: string; user: User }>(
           '/auth/register',
-          { name, email, password, phone: phone || '' }
+          { name, email, password, phone: phone || '', whatsapp_opt_in: whatsappOptIn }
         );
         set({
           token: res.access_token,

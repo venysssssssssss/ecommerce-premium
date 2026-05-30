@@ -195,9 +195,13 @@ async def list_products(
     # Real stock from InventoryLevel
     variant_ids = [v.id for p in products for v in p.variants if v.is_active]
     stock_map = await get_stock_for_variants(db, variant_ids)
+    flash_pix_map = await _active_flash_pix_map(db, store, product_ids)
 
     response_data = {
-        "data": [_product_to_list_item(p, price_data.get(p.id), stock_map) for p in products],
+        "data": [
+            _product_to_list_item(p, price_data.get(p.id), stock_map, flash_pix_map.get(p.id))
+            for p in products
+        ],
         "meta": {
             "page": page,
             "per_page": per_page,
@@ -236,8 +240,9 @@ async def get_product(
     # Real stock for detail
     active_variant_ids = [v.id for v in product.variants if v.is_active]
     stock_map = await get_stock_for_variants(db, active_variant_ids)
+    flash_pix_map = await _active_flash_pix_map(db, store, [product.id])
 
-    return {"data": _product_to_dict(product, stock_map)}
+    return {"data": _product_to_dict(product, stock_map, flash_pix_map.get(product.id))}
 
 
 # ============================================================
@@ -296,10 +301,14 @@ async def get_home(
     # Fetch stock for featured products
     variant_ids = [v.id for p in featured for v in p.variants if v.is_active]
     stock_map = await get_stock_for_variants(db, variant_ids)
+    flash_pix_map = await _active_flash_pix_map(db, store, [p.id for p in featured])
 
     return {
         "data": {
-            "featured_products": [_product_to_list_item(p, None, stock_map) for p in featured],
+            "featured_products": [
+                _product_to_list_item(p, None, stock_map, flash_pix_map.get(p.id))
+                for p in featured
+            ],
             "categories": [
                 {
                     "id": str(c.id),
@@ -400,10 +409,51 @@ async def get_category(
 # ============================================================
 
 
+async def _active_flash_pix_map(
+    db: AsyncSession, store: Store, product_ids: list[UUID]
+) -> dict[UUID, Promotion]:
+    if not product_ids:
+        return {}
+    now = datetime.now(UTC)
+    result = await db.execute(
+        select(Promotion)
+        .where(
+            Promotion.store_id == store.id,
+            Promotion.type == "flash_pix",
+            Promotion.is_active.is_(True),
+            Promotion.starts_at <= now,
+            Promotion.ends_at > now,
+        )
+        .order_by(Promotion.priority.desc(), Promotion.ends_at.asc())
+    )
+    wanted = {str(product_id) for product_id in product_ids}
+    campaigns: dict[UUID, Promotion] = {}
+    for promo in result.scalars().all():
+        eligible = {value.strip() for value in promo.eligible_product_ids.split(",") if value.strip()}
+        for product_id in wanted & eligible:
+            product_uuid = UUID(product_id)
+            campaigns.setdefault(product_uuid, promo)
+    return campaigns
+
+
+def _flash_pix_payload(promo: Promotion, base_price: float) -> dict[str, Any]:
+    discount_percent = float(promo.discount_value)
+    discounted_price = max(0.0, round(base_price * (1 - discount_percent / 100), 2))
+    return {
+        "id": str(promo.id),
+        "name": promo.name,
+        "discount_percent": discount_percent,
+        "discounted_price": discounted_price,
+        "coupon_code": promo.coupon_code,
+        "ends_at": promo.ends_at.isoformat(),
+    }
+
+
 def _product_to_list_item(
     product: Product,
     price_row: Any = None,
     stock_map: dict[UUID, int] | None = None,
+    flash_pix: Promotion | None = None,
 ) -> dict[str, Any]:
     """Lean DTO for product list — no full variants/images."""
     stock_map = stock_map or {}
@@ -447,6 +497,7 @@ def _product_to_list_item(
         "total_stock": total_stock,
         "variant_count": variant_count,
         "primary_image": primary_image,
+        "flash_pix": _flash_pix_payload(flash_pix, min_price) if flash_pix else None,
         "created_at": product.created_at.isoformat(),
     }
 
@@ -454,6 +505,7 @@ def _product_to_list_item(
 def _product_to_dict(
     product: Product,
     stock_map: dict[UUID, int] | None = None,
+    flash_pix: Promotion | None = None,
 ) -> dict[str, Any]:
     """Full DTO for product detail page."""
     stock_map = stock_map or {}
@@ -497,6 +549,9 @@ def _product_to_dict(
         else None,
         "min_price": min(prices) if prices else 0,
         "min_promotional_price": min(promos) if promos else None,
+        "flash_pix": _flash_pix_payload(flash_pix, min(prices) if prices else 0)
+        if flash_pix
+        else None,
         "total_stock": sum(stock_map.get(v.id, 0) for v in active_variants),
         "variants": [
             {

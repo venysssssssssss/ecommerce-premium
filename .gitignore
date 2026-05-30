@@ -44,6 +44,7 @@ htmlcov/
 .pytest_cache/
 .coverage.*
 test-results/
+playwright-report/
 
 # Misc
 *.log
