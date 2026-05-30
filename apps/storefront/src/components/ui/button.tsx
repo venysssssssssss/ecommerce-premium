@@ -4,23 +4,23 @@ import { cn } from '@thuram/ui';
 import { type ButtonHTMLAttributes, forwardRef } from 'react';
 
 const variants = {
-  primary:
-    'bg-gradient-gold text-surface-black font-semibold hover:shadow-gold hover:brightness-110 active:brightness-90',
-  secondary:
-    'border border-gold/50 text-gold hover:bg-gold/10 hover:border-gold',
+  solid:
+    'btn-accent',
   ghost:
-    'text-premium-muted hover:text-premium-text hover:bg-surface',
+    'btn-ghost',
+  link:
+    'btn-link',
   whatsapp:
-    'bg-[#25D366] text-white font-semibold hover:bg-[#1ea952] hover:shadow-lg hover:shadow-[#25D366]/20',
+    'bg-[#25D366] text-white font-mono text-xs tracking-wider uppercase font-semibold hover:bg-[#1ea952] hover:shadow-lg hover:shadow-[#25D366]/20',
   danger:
-    'bg-danger/10 text-danger border border-danger/20 hover:bg-danger/20',
+    'bg-danger/10 text-danger border border-danger/20 hover:bg-danger/20 font-mono text-xs tracking-wider uppercase',
 } as const;
 
 const sizes = {
-  sm: 'px-3 py-1.5 text-sm rounded-lg',
-  md: 'px-5 py-2.5 text-sm rounded-xl',
-  lg: 'px-6 py-3 text-base rounded-xl',
-  xl: 'px-8 py-4 text-lg rounded-2xl',
+  sm: 'px-4 py-2 text-[11px]',
+  md: 'px-6 py-3 text-[12px]',
+  lg: 'px-8 py-4 text-[13px]',
+  xl: 'px-10 py-5 text-[14px]',
 } as const;
 
 type Variant = keyof typeof variants;
@@ -29,20 +29,23 @@ type Size = keyof typeof sizes;
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
+  fullWidth?: boolean;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'primary', size = 'md', children, ...props }, ref) => {
+  ({ className, variant = 'solid', size = 'md', fullWidth, children, ...props }, ref) => {
     return (
       <button
         ref={ref}
         className={cn(
-          'inline-flex items-center justify-center gap-2 font-medium',
+          'inline-flex items-center justify-center gap-2',
           'transition-all duration-200',
           'disabled:opacity-50 disabled:cursor-not-allowed',
-          'focus:outline-none focus:ring-2 focus:ring-gold/40',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper',
           variants[variant],
-          sizes[size],
+          // Only apply sizes to non-CSS-class variants
+          variant !== 'link' && sizes[size],
+          fullWidth && 'w-full',
           className
         )}
         {...props}

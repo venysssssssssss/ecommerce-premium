@@ -1,0 +1,39 @@
+{
+  "theme": {
+    "template": "custom",
+    "tokens": {
+      "paper": "#EFEBE2",
+      "paper_2": "#E6E1D5",
+      "card": "#F6F3EB",
+      "ink": "#0D0C0A",
+      "ink_2": "#2A2823",
+      "mute": "#8B867A",
+      "accent": "#B8472C",
+      "accent_soft": "#E9C9B7",
+      "accent_ink": "#FFFFFF",
+      "alert": "#C12E1F",
+      "radius": 4,
+      "paper_chroma": 0.04
+    },
+    "fonts": {
+      "display": "Instrument Serif",
+      "body": "Geist",
+      "mono": "JetBrains Mono"
+    },
+    "wordmark": "Thuram Cell",
+    "voice": "comercial"
+  },
+  "merch": {
+    "featured_categories": ["smartphones", "acessorios", "audio", "capas"],
+    "proof_module": "battery",
+    "urgency_rule": "stock",
+    "payment_priority": ["pix", "card", "boleto"],
+    "whatsapp": { "enabled": true, "number": "+5511999999999" }
+  },
+  "store": {
+    "name": "Thuram Cell",
+    "slug": "thuram-cell",
+    "currency": "BRL",
+    "timezone": "America/Sao_Paulo"
+  }
+}
