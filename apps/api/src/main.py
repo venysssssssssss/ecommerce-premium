@@ -152,7 +152,7 @@ async def readiness_check() -> dict[str, Any] | JSONResponse:
         return JSONResponse(status_code=503, content={"status": "not_ready", "error": str(e)})
 
 
-@app.get("/health/ready")
+@app.get("/health/ready", response_model=None)
 async def health_ready() -> dict[str, Any] | JSONResponse:
     return await readiness_check()
 
