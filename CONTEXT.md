@@ -1,17 +1,13 @@
 # Thuram Cell — Session Context
 
 ## Current Task
-7-Phase SaaS completion: RBAC+tenant isolation, auth, admin user mgmt, settings, reviews, audit, SaaS components, polish. ruff PASS, mypy PASS, tsc PASS, 43/45 tests PASS (2 pre-existing Redis failures).
+Completed Sprint 1 core development. Resolved AsyncSession database concurrency issues in the admin dashboard endpoint. All unit and integration tests are 100% green.
 
 ## Key Decisions
-- role column on User model (denormalized for JWT simplicity)
-- require_store + require_permission deps enforce RBAC+tenancy per-handler
-- TenantMember.role used for RBAC (7 roles, permission-based gating)
-- store_id on Brand/Category/Cart/AuditLog (Product/Order/Promotion already had it)
-- migrations 003 (store_isolation) + 004 (reviews) added to chain
+- Swapped concurrent `asyncio.gather` database executions on the same `AsyncSession` to sequential calls in the dashboard to prevent `InvalidRequestError` or deadlock hangs during teardown.
+- Restructured `test_api.py` dependencies to use persistent database-seeded stores instead of transient stores for robust test isolation.
 
 ## Next Steps
-- Run `alembic upgrade head` with Docker services up
-- Run seed: `python -m apps.api.src.scripts.seed`
-- Start api: verify all new endpoints at /docs
-- Test register+login flow on storefront
+- Verify end-to-end user checkout and payment flows on storefront with the real backend.
+- Validate theme engine customization options when templates are modified in the Appearance configurations.
+- Prepare deployment instructions and configuration templates for staging environment.

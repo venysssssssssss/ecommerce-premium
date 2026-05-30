@@ -53,12 +53,12 @@ seed:
 # Testing
 # ============================================================
 test:
-	@cd apps/api && . .venv/bin/activate && pytest tests/ -v
+	@cd apps/api && . .venv/bin/activate && pytest -v
 	@cd apps/storefront && npm run test
 	@cd apps/admin && npm run test
 
 test-api:
-	@cd apps/api && . .venv/bin/activate && pytest tests/ -v
+	@cd apps/api && . .venv/bin/activate && pytest -v
 
 test-e2e:
 	@cd tests/e2e && npx playwright test
