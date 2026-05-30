@@ -24,7 +24,9 @@ COPY apps/worker/src /app/apps/worker/src
 
 ENV PYTHONPATH=/app
 COPY infra/compose/entrypoint.sh /app/entrypoint.sh
-RUN chmod +x /app/entrypoint.sh
+COPY infra/compose/entrypoint.dev.sh /app/infra/compose/entrypoint.dev.sh
+COPY infra/compose/entrypoint.prod.sh /app/infra/compose/entrypoint.prod.sh
+RUN chmod +x /app/entrypoint.sh /app/infra/compose/entrypoint.dev.sh /app/infra/compose/entrypoint.prod.sh
 
 EXPOSE 8000
 

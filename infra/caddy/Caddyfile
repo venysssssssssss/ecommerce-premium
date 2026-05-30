@@ -1,78 +1,62 @@
 # Global Config for On-Demand TLS
 {
-    on_demand_tls {
-        ask http://api:8000/api/v1/public/domains/check
-    }
+	on_demand_tls {
+		ask http://api:8000/api/v1/public/domains/check
+	}
 }
 
-# Localhost config for local dev/testing (HTTP only to avoid local SSL errors)
+(app_routes) {
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /docs* {
+		reverse_proxy api:8000
+	}
+	handle /openapi.json* {
+		reverse_proxy api:8000
+	}
+	handle /health* {
+		reverse_proxy api:8000
+	}
+	handle /ready* {
+		reverse_proxy api:8000
+	}
+	handle /metrics* {
+		reverse_proxy api:8000
+	}
+	handle /admin* {
+		reverse_proxy admin:3001
+	}
+	handle /_next/admin* {
+		reverse_proxy admin:3001
+	}
+	handle /mail* {
+		reverse_proxy mailpit:8025
+	}
+	handle /minio* {
+		reverse_proxy minio:9000
+	}
+	handle {
+		reverse_proxy storefront:3000
+	}
+}
+
+# Localhost config for local dev/testing.
 http://localhost, http://127.0.0.1 {
-    handle /api/* {
-        reverse_proxy api:8000
-    }
-    handle /docs* {
-        reverse_proxy api:8000
-    }
-    handle /openapi.json* {
-        reverse_proxy api:8000
-    }
-    handle /health* {
-        reverse_proxy api:8000
-    }
-    handle /ready* {
-        reverse_proxy api:8000
-    }
-    handle /metrics* {
-        reverse_proxy api:8000
-    }
-    handle /admin* {
-        reverse_proxy admin:3001
-    }
-    handle /_next/admin* {
-        reverse_proxy admin:3001
-    }
-    handle /mail* {
-        reverse_proxy mailpit:8025
-    }
-    handle /minio* {
-        reverse_proxy minio:9000
-    }
-    handle {
-        reverse_proxy storefront:3000
-    }
+	import app_routes
+}
+
+# Keep local HTTPS independent from the production on-demand TLS gate.
+https://localhost, https://127.0.0.1 {
+	tls internal
+	import app_routes
 }
 
 # Production catch-all for custom domains with Automatic TLS
 :443 {
-    tls {
-        on_demand
-    }
+	tls {
+		on_demand
+	}
 
-    handle /api/* {
-        reverse_proxy api:8000
-    }
-    handle /docs* {
-        reverse_proxy api:8000
-    }
-    handle /openapi.json* {
-        reverse_proxy api:8000
-    }
-    handle /health* {
-        reverse_proxy api:8000
-    }
-    handle /ready* {
-        reverse_proxy api:8000
-    }
-    handle /metrics* {
-        reverse_proxy api:8000
-    }
-    handle /admin* {
-        reverse_proxy admin:3001
-    }
-    handle /_next/admin* {
-        reverse_proxy admin:3001
-    }
-    handle {
-        reverse_proxy storefront:3000
-    }
+	import app_routes
 }

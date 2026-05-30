@@ -1,15 +1,24 @@
-"""List stores accessible by the current user."""
+"""Store admin API."""
 
 from __future__ import annotations
 
+import json
 from typing import Any
+from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.src.api.v1.dependencies.auth import get_current_user, require_auth
+from apps.api.src.api.v1.dependencies.auth import (
+    get_current_user,
+    require_auth,
+    require_permission,
+    require_store,
+)
 from apps.api.src.core.database import get_db
+from apps.api.src.domain.stores.schemas import StoreSettings, parse_store_settings
+from apps.api.src.infrastructure.cache.store_config import store_config_cache
 from apps.api.src.infrastructure.db.models import Store, TenantMember, User
 
 router = APIRouter(dependencies=[Depends(require_auth)])
@@ -64,4 +73,69 @@ async def list_user_stores(
             }
             for s in stores
         ]
+    }
+
+@router.get(
+    "/stores/{store_id}/settings",
+    dependencies=[Depends(require_permission("store:settings:write"))],
+)
+async def get_store_settings(
+    store_id: UUID,
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    """Return validated storefront theme/merch settings for current store."""
+    if store.id != store_id:
+        raise HTTPException(status_code=404, detail="Store not found")
+
+    try:
+        current_settings = json.loads(store.settings) if store.settings else {}
+    except json.JSONDecodeError:
+        current_settings = {}
+
+    settings = parse_store_settings(current_settings)
+    return {
+        "data": {
+            "id": str(store.id),
+            "name": store.name,
+            "slug": store.slug,
+            "domain": store.domain,
+            "currency": store.currency,
+            "timezone": store.timezone,
+            "is_active": store.is_active,
+            "settings": settings.model_dump(mode="json"),
+        }
+    }
+
+
+@router.patch(
+    "/stores/{store_id}/settings",
+    dependencies=[Depends(require_permission("store:settings:write"))],
+)
+async def update_store_settings(
+    store_id: UUID,
+    body: StoreSettings,
+    store: Store = Depends(require_store),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Validate and persist storefront theme/merch settings for current store."""
+    if store.id != store_id:
+        raise HTTPException(status_code=404, detail="Store not found")
+
+    payload = body.model_dump(mode="json")
+    store.settings = json.dumps(payload)
+    await db.commit()
+    await db.refresh(store)
+    await store_config_cache.invalidate(store.slug)
+
+    return {
+        "data": {
+            "id": str(store.id),
+            "name": store.name,
+            "slug": store.slug,
+            "domain": store.domain,
+            "currency": store.currency,
+            "timezone": store.timezone,
+            "is_active": store.is_active,
+            "settings": payload,
+        }
     }

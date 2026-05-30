@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Carrinho — Thuram Cell</title>
+<meta name="viewport" content="width=1240">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_mock.css">
+<style>
+  .cart-row { display: grid; grid-template-columns: 96px 1fr auto auto; gap: 24px; padding: 22px 0; border-top: 1px solid var(--hair); align-items: start; }
+  .cart-row:last-child { border-bottom: 1px solid var(--hair); }
+  .cart-photo { aspect-ratio: 4/5; }
+  .qty { display: inline-flex; align-items: center; border: 1px solid var(--hair-strong); }
+  .qty button { background: transparent; border: 0; padding: 6px 12px; font-family: var(--mono); font-size: 14px; cursor: pointer; }
+  .qty span { padding: 0 12px; font-family: var(--mono); font-size: 13px; }
+  .sum-row { display: flex; justify-content: space-between; padding: 9px 0; font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em; }
+  .sum-row.b { border-top: 1px solid var(--ink); margin-top: 10px; padding-top: 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="top-strip"><div class="ts-row"><div class="left"><span>Frete grátis acima de R$ 500</span><span>·</span><span>Troca em 7 dias</span></div><div class="right"><span>Retira hoje · Pinheiros</span></div></div></div>
+
+<header class="header">
+  <div class="wrap row">
+    <div class="logo">Thuram <em>Cell</em></div>
+    <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Buscar…</div>
+    <div class="util"><a href="#">Entrar</a><a href="#" class="badge">Carrinho <sup>2</sup></a></div>
+  </div>
+</header>
+
+<section class="wrap" style="padding: 48px 36px 24px;">
+  <div class="mono" style="font-size: 11px; color: var(--subtle); letter-spacing: 0.12em; text-transform: uppercase;">Início → Carrinho</div>
+  <div style="display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; margin-top: 16px; border-bottom: 1px solid var(--ink); padding-bottom: 18px;">
+    <h1 class="display" style="font-size: 72px; line-height: 0.92; margin: 0;">
+      Seu carrinho,<br><em style="color: var(--accent); font-style: italic;">2 peças.</em>
+    </h1>
+    <div class="mono" style="font-size: 11px; color: var(--subtle); letter-spacing: 0.14em; text-transform: uppercase; padding-bottom: 8px;">Reservado por 30 min</div>
+  </div>
+</section>
+
+<section class="wrap" style="padding: 0 36px 64px;">
+  <div style="display: grid; grid-template-columns: 1fr 380px; gap: 64px; align-items: start;">
+
+    <!-- items -->
+    <div>
+      <div class="cart-row" style="border-top: 1px solid var(--ink);">
+        <div class="cart-photo photo">
+          <span class="ph-cap" style="font-size: 8px;">01</span>
+        </div>
+        <div>
+          <div class="mono" style="font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle);">Apple · Lote № 001</div>
+          <div class="display" style="font-size: 26px; line-height: 1.05; margin-top: 4px;">iPhone 15 Pro Max</div>
+          <div class="mono" style="font-size: 11px; color: var(--ink-2); margin-top: 8px; letter-spacing: 0.04em;">128 GB · Natural Titanium · SKU IP15PM-128-NAT</div>
+          <div style="margin-top: 14px; display: flex; gap: 8px;">
+            <span class="chip">Bateria 92%</span>
+            <span class="chip">Garantia 90d</span>
+            <span class="chip">Retira hoje · Pinheiros</span>
+          </div>
+          <div style="margin-top: 18px; display: flex; gap: 16px; align-items: center;">
+            <div class="qty"><button>−</button><span>1</span><button>+</button></div>
+            <a href="#" class="mono" style="font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--subtle); border-bottom: 1px solid var(--hair-strong); padding-bottom: 1px;">Salvar para depois</a>
+            <a href="#" class="mono" style="font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--alert); border-bottom: 1px solid var(--alert); padding-bottom: 1px;">Remover</a>
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <div class="mono" style="font-size: 11px; color: var(--mute); text-decoration: line-through;">R$ 4.599</div>
+          <div class="mono" style="font-size: 18px; font-weight: 600; margin-top: 4px;">R$ 4.299</div>
+        </div>
+      </div>
+
+      <div class="cart-row">
+        <div class="cart-photo photo">
+          <span class="ph-cap" style="font-size: 8px;">03</span>
+        </div>
+        <div>
+          <div class="mono" style="font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle);">Thuram Select · Lote № 003</div>
+          <div class="display" style="font-size: 26px; line-height: 1.05; margin-top: 4px;">Capa MagSafe Clear</div>
+          <div class="mono" style="font-size: 11px; color: var(--ink-2); margin-top: 8px; letter-spacing: 0.04em;">Transparente · iPhone 15 Pro Max · SKU CASE-MAG-CLEAR</div>
+          <div style="margin-top: 14px; display: flex; gap: 8px;">
+            <span class="chip">MagSafe</span>
+            <span class="chip">Borda reforçada</span>
+            <span class="chip">Entrega amanhã</span>
+          </div>
+          <div style="margin-top: 18px; display: flex; gap: 16px; align-items: center;">
+            <div class="qty"><button>−</button><span>1</span><button>+</button></div>
+            <a href="#" class="mono" style="font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--subtle); border-bottom: 1px solid var(--hair-strong); padding-bottom: 1px;">Salvar para depois</a>
+            <a href="#" class="mono" style="font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--alert); border-bottom: 1px solid var(--alert); padding-bottom: 1px;">Remover</a>
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <div class="mono" style="font-size: 11px; color: var(--mute); text-decoration: line-through;">R$ 149</div>
+          <div class="mono" style="font-size: 18px; font-weight: 600; margin-top: 4px;">R$ 119</div>
+        </div>
+      </div>
+
+      <!-- coupon -->
+      <div style="margin-top: 32px; display: grid; grid-template-columns: 1fr auto; gap: 0; border: 1px solid var(--hair-strong);">
+        <input type="text" placeholder="CUPOM · ex. PIX5" style="border: 0; padding: 14px 16px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; background: var(--card); outline: none;" />
+        <button class="btn ghost" style="border: 0; border-left: 1px solid var(--hair-strong); background: var(--card);">Aplicar</button>
+      </div>
+      <div class="mono" style="font-size: 11px; color: var(--accent); margin-top: 10px; letter-spacing: 0.08em;">✓ Cupom PIX5 aplicado · –R$ 220,90</div>
+    </div>
+
+    <!-- summary -->
+    <aside style="border: 1px solid var(--ink); padding: 28px; background: var(--card); position: sticky; top: 16px;">
+      <div class="eyebrow">Resumo do pedido</div>
+      <div style="margin-top: 14px;">
+        <div class="sum-row"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Subtotal · 2 itens</span><span>R$ 4.418,00</span></div>
+        <div class="sum-row"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Frete · SP capital</span><span>R$ 24,00</span></div>
+        <div class="sum-row"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Desconto · PIX 5%</span><span style="color: var(--accent);">– R$ 220,90</span></div>
+        <div class="sum-row b">
+          <span style="text-transform: uppercase; letter-spacing: 0.12em;">Total · PIX</span>
+          <span class="display" style="font-size: 28px; letter-spacing: -0.01em; font-family: var(--display); font-weight: 400;">R$ 4.221,10</span>
+        </div>
+        <div class="mono" style="font-size: 11px; color: var(--subtle); text-align: right; margin-top: 4px;">ou 12× R$ 368,17 sem juros</div>
+      </div>
+
+      <button class="btn block" style="margin-top: 24px;">Ir para pagamento <span class="arr"></span></button>
+      <a href="#" class="link-arrow" style="display: inline-block; margin-top: 14px; font-size: 11px;">Continuar comprando →</a>
+
+      <div style="margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--hair); font-family: var(--mono); font-size: 11px; line-height: 1.7; color: var(--subtle); letter-spacing: 0.04em;">
+        <div>↻ Troca em 7 dias sem perguntas</div>
+        <div>↻ Pagou agora, sai amanhã</div>
+        <div>↻ Dúvida no caixa, WhatsApp da loja</div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<footer class="footer" style="margin-top: 0;">
+  <div class="wrap legal">
+    <div>© 2026 Thuram Cell</div>
+    <div>Pagamento via Stripe · ambiente protegido SSL</div>
+  </div>
+</footer>
+
+</body>
+</html>

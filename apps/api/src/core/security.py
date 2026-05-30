@@ -29,6 +29,7 @@ STAFF_ROLES = frozenset({"owner", "admin", "manager", "editor", "support", "view
 PERMISSION_ALIASES: dict[str, str] = {
     "dashboard": "view_dashboard",
     "manage_audit": "view_audit_logs",
+    "store:settings:write": "manage_settings",
 }
 
 

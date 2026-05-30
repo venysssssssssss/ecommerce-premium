@@ -36,20 +36,20 @@ export function CookieConsent() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed bottom-6 left-6 right-6 md:left-auto md:right-6 md:max-w-md bg-[#0F0F0F]/90 backdrop-blur-md border border-[#2E2E2E] p-5 rounded-2xl shadow-2xl z-50 animate-in slide-in-from-bottom duration-300">
+    <div className="fixed bottom-6 left-6 right-6 md:left-auto md:right-6 md:max-w-md bg-card/95 backdrop-blur-md border border-hair p-5 rounded-theme shadow-premium z-50 animate-in slide-in-from-bottom duration-300">
       <div className="flex items-start gap-3 mb-3">
-        <div className="p-2 bg-gold/10 rounded-xl">
-          <ShieldAlert className="h-5 w-5 text-gold" />
+        <div className="p-2 bg-accent/10 rounded-theme">
+          <ShieldAlert className="h-5 w-5 text-accent" />
         </div>
         <div className="flex-1 min-w-0">
-          <h4 className="text-sm font-semibold text-premium-text">Controle de Privacidade (LGPD)</h4>
-          <p className="text-xs text-premium-muted mt-1 leading-relaxed">
+          <h4 className="text-sm font-semibold text-ink">Controle de Privacidade (LGPD)</h4>
+          <p className="text-xs text-mute mt-1 leading-relaxed">
             Utilizamos cookies para otimizar sua experiência e personalizar anúncios de acordo com nossa política de dados.
           </p>
         </div>
         <button
           onClick={() => setIsOpen(false)}
-          className="text-premium-muted hover:text-premium-text p-1 transition-colors"
+          className="text-mute hover:text-ink p-1 transition-colors"
           aria-label="Fechar consentimento"
         >
           <X className="h-4 w-4" />
@@ -57,38 +57,38 @@ export function CookieConsent() {
       </div>
 
       {showPreferences ? (
-        <div className="space-y-2 mb-4 border-t border-b border-[#2E2E2E] py-3 my-3">
+        <div className="space-y-2 mb-4 border-t border-b border-hair py-3 my-3">
           <div className="flex items-center justify-between text-xs">
             <div>
-              <span className="font-semibold text-premium-text block">Cookies Necessários</span>
-              <span className="text-premium-muted text-[10px]">Essenciais para o funcionamento da plataforma.</span>
+              <span className="font-semibold text-ink block">Cookies Necessários</span>
+              <span className="text-mute text-[10px]">Essenciais para o funcionamento da plataforma.</span>
             </div>
-            <span className="text-gold font-semibold text-[10px] bg-gold/10 px-2 py-0.5 rounded-md">Obrigatório</span>
+            <span className="text-accent font-semibold text-[10px] bg-accent/10 px-2 py-0.5 rounded-theme font-mono uppercase">Obrigatório</span>
           </div>
 
           <div className="flex items-center justify-between text-xs">
             <div>
-              <span className="font-semibold text-premium-text block">Analytics & Métricas</span>
-              <span className="text-premium-muted text-[10px]">Ajudam-nos a entender como os clientes navegam.</span>
+              <span className="font-semibold text-ink block">Analytics & Métricas</span>
+              <span className="text-mute text-[10px]">Ajudam-nos a entender como os clientes navegam.</span>
             </div>
             <input
               type="checkbox"
               checked={preferences.analytics}
               onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })}
-              className="accent-gold h-4 w-4 rounded border-[#2E2E2E] bg-black text-gold focus:ring-gold"
+              className="accent-accent h-4 w-4 rounded border-hair-strong text-accent focus:ring-accent"
             />
           </div>
 
           <div className="flex items-center justify-between text-xs">
             <div>
-              <span className="font-semibold text-premium-text block">Marketing & Pixel</span>
-              <span className="text-premium-muted text-[10px]">Usados para personalizar campanhas e anúncios.</span>
+              <span className="font-semibold text-ink block">Marketing & Pixel</span>
+              <span className="text-mute text-[10px]">Usados para personalizar campanhas e anúncios.</span>
             </div>
             <input
               type="checkbox"
               checked={preferences.marketing}
               onChange={(e) => setPreferences({ ...preferences, marketing: e.target.checked })}
-              className="accent-gold h-4 w-4 rounded border-[#2E2E2E] bg-black text-gold focus:ring-gold"
+              className="accent-accent h-4 w-4 rounded border-hair-strong text-accent focus:ring-accent"
             />
           </div>
         </div>
@@ -98,14 +98,16 @@ export function CookieConsent() {
         {showPreferences ? (
           <>
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
+              className="font-mono text-[10px]"
               onClick={() => setShowPreferences(false)}
             >
               Voltar
             </Button>
             <Button
               size="sm"
+              className="font-mono text-[10px]"
               onClick={handleSavePreferences}
             >
               Salvar Preferências
@@ -115,13 +117,14 @@ export function CookieConsent() {
           <>
             <button
               onClick={() => setShowPreferences(true)}
-              className="text-xs text-premium-muted hover:text-gold transition-colors font-medium px-2"
+              className="text-xs text-mute hover:text-accent transition-colors font-medium px-2 font-mono uppercase"
             >
               Opções
             </button>
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
+              className="font-mono text-[10px]"
               onClick={handleAcceptAll}
             >
               Aceitar Todos
