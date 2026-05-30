@@ -13,12 +13,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Order, OrderPayment, OrderStatusHistory
+from apps.api.src.core.logging import get_logger
+from apps.api.src.domain.commerce_events import emit_commerce_event
+from apps.api.src.infrastructure.db.models import Order, OrderPayment, OrderStatusHistory, Store
 from apps.api.src.infrastructure.payments.base import PaymentProvider, PaymentResult
 from apps.api.src.infrastructure.payments.factory import get_provider_by_name
 from apps.api.src.infrastructure.payments.mercado_pago import verify_mp_webhook
 
 router = APIRouter()
+logger = get_logger(__name__)
 
 
 @router.post("/payment/{provider}")
@@ -64,9 +67,7 @@ async def payment_webhook(
         return {"status": "error", "detail": f"Unknown provider: {provider}"}
     except Exception:
         # Log the error internally; don't leak details to caller
-        import logging
-
-        logging.getLogger(__name__).exception("Webhook processing failed for provider=%s", provider)
+        logger.exception("payment_webhook_processing_failed", provider=provider)
         return {"status": "error", "detail": "Internal processing error"}
 
     if not result.provider_id:
@@ -103,6 +104,15 @@ async def payment_webhook(
                     order.status = "paid"
                 elif new_status == "failed" and order.status == "pending_payment":
                     order.status = "payment_failed"
+                    logger.warning(
+                        "payment_webhook_failed",
+                        store_id=str(order.store_id) if order.store_id else None,
+                        order_id=str(order.id),
+                        payment_id=str(payment.id),
+                        provider=provider,
+                        provider_id=result.provider_id,
+                        provider_status=provider_status,
+                    )
 
                 if old_order_status != order.status:
                     db.add(
@@ -113,6 +123,21 @@ async def payment_webhook(
                             changed_by=None,
                             note=f"Webhook {provider}: {new_status}",
                         )
+                    )
+                if new_status == "approved":
+                    store = None
+                    if order.store_id:
+                        store = (
+                            await db.execute(select(Store).where(Store.id == order.store_id))
+                        ).scalar_one_or_none()
+                    await emit_commerce_event(
+                        db,
+                        event="payment.approved",
+                        store_id=order.store_id,
+                        tenant_id=store.tenant_id if store else None,
+                        aggregate_type="payment",
+                        aggregate_id=payment.id,
+                        payload={"order_id": str(order.id), "provider": provider},
                     )
             await db.commit()
 

@@ -1,0 +1,116 @@
+{
+  "uid": "thuram-commerce-funnel",
+  "title": "Thuram Commerce - Funil de vendas",
+  "tags": [
+    "thuram",
+    "commerce",
+    "sprint11"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Funil: carrinho → checkout → pagamento aprovado",
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(commerce_events_total{event=\"cart.created\"}[5m]))",
+          "legendFormat": "carrinhos"
+        },
+        {
+          "expr": "sum(rate(commerce_events_total{event=\"checkout.started\"}[5m]))",
+          "legendFormat": "checkouts"
+        },
+        {
+          "expr": "sum(rate(commerce_events_total{event=\"payment.created\"}[5m]))",
+          "legendFormat": "pagamentos criados"
+        },
+        {
+          "expr": "sum(rate(commerce_events_total{event=\"payment.approved\"}[5m]))",
+          "legendFormat": "pagamentos aprovados"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Pagamentos aprovados (15 min)",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(commerce_events_total{event=\"payment.approved\"}[15m]))",
+          "legendFormat": "aprovados"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Falhas checkout 5xx (15 min)",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 4
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(http_requests_total{path=~\"/api/v1/checkout/.*/complete\",status_code=~\"5..\"}[15m]))",
+          "legendFormat": "erros"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Latência API p95",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, path))",
+          "legendFormat": "{{path}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Erros API e webhooks",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total{status_code=~\"5..\"}[5m]))",
+          "legendFormat": "API 5xx"
+        },
+        {
+          "expr": "sum(rate(http_requests_total{path=~\"/api/v1/webhooks/.*\",status_code=~\"5..\"}[5m]))",
+          "legendFormat": "webhook 5xx"
+        }
+      ]
+    }
+  ]
+}

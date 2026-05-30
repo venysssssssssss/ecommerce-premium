@@ -1,0 +1,31 @@
+groups:
+  - name: thuram-commerce
+    rules:
+      - alert: CheckoutErrorRateHigh
+        expr: |
+          sum(rate(http_requests_total{path=~"/api/v1/checkout/.*/complete",status_code=~"5.."}[5m]))
+          / clamp_min(sum(rate(http_requests_total{path=~"/api/v1/checkout/.*/complete"}[5m])), 1) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Checkout error rate above 5%"
+          description: "Checkout complete endpoint has elevated 5xx errors for 10 minutes."
+      - alert: PaymentWebhookFailures
+        expr: sum(rate(http_requests_total{path=~"/api/v1/webhooks/.*",status_code=~"5.."}[5m])) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Payment webhook failures detected"
+          description: "Payment webhook endpoint is returning 5xx responses."
+      - alert: API5xxRateHigh
+        expr: |
+          sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+          / clamp_min(sum(rate(http_requests_total[5m])), 1) > 0.02
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API 5xx rate above 2%"
+          description: "Overall API 5xx error rate is above the sprint go-live threshold."
