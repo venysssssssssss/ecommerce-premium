@@ -83,7 +83,7 @@ function validateDocument(value: string) {
   return false;
 }
 
-export function formatDocument(value: string) {
+function formatDocument(value: string) {
   const clean = value.replace(/\D/g, '');
   if (clean.length <= 11) {
     return clean

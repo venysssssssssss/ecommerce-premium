@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import type { ApiResponse, Product } from '@thuram/types';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+const API_BASE = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+const STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'thuram-cell';
 
 export async function generateMetadata({
   params,
@@ -10,6 +11,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   try {
     const res = await fetch(`${API_BASE}/public/products/${params.slug}`, {
+      headers: { 'X-Store-Slug': STORE_SLUG },
       next: { revalidate: 3600 },
     });
     if (!res.ok) return { title: 'Produto | Thuram Cell' };

@@ -14,6 +14,7 @@ import {
   Bell,
   BarChart3,
   Plug,
+  Palette,
 } from 'lucide-react';
 import type { Permission } from '@/lib/rbac';
 import { can } from '@/lib/rbac';
@@ -41,6 +42,7 @@ export const ALL_NAV_ITEMS: NavItem[] = [
   { label: 'Integrações', href: '/integracoes', icon: Plug, permission: 'manage_settings' },
   { label: 'Notificações', href: '/notificacoes', icon: Bell, permission: 'manage_settings' },
   { label: 'Configurações', href: '/configuracoes', icon: Settings, permission: 'manage_settings', shortcut: 'g s' },
+  { label: 'Aparência', href: '/configuracoes/aparencia', icon: Palette, permission: 'manage_settings' },
   { label: 'Auditoria', href: '/auditoria', icon: FileText, permission: 'manage_audit', shortcut: 'g a' },
   { label: 'Usuários', href: '/usuarios', icon: Users, permission: 'manage_users', shortcut: 'g u' },
   { label: 'Permissões', href: '/usuarios/permissoes', icon: Shield, permission: 'manage_users' },

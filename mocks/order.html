@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pedido TC-2026-000218 — Thuram Cell</title>
+<meta name="viewport" content="width=1240">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_mock.css">
+<style>
+  .tl { position: relative; padding-left: 24px; }
+  .tl::before { content: ""; position: absolute; left: 4px; top: 14px; bottom: 14px; width: 1px; background: var(--hair-strong); }
+  .tl-step { position: relative; padding: 14px 0; }
+  .tl-step::before {
+    content: ""; position: absolute; left: -24px; top: 18px;
+    width: 9px; height: 9px;
+    background: var(--paper); border: 1px solid var(--ink);
+  }
+  .tl-step.done::before { background: var(--ink); }
+  .tl-step.now::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px rgba(184,71,44,0.16); }
+  .tl-step .tt { font-family: var(--display); font-size: 22px; line-height: 1.05; }
+  .tl-step .meta { font-family: var(--mono); font-size: 11px; color: var(--subtle); margin-top: 4px; letter-spacing: 0.04em; }
+  .tl-step .nt { font-size: 13px; color: var(--ink-2); margin-top: 6px; max-width: 56ch; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="wrap row">
+    <div class="logo">Thuram <em>Cell</em></div>
+    <div style="text-align: center;" class="mono" style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;">Minha conta · Pedidos</div>
+    <div style="text-align: right;"><a href="#" class="mono" style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;">Sair</a></div>
+  </div>
+</header>
+
+<section class="wrap" style="padding: 40px 36px 48px;">
+  <div class="mono" style="font-size: 11px; color: var(--subtle); letter-spacing: 0.12em; text-transform: uppercase;">Minha conta → Pedidos → TC-2026-000218</div>
+
+  <div style="margin-top: 20px; display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: end; padding-bottom: 18px; border-bottom: 1px solid var(--ink);">
+    <div>
+      <div class="mono" style="font-size: 12px; color: var(--accent); letter-spacing: 0.14em; text-transform: uppercase;">Pedido № TC-2026-000218</div>
+      <h1 class="display" style="font-size: 64px; line-height: 0.95; margin: 10px 0 0;">
+        Está <em style="color: var(--accent); font-style: italic;">pronto na loja.</em>
+      </h1>
+      <p style="font-size: 15px; color: var(--ink-2); margin-top: 14px; max-width: 50ch; line-height: 1.5;">Pode passar para retirar quando quiser, dentro do nosso horário comercial. Avisamos o R. Castro que você está a caminho.</p>
+    </div>
+    <div style="text-align: right;">
+      <span class="chip acc" style="font-size: 10px; padding: 5px 12px;">Pronto · aguardando retirada</span>
+      <div class="mono" style="font-size: 11px; color: var(--subtle); margin-top: 10px;">Confirmado em 27.05.2026 às 14:32</div>
+    </div>
+  </div>
+
+  <div style="margin-top: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start;">
+
+    <!-- timeline -->
+    <div>
+      <div class="eyebrow" style="margin-bottom: 18px;">§ Linha do tempo</div>
+      <div class="tl">
+        <div class="tl-step done">
+          <div class="tt">Pedido confirmado</div>
+          <div class="meta">27.05.2026 · 14:30 · WhatsApp + e-mail enviados</div>
+        </div>
+        <div class="tl-step done">
+          <div class="tt">Pagamento PIX aprovado</div>
+          <div class="meta">27.05.2026 · 14:32 · R$ 4.221,10</div>
+        </div>
+        <div class="tl-step done">
+          <div class="tt">Aparelho separado e testado</div>
+          <div class="meta">27.05.2026 · 16:18 · Técnico R. Castro</div>
+          <div class="nt">14 pontos verificados, bateria reconfirmada em 92%, IMEI ••••22 conferido contra cadastro.</div>
+        </div>
+        <div class="tl-step now">
+          <div class="tt">Pronto para retirada</div>
+          <div class="meta">27.05.2026 · 17:04 · Pinheiros · R. Cardeal Arcoverde, 1840</div>
+          <div class="nt">Você tem até <strong style="color: var(--ink);">03.06.2026</strong> para retirar. Caso prefira, podemos converter para envio sem custo adicional.</div>
+        </div>
+        <div class="tl-step">
+          <div class="tt" style="color: var(--mute);">Retirado pelo cliente</div>
+          <div class="meta">— aguardando —</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 32px; display: flex; gap: 14px;">
+        <button class="btn">Avisar que estou a caminho <span class="arr"></span></button>
+        <a href="#" class="link-arrow">Converter para envio →</a>
+      </div>
+    </div>
+
+    <!-- summary -->
+    <div>
+      <div class="eyebrow" style="margin-bottom: 18px;">§ Itens</div>
+      <div style="display: grid; grid-template-columns: 80px 1fr auto; gap: 16px; padding: 14px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hair); align-items: start;">
+        <div class="photo" style="aspect-ratio: 4/5;"></div>
+        <div>
+          <div class="mono" style="font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle);">Apple · № 001</div>
+          <div class="display" style="font-size: 20px; line-height: 1.05; margin-top: 4px;">iPhone 15 Pro Max</div>
+          <div class="mono" style="font-size: 10px; color: var(--mute); margin-top: 4px;">128 GB · Natural · IP15PM-128-NAT · IMEI ••••22</div>
+        </div>
+        <div class="mono" style="font-size: 13px; font-weight: 600;">R$ 4.299</div>
+      </div>
+      <div style="display: grid; grid-template-columns: 80px 1fr auto; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--hair); align-items: start;">
+        <div class="photo" style="aspect-ratio: 4/5;"></div>
+        <div>
+          <div class="mono" style="font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle);">Thuram · № 003</div>
+          <div class="display" style="font-size: 20px; line-height: 1.05; margin-top: 4px;">Capa MagSafe Clear</div>
+          <div class="mono" style="font-size: 10px; color: var(--mute); margin-top: 4px;">Transparente · iPhone 15 PM</div>
+        </div>
+        <div class="mono" style="font-size: 13px; font-weight: 600;">R$ 119</div>
+      </div>
+
+      <div style="margin-top: 18px;">
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; font-family: var(--mono); font-size: 12px;"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Subtotal</span><span>R$ 4.418,00</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; font-family: var(--mono); font-size: 12px;"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Retirada</span><span style="color: var(--accent);">Grátis</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; font-family: var(--mono); font-size: 12px;"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Desconto PIX</span><span style="color: var(--accent);">– R$ 220,90</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 14px 0 6px; border-top: 1px solid var(--ink); margin-top: 8px;">
+          <span class="mono" style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em;">Total pago</span>
+          <span class="display" style="font-size: 24px;">R$ 4.221,10</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 24px; padding: 16px; border: 1px dotted var(--hair-strong); font-family: var(--mono); font-size: 11px; line-height: 1.7; color: var(--subtle); letter-spacing: 0.04em;">
+        ↻ Garantia ativa até <strong style="color: var(--ink)">25.08.2026</strong><br>
+        ↻ Troca em 7 dias até <strong style="color: var(--ink)">03.06.2026</strong><br>
+        ↻ Dúvida na retirada? <a href="#" style="color: var(--accent); border-bottom: 1px solid var(--accent);">WhatsApp R. Castro</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

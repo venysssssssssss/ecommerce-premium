@@ -9,29 +9,40 @@ import { PRESETS, EDITORIAL } from '@thuram/ui';
 // Mock fixtures for dev (until Fase B delivers the API)
 import fixtureThuramCell from './themes/__fixtures__/thuram-cell.json';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_BASE = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
 const FIXTURES: Record<string, StoreConfig> = {
   'thuram-cell': fixtureThuramCell as StoreConfig,
 };
 
 // ─── Resolve store slug from hostname ───
+function defaultStoreSlug(): string {
+  return process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'thuram-cell';
+}
+
 function resolveSlugFromHost(host: string): string {
-  // In production: subdomain-based (thuram-cell.platform.com)
-  // In dev: use query param or default
-  const parts = host.split('.');
+  const hostname = host.split(':', 1)[0].trim().toLowerCase();
+  if (!hostname || hostname === 'localhost' || hostname === '127.0.0.1') {
+    return defaultStoreSlug();
+  }
+
+  const parts = hostname.split('.');
   if (parts.length >= 3) {
     return parts[0]; // subdomain
   }
-  // Default store for dev
-  return process.env.DEFAULT_STORE_SLUG || 'thuram-cell';
+
+  return hostname;
+}
+
+function looksLikeHost(value: string): boolean {
+  return value.includes('.') || value.includes(':') || value === 'localhost' || value === '127.0.0.1';
 }
 
 // ─── Fetch config from API ───
 async function fetchStoreConfig(slug: string): Promise<StoreConfig | null> {
   try {
     const res = await fetch(
-      `${API_BASE}/api/public/storefront/config?store=${slug}`,
+      `${API_BASE}/public/storefront/config?store=${slug}`,
       { next: { revalidate: 60 } }
     );
     if (!res.ok) return null;
@@ -73,7 +84,7 @@ function defaultConfig(): StoreConfig {
     },
     store: {
       name: 'Store',
-      slug: 'default',
+      slug: defaultStoreSlug(),
       currency: 'BRL',
       timezone: 'America/Sao_Paulo',
     },
@@ -82,7 +93,7 @@ function defaultConfig(): StoreConfig {
 
 // ─── Main resolver (cached 60s) ───
 async function _resolveStoreConfig(slugOrHost: string): Promise<StoreConfig> {
-  const slug = slugOrHost.includes('.')
+  const slug = looksLikeHost(slugOrHost)
     ? resolveSlugFromHost(slugOrHost)
     : slugOrHost;
 

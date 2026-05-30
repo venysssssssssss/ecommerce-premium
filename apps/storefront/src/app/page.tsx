@@ -9,11 +9,15 @@ import type { ListResponse, Category, Product } from '@thuram/types';
 
 export const revalidate = 3600;
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+const API_BASE = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+const DEFAULT_STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'thuram-cell';
 
-async function fetchCategories(): Promise<Category[]> {
+async function fetchCategories(storeSlug: string): Promise<Category[]> {
   try {
-    const res = await fetch(`${API_BASE}/public/categories`, { next: { revalidate: 3600 } });
+    const res = await fetch(`${API_BASE}/public/categories`, {
+      headers: { 'X-Store-Slug': storeSlug },
+      next: { revalidate: 3600 },
+    });
     if (!res.ok) return [];
     const json: ListResponse<Category> = await res.json();
     return json.data || [];
@@ -22,11 +26,11 @@ async function fetchCategories(): Promise<Category[]> {
   }
 }
 
-async function fetchFeaturedProducts(): Promise<Product[]> {
+async function fetchFeaturedProducts(storeSlug: string): Promise<Product[]> {
   try {
     const res = await fetch(
       `${API_BASE}/public/products?featured=true&per_page=8&status=published`,
-      { next: { revalidate: 3600 } }
+      { headers: { 'X-Store-Slug': storeSlug }, next: { revalidate: 3600 } }
     );
     if (!res.ok) return [];
     const json: ListResponse<Product> = await res.json();
@@ -40,8 +44,9 @@ export default async function HomePage() {
   const headerList = await headers();
   const host = headerList.get('host') || 'localhost:3000';
   const config = await resolveStoreConfig(host);
-  const categories = await fetchCategories();
-  const products = await fetchFeaturedProducts();
+  const storeSlug = config.store.slug || DEFAULT_STORE_SLUG;
+  const categories = await fetchCategories(storeSlug);
+  const products = await fetchFeaturedProducts(storeSlug);
   const whatsapp = config.merch.whatsapp;
 
   return (

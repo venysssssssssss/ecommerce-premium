@@ -16,9 +16,12 @@ services:
     networks:
       - thuram-net
     depends_on:
-      - api
-      - storefront
-      - admin
+      api:
+        condition: service_started
+      storefront:
+        condition: service_healthy
+      admin:
+        condition: service_healthy
 
   # ============================================================
   # PostgreSQL
@@ -276,8 +279,20 @@ services:
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: /api/v1
+      API_INTERNAL_URL: http://api:8000/api/v1
+      NEXT_PUBLIC_STORE_SLUG: ${STORE_SLUG:-thuram-cell}
     ports:
       - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     networks:
       - thuram-net
 
@@ -291,6 +306,16 @@ services:
       NEXT_PUBLIC_API_URL: /api/v1
     ports:
       - "3001:3001"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:3001/admin').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     networks:
       - thuram-net
 

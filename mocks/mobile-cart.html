@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Carrinho mobile</title>
+<meta name="viewport" content="width=390">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_mock.css">
+<style>
+  body { padding-bottom: 96px; }
+  .mhead { border-bottom: 1px solid var(--ink); padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; }
+  .mhead .logo { font-family: var(--display); font-size: 22px; }
+  .mhead .logo em { color: var(--accent); font-style: italic; }
+  .ph-title { padding: 24px 18px 16px; border-bottom: 1px solid var(--ink); }
+  .ph-title h1 { font-family: var(--display); font-size: 40px; line-height: 0.95; margin: 0; }
+  .ph-title h1 em { color: var(--accent); font-style: italic; }
+  .ph-title .meta { font-family: var(--mono); font-size: 10px; color: var(--subtle); margin-top: 8px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .item { display: grid; grid-template-columns: 80px 1fr; gap: 14px; padding: 18px; border-bottom: 1px solid var(--hair); }
+  .item .ph { aspect-ratio: 4/5; }
+  .item .nm { font-family: var(--display); font-size: 18px; line-height: 1.05; }
+  .item .br { font-family: var(--mono); font-size: 9px; color: var(--subtle); letter-spacing: 0.14em; text-transform: uppercase; }
+  .item .va { font-family: var(--mono); font-size: 10px; color: var(--mute); margin-top: 4px; }
+  .item .row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+  .item .pr { font-family: var(--mono); font-size: 14px; font-weight: 600; }
+  .item .was { font-family: var(--mono); font-size: 10px; color: var(--mute); text-decoration: line-through; display: block; }
+  .qty { display: inline-flex; align-items: center; border: 1px solid var(--hair-strong); }
+  .qty button { background: transparent; border: 0; padding: 5px 10px; font-family: var(--mono); cursor: pointer; }
+  .qty span { padding: 0 8px; font-family: var(--mono); font-size: 12px; }
+  .coupon { margin: 18px; display: grid; grid-template-columns: 1fr auto; border: 1px solid var(--hair-strong); }
+  .coupon input { border: 0; padding: 12px 14px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; background: var(--card); outline: none; }
+  .coupon button { border: 0; border-left: 1px solid var(--hair-strong); background: var(--card); font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; padding: 0 16px; }
+  .promo-msg { padding: 0 18px; font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: 0.04em; }
+  .sum { padding: 18px; border-top: 1px solid var(--ink); margin-top: 8px; }
+  .sum-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; padding: 6px 0; letter-spacing: 0.04em; }
+  .sum-row .k { color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em; }
+  .reassure { padding: 0 18px 16px; font-family: var(--mono); font-size: 10px; color: var(--subtle); line-height: 1.8; letter-spacing: 0.04em; }
+  .fab { position: fixed; bottom: 0; left: 0; right: 0; background: var(--paper); border-top: 1px solid var(--ink); padding: 14px 18px; display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; z-index: 10; }
+  .fab .t { font-family: var(--display); font-size: 26px; line-height: 1; }
+  .fab .l { font-family: var(--mono); font-size: 10px; color: var(--subtle); letter-spacing: 0.14em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<div class="mhead">
+  <div style="display: flex; align-items: center; gap: 12px;">
+    <span class="mono" style="font-size: 16px;">←</span>
+    <span class="logo">Thuram <em>Cell</em></span>
+  </div>
+  <span class="mono" style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;">Carrinho</span>
+</div>
+
+<div class="ph-title">
+  <h1>Seu carrinho,<br><em>2 peças.</em></h1>
+  <div class="meta">Reservado por 30 min · subtotal R$ 4.418</div>
+</div>
+
+<div class="item">
+  <div class="ph photo"></div>
+  <div>
+    <div class="br">Apple · № 001</div>
+    <div class="nm">iPhone 15 Pro Max</div>
+    <div class="va">128 GB · Natural · IP15PM-128-NAT</div>
+    <div style="display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap;">
+      <span class="chip" style="font-size: 9px; padding: 2px 7px;">Bateria 92%</span>
+      <span class="chip" style="font-size: 9px; padding: 2px 7px;">Retira hoje</span>
+    </div>
+    <div class="row">
+      <div class="qty"><button>−</button><span>1</span><button>+</button></div>
+      <div style="text-align: right;">
+        <span class="was">R$ 4.599</span>
+        <span class="pr">R$ 4.299</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="item">
+  <div class="ph photo"></div>
+  <div>
+    <div class="br">Thuram · № 003</div>
+    <div class="nm">Capa MagSafe Clear</div>
+    <div class="va">Transparente · iPhone 15 Pro Max</div>
+    <div style="display: flex; gap: 4px; margin-top: 8px;">
+      <span class="chip" style="font-size: 9px; padding: 2px 7px;">MagSafe</span>
+      <span class="chip" style="font-size: 9px; padding: 2px 7px;">Amanhã</span>
+    </div>
+    <div class="row">
+      <div class="qty"><button>−</button><span>1</span><button>+</button></div>
+      <div style="text-align: right;">
+        <span class="was">R$ 149</span>
+        <span class="pr">R$ 119</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="coupon">
+  <input value="PIX5" />
+  <button style="color: var(--accent);">Aplicado ✓</button>
+</div>
+<div class="promo-msg">✓ Cupom PIX5 aplicado · –R$ 220,90</div>
+
+<div class="sum">
+  <div class="sum-row"><span class="k">Subtotal · 2 itens</span><span>R$ 4.418,00</span></div>
+  <div class="sum-row"><span class="k">Frete · SP</span><span>R$ 24,00</span></div>
+  <div class="sum-row"><span class="k">Desconto · PIX</span><span style="color: var(--accent);">– R$ 220,90</span></div>
+</div>
+
+<div class="reassure">
+  ↻ Troca em 7 dias · ↻ Pagou agora, sai amanhã · ↻ WhatsApp da loja sempre disponível
+</div>
+
+<div class="fab">
+  <div>
+    <div class="l">Total · PIX</div>
+    <div class="t">R$ 4.221,10</div>
+  </div>
+  <button class="btn acc">Pagar <span class="arr"></span></button>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Checkout — Thuram Cell</title>
+<meta name="viewport" content="width=1240">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_mock.css">
+<style>
+  .ch-block {
+    border: 1px solid var(--hair-strong);
+    background: var(--card);
+    margin-top: 18px;
+  }
+  .ch-block.done { background: var(--paper-2); border-color: var(--hair); }
+  .ch-block.active { border-color: var(--ink); }
+  .ch-bar {
+    display: grid; grid-template-columns: 40px 1fr auto; gap: 14px;
+    padding: 18px 24px; align-items: center;
+    border-bottom: 1px solid var(--hair);
+  }
+  .ch-block:not(.open) .ch-bar { border-bottom: 0; }
+  .ch-bar .nm { font-family: var(--mono); font-size: 13px; font-weight: 600; }
+  .ch-bar .nm.acc { color: var(--accent); }
+  .ch-bar .title { font-family: var(--display); font-size: 24px; line-height: 1.1; }
+  .ch-bar .sum { font-family: var(--mono); font-size: 11px; color: var(--subtle); letter-spacing: 0.06em; }
+  .ch-bar .edit { font-family: var(--mono); font-size: 11px; color: var(--accent); border-bottom: 1px solid var(--accent); padding-bottom: 2px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .ch-body { padding: 24px; }
+
+  label { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle); margin-bottom: 6px; }
+  input.fld, select.fld {
+    width: 100%; padding: 11px 12px;
+    border: 1px solid var(--hair-strong);
+    background: var(--paper);
+    font-family: var(--body); font-size: 14px;
+    outline: none;
+  }
+  input.fld:focus, select.fld:focus { border-color: var(--ink); }
+
+  .pay-tab { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; border: 1px solid var(--ink); margin-bottom: 24px; }
+  .pay-tab > div { padding: 14px 18px; border-right: 1px solid var(--hair-strong); cursor: pointer; }
+  .pay-tab > div:last-child { border-right: 0; }
+  .pay-tab > div.active { background: var(--ink); color: var(--paper); }
+  .pay-tab .pm { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .pay-tab .det { font-family: var(--mono); font-size: 10px; opacity: .7; margin-top: 4px; }
+
+  .summary-line { display: flex; justify-content: space-between; padding: 8px 0; font-family: var(--mono); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="top-strip"><div class="ts-row"><div class="left"><span>Compra segura · SSL</span></div><div class="right"><span>Dúvida? WhatsApp da loja</span></div></div></div>
+
+<header class="header" style="border-bottom: 1px solid var(--ink);">
+  <div class="wrap row">
+    <div class="logo">Thuram <em>Cell</em></div>
+    <div style="text-align: center;"><span class="mono" style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;">Pagamento · Pedido № TC-2026-000218</span></div>
+    <div style="text-align: right;"><a href="#" class="mono" style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--subtle);">← Voltar ao carrinho</a></div>
+  </div>
+</header>
+
+<section class="wrap" style="padding: 36px 36px 64px;">
+  <h1 class="display" style="font-size: 64px; line-height: 0.95; margin: 0 0 24px; max-width: 16ch;">
+    Finalize em <em style="color: var(--accent); font-style: italic;">três blocos.</em>
+  </h1>
+  <p class="mono" style="font-size: 11px; color: var(--subtle); letter-spacing: 0.08em; max-width: 60ch; margin-bottom: 32px;">SEM STEPPER, SEM SURPRESA. CADA BLOCO COLAPSA QUANDO COMPLETO. RESUMO À DIREITA, SEMPRE VISÍVEL.</p>
+
+  <div style="display: grid; grid-template-columns: 1fr 380px; gap: 56px; align-items: start;">
+
+    <!-- left: stack -->
+    <div>
+
+      <!-- block 1 — identification (done) -->
+      <div class="ch-block done">
+        <div class="ch-bar">
+          <div class="nm">01 ✓</div>
+          <div>
+            <div class="title display">Identificação</div>
+            <div class="sum">demo@thuramcell.com · CPF ••• .•••.•••-22 · 11 99999-9999</div>
+          </div>
+          <div class="edit">Editar</div>
+        </div>
+      </div>
+
+      <!-- block 2 — delivery (active) -->
+      <div class="ch-block active open">
+        <div class="ch-bar">
+          <div class="nm acc">02</div>
+          <div>
+            <div class="title display">Entrega</div>
+            <div class="sum">Selecione retirada ou envio</div>
+          </div>
+          <div></div>
+        </div>
+        <div class="ch-body">
+          <!-- option toggle -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--ink); margin-bottom: 22px;">
+            <div style="padding: 16px 18px; background: var(--ink); color: var(--paper); cursor: pointer;">
+              <div class="mono" style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;">Retira na loja</div>
+              <div class="mono" style="font-size: 10px; opacity: .7; margin-top: 4px;">Hoje · Pinheiros · Grátis</div>
+            </div>
+            <div style="padding: 16px 18px; cursor: pointer; border-left: 1px solid var(--hair-strong);">
+              <div class="mono" style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;">Receber em casa</div>
+              <div class="mono" style="font-size: 10px; color: var(--subtle); margin-top: 4px;">3–7 dias · a partir de R$ 24</div>
+            </div>
+          </div>
+
+          <!-- pickup details -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+            <div>
+              <label>Loja</label>
+              <select class="fld">
+                <option>Pinheiros · R. Cardeal Arcoverde, 1840 · SP</option>
+              </select>
+            </div>
+            <div>
+              <label>Quando retira</label>
+              <select class="fld">
+                <option>Hoje · até 19h</option>
+                <option>Amanhã · até 19h</option>
+                <option>Outra data…</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top: 20px; padding: 14px 16px; border: 1px dotted var(--hair-strong); background: var(--paper);">
+            <div class="mono" style="font-size: 11px; color: var(--subtle); letter-spacing: 0.08em;">↻ Você terá <strong style="color: var(--ink)">até 7 dias</strong> para retirar. Avisamos por WhatsApp quando o aparelho estiver pronto na loja.</div>
+          </div>
+
+          <button class="btn" style="margin-top: 22px;">Confirmar e avançar <span class="arr"></span></button>
+        </div>
+      </div>
+
+      <!-- block 3 — payment (collapsed) -->
+      <div class="ch-block open">
+        <div class="ch-bar">
+          <div class="nm" style="color: var(--mute);">03</div>
+          <div>
+            <div class="title display" style="color: var(--mute);">Pagamento</div>
+            <div class="sum">PIX · Cartão · PIX parcelado</div>
+          </div>
+          <div></div>
+        </div>
+        <div class="ch-body" style="opacity: .5; pointer-events: none;">
+          <div class="pay-tab">
+            <div class="active">
+              <div class="pm">PIX · –5%</div>
+              <div class="det">Aprovação em segundos</div>
+            </div>
+            <div>
+              <div class="pm">Cartão de crédito</div>
+              <div class="det">Em até 12× s/ juros</div>
+            </div>
+            <div>
+              <div class="pm">PIX parcelado</div>
+              <div class="det">Sem cartão · até 6×</div>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+            <div>
+              <label>Você pagará com PIX</label>
+              <div class="mono" style="font-size: 14px; padding: 11px 0;">R$ 4.221,10</div>
+            </div>
+            <div>
+              <label>Aprovação</label>
+              <div class="mono" style="font-size: 12px; padding: 13px 0; color: var(--subtle);">QR Code aparecerá na próxima etapa</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- right: sticky summary -->
+    <aside style="border: 1px solid var(--ink); background: var(--card); position: sticky; top: 16px;">
+      <div style="padding: 22px 24px 18px; border-bottom: 1px solid var(--hair); background: var(--ink); color: var(--paper);">
+        <div class="eyebrow" style="color: var(--accent-soft);">Resumo</div>
+        <div class="display" style="font-size: 32px; line-height: 1; margin-top: 6px; color: var(--paper);">R$ 4.221,10</div>
+        <div class="mono" style="font-size: 11px; opacity: .7; margin-top: 4px;">À vista · PIX · 5% OFF</div>
+      </div>
+
+      <div style="padding: 18px 24px;">
+        <!-- item 1 -->
+        <div style="display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: start; padding-bottom: 16px; border-bottom: 1px solid var(--hair);">
+          <div class="photo" style="aspect-ratio: 4/5;"></div>
+          <div>
+            <div class="mono" style="font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle);">Apple · № 001</div>
+            <div class="display" style="font-size: 16px; line-height: 1.1; margin-top: 2px;">iPhone 15 Pro Max</div>
+            <div class="mono" style="font-size: 10px; color: var(--mute); margin-top: 4px;">128 GB · Natural</div>
+          </div>
+          <div class="mono" style="font-size: 12px; font-weight: 600;">R$ 4.299</div>
+        </div>
+        <!-- item 2 -->
+        <div style="display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--hair);">
+          <div class="photo" style="aspect-ratio: 4/5;"></div>
+          <div>
+            <div class="mono" style="font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle);">Thuram · № 003</div>
+            <div class="display" style="font-size: 16px; line-height: 1.1; margin-top: 2px;">Capa MagSafe Clear</div>
+            <div class="mono" style="font-size: 10px; color: var(--mute); margin-top: 4px;">Transparente · iPhone 15 PM</div>
+          </div>
+          <div class="mono" style="font-size: 12px; font-weight: 600;">R$ 119</div>
+        </div>
+
+        <div style="margin-top: 14px;">
+          <div class="summary-line"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Subtotal</span><span>R$ 4.418,00</span></div>
+          <div class="summary-line"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Frete · retirada</span><span style="color: var(--accent);">Grátis</span></div>
+          <div class="summary-line"><span style="color: var(--subtle); text-transform: uppercase; letter-spacing: 0.1em;">Desconto · PIX</span><span style="color: var(--accent);">– R$ 220,90</span></div>
+        </div>
+      </div>
+
+      <div style="padding: 14px 24px 20px; border-top: 1px solid var(--hair); font-family: var(--mono); font-size: 11px; color: var(--subtle); letter-spacing: 0.04em; line-height: 1.65;">
+        Pagou agora, sai amanhã. Trocou em 7 dias, sem perguntas. Dúvida no caixa, atendemos pelo <a href="#" style="color: var(--accent); border-bottom: 1px solid var(--accent);">WhatsApp</a>.
+      </div>
+    </aside>
+  </div>
+</section>
+
+</body>
+</html>
