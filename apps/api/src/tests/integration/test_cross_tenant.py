@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.api.src.infrastructure.db.models import (
     Brand,
     Category,
+    InventoryLevel,
     Order,
     Product,
     ProductVariant,
@@ -32,8 +33,7 @@ async def store_a(db_session: AsyncSession) -> Store:
     tenant = Tenant(
         id=uuid4(),
         name="Alpha Corp",
-        domain="alpha.local",
-        api_secret_key="alpha-key-32chars-minimum-length",
+        slug="alpha-corp",
     )
     db_session.add(tenant)
     await db_session.flush()
@@ -82,9 +82,16 @@ async def store_a(db_session: AsyncSession) -> Store:
         name="Alpha Variant",
         sku="ALPHA-SKU",
         price=99.90,
-        stock=10,
     )
     db_session.add(variant)
+
+    inventory = InventoryLevel(
+        id=uuid4(),
+        variant_id=variant.id,
+        quantity=10,
+        reserved_quantity=0,
+    )
+    db_session.add(inventory)
 
     await db_session.commit()
     return store
@@ -96,8 +103,7 @@ async def store_b(db_session: AsyncSession) -> Store:
     tenant = Tenant(
         id=uuid4(),
         name="Beta Inc",
-        domain="beta.local",
-        api_secret_key="beta-key-32chars-minimum-length",
+        slug="beta-inc",
     )
     db_session.add(tenant)
     await db_session.flush()
@@ -136,9 +142,16 @@ async def store_b(db_session: AsyncSession) -> Store:
         name="Beta Variant",
         sku="BETA-SKU",
         price=199.90,
-        stock=20,
     )
     db_session.add(variant)
+
+    inventory = InventoryLevel(
+        id=uuid4(),
+        variant_id=variant.id,
+        quantity=20,
+        reserved_quantity=0,
+    )
+    db_session.add(inventory)
 
     await db_session.commit()
     return store
@@ -226,14 +239,14 @@ async def test_home_page_is_store_scoped(
     async with _client_for_store(store_a.slug) as client:
         resp = await client.get("/api/v1/public/home")
         data = resp.json()
-        featured_names = [p["name"] for p in data.get("featured", [])]
+        featured_names = [p["name"] for p in data.get("data", {}).get("featured_products", [])]
         assert "Alpha Product" in featured_names
         assert "Beta Product" not in featured_names
 
     async with _client_for_store(store_b.slug) as client:
         resp = await client.get("/api/v1/public/home")
         data = resp.json()
-        featured_names = [p["name"] for p in data.get("featured", [])]
+        featured_names = [p["name"] for p in data.get("data", {}).get("featured_products", [])]
         assert "Beta Product" not in featured_names
         assert "Alpha Product" not in featured_names
 
@@ -310,7 +323,7 @@ async def test_order_created_with_store_id(store_a: Store, db_session: AsyncSess
 async def test_orders_require_store_header(db_session: AsyncSession) -> None:
     """Order listing returns 400 without X-Store-Slug."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        resp = await client.get("/api/v1/orders")
+        resp = await client.get("/api/v1/customer/orders")
         assert resp.status_code == 400
 
 

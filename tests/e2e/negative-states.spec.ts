@@ -16,8 +16,8 @@ test.describe('Negative States', () => {
   });
 
   test('empty cart shows empty state with CTA', async ({ page }) => {
-    // Clear any persisted cart
-    await page.evaluate(() => localStorage.removeItem('thuram-cart'));
+    // Clear any persisted cart before the app reads it
+    await page.addInitScript(() => localStorage.removeItem('thuram-cart'));
     await page.goto('/carrinho');
 
     // Should show empty state
@@ -51,7 +51,8 @@ test.describe('Negative States', () => {
       data: { variant_id: variantId, quantity: 1 },
     });
 
-    await page.evaluate((id) => {
+    // Seed the persisted cart id before the app boots (correct origin)
+    await page.addInitScript((id) => {
       const stored = localStorage.getItem('thuram-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };

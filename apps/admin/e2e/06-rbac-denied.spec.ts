@@ -9,9 +9,9 @@ test.describe('RBAC denied', () => {
       test.skip();
       return;
     }
-    await page.goto('/login');
+    await page.goto('/admin/login');
     await page.getByLabel(/e-?mail/i).fill(email);
-    await page.getByLabel(/senha/i).fill(password);
+    await page.getByLabel('Senha', { exact: true }).fill(password);
     await page.getByRole('button', { name: /entrar|login/i }).click();
     await page.waitForURL((u) => !u.pathname.includes('/login'), { timeout: 10_000 });
     await page.goto('/admin/produtos');

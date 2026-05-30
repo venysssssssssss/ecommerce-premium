@@ -1,25 +1,23 @@
 import { test, expect } from './fixtures';
 
-test('change order status via kanban or detail', async ({ authedPage: page }) => {
-  await page.goto('/pedidos');
+test('change order status via kanban', async ({ authedPage: page }) => {
+  await page.goto('/admin/pedidos');
   await expect(page.getByRole('heading', { name: /pedidos/i }).first()).toBeVisible();
 
-  const firstRow = page.locator('[data-testid="order-row"], tbody tr, [role="article"]').first();
-  if (!(await firstRow.count())) {
-    test.skip(true, 'No orders to update');
-    return;
-  }
-  await firstRow.click();
+  // Kanban cards expose inline status-transition buttons. Wait for the board to
+  // load, then advance the first order that has an available transition.
+  const transitionBtn = page.locator('.card-admin .border-t button').first();
+  await transitionBtn.waitFor({ state: 'visible', timeout: 10_000 });
 
-  const statusSelect = page.locator('select[name*="status"], button[role="combobox"]').first();
-  if (await statusSelect.count()) {
-    if ((await statusSelect.evaluate((n) => n.tagName.toLowerCase())) === 'select') {
-      await statusSelect.selectOption({ index: 1 });
-    } else {
-      await statusSelect.click();
-      await page.getByRole('option').nth(1).click();
-    }
-    await page.getByRole('button', { name: /atualizar|salvar/i }).first().click();
-    await expect(page.getByText(/atualizad|sucesso/i).first()).toBeVisible({ timeout: 10_000 });
-  }
+  const [resp] = await Promise.all([
+    page.waitForResponse(
+      (r) => /\/admin\/orders\/.+\/status/.test(r.url()) && r.request().method() === 'PATCH',
+      { timeout: 10_000 },
+    ),
+    transitionBtn.click(),
+  ]);
+  expect(resp.status()).toBe(200);
+
+  // The board refetches after a successful transition.
+  await expect(page.getByRole('heading', { name: /pedidos/i }).first()).toBeVisible();
 });

@@ -12,8 +12,16 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+db_host = "localhost"
+try:
+    import socket
+    socket.gethostbyname("thuram-postgres")
+    db_host = "thuram-postgres"
+except socket.gaierror:
+    db_host = "localhost"
+
 os.environ["DATABASE_URL"] = (
-    "postgresql+asyncpg://thuram:thuram_secret_2026@thuram-postgres:5432/thuram_cell"
+    f"postgresql+asyncpg://thuram:thuram_secret_2026@{db_host}:5432/thuram_cell"
 )
 os.environ.setdefault("API_SECRET_KEY", "test-secret-key-for-unit-tests-32chars")
 
@@ -51,8 +59,7 @@ async def test_store(db_session: AsyncSession) -> str:
     tenant = Tenant(
         id=uuid4(),
         name="Test Tenant",
-        domain="test.local",
-        api_secret_key="test-key-32chars-min-length-here",
+        slug="test-tenant",
     )
     db_session.add(tenant)
     await db_session.flush()

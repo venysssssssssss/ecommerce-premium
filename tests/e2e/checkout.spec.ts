@@ -41,8 +41,8 @@ test.describe('Checkout PIX Flow', () => {
       data: { variant_id: variantId, quantity: 1 },
     });
 
-    // Set cartId in localStorage
-    await page.evaluate((id) => {
+    // Seed cartId before the app boots (correct origin)
+    await page.addInitScript((id) => {
       const stored = localStorage.getItem('thuram-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };
@@ -65,6 +65,10 @@ test.describe('Checkout PIX Flow', () => {
     const phoneInput = page.getByPlaceholder(/telefone/i);
     await phoneInput.fill('11999999999');
 
+    // Fill CPF (required by the form)
+    const documentInput = page.getByPlaceholder(/cpf ou cnpj/i);
+    await documentInput.fill('11144477735');
+
     // Shipping method: store pickup (default)
     await expect(page.getByText(/retirar na loja/i)).toBeVisible();
 
@@ -78,17 +82,16 @@ test.describe('Checkout PIX Flow', () => {
     // Select PIX (should be default)
     await expect(page.getByText(/pix/i).first()).toBeVisible();
 
-    // Click pay
-    const payBtn = page.getByRole('button', { name: /pagar/i });
+    // Click pay (submit button shows the total, e.g. "Pagar R$ 34,90")
+    const payBtn = page.getByRole('button', { name: /pagar\s+r\$/i });
     await payBtn.click();
 
     // Step 3: Confirmation
     await expect(page.getByText(/pedido confirmado/i)).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/registrado com sucesso/i)).toBeVisible();
 
-    // Should have order number
-    await expect(page.getByText(/#/)).toBeVisible() ||
-      expect(page.getByRole('strong')).toBeVisible();
+    // Should have an order number rendered (in a <strong> within the confirmation copy)
+    await expect(page.locator('strong').first()).toBeVisible();
   });
 
   test('checkout requires name and phone', async ({ page, request }) => {
@@ -115,7 +118,7 @@ test.describe('Checkout PIX Flow', () => {
       data: { variant_id: variantId, quantity: 1 },
     });
 
-    await page.evaluate((id) => {
+    await page.addInitScript((id) => {
       const stored = localStorage.getItem('thuram-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };
@@ -159,7 +162,7 @@ test.describe('Checkout PIX Flow', () => {
       data: { variant_id: variantId, quantity: 1 },
     });
 
-    await page.evaluate((id) => {
+    await page.addInitScript((id) => {
       const stored = localStorage.getItem('thuram-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };
