@@ -735,9 +735,135 @@ class Cart(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC) + timedelta(days=7),
     )
+    recovery_contacted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    recovery_contact_count: Mapped[int] = mapped_column(Integer, default=0)
 
     items: Mapped[list[CartItem]] = relationship(
         "CartItem", back_populates="cart", cascade="all, delete-orphan"
+    )
+
+
+class CartShareToken(Base):
+    __tablename__ = "cart_share_tokens"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    store_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), index=True
+    )
+    cart_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carts.id"), index=True
+    )
+    token: Mapped[str] = mapped_column(String(96), unique=True, index=True)
+    source: Mapped[str] = mapped_column(String(50), default="whatsapp", index=True)
+    snapshot: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    cart: Mapped[Cart] = relationship("Cart")
+    store: Mapped[Store] = relationship("Store")
+
+    __table_args__ = (
+        Index("ix_cart_share_store_token", "store_id", "token"),
+        Index("ix_cart_share_store_expires", "store_id", "expires_at"),
+    )
+
+
+class MessageTemplate(Base):
+    __tablename__ = "message_templates"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    store_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), index=True
+    )
+    key: Mapped[str] = mapped_column(String(100), index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    store: Mapped[Store] = relationship("Store")
+
+    __table_args__ = (
+        UniqueConstraint("store_id", "key", name="uq_message_template_store_key"),
+    )
+
+
+class CustomerConsent(Base):
+    __tablename__ = "customer_consents"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    store_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), index=True
+    )
+    user_id: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True
+    )
+    email: Mapped[str] = mapped_column(String(255), default="", index=True)
+    phone: Mapped[str] = mapped_column(String(50), default="", index=True)
+    channel: Mapped[str] = mapped_column(String(50), default="whatsapp", index=True)
+    opted_in: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str] = mapped_column(String(100), default="")
+    ip_address: Mapped[str] = mapped_column(String(100), default="")
+    request_id: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    store: Mapped[Store] = relationship("Store")
+    user: Mapped[User | None] = relationship("User")
+
+    __table_args__ = (
+        Index("ix_customer_consent_store_channel_user", "store_id", "channel", "user_id"),
+        Index("ix_customer_consent_store_channel_email", "store_id", "channel", "email"),
+    )
+
+
+class AdminActionDismissal(Base):
+    __tablename__ = "admin_action_dismissals"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    store_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), index=True
+    )
+    action_id: Mapped[str] = mapped_column(String(120), index=True)
+    status: Mapped[str] = mapped_column(String(40), default="dismissed")
+    dismissed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    created_by: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+
+    store: Mapped[Store] = relationship("Store")
+    user: Mapped[User | None] = relationship("User")
+
+    __table_args__ = (
+        UniqueConstraint("store_id", "action_id", name="uq_admin_action_dismissal"),
+        Index("ix_admin_action_dismissal_store_status", "store_id", "status"),
     )
 
 

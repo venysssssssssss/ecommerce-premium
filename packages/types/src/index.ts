@@ -86,6 +86,15 @@ export interface ProductImage {
   is_primary: boolean;
 }
 
+export interface FlashPixCampaign {
+  id: string;
+  name: string;
+  discount_percent: number;
+  discounted_price: number;
+  coupon_code: string;
+  ends_at: string;
+}
+
 export interface ProductVariant {
   id: string;
   sku: string;
@@ -125,6 +134,7 @@ export interface Product {
   category: Category | null;
   min_price: number;
   min_promotional_price: number | null;
+  flash_pix?: FlashPixCampaign | null;
   total_stock: number;
   variants: ProductVariant[];
   images: ProductImage[];
@@ -160,6 +170,17 @@ export interface Cart {
   items: CartItem[];
   created_at: string;
   updated_at: string;
+}
+
+export interface SharedCart {
+  token: string;
+  source: string;
+  expires_at: string;
+  cart: Cart;
+  share_url: string;
+  checkout_url: string;
+  message: string;
+  whatsapp_url: string;
 }
 
 // ---- Orders ----
@@ -349,6 +370,7 @@ export interface CheckoutCompleteResponse {
   pix_qr_code_url: string | null;
   boleto_url: string | null;
   redirect_url: string | null;
+  expires_at?: string | null;
   created_at: string;
 }
 
