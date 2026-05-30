@@ -1,15 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Shield, Save, RotateCcw, Check } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Shield, RotateCcw, Check, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
-import { ALL_PERMISSIONS, ROLE_PERMISSIONS, type Permission } from '@/hooks/usePermission';
+import { ALL_PERMISSIONS, type Permission } from '@/hooks/usePermission';
 import { PermissionGate } from '@/hooks/usePermission';
+import { api } from '@/lib/api';
 
 const ROLES = ['owner', 'admin', 'manager', 'editor', 'support', 'viewer'] as const;
 type RoleKey = (typeof ROLES)[number];
 
-const ROLE_LABELS: Record<RoleKey, string> = {
+const ROLE_LABELS: Record<string, string> = {
   owner: 'Owner',
   admin: 'Admin',
   manager: 'Manager',
@@ -31,70 +32,101 @@ const PERM_LABELS: Record<Permission, string> = {
   manage_users: 'Gerenciar Usuários',
 };
 
-const STORAGE_KEY = 'thuram_admin_permission_matrix';
-
-type Matrix = Record<RoleKey, Record<Permission, boolean>>;
-
-function defaultMatrix(): Matrix {
-  const m = {} as Matrix;
-  for (const r of ROLES) {
-    const seed = (ROLE_PERMISSIONS as any)[r] as readonly Permission[] | undefined;
-    const seedSet = new Set<Permission>(seed || []);
-    m[r] = {} as Record<Permission, boolean>;
-    for (const p of ALL_PERMISSIONS) m[r][p] = r === 'owner' || r === 'admin' ? true : seedSet.has(p);
-  }
-  // owner always full
-  for (const p of ALL_PERMISSIONS) m.owner[p] = true;
-  return m;
+interface PermissionMatrixItem {
+  permission: string;
+  default: boolean;
+  granted: boolean;
+  override: boolean;
 }
 
-function loadMatrix(): Matrix {
-  if (typeof window === 'undefined') return defaultMatrix();
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultMatrix();
-    const parsed = JSON.parse(raw) as Matrix;
-    // ensure all keys
-    for (const r of ROLES) {
-      parsed[r] = parsed[r] || ({} as Record<Permission, boolean>);
-      for (const p of ALL_PERMISSIONS) if (parsed[r][p] == null) parsed[r][p] = false;
-    }
-    for (const p of ALL_PERMISSIONS) parsed.owner[p] = true;
-    return parsed;
-  } catch {
-    return defaultMatrix();
-  }
+interface RoleMatrixItem {
+  role: string;
+  editable: boolean;
+  permissions: PermissionMatrixItem[];
 }
 
 export default function PermissoesPage() {
   const toast = useToast();
-  const [matrix, setMatrix] = useState<Matrix>(() => defaultMatrix());
-  const [dirty, setDirty] = useState(false);
+  const qc = useQueryClient();
 
-  useEffect(() => {
-    setMatrix(loadMatrix());
-  }, []);
+  const { data: matrixData, isLoading, isError, refetch } = useQuery<{ data: RoleMatrixItem[] }>({
+    queryKey: ['admin', 'roles'],
+    queryFn: () => api.get('/admin/roles'),
+  });
 
-  function toggle(role: RoleKey, perm: Permission) {
-    if (role === 'owner') return; // owner locked full
-    setMatrix((m) => ({ ...m, [role]: { ...m[role], [perm]: !m[role][perm] } }));
-    setDirty(true);
+  const toggleMutation = useMutation({
+    mutationFn: ({ role, perm, granted, isDefault }: { role: string; perm: string; granted: boolean; isDefault: boolean }) => {
+      if (granted === isDefault) {
+        return api.delete(`/admin/roles/${role}/permissions/${perm}`);
+      } else {
+        return api.patch(`/admin/roles/${role}/permissions`, { permission: perm, granted });
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'roles'] });
+      toast.success('Permissão atualizada');
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: (role: string) => api.delete(`/admin/roles/${role}/permissions`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'roles'] });
+      toast.success('Matriz de permissões resetada para padrões');
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  function handleToggle(role: string, perm: string, currentGranted: boolean, isDefault: boolean) {
+    if (role === 'owner') return;
+    toggleMutation.mutate({
+      role,
+      perm,
+      granted: !currentGranted,
+      isDefault,
+    });
   }
 
-  function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(matrix));
-    setDirty(false);
-    toast.success('Matriz de permissões salva');
+  function handleResetAll() {
+    if (!confirm('Deseja restaurar as permissões de todos os papéis para o padrão original?')) return;
+    
+    // Reset all editable roles sequentially
+    const editableRoles = matrixData?.data.filter(r => r.role !== 'owner') ?? [];
+    Promise.all(editableRoles.map(r => api.delete(`/admin/roles/${r.role}/permissions`)))
+      .then(() => {
+        qc.invalidateQueries({ queryKey: ['admin', 'roles'] });
+        toast.success('Todos os papéis restaurados para o padrão');
+      })
+      .catch((err) => {
+        toast.error(err.message || 'Erro ao restaurar padrões');
+      });
   }
 
-  function reset() {
-    if (!confirm('Restaurar valores padrão?')) return;
-    const def = defaultMatrix();
-    setMatrix(def);
-    localStorage.removeItem(STORAGE_KEY);
-    setDirty(false);
-    toast.success('Padrões restaurados');
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center p-12 text-[#A0A0A0]">
+        <Loader2 className="h-8 w-8 animate-spin text-gold mb-4" />
+        <p className="text-sm">Carregando permissões...</p>
+      </div>
+    );
   }
+
+  if (isError) {
+    return (
+      <div className="card-admin p-8 text-center">
+        <p className="text-sm text-red-400 mb-3">Erro ao carregar matriz de permissões</p>
+        <button
+          onClick={() => refetch()}
+          className="px-4 py-2 bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg text-sm hover:border-gold"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    );
+  }
+
+  const roleMatrices = matrixData?.data ?? [];
 
   return (
     <PermissionGate permission="manage_users" fallback={<p className="text-[#A0A0A0]">Sem permissão</p>}>
@@ -104,24 +136,15 @@ export default function PermissoesPage() {
             <Shield className="h-6 w-6 text-gold" />
             <div>
               <h1 className="text-2xl font-bold">Matriz de Permissões</h1>
-              <p className="text-xs text-[#A0A0A0]">Configure quais papéis acessam cada recurso</p>
+              <p className="text-xs text-[#A0A0A0]">Configure quais papéis acessam cada recurso da loja</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={reset}
-              className="inline-flex items-center gap-1 px-3 py-2 bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg text-xs text-[#A0A0A0] hover:text-[#F5F5F5]"
-            >
-              <RotateCcw className="h-3 w-3" /> Restaurar padrão
-            </button>
-            <button
-              onClick={save}
-              disabled={!dirty}
-              className="inline-flex items-center gap-1 px-3 py-2 bg-gold text-[#0A0A0A] rounded-lg text-xs font-semibold disabled:opacity-50"
-            >
-              <Save className="h-3 w-3" /> Salvar
-            </button>
-          </div>
+          <button
+            onClick={handleResetAll}
+            className="inline-flex items-center gap-1 px-3 py-2 bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg text-xs text-[#A0A0A0] hover:text-[#F5F5F5] transition-colors"
+          >
+            <RotateCcw className="h-3 w-3" /> Restaurar todos os padrões
+          </button>
         </div>
 
         <div className="card-admin overflow-hidden">
@@ -130,9 +153,9 @@ export default function PermissoesPage() {
               <thead>
                 <tr className="border-b border-[#2E2E2E] bg-[#0A0A0A]/40">
                   <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase text-left">Permissão</th>
-                  {ROLES.map((r) => (
-                    <th key={r} className="px-3 py-3 text-xs font-medium uppercase text-center text-gold">
-                      {ROLE_LABELS[r]}
+                  {roleMatrices.map((rm) => (
+                    <th key={rm.role} className="px-3 py-3 text-xs font-medium uppercase text-center text-gold">
+                      {ROLE_LABELS[rm.role] || rm.role}
                     </th>
                   ))}
                 </tr>
@@ -141,18 +164,27 @@ export default function PermissoesPage() {
                 {ALL_PERMISSIONS.map((p) => (
                   <tr key={p} className="border-b border-[#2E2E2E] hover:bg-surface/30">
                     <td className="px-4 py-3 text-sm">{PERM_LABELS[p]}</td>
-                    {ROLES.map((r) => {
-                      const checked = matrix[r]?.[p] ?? false;
-                      const locked = r === 'owner';
+                    {roleMatrices.map((rm) => {
+                      const permItem = rm.permissions.find((item) => item.permission === p);
+                      const checked = permItem?.granted ?? false;
+                      const isDefault = permItem?.default ?? false;
+                      const hasOverride = permItem?.override ?? false;
+                      const locked = rm.role === 'owner';
+                      
                       return (
-                        <td key={r} className="px-3 py-3 text-center">
+                        <td key={rm.role} className="px-3 py-3 text-center">
                           <button
-                            onClick={() => toggle(r, p)}
-                            disabled={locked}
+                            onClick={() => handleToggle(rm.role, p, checked, isDefault)}
+                            disabled={locked || toggleMutation.isPending}
+                            title={`${hasOverride ? 'Personalizado (Override)' : 'Padrão'}`}
                             className={`w-6 h-6 rounded-md border transition-all inline-flex items-center justify-center ${
                               checked
-                                ? 'bg-gold border-gold text-[#0A0A0A]'
-                                : 'bg-[#1A1A1A] border-[#2E2E2E] text-[#A0A0A0]'
+                                ? hasOverride
+                                  ? 'bg-gold border-gold text-[#0A0A0A] ring-1 ring-gold/45'
+                                  : 'bg-gold border-gold text-[#0A0A0A]'
+                                : hasOverride
+                                  ? 'bg-[#1A1A1A] border-gold/40 text-[#A0A0A0]'
+                                  : 'bg-[#1A1A1A] border-[#2E2E2E] text-[#A0A0A0]'
                             } ${locked ? 'opacity-60 cursor-not-allowed' : 'hover:border-gold'}`}
                           >
                             {checked && <Check className="h-3 w-3" />}
@@ -168,7 +200,7 @@ export default function PermissoesPage() {
         </div>
 
         <p className="mt-4 text-xs text-[#A0A0A0]">
-          Owner sempre tem acesso total. Mudanças aplicam-se localmente até o backend RBAC dinâmico estar disponível.
+          Owner sempre tem acesso total. Quadrados com bordas destacadas indicam que a permissão foi personalizada (override) especificamente para este papel no seu tenant.
         </p>
       </div>
     </PermissionGate>
