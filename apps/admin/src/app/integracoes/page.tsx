@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Check,
@@ -12,6 +12,12 @@ import {
   Trash2,
   Webhook as WebhookIcon,
   X,
+  CreditCard,
+  Mail,
+  Smartphone,
+  CheckCircle,
+  XCircle,
+  Loader2,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -68,7 +74,7 @@ function isValidUrl(value: string): boolean {
 export default function IntegracoesPage() {
   const toast = useToast();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<'webhooks' | 'keys'>('webhooks');
+  const [tab, setTab] = useState<'services' | 'webhooks' | 'keys'>('services');
 
   const [showWhForm, setShowWhForm] = useState(false);
   const [whUrl, setWhUrl] = useState('');
@@ -85,6 +91,125 @@ export default function IntegracoesPage() {
     { type: 'webhook' | 'key'; id: string; label: string } | null
   >(null);
 
+  // --- Provider Integrations (Services) ---
+  const [activeModal, setActiveModal] = useState<'stripe' | 'mercadopago' | 'email' | 'whatsapp' | null>(null);
+  const [testingConnection, setTestingConnection] = useState<string | null>(null);
+
+  // Stripe form state
+  const [stripeEnabled, setStripeEnabled] = useState(false);
+  const [stripeKey, setStripeKey] = useState('');
+  const [stripeSim, setStripeSim] = useState(true);
+
+  // Mercado Pago form state
+  const [mpEnabled, setMpEnabled] = useState(false);
+  const [mpToken, setMpToken] = useState('');
+  const [mpPublicKey, setMpPublicKey] = useState('');
+  const [mpPixKey, setMpPixKey] = useState('');
+  const [mpPixKeyType, setMpPixKeyType] = useState('random');
+
+  // SMTP form state
+  const [smtpHost, setSmtpHost] = useState('');
+  const [smtpPort, setSmtpPort] = useState('587');
+  const [smtpUser, setSmtpUser] = useState('');
+  const [smtpPass, setSmtpPass] = useState('');
+  const [smtpFromEmail, setSmtpFromEmail] = useState('');
+  const [smtpFromName, setSmtpFromName] = useState('');
+
+  // WhatsApp form state
+  const [waEnabled, setWaEnabled] = useState(false);
+  const [waNumber, setWaNumber] = useState('');
+
+  const settingsQuery = useQuery<{ data: any }>({
+    queryKey: ['store-settings'],
+    queryFn: () => api.get('/admin/settings'),
+  });
+
+  const settings = settingsQuery.data?.data?.settings ?? {};
+
+  useEffect(() => {
+    if (settingsQuery.data?.data?.settings) {
+      const s = settingsQuery.data.data.settings;
+      setStripeEnabled(!!s.card_gateway_enabled);
+      setStripeKey(s.card_gateway_api_key || '');
+      setStripeSim(s.simulation_mode !== false);
+
+      setMpEnabled(!!s.mercado_pago_enabled);
+      setMpToken(s.mercado_pago_access_token || '');
+      setMpPublicKey(s.mercado_pago_public_key || '');
+      setMpPixKey(s.pix_key || '');
+      setMpPixKeyType(s.pix_key_type || 'random');
+
+      setSmtpHost(s.smtp_host || '');
+      setSmtpPort(String(s.smtp_port || '587'));
+      setSmtpUser(s.smtp_user || '');
+      setSmtpPass(s.smtp_password || '');
+      setSmtpFromEmail(s.smtp_from_email || '');
+      setSmtpFromName(s.smtp_from_name || '');
+
+      setWaEnabled(!!s.whatsapp_enabled);
+      setWaNumber(s.whatsapp_number || '');
+    }
+  }, [settingsQuery.data]);
+
+  const saveSettings = useMutation({
+    mutationFn: (body: Record<string, unknown>) => api.patch('/admin/settings', body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['store-settings'] });
+      toast.success('Configuração atualizada com sucesso!');
+      setActiveModal(null);
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  async function handleTestConnection(type: 'payment' | 'mercadopago' | 'email') {
+    setTestingConnection(type);
+    try {
+      await api.get(`/admin/settings/${type}/test`);
+      toast.success('Conexão estabelecida com sucesso!');
+    } catch (err: any) {
+      toast.error(err.message || 'Falha na conexão');
+    } finally {
+      setTestingConnection(null);
+    }
+  }
+
+  function handleSaveStripe() {
+    saveSettings.mutate({
+      card_gateway_enabled: stripeEnabled,
+      card_gateway_api_key: stripeKey,
+      simulation_mode: stripeSim,
+    });
+  }
+
+  function handleSaveMercadoPago() {
+    saveSettings.mutate({
+      mercado_pago_enabled: mpEnabled,
+      mercado_pago_access_token: mpToken,
+      mercado_pago_public_key: mpPublicKey,
+      pix_key: mpPixKey,
+      pix_key_type: mpPixKeyType,
+    });
+  }
+
+  function handleSaveSmtp() {
+    saveSettings.mutate({
+      smtp_host: smtpHost,
+      smtp_port: Number(smtpPort),
+      smtp_user: smtpUser,
+      smtp_password: smtpPass,
+      smtp_from_email: smtpFromEmail,
+      smtp_from_name: smtpFromName,
+    });
+  }
+
+  function handleSaveWhatsApp() {
+    saveSettings.mutate({
+      whatsapp_enabled: waEnabled,
+      whatsapp_number: waNumber,
+    });
+  }
+
+  // --- Webhooks & Keys ---
   const webhooksQuery = useQuery<{ data: Webhook[] }>({
     queryKey: ['admin', 'webhooks'],
     queryFn: () => api.get('/admin/webhooks'),
@@ -219,6 +344,16 @@ export default function IntegracoesPage() {
 
         <div className="flex gap-2 mb-6 border-b border-[#2E2E2E]">
           <button
+            onClick={() => setTab('services')}
+            className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
+              tab === 'services'
+                ? 'text-gold border-gold'
+                : 'text-[#A0A0A0] border-transparent hover:text-[#F5F5F5]'
+            }`}
+          >
+            <Plug className="h-4 w-4 inline mr-1" /> Provedores
+          </button>
+          <button
             onClick={() => setTab('webhooks')}
             className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
               tab === 'webhooks'
@@ -239,6 +374,436 @@ export default function IntegracoesPage() {
             <Key className="h-4 w-4 inline mr-1" /> API Keys ({keys.length})
           </button>
         </div>
+
+        {tab === 'services' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+              {/* Card: Stripe */}
+              <div className="card-admin p-6 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <CreditCard className="h-6 w-6 text-gold" />
+                      <h2 className="text-base font-bold">Stripe</h2>
+                    </div>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                      stripeEnabled && stripeKey
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        : 'bg-neutral-800 text-neutral-400 border-neutral-700'
+                    }`}>
+                      {stripeEnabled && stripeKey ? 'Conectado' : 'Desconectado'}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[#A0A0A0] mb-4">
+                    Processamento global de cartões de crédito/débito e gestão de assinaturas recorrentes SaaS.
+                  </p>
+                </div>
+                <div className="flex justify-end gap-2 mt-4">
+                  <button
+                    onClick={() => handleTestConnection('payment')}
+                    disabled={testingConnection !== null || !stripeKey}
+                    className="px-3 py-1.5 bg-[#1E1E1E] text-xs font-semibold text-[#A0A0A0] hover:text-[#F5F5F5] rounded-lg border border-[#2E2E2E] transition-all disabled:opacity-50"
+                  >
+                    {testingConnection === 'payment' ? 'Testando...' : 'Testar conexão'}
+                  </button>
+                  <button
+                    onClick={() => setActiveModal('stripe')}
+                    className="px-4 py-1.5 bg-gold text-[#0A0A0A] text-xs font-bold rounded-lg hover:shadow-gold transition-all"
+                  >
+                    Configurar
+                  </button>
+                </div>
+              </div>
+
+              {/* Card: Mercado Pago */}
+              <div className="card-admin p-6 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <CreditCard className="h-6 w-6 text-gold" />
+                      <h2 className="text-base font-bold">Mercado Pago</h2>
+                    </div>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                      mpEnabled && mpToken
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        : 'bg-neutral-800 text-neutral-400 border-neutral-700'
+                    }`}>
+                      {mpEnabled && mpToken ? 'Conectado' : 'Desconectado'}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[#A0A0A0] mb-4">
+                    Integração focada no mercado brasileiro, com suporte completo para Pix com QR code e boletos bancários.
+                  </p>
+                </div>
+                <div className="flex justify-end gap-2 mt-4">
+                  <button
+                    onClick={() => handleTestConnection('mercadopago')}
+                    disabled={testingConnection !== null || !mpToken}
+                    className="px-3 py-1.5 bg-[#1E1E1E] text-xs font-semibold text-[#A0A0A0] hover:text-[#F5F5F5] rounded-lg border border-[#2E2E2E] transition-all disabled:opacity-50"
+                  >
+                    {testingConnection === 'mercadopago' ? 'Testando...' : 'Testar conexão'}
+                  </button>
+                  <button
+                    onClick={() => setActiveModal('mercadopago')}
+                    className="px-4 py-1.5 bg-gold text-[#0A0A0A] text-xs font-bold rounded-lg hover:shadow-gold transition-all"
+                  >
+                    Configurar
+                  </button>
+                </div>
+              </div>
+
+              {/* Card: SMTP E-mail */}
+              <div className="card-admin p-6 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <Mail className="h-6 w-6 text-gold" />
+                      <h2 className="text-base font-bold">SMTP E-mail</h2>
+                    </div>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                      smtpHost
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        : 'bg-neutral-800 text-neutral-400 border-neutral-700'
+                    }`}>
+                      {smtpHost ? 'Conectado' : 'Desconectado'}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[#A0A0A0] mb-4">
+                    Configuração de servidor SMTP próprio para envio de e-mails transacionais (pedido criado, pago, etc.).
+                  </p>
+                </div>
+                <div className="flex justify-end gap-2 mt-4">
+                  <button
+                    onClick={() => handleTestConnection('email')}
+                    disabled={testingConnection !== null || !smtpHost}
+                    className="px-3 py-1.5 bg-[#1E1E1E] text-xs font-semibold text-[#A0A0A0] hover:text-[#F5F5F5] rounded-lg border border-[#2E2E2E] transition-all disabled:opacity-50"
+                  >
+                    {testingConnection === 'email' ? 'Testando...' : 'Testar conexão'}
+                  </button>
+                  <button
+                    onClick={() => setActiveModal('email')}
+                    className="px-4 py-1.5 bg-gold text-[#0A0A0A] text-xs font-bold rounded-lg hover:shadow-gold transition-all"
+                  >
+                    Configurar
+                  </button>
+                </div>
+              </div>
+
+              {/* Card: WhatsApp */}
+              <div className="card-admin p-6 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <Smartphone className="h-6 w-6 text-gold" />
+                      <h2 className="text-base font-bold">WhatsApp</h2>
+                    </div>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                      waEnabled && waNumber
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        : 'bg-neutral-800 text-neutral-400 border-neutral-700'
+                    }`}>
+                      {waEnabled && waNumber ? 'Conectado' : 'Desconectado'}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[#A0A0A0] mb-4">
+                    Notificações instantâneas no celular dos clientes sobre status de pedidos e carrinhos abandonados.
+                  </p>
+                </div>
+                <div className="flex justify-end gap-2 mt-4">
+                  <button
+                    onClick={() => setActiveModal('whatsapp')}
+                    className="px-4 py-1.5 bg-gold text-[#0A0A0A] text-xs font-bold rounded-lg hover:shadow-gold transition-all"
+                  >
+                    Configurar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Config Modals */}
+            {activeModal === 'stripe' && (
+              <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" role="dialog">
+                <div className="bg-[#141414] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md shadow-2xl">
+                  <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-lg font-bold text-gold">Configurar Stripe</h3>
+                    <button onClick={() => setActiveModal(null)} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-[#F5F5F5]">Habilitar Stripe</p>
+                        <p className="text-xs text-[#A0A0A0]">Processar pagamentos com cartão</p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" className="sr-only peer" checked={stripeEnabled} onChange={(e) => setStripeEnabled(e.target.checked)} />
+                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-[#2E2E2E]" />
+                      </label>
+                    </div>
+                    <div>
+                      <label className="block text-xs text-[#A0A0A0] mb-1">Stripe Secret Key</label>
+                      <input
+                        type="password"
+                        value={stripeKey}
+                        onChange={(e) => setStripeKey(e.target.value)}
+                        placeholder="sk_live_..."
+                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between border-t border-[#2E2E2E] pt-4">
+                      <div>
+                        <p className="text-sm font-semibold text-[#F5F5F5]">Modo Simulação</p>
+                        <p className="text-xs text-[#A0A0A0]">Transações de teste fictícias</p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" className="sr-only peer" checked={stripeSim} onChange={(e) => setStripeSim(e.target.checked)} />
+                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-[#2E2E2E]" />
+                      </label>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 mt-6 border-t border-[#2E2E2E] pt-4">
+                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]">
+                      Cancelar
+                    </button>
+                    <button
+                      onClick={handleSaveStripe}
+                      disabled={saveSettings.isPending}
+                      className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all"
+                    >
+                      {saveSettings.isPending ? 'Salvando...' : 'Salvar'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeModal === 'mercadopago' && (
+              <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" role="dialog">
+                <div className="bg-[#141414] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md shadow-2xl">
+                  <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-lg font-bold text-gold">Configurar Mercado Pago</h3>
+                    <button onClick={() => setActiveModal(null)} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-[#F5F5F5]">Habilitar Mercado Pago</p>
+                        <p className="text-xs text-[#A0A0A0]">Processar Pix e boletos</p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" className="sr-only peer" checked={mpEnabled} onChange={(e) => setMpEnabled(e.target.checked)} />
+                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-[#2E2E2E]" />
+                      </label>
+                    </div>
+                    <div>
+                      <label className="block text-xs text-[#A0A0A0] mb-1">Access Token</label>
+                      <input
+                        type="password"
+                        value={mpToken}
+                        onChange={(e) => setMpToken(e.target.value)}
+                        placeholder="APP_USR-..."
+                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-[#A0A0A0] mb-1">Public Key</label>
+                      <input
+                        type="text"
+                        value={mpPublicKey}
+                        onChange={(e) => setMpPublicKey(e.target.value)}
+                        placeholder="APP_USR-..."
+                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                      />
+                    </div>
+                    <div className="border-t border-[#2E2E2E] pt-3 mt-3">
+                      <p className="text-xs font-semibold text-gold mb-2">Dados Pix da Loja</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] text-[#A0A0A0] mb-1">Tipo da Chave</label>
+                          <select
+                            value={mpPixKeyType}
+                            onChange={(e) => setMpPixKeyType(e.target.value)}
+                            className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none"
+                          >
+                            <option value="random">Aleatória</option>
+                            <option value="cpf">CPF</option>
+                            <option value="cnpj">CNPJ</option>
+                            <option value="email">E-mail</option>
+                            <option value="phone">Telefone</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-[#A0A0A0] mb-1">Chave Pix</label>
+                          <input
+                            type="text"
+                            value={mpPixKey}
+                            onChange={(e) => setMpPixKey(e.target.value)}
+                            placeholder="Sua chave Pix"
+                            className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 mt-6 border-t border-[#2E2E2E] pt-4">
+                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]">
+                      Cancelar
+                    </button>
+                    <button
+                      onClick={handleSaveMercadoPago}
+                      disabled={saveSettings.isPending}
+                      className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all"
+                    >
+                      {saveSettings.isPending ? 'Salvando...' : 'Salvar'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeModal === 'email' && (
+              <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" role="dialog">
+                <div className="bg-[#141414] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md shadow-2xl">
+                  <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-lg font-bold text-gold">Configurar SMTP E-mail</h3>
+                    <button onClick={() => setActiveModal(null)} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="col-span-2">
+                        <label className="block text-xs text-[#A0A0A0] mb-1">Servidor SMTP</label>
+                        <input
+                          type="text"
+                          value={smtpHost}
+                          onChange={(e) => setSmtpHost(e.target.value)}
+                          placeholder="smtp.exemplo.com"
+                          className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-[#A0A0A0] mb-1">Porta</label>
+                        <input
+                          type="number"
+                          value={smtpPort}
+                          onChange={(e) => setSmtpPort(e.target.value)}
+                          placeholder="587"
+                          className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs text-[#A0A0A0] mb-1">Usuário / E-mail</label>
+                      <input
+                        type="text"
+                        value={smtpUser}
+                        onChange={(e) => setSmtpUser(e.target.value)}
+                        placeholder="usuario@exemplo.com"
+                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-[#A0A0A0] mb-1">Senha</label>
+                      <input
+                        type="password"
+                        value={smtpPass}
+                        onChange={(e) => setSmtpPass(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 border-t border-[#2E2E2E] pt-3 mt-3">
+                      <div>
+                        <label className="block text-xs text-[#A0A0A0] mb-1">E-mail Remetente</label>
+                        <input
+                          type="email"
+                          value={smtpFromEmail}
+                          onChange={(e) => setSmtpFromEmail(e.target.value)}
+                          placeholder="no-reply@loja.com"
+                          className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-[#A0A0A0] mb-1">Nome Remetente</label>
+                        <input
+                          type="text"
+                          value={smtpFromName}
+                          onChange={(e) => setSmtpFromName(e.target.value)}
+                          placeholder="Minha Loja"
+                          className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 mt-6 border-t border-[#2E2E2E] pt-4">
+                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]">
+                      Cancelar
+                    </button>
+                    <button
+                      onClick={handleSaveSmtp}
+                      disabled={saveSettings.isPending}
+                      className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all"
+                    >
+                      {saveSettings.isPending ? 'Salvando...' : 'Salvar'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeModal === 'whatsapp' && (
+              <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" role="dialog">
+                <div className="bg-[#141414] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md shadow-2xl">
+                  <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-lg font-bold text-gold">Configurar WhatsApp</h3>
+                    <button onClick={() => setActiveModal(null)} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-[#F5F5F5]">Habilitar WhatsApp</p>
+                        <p className="text-xs text-[#A0A0A0]">Disparar mensagens de carrinho e status</p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" className="sr-only peer" checked={waEnabled} onChange={(e) => setWaEnabled(e.target.checked)} />
+                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-[#2E2E2E]" />
+                      </label>
+                    </div>
+                    <div>
+                      <label className="block text-xs text-[#A0A0A0] mb-1">Número de Telefone</label>
+                      <input
+                        type="text"
+                        value={waNumber}
+                        onChange={(e) => setWaNumber(e.target.value)}
+                        placeholder="5511999999999"
+                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                      />
+                      <p className="text-[10px] text-[#A0A0A0] mt-1">Insira com código do país (DDI) e código de área (DDD). Ex: 5511999999999</p>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 mt-6 border-t border-[#2E2E2E] pt-4">
+                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]">
+                      Cancelar
+                    </button>
+                    <button
+                      onClick={handleSaveWhatsApp}
+                      disabled={saveSettings.isPending}
+                      className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all"
+                    >
+                      {saveSettings.isPending ? 'Salvando...' : 'Salvar'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {tab === 'webhooks' && (
           <div>

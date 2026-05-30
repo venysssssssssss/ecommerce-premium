@@ -32,8 +32,8 @@ describe('rbac', () => {
     expect(canAccessRoute('editor', '/produtos')).toBe(true);
   });
 
-  it('owner sees 17 nav items', () => {
-    expect(getNavItemsForRole('owner').length).toBe(17);
+  it('owner sees 18 nav items', () => {
+    expect(getNavItemsForRole('owner').length).toBe(18);
   });
 
   it('support sees orders and customers', () => {

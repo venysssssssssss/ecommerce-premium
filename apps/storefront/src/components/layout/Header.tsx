@@ -1,27 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Search, ShoppingCart, User, Menu, X } from 'lucide-react';
+import { Search, ShoppingCart, User, Menu, X, Heart } from 'lucide-react';
 import { useCartStore } from '@/lib/store';
+import { useWishlistStore } from '@/lib/wishlist-store';
 import { useStoreConfig } from '@/components/layout/Providers';
+import { SearchOverlay } from '@/components/layout/SearchOverlay';
 
 export function Header() {
-  const router = useRouter();
   const config = useStoreConfig();
   const itemCount = useCartStore((s) => s.itemCount());
-  const [searchValue, setSearchValue] = useState('');
+  const wishlistCount = useWishlistStore((s) => s.items.length);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = searchValue.trim();
-    if (trimmed) {
-      router.push(`/produtos?q=${encodeURIComponent(trimmed)}`);
-      setMobileMenuOpen(false);
-    }
-  };
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const whatsapp = config.merch.whatsapp;
 
@@ -53,27 +45,16 @@ export function Header() {
               </span>
             </Link>
 
-            {/* Search — desktop */}
-            <form
-              onSubmit={handleSearch}
-              className="hidden md:flex"
-              role="search"
+            {/* Search — desktop (opens overlay) */}
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="hidden md:flex items-center gap-2 input-editorial w-full text-sm text-mute hover:border-accent/50 transition-colors"
+              aria-label="Abrir busca"
             >
-              <div className="relative w-full">
-                <label htmlFor="header-search" className="sr-only">
-                  Buscar produtos
-                </label>
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-mute" aria-hidden="true" />
-                <input
-                  id="header-search"
-                  type="search"
-                  value={searchValue}
-                  onChange={(e) => setSearchValue(e.target.value)}
-                  placeholder="Buscar produtos..."
-                  className="input-editorial pl-10 w-full text-sm"
-                />
-              </div>
-            </form>
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <span>Buscar produtos...</span>
+            </button>
 
             {/* Right Actions */}
             <div className="flex items-center justify-end gap-3 md:gap-5">
@@ -83,6 +64,30 @@ export function Header() {
               >
                 <User className="h-4 w-4" />
                 <span>Conta</span>
+              </Link>
+
+              {/* Search — mobile trigger */}
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="md:hidden p-1 text-ink hover:text-accent transition-colors"
+                aria-label="Buscar"
+              >
+                <Search className="h-5 w-5" aria-hidden="true" />
+              </button>
+
+              {/* Wishlist */}
+              <Link
+                href="/favoritos"
+                className="relative p-1 text-ink hover:text-accent transition-colors"
+                aria-label={`Favoritos${wishlistCount > 0 ? `, ${wishlistCount}` : ''}`}
+              >
+                <Heart className="h-5 w-5" aria-hidden="true" />
+                {wishlistCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-accent text-accent-ink text-[10px] font-mono font-bold rounded-full h-[18px] w-[18px] flex items-center justify-center">
+                    {wishlistCount > 9 ? '9+' : wishlistCount}
+                  </span>
+                )}
               </Link>
 
               {/* Cart */}
@@ -120,7 +125,7 @@ export function Header() {
               <Link
                 key={cat}
                 href={`/produtos?category=${cat}`}
-                className="text-ink-2 hover:text-accent transition-colors"
+                className="link-underline text-ink-2 hover:text-accent transition-colors"
               >
                 {cat.replace(/-/g, ' ')}
               </Link>
@@ -138,19 +143,6 @@ export function Header() {
       {mobileMenuOpen && (
         <div className="md:hidden bg-paper border-b border-hair-strong animate-in slide-in-from-top-2 duration-200">
           <div className="wrap py-4 space-y-4">
-            {/* Mobile search */}
-            <form onSubmit={handleSearch} role="search">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-mute" />
-                <input
-                  type="search"
-                  value={searchValue}
-                  onChange={(e) => setSearchValue(e.target.value)}
-                  placeholder="Buscar produtos..."
-                  className="input-editorial pl-10 w-full text-sm"
-                />
-              </div>
-            </form>
             {/* Mobile nav links */}
             <div className="flex flex-col gap-2">
               {config.merch.featured_categories.map((cat) => (
@@ -174,6 +166,8 @@ export function Header() {
           </div>
         </div>
       )}
+
+      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>
   );
 }

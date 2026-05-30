@@ -70,7 +70,7 @@ function DashboardContent() {
 
   const { data, isLoading, error, refetch } = useQuery<{ data: any }>({
     queryKey: ['admin-dashboard', period, customStart, customEnd],
-    queryFn: () => api.get('/admin/dashboard', { params }),
+    queryFn: () => api.get('/admin/dashboard', params),
     refetchInterval: 30_000,
     staleTime: 60_000,
     gcTime: 5 * 60_000,

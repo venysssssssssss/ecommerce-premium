@@ -24,8 +24,16 @@ export const productFormSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório').max(255),
   slug: z.string().max(255).optional().default(''),
   status: z.enum(['draft', 'published', 'archived']).optional().default('published'),
-  category_id: z.string().uuid('Categoria inválida').optional().nullable(),
-  brand_id: z.string().uuid('Marca inválida').optional().nullable(),
+  // The select offers an empty "Nenhuma" option; treat "" as no selection
+  // instead of letting it fail the uuid check (which blocked submit silently).
+  category_id: z.preprocess(
+    (v) => (v === '' ? null : v),
+    z.string().uuid('Categoria inválida').nullable().optional(),
+  ),
+  brand_id: z.preprocess(
+    (v) => (v === '' ? null : v),
+    z.string().uuid('Marca inválida').nullable().optional(),
+  ),
   short_description: z.string().max(500).optional().default(''),
   description: z.string().max(10000).optional().default(''),
   tags: z.string().max(500).optional().default(''),

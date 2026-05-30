@@ -49,7 +49,19 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS
+# Rate limiting middleware
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):  # type: ignore[no-untyped-def]
+    from apps.api.src.core.security import rate_limit_middleware
+
+    blocked = await rate_limit_middleware(request)
+    if blocked is not None:
+        return blocked
+    return await call_next(request)
+
+
+# CORS — added last so it is the OUTERMOST middleware and its headers are applied
+# even to short-circuited responses (e.g. 429 from the rate limiter above).
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -64,17 +76,6 @@ app.add_middleware(
         "X-Correlation-Id",
     ],
 )
-
-
-# Rate limiting middleware
-@app.middleware("http")
-async def rate_limit(request: Request, call_next):  # type: ignore[no-untyped-def]
-    from apps.api.src.core.security import rate_limit_middleware
-
-    blocked = await rate_limit_middleware(request)
-    if blocked is not None:
-        return blocked
-    return await call_next(request)
 
 
 # Include API router

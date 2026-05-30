@@ -31,12 +31,12 @@ export function NotificationBell() {
   const qc = useQueryClient();
 
   const markReadMutation = useMutation({
-    mutationFn: (id: string) => api.patch(`/admin/notifications/${id}`, { is_read: true }),
+    mutationFn: (id: string) => api.patch(`/admin/notifications/${id}/read`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-notifications'] }),
   });
 
   const markAllReadMutation = useMutation({
-    mutationFn: () => api.post('/admin/notifications/read-all', {}),
+    mutationFn: () => api.patch('/admin/notifications/read-all'),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-notifications'] }),
   });
 

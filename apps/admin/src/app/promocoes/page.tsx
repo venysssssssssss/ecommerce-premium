@@ -128,6 +128,10 @@ export default function PromocoesPage() {
       ...form,
       starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : '',
       ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : '',
+      // API expects comma-separated id strings, not arrays.
+      eligible_product_ids: form.eligible_product_ids.join(','),
+      eligible_category_ids: form.eligible_category_ids.join(','),
+      eligible_brand_ids: form.eligible_brand_ids.join(','),
     };
     if (editing) {
       updateMutation.mutate({ id: editing.id, ...payload });

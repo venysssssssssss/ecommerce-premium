@@ -1,0 +1,198 @@
+'use client';
+
+import { useState, useCallback, useEffect } from 'react';
+import { Smartphone, ZoomIn, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@thuram/ui';
+import type { ProductImage } from '@thuram/types';
+
+interface ProductGalleryProps {
+  images: ProductImage[];
+  productName: string;
+}
+
+/**
+ * Interactive product gallery.
+ * - Clickable thumbnails swap the main image (active state).
+ * - Hover the main image to zoom (desktop) — magnifies around the cursor.
+ * - Click to open a full-screen lightbox with keyboard + arrow navigation.
+ */
+export function ProductGallery({ images, productName }: ProductGalleryProps) {
+  const [active, setActive] = useState(0);
+  const [lightbox, setLightbox] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const [origin, setOrigin] = useState('50% 50%');
+
+  const hasImages = images.length > 0;
+  const count = images.length;
+
+  const go = useCallback(
+    (dir: number) => setActive((i) => (i + dir + count) % count),
+    [count]
+  );
+
+  // Keyboard nav while lightbox open
+  useEffect(() => {
+    if (!lightbox) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightbox(false);
+      if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [lightbox, go]);
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * 100;
+    const y = ((e.clientY - r.top) / r.height) * 100;
+    setOrigin(`${x}% ${y}%`);
+  };
+
+  if (!hasImages) {
+    return (
+      <div className="aspect-[4/5] bg-paper-2 rounded-theme border border-hair flex items-center justify-center">
+        <div className="text-center">
+          <Smartphone className="h-24 w-24 text-accent/30 mx-auto" />
+          <p className="text-mute text-sm mt-4">Imagem do produto</p>
+        </div>
+      </div>
+    );
+  }
+
+  const current = images[active];
+
+  return (
+    <div className="space-y-4">
+      {/* Main image — zoom on hover, click to open lightbox */}
+      <div
+        className="group relative aspect-[4/5] bg-paper-2 rounded-theme border border-hair overflow-hidden cursor-zoom-in"
+        onMouseEnter={() => setZoom(true)}
+        onMouseLeave={() => setZoom(false)}
+        onMouseMove={handleMove}
+        onClick={() => setLightbox(true)}
+        role="button"
+        tabIndex={0}
+        aria-label="Ampliar imagem do produto"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setLightbox(true);
+          }
+        }}
+      >
+        <img
+          src={current.url}
+          alt={current.alt_text || productName}
+          className="w-full h-full object-contain transition-transform duration-200 ease-out"
+          style={{
+            transform: zoom ? 'scale(1.8)' : 'scale(1)',
+            transformOrigin: origin,
+          }}
+        />
+        <span className="absolute bottom-3 right-3 flex items-center gap-1 bg-ink/70 text-paper text-[10px] font-mono px-2 py-1 rounded-theme opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+          <ZoomIn className="h-3 w-3" aria-hidden="true" />
+          Ampliar
+        </span>
+        {count > 1 && (
+          <span className="absolute top-3 left-3 bg-ink/70 text-paper text-[10px] font-mono px-2 py-1 rounded-theme pointer-events-none">
+            {active + 1}/{count}
+          </span>
+        )}
+      </div>
+
+      {/* Thumbnails */}
+      {count > 1 && (
+        <div className="flex gap-2 flex-wrap">
+          {images.map((img, i) => (
+            <button
+              key={img.id}
+              type="button"
+              onClick={() => setActive(i)}
+              aria-label={`Ver imagem ${i + 1}`}
+              aria-pressed={i === active}
+              className={cn(
+                'h-20 w-20 rounded-theme bg-card border overflow-hidden transition-all',
+                i === active
+                  ? 'border-accent ring-2 ring-accent/30'
+                  : 'border-hair hover:border-accent/50'
+              )}
+            >
+              <img
+                src={img.url}
+                alt={img.alt_text || `${productName} — imagem ${i + 1}`}
+                className="h-full w-full object-cover"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Lightbox */}
+      {lightbox && (
+        <div
+          className="fixed inset-0 z-[100] bg-ink/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Galeria de imagens"
+          onClick={() => setLightbox(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightbox(false)}
+            className="absolute top-4 right-4 text-paper hover:text-accent transition-colors p-2"
+            aria-label="Fechar galeria"
+          >
+            <X className="h-7 w-7" />
+          </button>
+
+          <img
+            src={current.url}
+            alt={current.alt_text || productName}
+            className="max-h-[85vh] max-w-[90vw] object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+
+          {count > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); go(-1); }}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-paper hover:text-accent transition-colors p-2"
+                aria-label="Imagem anterior"
+              >
+                <ChevronLeft className="h-9 w-9" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); go(1); }}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-paper hover:text-accent transition-colors p-2"
+                aria-label="Próxima imagem"
+              >
+                <ChevronRight className="h-9 w-9" />
+              </button>
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2" onClick={(e) => e.stopPropagation()}>
+                {images.map((img, i) => (
+                  <button
+                    key={img.id}
+                    type="button"
+                    onClick={() => setActive(i)}
+                    aria-label={`Ir para imagem ${i + 1}`}
+                    className={cn(
+                      'h-2 w-2 rounded-full transition-all',
+                      i === active ? 'bg-accent w-6' : 'bg-paper/50 hover:bg-paper'
+                    )}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -53,7 +53,7 @@ def _verify_stripe_signature(payload: str, signature: str, secret: str) -> bool:
     return hmac.compare_digest(expected, sig)
 
 
-def _stripe_headers() -> dict[str, str]:
+def _stripe_headers_fallback() -> dict[str, str]:
     return {
         "Authorization": f"Bearer {settings.stripe_secret_key}",
         "Content-Type": "application/x-www-form-urlencoded",
@@ -67,10 +67,34 @@ class StripeCheckoutProvider(PaymentProvider):
     the redirect URL. Also usable for SaaS subscription billing.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, store: Any | None = None) -> None:
         self._base_url: str = "https://api.stripe.com/v1"
-        if not settings.stripe_secret_key:
+        
+        api_key = ""
+        if store and store.settings:
+            import json
+            from apps.api.src.core.security import decrypt_value
+            try:
+                s_data = json.loads(store.settings)
+                api_key_enc = s_data.get("card_gateway_api_key", "")
+                if api_key_enc:
+                    api_key = decrypt_value(api_key_enc)
+            except Exception:
+                pass
+                
+        if not api_key:
+            api_key = settings.stripe_secret_key
+            
+        if not api_key:
             raise RuntimeError("STRIPE_SECRET_KEY is not configured")
+            
+        self._api_key = api_key
+
+    def _stripe_headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        }
 
     @property
     def base_url(self) -> str:
@@ -116,7 +140,7 @@ class StripeCheckoutProvider(PaymentProvider):
         url = f"{self.base_url}/checkout/sessions"
         try:
             async with httpx.AsyncClient(timeout=30) as client:
-                resp = await client.post(url, data=body_data, headers=_stripe_headers())
+                resp = await client.post(url, data=body_data, headers=self._stripe_headers())
                 resp.raise_for_status()
                 data = resp.json()
         except httpx.HTTPStatusError as exc:
@@ -148,7 +172,7 @@ class StripeCheckoutProvider(PaymentProvider):
         url = f"{self.base_url}/checkout/sessions/{provider_id}"
         try:
             async with httpx.AsyncClient(timeout=30) as client:
-                resp = await client.get(url, headers=_stripe_headers())
+                resp = await client.get(url, headers=self._stripe_headers())
                 resp.raise_for_status()
                 data = resp.json()
         except (httpx.HTTPStatusError, httpx.RequestError):
@@ -216,13 +240,13 @@ class StripeCheckoutProvider(PaymentProvider):
         return PaymentResult(success=True, provider_id="")
 
     async def refund_payment(self, provider_id: str, amount: Decimal) -> bool:
-        if not settings.stripe_secret_key:
+        if not self._api_key:
             return True
         
         target_id = provider_id
         if provider_id.startswith("cs_"):
             url = f"https://api.stripe.com/v1/checkout/sessions/{provider_id}"
-            headers = {"Authorization": f"Bearer {settings.stripe_secret_key}"}
+            headers = {"Authorization": f"Bearer {self._api_key}"}
             async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.get(url, headers=headers)
                 if resp.is_success:
@@ -233,7 +257,7 @@ class StripeCheckoutProvider(PaymentProvider):
 
         url = "https://api.stripe.com/v1/refunds"
         headers = {
-            "Authorization": f"Bearer {settings.stripe_secret_key}",
+            "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/x-www-form-urlencoded"
         }
         payload = {

@@ -78,8 +78,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_secret_2026}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9050:9000"
+      - "9051:9001"
     volumes:
       - minio_data:/data
     healthcheck:
@@ -228,6 +228,8 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tempo:4317}
       API_SECRET_KEY: ${API_SECRET_KEY:-dev-secret-key-change-in-production-min-32-chars!!}
       PYTHONPATH: /app
+    volumes:
+      - ./apps/api/src:/app/apps/api/src:ro
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Loader2, Save, Smartphone, Sparkles } from 'lucide-react';
+import { Eye, Loader2, RotateCcw, Save, Smartphone, Sparkles } from 'lucide-react';
 import {
   api,
   getStoreSettings,
@@ -12,6 +12,7 @@ import {
   type StorefrontTemplate,
 } from '@/lib/api';
 import { createStoreSettingsFromPreset, STOREFRONT_PRESETS } from '@/lib/storefront-presets';
+import { CustomDesignRequest } from '@/components/CustomDesignRequest';
 
 interface CurrentStoreResponse {
   data: {
@@ -40,9 +41,22 @@ const FONT_OPTIONS = [
 ];
 
 const PAYMENT_OPTIONS: PaymentMethod[] = ['pix', 'card', 'boleto'];
-const tokenFields = ['paper', 'ink', 'accent'] as const;
 
-type EditableToken = (typeof tokenFields)[number];
+// Full editable color palette (all string hex tokens in ThemeTokens).
+const colorTokens = [
+  { key: 'paper', label: 'Fundo' },
+  { key: 'paper_2', label: 'Fundo 2' },
+  { key: 'card', label: 'Card' },
+  { key: 'ink', label: 'Texto' },
+  { key: 'ink_2', label: 'Texto 2' },
+  { key: 'mute', label: 'Texto suave' },
+  { key: 'accent', label: 'Acento' },
+  { key: 'accent_soft', label: 'Acento suave' },
+  { key: 'accent_ink', label: 'Texto s/ acento' },
+  { key: 'alert', label: 'Alerta' },
+] as const;
+
+type EditableToken = (typeof colorTokens)[number]['key'];
 
 function parseCategories(value: string): string[] {
   return value
@@ -63,6 +77,7 @@ export default function AparenciaPage() {
   const queryClient = useQueryClient();
   const [settings, setSettings] = useState<StoreSettingsPayload>(() => createStoreSettingsFromPreset('hangar'));
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [previewKey, setPreviewKey] = useState(0);
 
   const currentStoreQuery = useQuery<CurrentStoreResponse>({
     queryKey: ['current-store-settings'],
@@ -94,6 +109,7 @@ export default function AparenciaPage() {
     mutationFn: () => updateStoreSettings(storeId as string, settings),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['store-appearance-settings', storeId] });
+      setPreviewKey((k) => k + 1); // reload preview iframe with saved theme
       setToast({ type: 'success', message: 'Aparência salva com sucesso.' });
     },
     onError: (error: Error) => setToast({ type: 'error', message: error.message }),
@@ -124,6 +140,21 @@ export default function AparenciaPage() {
     }));
   }
 
+  function updateNumberToken(key: 'radius' | 'paper_chroma', value: number) {
+    setSettings((current) => ({
+      ...current,
+      theme: {
+        ...current.theme,
+        tokens: { ...current.theme.tokens, [key]: value },
+      },
+    }));
+  }
+
+  function resetToTemplate() {
+    selectTemplate(settings.theme.template as StorefrontTemplate);
+    setToast({ type: 'success', message: 'Tokens restaurados para o padrão do template.' });
+  }
+
   if (currentStoreQuery.isLoading || appearanceQuery.isLoading) {
     return (
       <div className="space-y-4">
@@ -148,14 +179,24 @@ export default function AparenciaPage() {
             Escolha um template raiz e ajuste tokens, merchandising e preview por tenant.
           </p>
         </div>
-        <button
-          onClick={() => saveMutation.mutate()}
-          disabled={!storeId || saveMutation.isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-sm font-semibold text-surface-black transition-all hover:shadow-gold disabled:opacity-50"
-        >
-          {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Salvar
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={resetToTemplate}
+            disabled={!storeId || saveMutation.isPending}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-semibold transition-all hover:border-gold/60 disabled:opacity-50"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Resetar template
+          </button>
+          <button
+            onClick={() => saveMutation.mutate()}
+            disabled={!storeId || saveMutation.isPending}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-sm font-semibold text-surface-black transition-all hover:shadow-gold disabled:opacity-50"
+          >
+            {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Salvar
+          </button>
+        </div>
       </div>
 
       {toast && (
@@ -206,12 +247,12 @@ export default function AparenciaPage() {
               <Sparkles className="h-4 w-4 text-gold" /> Tokens e tipografia
             </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {tokenFields.map((key) => (
+              {colorTokens.map(({ key, label }) => (
                 <div key={key}>
-                  <label className={labelClass}>{key}</label>
+                  <label className={labelClass}>{label}</label>
                   <div className="flex gap-2">
                     <input
-                      aria-label={key}
+                      aria-label={label}
                       type="color"
                       className="h-10 w-12 rounded border border-border bg-surface"
                       value={settings.theme.tokens[key]}
@@ -277,6 +318,44 @@ export default function AparenciaPage() {
                       theme: { ...current.theme, wordmark: event.target.value },
                     }))
                   }
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="card-admin p-6">
+            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
+              <Sparkles className="h-4 w-4 text-gold" /> Layout e textura
+            </h2>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div>
+                <label className={labelClass}>
+                  Border radius: <span className="text-gold">{settings.theme.tokens.radius}px</span>
+                </label>
+                <input
+                  aria-label="Border radius"
+                  type="range"
+                  min={0}
+                  max={28}
+                  step={1}
+                  value={settings.theme.tokens.radius}
+                  onChange={(event) => updateNumberToken('radius', Number(event.target.value))}
+                  className="w-full accent-gold"
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  Intensidade da textura: <span className="text-gold">{settings.theme.tokens.paper_chroma.toFixed(2)}</span>
+                </label>
+                <input
+                  aria-label="Intensidade da textura"
+                  type="range"
+                  min={0}
+                  max={0.12}
+                  step={0.01}
+                  value={settings.theme.tokens.paper_chroma}
+                  onChange={(event) => updateNumberToken('paper_chroma', Number(event.target.value))}
+                  className="w-full accent-gold"
                 />
               </div>
             </div>
@@ -387,6 +466,8 @@ export default function AparenciaPage() {
               </div>
             </div>
           </section>
+
+          <CustomDesignRequest />
         </div>
 
         <aside className="card-admin overflow-hidden">
@@ -398,6 +479,7 @@ export default function AparenciaPage() {
             <Eye className="h-4 w-4 text-gold" />
           </div>
           <iframe
+            key={previewKey}
             title="Preview da storefront"
             src={previewUrl}
             className="h-[720px] w-full bg-white"

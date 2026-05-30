@@ -34,6 +34,7 @@ class NotificationEvent(StrEnum):
     ABANDONED_CART = "abandoned_cart"
     LOW_STOCK = "low_stock"
     PROMOTION_CREATED = "promotion_created"
+    CUSTOM_DESIGN_REQUESTED = "custom_design_requested"
 
 
 @dataclass
@@ -93,6 +94,7 @@ class NotificationTemplateModel(Base):
     """DB-backed notification template (optional persistent storage)."""
 
     __tablename__ = "notification_templates"
+    __table_args__ = {"extend_existing": True}
 
     id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
@@ -119,6 +121,7 @@ class NotificationLog(Base):
     """Tracks every sent or failed notification."""
 
     __tablename__ = "notification_logs"
+    __table_args__ = {"extend_existing": True}
 
     id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4

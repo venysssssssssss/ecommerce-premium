@@ -17,6 +17,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Providers } from '@/components/layout/Providers';
 import { CookieConsent } from '@/components/layout/CookieConsent';
+import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { resolveStoreConfig } from '@/lib/theme';
 import { themeToCSS, isDarkTheme } from '@thuram/ui';
 import type { StoreConfig } from '@thuram/ui';
@@ -118,6 +119,7 @@ export default async function RootLayout({
       className={allFontVars}
       style={themeStyle}
       data-theme={dark ? 'dark' : 'light'}
+      data-template={config.theme.template}
     >
       <head>
         <script
@@ -155,12 +157,13 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-paper text-ink">
+      <body className="min-h-screen flex flex-col bg-paper text-ink pb-16 md:pb-0">
         <Providers storeConfig={config}>
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
           <CookieConsent />
+          <MobileBottomNav />
         </Providers>
       </body>
     </html>

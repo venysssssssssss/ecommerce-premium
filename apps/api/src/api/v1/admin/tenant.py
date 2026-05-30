@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload, selectinload
 
 from apps.api.src.api.v1.dependencies.auth import require_auth
 from apps.api.src.api.v1.dependencies.tenant import get_effective_role, require_store_access
@@ -36,6 +37,7 @@ async def get_tenant_info(
     subscription = (
         await db.execute(
             select(Subscription)
+            .options(joinedload(Subscription.plan))
             .where(
                 Subscription.tenant_id == tenant.id,
                 Subscription.status.in_(["active", "trialing", "past_due"]),

@@ -302,3 +302,321 @@ hr.rule-double {
   animation: shimmer 1.5s ease-in-out infinite;
   border-radius: var(--radius);
 }
+
+/* ============================================================
+   VERTICAL DESIGN LANGUAGES
+   Tokens (color/font/radius) are injected per-tenant into <html>
+   inline style by layout.tsx. These blocks add each vertical's
+   STRUCTURAL character — textures, shape idioms, shadow language,
+   accent decorations — scoped by [data-template]. The shared
+   components above inherit the personality automatically, so every
+   page renders in its native idiom.
+   Mirrors Hangar.html / Obra.html / Bossa.html prototypes.
+   ============================================================ */
+
+/* ────────────────────────────────────────────────────────────
+   HANGAR — tech / dark. Graph-paper grid, signal-yellow accent,
+   mono slash accents, zero-radius hard edges.
+   ──────────────────────────────────────────────────────────── */
+[data-template="hangar"] body::before {
+  background-image:
+    linear-gradient(var(--hair) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hair) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px;
+  background-position: 0 0, 0 0;
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+
+[data-template="hangar"] .display {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+[data-template="hangar"] .eyebrow::before {
+  content: "// ";
+  color: var(--accent);
+}
+
+[data-template="hangar"] .card-editorial {
+  border-color: var(--hair-strong);
+}
+[data-template="hangar"] .card-editorial:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 12px 30px rgba(0, 0, 0, 0.35);
+  transform: translateY(-2px);
+}
+
+[data-template="hangar"] .btn-accent {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+[data-template="hangar"] .btn-accent:hover {
+  box-shadow: 0 0 0 1px var(--accent), 0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+[data-template="hangar"] .badge {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+}
+
+/* ────────────────────────────────────────────────────────────
+   OBRA — construction / brutalist. Concrete dot texture, hazard
+   tape, hard offset shadows, heavy ink borders, zero radius.
+   ──────────────────────────────────────────────────────────── */
+[data-template="obra"] body::before {
+  background-image: radial-gradient(circle at 1px 1px, var(--ink) 1px, transparent 0);
+  background-size: 24px 24px;
+  background-position: 0 0;
+  mix-blend-mode: multiply;
+  opacity: var(--paper-chroma);
+}
+
+[data-template="obra"] .display {
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.9;
+}
+
+[data-template="obra"] .card-editorial {
+  border: 2px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+[data-template="obra"] .card-editorial:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--accent);
+  border-color: var(--ink);
+}
+
+[data-template="obra"] .btn-accent {
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-family: var(--font-display);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+[data-template="obra"] .btn-accent:hover {
+  filter: none;
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+[data-template="obra"] .btn-accent:active {
+  transform: translate(0, 0);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+[data-template="obra"] .btn-ghost,
+[data-template="obra"] .input-editorial {
+  border: 2px solid var(--ink);
+}
+
+[data-template="obra"] .badge {
+  border: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+/* Hazard tape — reusable accent strip matching the Obra prototype */
+[data-template="obra"] .hazard-tape {
+  height: 12px;
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--ink) 0,
+    var(--ink) 16px,
+    var(--accent) 16px,
+    var(--accent) 32px
+  );
+}
+
+/* ────────────────────────────────────────────────────────────
+   BOSSA — beauty / editorial. Soft cream paper, arch shapes,
+   generous pill radius, serif-italic pink emphasis.
+   ──────────────────────────────────────────────────────────── */
+[data-template="bossa"] body::before {
+  background-image: radial-gradient(circle at 1px 1px, var(--ink) 1px, transparent 0);
+  background-size: 40px 40px;
+  opacity: var(--paper-chroma);
+}
+
+[data-template="bossa"] .card-editorial {
+  border-radius: 20px;
+}
+[data-template="bossa"] .card-editorial:hover {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.1);
+}
+
+[data-template="bossa"] .btn-accent,
+[data-template="bossa"] .btn-ghost {
+  border-radius: 999px;
+  padding-inline: 28px;
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+
+[data-template="bossa"] .input-editorial {
+  border-radius: 999px;
+  padding-inline: 20px;
+}
+
+[data-template="bossa"] .badge {
+  border-radius: 999px;
+  padding-inline: 12px;
+}
+
+/* Arch shape — rounded top, square bottom; signature Bossa silhouette */
+[data-template="bossa"] .arch {
+  border-top-left-radius: 999px;
+  border-top-right-radius: 999px;
+  overflow: hidden;
+}
+
+/* ============================================================
+   ACCESSIBILITY — keyboard focus (theme-aware, was missing)
+   Mouse clicks stay clean; only keyboard nav shows the ring.
+   ============================================================ */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Accent-filled controls need an ink ring so it reads against accent */
+.btn-accent:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.card-editorial:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.input-editorial:focus-visible {
+  outline: none; /* handled by box-shadow ring already */
+}
+
+/* ============================================================
+   MOTION SYSTEM — orchestrated page-load + micro-interactions
+   ============================================================ */
+html { scroll-behavior: smooth; }
+:target { scroll-margin-top: 120px; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes growX {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+/* Staggered entrance — apply .reveal + .reveal-N to choreograph load */
+.reveal {
+  opacity: 0;
+  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.reveal-1 { animation-delay: 0.04s; }
+.reveal-2 { animation-delay: 0.12s; }
+.reveal-3 { animation-delay: 0.20s; }
+.reveal-4 { animation-delay: 0.28s; }
+.reveal-5 { animation-delay: 0.36s; }
+
+/* Hero accent rule sweeps in from the left */
+.hero-rule {
+  transform-origin: left center;
+  animation: growX 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.30s both;
+}
+
+/* Animated underline for nav / inline links */
+.link-underline { position: relative; }
+.link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.link-underline:hover::after,
+.link-underline:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* ============================================================
+   REDUCED MOTION — honor user preference (a11y)
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .reveal, .hero-rule { opacity: 1; transform: none; }
+}
+
+/* ============================================================
+   PER-TEMPLATE SIGNATURE FLOURISHES
+   Sharpen each vertical's identity beyond raw tokens.
+   ============================================================ */
+
+/* ── HANGAR — registration brackets, signal glow, scanning rule ── */
+[data-template="hangar"] .card-editorial { position: relative; }
+[data-template="hangar"] .card-editorial::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 11px;
+  height: 11px;
+  border-top: 1px solid var(--accent);
+  border-right: 1px solid var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+[data-template="hangar"] .card-editorial:hover::after { opacity: 1; }
+[data-template="hangar"] .badge {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+[data-template="hangar"] .hero-rule {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ── OBRA — stamped industrial eyebrow label ── */
+[data-template="obra"] .eyebrow {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 3px 9px;
+  display: inline-block;
+  letter-spacing: 0.16em;
+}
+[data-template="obra"] .eyebrow::before { content: none; }
+[data-template="obra"] .hero-rule { height: 6px; }
+
+/* ── BOSSA — soft accent bloom + refined editorial spacing ── */
+[data-template="bossa"] body {
+  background-image: radial-gradient(
+    1200px 620px at 82% -12%,
+    color-mix(in srgb, var(--accent) 9%, transparent),
+    transparent 70%
+  );
+  background-attachment: fixed;
+}
+[data-template="bossa"] .eyebrow { letter-spacing: 0.28em; }
+[data-template="bossa"] .display em,
+[data-template="bossa"] .display i {
+  font-style: italic;
+  color: var(--accent);
+}
+[data-template="bossa"] .btn-accent:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+[data-template="bossa"] .hero-rule {
+  border-radius: 999px;
+  height: 4px;
+}

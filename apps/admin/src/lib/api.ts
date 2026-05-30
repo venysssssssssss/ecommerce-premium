@@ -134,7 +134,13 @@ async function apiRequest<T>(
     headers,
   });
 
-  if (response.status === 401 && !_retry) {
+  // A 401 from the auth endpoints themselves (e.g. wrong credentials) is not an
+  // expired session — let it fall through to normal error handling so the caller
+  // can surface the real message instead of redirecting/reloading the page.
+  const isAuthEndpoint =
+    endpoint.includes('/auth/login') || endpoint.includes('/auth/refresh');
+
+  if (response.status === 401 && !_retry && !isAuthEndpoint) {
     const refreshed = await tryRefreshToken();
     if (refreshed) {
       return apiRequest<T>(endpoint, { headers: optionHeaders, ...rest, _retry: true });
@@ -185,4 +191,30 @@ export function updateStoreSettings(
   payload: StoreSettingsPayload,
 ): Promise<StoreSettingsResponse> {
   return api.patch<StoreSettingsResponse>(`/admin/stores/${storeId}/settings`, payload);
+}
+
+// ---- Custom design requests (pedido sob demanda) ----
+
+export interface CustomDesignRequestPayload {
+  title: string;
+  description: string;
+  references: string[];
+  budget_range: string;
+  deadline: string;
+}
+
+export interface CustomDesignRequest extends CustomDesignRequestPayload {
+  id: string;
+  status: string;
+  created_at: string;
+}
+
+export function createCustomDesignRequest(
+  payload: CustomDesignRequestPayload,
+): Promise<{ data: CustomDesignRequest }> {
+  return api.post<{ data: CustomDesignRequest }>('/admin/custom-design-request', payload);
+}
+
+export function listCustomDesignRequests(): Promise<{ data: CustomDesignRequest[] }> {
+  return api.get<{ data: CustomDesignRequest[] }>('/admin/custom-design-requests');
 }

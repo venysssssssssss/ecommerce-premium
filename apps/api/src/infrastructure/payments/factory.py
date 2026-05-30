@@ -11,7 +11,7 @@ from apps.api.src.infrastructure.payments.base import PaymentProvider
 from apps.api.src.infrastructure.payments.fake import FakePaymentProvider
 
 
-def get_payment_provider() -> PaymentProvider:
+def get_payment_provider(store: Any | None = None) -> PaymentProvider:
     """Return configured payment provider.
 
     Raises:
@@ -30,14 +30,14 @@ def get_payment_provider() -> PaymentProvider:
             MercadoPagoProvider,
         )
 
-        return MercadoPagoProvider()  # type: ignore[no-any-return]
+        return MercadoPagoProvider(store=store)  # type: ignore[no-any-return]
 
     if provider_name == "stripe":
         from apps.api.src.infrastructure.payments.stripe_checkout import (  # type: ignore[import-not-found,no-any-return,import-untyped]
             StripeCheckoutProvider,
         )
 
-        return StripeCheckoutProvider()  # type: ignore[no-any-return]
+        return StripeCheckoutProvider(store=store)  # type: ignore[no-any-return]
 
     raise ValueError(f"Unknown PAYMENT_PROVIDER: {provider_name}")
 

@@ -668,6 +668,8 @@ class OrderPayment(Base):
     external_id: Mapped[str] = mapped_column(String(255), default="")
     pix_code: Mapped[str] = mapped_column(Text, default="")
     pix_qr_code_url: Mapped[str] = mapped_column(String(1000), default="")
+    boleto_url: Mapped[str] = mapped_column(String(1000), default="")
+    redirect_url: Mapped[str] = mapped_column(String(1000), default="")
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     order: Mapped[Order] = relationship(back_populates="payments")
@@ -1031,4 +1033,71 @@ class IdempotencyKey(Base):
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC).replace(hour=datetime.now(UTC).hour + 24),
+    )
+
+
+# ============================================================
+# Custom Design Requests (storefront "pedido sob demanda")
+# ============================================================
+
+
+class CustomDesignRequest(Base):
+    __tablename__ = "custom_design_requests"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    store_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), index=True
+    )
+    created_by: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    title: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text, default="")
+    # JSON array of reference image URLs / links.
+    references: Mapped[str] = mapped_column(Text, default="")
+    budget_range: Mapped[str] = mapped_column(String(100), default="")
+    deadline: Mapped[str] = mapped_column(String(100), default="")
+    status: Mapped[str] = mapped_column(String(50), default="open", index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        index=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+
+# ============================================================
+# Customer address book (storefront "Minha Conta")
+# ============================================================
+
+
+class CustomerAddress(Base):
+    __tablename__ = "customer_addresses"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    user_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), index=True
+    )
+    label: Mapped[str] = mapped_column(String(100), default="")
+    recipient_name: Mapped[str] = mapped_column(String(255), default="")
+    recipient_phone: Mapped[str] = mapped_column(String(20), default="")
+    zip_code: Mapped[str] = mapped_column(String(20), default="")
+    street: Mapped[str] = mapped_column(String(255), default="")
+    number: Mapped[str] = mapped_column(String(20), default="")
+    complement: Mapped[str] = mapped_column(String(255), default="")
+    neighborhood: Mapped[str] = mapped_column(String(255), default="")
+    city: Mapped[str] = mapped_column(String(255), default="")
+    state: Mapped[str] = mapped_column(String(2), default="")
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )

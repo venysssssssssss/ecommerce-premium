@@ -10,14 +10,14 @@ test.describe('Product Discovery', () => {
     await page.goto('/');
 
     // Hero section
-    await expect(page.getByRole('heading', { name: /premium/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: /ver produtos/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('link', { name: /ver cat[aá]logo/i })).toBeVisible();
 
     // Categories section
-    await expect(page.getByText(/categorias/i)).toBeVisible();
+    await expect(page.getByText(/categorias/i).first()).toBeVisible();
 
     // Featured products
-    const productCards = page.locator('.card-premium');
+    const productCards = page.locator('.card-editorial');
     const cardCount = await productCards.count();
     expect(cardCount).toBeGreaterThanOrEqual(0); // graceful if no featured products
   });
@@ -26,13 +26,15 @@ test.describe('Product Discovery', () => {
     await page.goto('/produtos');
 
     // Page loads
-    await expect(page.getByText(/produtos/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^produtos$/i })).toBeVisible();
 
-    // Category filter chips are rendered
-    await expect(page.getByRole('button', { name: /todos/i })).toBeVisible();
+    // Filters are available: desktop sidebar chip ("Todas") or mobile drawer trigger ("Filtros")
+    const desktopFilter = page.getByRole('button', { name: /todas/i }).first();
+    const mobileFilter = page.getByRole('button', { name: /filtros/i }).first();
+    await expect(desktopFilter.or(mobileFilter)).toBeVisible();
 
     // Product cards or empty state
-    const cards = page.locator('.card-premium');
+    const cards = page.locator('.card-editorial');
     const empty = page.getByText(/nenhum produto/i);
     await expect(cards.first().or(empty.first())).toBeVisible({ timeout: 10000 });
   });
@@ -82,11 +84,11 @@ test.describe('Product Discovery', () => {
     // Product name should be visible
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-    // Price should be displayed
-    await expect(page.getByText(/R\$\s/)).toBeVisible();
+    // Price should be displayed (monetary value with decimals, not the free-shipping banner)
+    await expect(page.getByText(/R\$\s?\d+[.,]\d{2}/).first()).toBeVisible();
 
     // Add to cart button should exist
-    const addToCart = page.getByRole('button', { name: /adicionar/i });
+    const addToCart = page.getByRole('button', { name: /adicionar ao carrinho/i });
     await expect(addToCart).toBeVisible();
   });
 

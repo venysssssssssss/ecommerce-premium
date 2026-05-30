@@ -155,8 +155,9 @@ export default function CartPage() {
     <div className="wrap py-8">
       <SectionHeader eyebrow="Seu pedido" title="Carrinho" className="mb-6" />
 
-      {/* Items */}
-      <div className="space-y-4 mb-6">
+      <div className="grid lg:grid-cols-[1fr_360px] gap-8 items-start">
+        {/* Left column — items */}
+        <div className="space-y-4">
         {cart.items.map((item) => (
           <div key={item.id} className="card-editorial p-4 flex gap-4">
             {/* Image */}
@@ -234,10 +235,13 @@ export default function CartPage() {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+
+        {/* Right column — sticky summary */}
+        <aside className="lg:sticky lg:top-28 space-y-6">
 
       {/* Coupon */}
-      <div className="card-editorial p-4 mb-6">
+      <div className="card-editorial p-4">
         <div className="flex items-center gap-2 mb-3">
           <Tag className="h-4 w-4 text-accent" aria-hidden="true" />
           <span className="text-sm font-medium text-ink">Cupom de desconto</span>
@@ -291,7 +295,7 @@ export default function CartPage() {
       </div>
 
       {/* Shipping Calculation */}
-      <div className="card-editorial p-4 mb-6">
+      <div className="card-editorial p-4">
         <div className="flex items-center gap-2 mb-3">
           <Truck className="h-4 w-4 text-accent" aria-hidden="true" />
           <span className="text-sm font-medium text-ink">Calcular frete</span>
@@ -356,6 +360,8 @@ export default function CartPage() {
           Finalizar Compra
           <ArrowRight className="h-5 w-5" aria-hidden="true" />
         </Button>
+      </div>
+        </aside>
       </div>
     </div>
   );

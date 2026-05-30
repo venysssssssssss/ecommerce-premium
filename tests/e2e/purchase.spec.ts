@@ -107,7 +107,8 @@ test.describe('Basic Purchase Flow', () => {
       data: { variant_id: variantId, quantity: 1 },
     });
 
-    await page.evaluate((id) => {
+    // Seed the persisted cart id before the app boots (correct origin)
+    await page.addInitScript((id) => {
       const stored = localStorage.getItem('thuram-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };

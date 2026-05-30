@@ -1,14 +1,13 @@
 import { test, expect } from './fixtures';
 
 test('adjust inventory threshold and quantity', async ({ authedPage: page }) => {
-  await page.goto('/estoque');
+  await page.goto('/admin/estoque');
   await expect(page.getByRole('heading', { name: /estoque/i }).first()).toBeVisible();
 
   const firstItem = page.locator('tbody tr, [data-testid="stock-row"]').first();
-  if (!(await firstItem.count())) {
-    test.skip(true, 'No inventory rows');
-    return;
-  }
+  // Wait for the inventory list to load before interacting (avoids a race that
+  // would otherwise skip the test before data arrives).
+  await firstItem.waitFor({ state: 'visible', timeout: 10_000 });
 
   const editBtn = firstItem.getByRole('button', { name: /editar|threshold|ajustar/i }).first();
   if (await editBtn.count()) {
@@ -21,17 +20,12 @@ test('adjust inventory threshold and quantity', async ({ authedPage: page }) => 
 });
 
 test('export inventory CSV', async ({ authedPage: page }) => {
-  await page.goto('/estoque');
+  await page.goto('/admin/estoque');
   const exportBtn = page.getByRole('button', { name: /exportar.*csv|export/i }).first();
-  if (!(await exportBtn.count())) {
-    test.skip(true, 'No export button visible');
-    return;
-  }
+  await exportBtn.waitFor({ state: 'visible', timeout: 10_000 });
   const [download] = await Promise.all([
-    page.waitForEvent('download', { timeout: 5_000 }).catch(() => null),
+    page.waitForEvent('download', { timeout: 10_000 }),
     exportBtn.click(),
   ]);
-  if (download) {
-    expect(download.suggestedFilename()).toMatch(/\.csv$/i);
-  }
+  expect(download.suggestedFilename()).toMatch(/\.csv$/i);
 });
