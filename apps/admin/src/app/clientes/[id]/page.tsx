@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Mail, Phone, ShoppingBag, Download, UserX, MapPin, StickyNote, Save, Loader2 } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, ShoppingBag, Download, UserX, MapPin, StickyNote, Save, Loader2, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 
@@ -15,6 +15,14 @@ interface CustomerDetail {
   total_spent: number;
   first_order_at: string;
   last_order_at: string;
+  whatsapp_consent?: {
+    channel: string;
+    opted_in: boolean;
+    source: string;
+    request_id: string;
+    created_at: string;
+    updated_at: string;
+  } | null;
   addresses: {
     id: string;
     street: string;
@@ -217,6 +225,27 @@ export default function ClienteDetailPage() {
               </tbody>
             </table>
           </div>
+        </div>
+
+        {/* WhatsApp consent */}
+        <div className="card-admin p-4">
+          <h2 className="font-semibold mb-3 flex items-center gap-2">
+            <MessageCircle className="h-4 w-4 text-gold" /> Consentimento WhatsApp
+          </h2>
+          {customer.whatsapp_consent ? (
+            <div className="space-y-2 text-sm">
+              <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${customer.whatsapp_consent.opted_in ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                {customer.whatsapp_consent.opted_in ? 'Opt-in confirmado' : 'Opt-out ativo'}
+              </span>
+              <p className="text-premium-muted text-xs">Origem: {customer.whatsapp_consent.source || 'não informada'}</p>
+              <p className="text-premium-muted text-xs">Atualizado em {new Date(customer.whatsapp_consent.updated_at).toLocaleString('pt-BR')}</p>
+              {customer.whatsapp_consent.request_id && (
+                <p className="text-premium-muted text-[11px] font-mono break-all">Req: {customer.whatsapp_consent.request_id}</p>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-premium-muted">Sem consentimento WhatsApp registrado.</p>
+          )}
         </div>
 
         {/* Addresses */}

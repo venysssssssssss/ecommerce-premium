@@ -3,19 +3,24 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from apps.api.src.api.v1.admin import (
+    assisted_sales,
     audit,
     billing,
     brands,
     bulk,
+    campaigns,
+    carts,
     categories,
     coupons,
     custom_design,
     customers,
     dashboard,
+    growth,
     integrations,
     inventory,
     lgpd,
     media,
+    message_templates,
     notifications_admin,
     orders,
     products,
@@ -32,6 +37,8 @@ from apps.api.src.api.v1.admin import (
 admin_router = APIRouter()
 
 admin_router.include_router(dashboard.router, prefix="", tags=["admin-dashboard"])
+admin_router.include_router(growth.router, prefix="", tags=["admin-growth"])
+admin_router.include_router(assisted_sales.router, prefix="", tags=["admin-assisted-sales"])
 admin_router.include_router(products.router, prefix="/products", tags=["admin-products"])
 admin_router.include_router(categories.router, prefix="/categories", tags=["admin-categories"])
 admin_router.include_router(brands.router, prefix="/brands", tags=["admin-brands"])
@@ -48,10 +55,13 @@ admin_router.include_router(stores.router, prefix="", tags=["admin-stores"])
 admin_router.include_router(tenant.router, prefix="", tags=["admin-tenant"])
 admin_router.include_router(usage.router, prefix="", tags=["admin-usage"])
 admin_router.include_router(coupons.router, prefix="/coupons", tags=["admin-coupons"])
+admin_router.include_router(campaigns.router, prefix="", tags=["admin-campaigns"])
+admin_router.include_router(carts.router, prefix="", tags=["admin-carts"])
 admin_router.include_router(bulk.router, prefix="/products", tags=["admin-bulk"])
 admin_router.include_router(customers.router, prefix="", tags=["admin-customers"])
 admin_router.include_router(billing.router, prefix="", tags=["admin-billing"])
 admin_router.include_router(integrations.router, prefix="", tags=["admin-integrations"])
+admin_router.include_router(message_templates.router, prefix="", tags=["admin-message-templates"])
 admin_router.include_router(notifications_admin.router, prefix="", tags=["admin-notifications"])
 admin_router.include_router(roles.router, prefix="", tags=["admin-roles"])
 admin_router.include_router(custom_design.router, prefix="", tags=["admin-custom-design"])

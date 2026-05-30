@@ -43,13 +43,13 @@ export function CookieConsent() {
         </div>
         <div className="flex-1 min-w-0">
           <h4 className="text-sm font-semibold text-ink">Controle de Privacidade (LGPD)</h4>
-          <p className="text-xs text-mute mt-1 leading-relaxed">
+          <p className="text-xs text-ink-2 mt-1 leading-relaxed">
             Utilizamos cookies para otimizar sua experiência e personalizar anúncios de acordo com nossa política de dados.
           </p>
         </div>
         <button
           onClick={() => setIsOpen(false)}
-          className="text-mute hover:text-ink p-1 transition-colors"
+          className="text-ink-2 hover:text-ink p-1 transition-colors"
           aria-label="Fechar consentimento"
         >
           <X className="h-4 w-4" />
@@ -61,7 +61,7 @@ export function CookieConsent() {
           <div className="flex items-center justify-between text-xs">
             <div>
               <span className="font-semibold text-ink block">Cookies Necessários</span>
-              <span className="text-mute text-[10px]">Essenciais para o funcionamento da plataforma.</span>
+              <span className="text-ink-2 text-[10px]">Essenciais para o funcionamento da plataforma.</span>
             </div>
             <span className="text-accent font-semibold text-[10px] bg-accent/10 px-2 py-0.5 rounded-theme font-mono uppercase">Obrigatório</span>
           </div>
@@ -69,7 +69,7 @@ export function CookieConsent() {
           <div className="flex items-center justify-between text-xs">
             <div>
               <span className="font-semibold text-ink block">Analytics & Métricas</span>
-              <span className="text-mute text-[10px]">Ajudam-nos a entender como os clientes navegam.</span>
+              <span className="text-ink-2 text-[10px]">Ajudam-nos a entender como os clientes navegam.</span>
             </div>
             <input
               type="checkbox"
@@ -82,7 +82,7 @@ export function CookieConsent() {
           <div className="flex items-center justify-between text-xs">
             <div>
               <span className="font-semibold text-ink block">Marketing & Pixel</span>
-              <span className="text-mute text-[10px]">Usados para personalizar campanhas e anúncios.</span>
+              <span className="text-ink-2 text-[10px]">Usados para personalizar campanhas e anúncios.</span>
             </div>
             <input
               type="checkbox"
@@ -117,7 +117,7 @@ export function CookieConsent() {
           <>
             <button
               onClick={() => setShowPreferences(true)}
-              className="text-xs text-mute hover:text-accent transition-colors font-medium px-2 font-mono uppercase"
+              className="text-xs text-ink-2 hover:text-accent transition-colors font-medium px-2 font-mono uppercase"
             >
               Opções
             </button>

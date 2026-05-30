@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -12,6 +13,7 @@ from sqlalchemy.orm import joinedload
 
 from apps.api.src.api.v1.dependencies.auth import require_public_store
 from apps.api.src.core.database import get_db
+from apps.api.src.domain.commerce_events import emit_commerce_event
 from apps.api.src.infrastructure.db.models import (
     Cart,
     CartItem,
@@ -44,6 +46,15 @@ async def create_cart(
         store_id=store.id,
     )
     db.add(cart)
+    await emit_commerce_event(
+        db,
+        event="cart.created",
+        store_id=store.id,
+        tenant_id=store.tenant_id,
+        aggregate_type="cart",
+        aggregate_id=cart.id,
+        payload={"source": "storefront"},
+    )
     await db.commit()
     return _cart_to_dict(cart, _items=[])
 
@@ -315,7 +326,7 @@ async def calculate_cart_shipping(
     if free_shipping_min > 0 and float(cart.subtotal) >= free_shipping_min:
         shipping_cost = Decimal("0.0")
     else:
-        # Match zone cost (simplified CEP routing: if starts with 0-9 matching zone cost, or default cost)
+        # Simplified CEP routing: use configured default shipping cost.
         shipping_cost = Decimal(str(default_cost))
 
     cart.shipping_cost = shipping_cost

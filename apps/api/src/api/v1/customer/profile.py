@@ -8,15 +8,16 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.auth import hash_password, verify_password
-from apps.api.src.api.v1.dependencies.auth import get_current_user
+from apps.api.src.api.v1.dependencies.auth import get_current_user, require_public_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import CustomerAddress, User
+from apps.api.src.domain.customers.consent import get_whatsapp_consent, upsert_whatsapp_consent
+from apps.api.src.infrastructure.db.models import CustomerAddress, Store, User
 
 router = APIRouter()
 
@@ -37,15 +38,19 @@ class ProfileUpdate(BaseModel):
 
 @router.get("/profile")
 async def get_profile(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_public_store),
     current_user: User | None = Depends(get_current_user),
 ) -> dict[str, Any]:
     user = await _require_customer(current_user)
+    consent = await get_whatsapp_consent(db, store_id=store.id, user_id=user.id)
     return {
         "data": {
             "id": str(user.id),
             "name": user.name,
             "email": user.email,
             "phone": user.phone,
+            "whatsapp_opt_in": bool(consent and consent.opted_in),
         }
     }
 
@@ -63,7 +68,63 @@ async def update_profile(
         user.phone = body.phone
     await db.commit()
     await db.refresh(user)
-    return {"data": {"id": str(user.id), "name": user.name, "email": user.email, "phone": user.phone}}
+    return {
+        "data": {"id": str(user.id), "name": user.name, "email": user.email, "phone": user.phone}
+    }
+
+
+class WhatsAppConsentUpdate(BaseModel):
+    opted_in: bool
+
+
+@router.get("/whatsapp-consent")
+async def get_whatsapp_consent_status(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_public_store),
+    current_user: User | None = Depends(get_current_user),
+) -> dict[str, Any]:
+    user = await _require_customer(current_user)
+    consent = await get_whatsapp_consent(db, store_id=store.id, user_id=user.id)
+    return {
+        "data": {
+            "channel": "whatsapp",
+            "opted_in": bool(consent and consent.opted_in),
+            "source": consent.source if consent else "",
+            "updated_at": consent.updated_at.isoformat() if consent else None,
+        }
+    }
+
+
+@router.patch("/whatsapp-consent")
+async def update_whatsapp_consent_status(
+    body: WhatsAppConsentUpdate,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_public_store),
+    current_user: User | None = Depends(get_current_user),
+) -> dict[str, Any]:
+    user = await _require_customer(current_user)
+    consent = await upsert_whatsapp_consent(
+        db,
+        store=store,
+        user=user,
+        opted_in=body.opted_in,
+        source="profile",
+        email=user.email,
+        phone=user.phone,
+        ip_address=request.client.host if request.client else "",
+        request_id=request.headers.get("x-request-id", ""),
+    )
+    await db.commit()
+    await db.refresh(consent)
+    return {
+        "data": {
+            "channel": "whatsapp",
+            "opted_in": consent.opted_in,
+            "source": consent.source,
+            "updated_at": consent.updated_at.isoformat(),
+        }
+    }
 
 
 # ---- Password ----

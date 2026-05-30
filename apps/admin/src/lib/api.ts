@@ -90,6 +90,10 @@ function buildUrl(endpoint: string, params?: Record<string, unknown>): string {
   return qs ? `${url}?${qs}` : url;
 }
 
+function createCorrelationId(): string {
+  return "admin-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
 async function tryRefreshToken(): Promise<boolean> {
   const refresh = getRefreshToken();
   if (!refresh) return false;
@@ -117,6 +121,7 @@ async function apiRequest<T>(
   const token = getToken();
   const storeSlug = getStoreSlug();
   const headers: Record<string, string> = {
+    'X-Correlation-ID': createCorrelationId(),
     ...(optionHeaders as Record<string, string> | undefined),
   };
   if (token) {

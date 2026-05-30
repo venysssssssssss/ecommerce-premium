@@ -32,8 +32,11 @@ describe('rbac', () => {
     expect(canAccessRoute('editor', '/produtos')).toBe(true);
   });
 
-  it('owner sees 18 nav items', () => {
-    expect(getNavItemsForRole('owner').length).toBe(18);
+  it('owner sees 20 nav items including messages and abandoned carts', () => {
+    const items = getNavItemsForRole('owner');
+    expect(items.length).toBe(20);
+    expect(items.some((i: { href: string }) => i.href === '/mensagens')).toBe(true);
+    expect(items.some((i: { href: string }) => i.href === '/carrinhos/abandonados')).toBe(true);
   });
 
   it('support sees orders and customers', () => {
