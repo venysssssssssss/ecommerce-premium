@@ -58,6 +58,15 @@ class NotificationService:
         results: dict[NotificationChannel, bool] = {}
 
         for ch in channels:
+            if ch == NotificationChannel.WHATSAPP and not _has_whatsapp_consent(context):
+                logger.info(
+                    "whatsapp_notification_blocked_no_consent",
+                    event_type=event_type,
+                    recipient=recipient,
+                )
+                results[ch] = False
+                continue
+
             tpl = self._get_template(event_type, ch)
             if tpl is not None:
                 try:
@@ -92,3 +101,18 @@ class NotificationService:
     def add_template(self, template: NotificationTemplate) -> None:
         self._template_index[(template.event_type, template.channel)] = template
         self._templates.append(template)
+
+
+def _has_whatsapp_consent(context: dict[str, Any]) -> bool:
+    if context.get("whatsapp_opt_in") is True:
+        return True
+
+    consent = context.get("consent") or context.get("whatsapp_consent")
+    if isinstance(consent, dict):
+        return bool(
+            consent.get("opted_in") is True
+            or consent.get("whatsapp_opt_in") is True
+            or consent.get("whatsapp") is True
+        )
+
+    return False

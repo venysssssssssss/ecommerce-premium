@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Package } from 'lucide-react';
 import { cn } from '@thuram/ui';
 import { formatPrice } from '@/lib/format';
@@ -10,7 +11,7 @@ import { WishlistButton } from '@/components/products/WishlistButton';
 import type { Product } from '@thuram/types';
 
 interface ProductCardProps {
-  product: Pick<Product, 'id' | 'name' | 'slug' | 'min_price' | 'min_promotional_price' | 'total_stock' | 'images' | 'brand' | 'category' | 'variants'>;
+  product: Pick<Product, 'id' | 'name' | 'slug' | 'min_price' | 'min_promotional_price' | 'flash_pix' | 'total_stock' | 'images' | 'brand' | 'category' | 'variants'>;
   className?: string;
   /** 'grid' (default) renders a vertical card; 'list' a horizontal row. */
   layout?: 'grid' | 'list';
@@ -21,6 +22,7 @@ export function ProductCard({ product, className, layout = 'grid' }: ProductCard
   const mainImage = product.images?.[0];
   const showImage = mainImage?.url && !imgError;
   const hasPromo = product.min_promotional_price != null && product.min_promotional_price < product.min_price;
+  const flashPix = product.flash_pix;
 
   if (layout === 'list') {
     return (
@@ -34,18 +36,20 @@ export function ProductCard({ product, className, layout = 'grid' }: ProductCard
       >
         <div className="relative h-28 w-28 shrink-0 bg-paper-2 rounded-theme flex items-center justify-center overflow-hidden">
           {showImage ? (
-            <img
+            <Image
               src={mainImage!.url}
               alt={mainImage!.alt_text || product.name}
-              className="object-contain w-full h-full p-2 group-hover:scale-[1.03] transition-transform duration-500"
+              fill
+              sizes="112px"
+              className="object-contain p-2 group-hover:scale-[1.03] transition-transform duration-500"
               onError={() => setImgError(true)}
             />
           ) : (
             <Package className="w-8 h-8 text-mute/30" />
           )}
-          {hasPromo && product.total_stock > 0 && (
+          {(flashPix || hasPromo) && product.total_stock > 0 && (
             <div className="absolute top-1.5 left-1.5">
-              <Chip variant="accent">Promo</Chip>
+              <Chip variant="accent">{flashPix ? `Pix -${flashPix.discount_percent}%` : 'Promo'}</Chip>
             </div>
           )}
           <div className="absolute top-1.5 right-1.5">
@@ -84,6 +88,9 @@ export function ProductCard({ product, className, layout = 'grid' }: ProductCard
             )}
             {product.total_stock <= 0 && <Chip variant="default">Indisponível</Chip>}
           </div>
+          {flashPix && product.total_stock > 0 && (
+            <p className="text-xs text-accent font-mono">No Pix: {formatPrice(flashPix.discounted_price)}</p>
+          )}
         </div>
       </Link>
     );
@@ -101,10 +108,12 @@ export function ProductCard({ product, className, layout = 'grid' }: ProductCard
       {/* ── Image — 4:5 ratio ── */}
       <div className="aspect-[4/5] bg-paper-2 flex items-center justify-center relative overflow-hidden">
         {showImage ? (
-          <img
+          <Image
             src={mainImage!.url}
             alt={mainImage!.alt_text || product.name}
-            className="object-contain w-full h-full p-4 group-hover:scale-[1.03] transition-transform duration-500"
+            fill
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 100vw"
+            className="object-contain p-4 group-hover:scale-[1.03] transition-transform duration-500"
             onError={() => setImgError(true)}
           />
         ) : (
@@ -139,9 +148,9 @@ export function ProductCard({ product, className, layout = 'grid' }: ProductCard
         )}
 
         {/* Promo badge */}
-        {hasPromo && product.total_stock > 0 && (
+        {(flashPix || hasPromo) && product.total_stock > 0 && (
           <div className="absolute top-3 left-3">
-            <Chip variant="accent">Promo</Chip>
+            <Chip variant="accent">{flashPix ? `Pix -${flashPix.discount_percent}%` : 'Promo'}</Chip>
           </div>
         )}
       </div>
@@ -175,6 +184,9 @@ export function ProductCard({ product, className, layout = 'grid' }: ProductCard
             </span>
           )}
         </div>
+        {flashPix && product.total_stock > 0 && (
+          <p className="text-xs text-accent font-mono">No Pix: {formatPrice(flashPix.discounted_price)}</p>
+        )}
       </div>
     </Link>
   );

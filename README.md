@@ -21,7 +21,7 @@
 make setup      # Create .env, install deps, init git
 make dev        # Start all services
 make migrate    # Run database migrations
-make seed       # Seed sample data
+make seed       # Seed sample/demo data (inclui 3 lojas Sprint 11)
 make test       # Run all tests
 make e2e        # Run E2E tests
 make lint       # Lint all code
@@ -29,6 +29,10 @@ make format     # Format all code
 make down       # Stop all services
 make logs       # Tail all logs
 ```
+
+## Demo stores
+
+O seed local cria três lojas brasileiras para demo comercial: `demo-celulares-assistencia` (Hangar), `demo-materiais-obra` (Obra) e `demo-bossa-presentes` (Bossa). Veja o roteiro em [`docs/runbooks/sprint11-demo-stores.md`](docs/runbooks/sprint11-demo-stores.md).
 
 ## Services
 

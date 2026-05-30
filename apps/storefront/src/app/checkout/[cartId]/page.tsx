@@ -25,6 +25,7 @@ import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { formatPrice } from '@/lib/format';
+import { friendlyCommerceError } from '@/lib/friendly-errors';
 import type {
   ApiResponse,
   Cart,
@@ -108,6 +109,7 @@ const customerSchema = z.object({
     .string()
     .min(10, 'Telefone deve ter pelo menos 10 dígitos')
     .max(15, 'Telefone muito longo'),
+  whatsapp_opt_in: z.boolean().default(false),
   document: z.string().refine((val) => validateDocument(val), {
     message: 'CPF ou CNPJ inválido',
   }),
@@ -189,11 +191,18 @@ export default function CheckoutPage({
   const [paymentMethod, setPaymentMethod] = useState<string>('pix');
   const [orderResult, setOrderResult] = useState<CheckoutCompleteResponse | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [checkoutIdempotencyKey] = useState(() => {
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+      return crypto.randomUUID();
+    }
+    return `${params.cartId}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  });
 
   // Customer form
   const customerForm = useForm<CustomerFormData>({
     resolver: zodResolver(customerSchema),
-    defaultValues: { name: '', email: '', phone: '', document: '' },
+    defaultValues: { name: '', email: '', phone: '', whatsapp_opt_in: false, document: '' },
   });
 
   // Shipping form
@@ -277,7 +286,12 @@ export default function CheckoutPage({
       setStep('payment');
     },
     onError: (err: Error) => {
-      setStartError(err.message || 'Erro ao iniciar checkout');
+      setStartError(
+        friendlyCommerceError(
+          err.message,
+          'Não conseguimos salvar seus dados de entrega. Confira as informações e tente novamente.',
+        ),
+      );
     },
   });
 
@@ -286,7 +300,8 @@ export default function CheckoutPage({
     mutationFn: async () => {
       return api.post<{ data: CheckoutCompleteResponse }>(
         `/checkout/${params.cartId}/complete`,
-        { method: paymentMethod }
+        { method: paymentMethod },
+        { headers: { 'Idempotency-Key': checkoutIdempotencyKey } }
       );
     },
     onSuccess: (res: any) => {
@@ -322,11 +337,40 @@ export default function CheckoutPage({
     }
   };
 
+  useEffect(() => {
+    if (!orderResult?.expires_at) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [orderResult?.expires_at]);
+
+  const formatPixCountdown = (expiresAt?: string | null) => {
+    if (!expiresAt) return null;
+    const remainingMs = new Date(expiresAt).getTime() - now;
+    if (remainingMs <= 0) return 'expirado';
+    const totalSeconds = Math.ceil(remainingMs / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  };
+
+  const pixCountdown = formatPixCountdown(orderResult?.expires_at);
+  const checkoutErrorMessage = checkoutMutation.isError
+    ? friendlyCommerceError(
+        (checkoutMutation.error as Error)?.message,
+        'Não conseguimos concluir o pagamento agora. Tente novamente sem atualizar a página.',
+      )
+    : '';
+
   if (isLoading) {
     return (
-      <div className="wrap py-8 animate-pulse space-y-4">
-        <div className="h-8 bg-paper-2 rounded-theme w-1/3" />
-        <div className="h-64 bg-paper-2 rounded-theme" />
+      <div className="wrap py-8 animate-pulse space-y-6 min-h-[980px]">
+        <div className="h-11 bg-paper-2 rounded-theme w-40" />
+        <div className="h-8 bg-paper-2 rounded-theme w-64" />
+        <div className="h-16 bg-paper-2 rounded-theme" />
+        <div className="h-36 bg-paper-2 rounded-theme" />
+        <div className="h-72 bg-paper-2 rounded-theme" />
+        <div className="h-48 bg-paper-2 rounded-theme" />
+        <div className="h-12 bg-paper-2 rounded-theme" />
       </div>
     );
   }
@@ -334,9 +378,12 @@ export default function CheckoutPage({
   if (!cart || cart.items.length === 0) {
     return (
       <div className="wrap py-20 text-center">
-        <h2 className="text-xl font-bold mb-4 text-ink">Carrinho vazio ou expirado</h2>
+        <h1 className="text-xl font-bold mb-2 text-ink">Carrinho vazio ou expirado</h1>
+        <p className="text-mute mb-6 max-w-md mx-auto">
+          Isso acontece quando o pedido já foi finalizado ou o link ficou antigo. Escolha os produtos novamente para continuar.
+        </p>
         <Link href="/produtos">
-          <Button>Ver Produtos</Button>
+          <Button>Ver produtos disponíveis</Button>
         </Link>
       </div>
     );
@@ -358,10 +405,17 @@ export default function CheckoutPage({
 
         {orderResult.payment_method === 'pix' && orderResult.pix_code && (
           <div className="card-editorial p-6 mb-6 text-left">
-            <h3 className="font-semibold text-ink mb-2">Pagamento via PIX</h3>
+            <h2 className="font-semibold text-ink mb-2">Pagamento via PIX</h2>
             <p className="text-sm text-mute mb-3">
               Copie o código PIX abaixo ou escaneie o QR Code:
             </p>
+            {pixCountdown && (
+              <p className="text-xs text-accent font-mono mb-3">
+                {pixCountdown === 'expirado'
+                  ? 'Pix expirado. Gere um novo pedido se ainda quiser comprar.'
+                  : `Pix expira em ${pixCountdown}`}
+              </p>
+            )}
             <div className="bg-paper-2 rounded-theme p-4 mb-3">
               <code className="text-xs text-mute break-all font-mono">
                 {orderResult.pix_code}
@@ -393,7 +447,7 @@ export default function CheckoutPage({
 
         {orderResult.boleto_url && (
           <div className="card-editorial p-6 mb-6 text-left">
-            <h3 className="font-semibold text-ink mb-2">Boleto gerado</h3>
+            <h2 className="font-semibold text-ink mb-2">Boleto gerado</h2>
             <p className="text-sm text-mute mb-4">
               Seu boleto está pronto. O pedido será confirmado após a compensação (1-2 dias úteis).
             </p>
@@ -408,14 +462,14 @@ export default function CheckoutPage({
 
         {orderResult.payment_method === 'pickup_payment' && (
           <div className="card-editorial p-6 mb-6 text-left">
-            <h3 className="font-semibold text-ink mb-2">Pagamento na retirada</h3>
+            <h2 className="font-semibold text-ink mb-2">Pagamento na retirada</h2>
             <p className="text-sm text-mute">
               Separe o valor de <strong className="text-accent font-mono">{formatPrice(orderResult.total)}</strong> para pagar ao retirar o pedido na loja.
             </p>
           </div>
         )}
 
-        <div className="flex gap-3 justify-center flex-wrap">
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link href={`/pedido/${orderResult.order_id}`}>
             <Button variant="ghost" className="font-mono text-xs">Acompanhar Pedido</Button>
           </Link>
@@ -434,7 +488,7 @@ export default function CheckoutPage({
     <div className="wrap py-8">
       <Link
         href="/carrinho"
-        className="inline-flex items-center gap-1 text-sm text-mute hover:text-accent mb-6 transition-colors font-mono"
+        className="inline-flex min-h-11 items-center gap-2 rounded-theme px-2 -ml-2 text-sm text-ink-2 hover:text-accent mb-6 transition-colors font-mono"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Voltar ao carrinho
@@ -460,12 +514,12 @@ export default function CheckoutPage({
                     ? 'bg-accent text-accent-ink'
                     : done
                     ? 'bg-accent/20 text-accent'
-                    : 'bg-card border border-hair text-mute'
+                    : 'bg-card border border-hair text-ink-2'
                 }`}
               >
                 {done ? '✓' : i + 1}
               </span>
-              <span className={`micro hidden sm:block ${current ? 'text-ink' : 'text-mute'}`}>{s.label}</span>
+              <span className={`micro hidden sm:block ${current ? 'text-ink' : 'text-ink-2'}`}>{s.label}</span>
               {i < 2 && <span className={`flex-1 h-px ${done ? 'bg-accent/40' : 'bg-hair'}`} />}
             </li>
           );
@@ -474,10 +528,10 @@ export default function CheckoutPage({
 
       {/* Order Summary */}
       <div className="card-editorial p-4 mb-6">
-        <h3 className="font-semibold text-sm mb-3 text-ink">Resumo do Pedido</h3>
+        <h2 className="font-semibold text-sm mb-3 text-ink">Resumo do Pedido</h2>
         {cart.items.map((item) => (
           <div key={item.id} className="flex justify-between text-sm py-1">
-            <span className="text-mute">
+            <span className="text-ink-2">
               {item.product_name}{' '}
               {item.variant_name ? `(${item.variant_name})` : ''} x{item.quantity}
             </span>
@@ -502,10 +556,10 @@ export default function CheckoutPage({
         <>
           {/* Customer Info */}
           <div className="card-editorial p-6 mb-6">
-            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2 text-ink">
+            <h2 className="font-semibold text-lg mb-4 flex items-center gap-2 text-ink">
               <User className="h-5 w-5 text-accent" aria-hidden="true" />
               Dados do Cliente
-            </h3>
+            </h2>
             <div className="space-y-3">
               <FormField
                 id="customer-name"
@@ -529,6 +583,17 @@ export default function CheckoutPage({
                 {...customerForm.register('phone')}
                 error={customerForm.formState.errors.phone?.message}
               />
+              <label className="flex items-start gap-3 rounded-theme border border-hair bg-card/70 p-3 text-sm text-ink-2">
+                <input
+                  type="checkbox"
+                  className="mt-1 accent-[var(--accent)]"
+                  {...customerForm.register('whatsapp_opt_in')}
+                />
+                <span>
+                  Aceito receber mensagens desta loja pelo WhatsApp sobre meu pedido, ofertas e atendimento.
+                  Posso sair quando quiser em Minha Conta.
+                </span>
+              </label>
               <FormField
                 id="customer-document"
                 label="CPF ou CNPJ"
@@ -545,10 +610,10 @@ export default function CheckoutPage({
 
           {/* Shipping */}
           <div className="card-editorial p-6 mb-6">
-            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2 text-ink">
+            <h2 className="font-semibold text-lg mb-4 flex items-center gap-2 text-ink">
               <Truck className="h-5 w-5 text-accent" aria-hidden="true" />
               Entrega ou Retirada
-            </h3>
+            </h2>
             <div className="flex gap-3 mb-4">
               {[
                 { value: 'store_pickup' as const, label: 'Retirar na Loja', icon: Store },
@@ -560,8 +625,8 @@ export default function CheckoutPage({
                   onClick={() => handleShippingMethodChange(opt.value)}
                   className={`flex-1 p-4 rounded-theme border text-sm font-medium text-center transition-all ${
                     shippingMethod === opt.value
-                      ? 'border-accent bg-accent/5 text-accent font-semibold'
-                      : 'border-hair bg-card text-mute hover:border-accent/50'
+                      ? 'border-accent bg-accent/10 text-ink font-semibold'
+                      : 'border-hair bg-card text-ink-2 hover:border-accent/50'
                   }`}
                 >
                   <opt.icon className="h-6 w-6 mx-auto mb-1" aria-hidden="true" />
@@ -649,15 +714,18 @@ export default function CheckoutPage({
               <div>
                 <p className="text-sm font-medium text-alert">{startError}</p>
                 <p className="text-xs text-mute mt-1">
-                  Verifique os dados e tente novamente.
+                  Verifique os dados obrigatórios e tente novamente.
                 </p>
               </div>
             </div>
           )}
 
-          <div className="flex gap-3">
-            <Link href="/carrinho">
-              <Button variant="ghost" className="font-mono text-xs">Voltar</Button>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Link
+              href="/carrinho"
+              className="inline-flex min-h-11 items-center justify-center rounded-theme border border-hair px-4 py-2 font-mono text-xs uppercase tracking-wider text-ink-2 transition-colors hover:border-accent hover:text-accent"
+            >
+              Voltar
             </Link>
             <Button
               className="flex-1"
@@ -679,10 +747,10 @@ export default function CheckoutPage({
         /* Payment Step */
         <>
           <div className="card-editorial p-6 mb-6">
-            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2 text-ink">
+            <h2 className="font-semibold text-lg mb-4 flex items-center gap-2 text-ink">
               <CreditCard className="h-5 w-5 text-accent" aria-hidden="true" />
               Método de Pagamento
-            </h3>
+            </h2>
             <div className="space-y-3">
               {[
                 { value: 'pix', label: 'PIX', desc: 'Aprovação imediata via QR Code', icon: QrCode },
@@ -704,14 +772,14 @@ export default function CheckoutPage({
                     }`}
                   >
                     <opt.icon
-                      className={`h-5 w-5 shrink-0 ${selected ? 'text-accent' : 'text-mute'}`}
+                      className={`h-5 w-5 shrink-0 ${selected ? 'text-accent' : 'text-ink-2'}`}
                       aria-hidden="true"
                     />
                     <span className="flex-1 min-w-0">
                       <span className={`block font-medium ${selected ? 'text-accent font-semibold' : 'text-ink'}`}>
                         {opt.label}
                       </span>
-                      <span className="block text-xs text-mute">{opt.desc}</span>
+                      <span className="block text-xs text-ink-2">{opt.desc}</span>
                     </span>
                     <span
                       className={`grid place-items-center h-5 w-5 rounded-full border-2 shrink-0 transition-colors ${
@@ -731,16 +799,16 @@ export default function CheckoutPage({
               <AlertTriangle className="h-5 w-5 text-alert shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <p className="text-sm font-medium text-alert">
-                  {(checkoutMutation.error as Error)?.message || 'Erro ao finalizar pedido'}
+                  {checkoutErrorMessage}
                 </p>
                 <p className="text-xs text-mute mt-1">
-                  Verifique os dados e tente novamente.
+                  Se o botão foi clicado mais de uma vez, aguarde: protegemos seu pedido contra duplicidade.
                 </p>
               </div>
             </div>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <Button variant="ghost" className="font-mono text-xs" onClick={() => setStep('details')}>
               Voltar
             </Button>

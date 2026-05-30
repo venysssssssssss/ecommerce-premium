@@ -62,6 +62,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission> = {
   '/marcas': 'manage_products',
   '/estoque': 'manage_inventory',
   '/pedidos': 'manage_orders',
+  '/carrinhos/abandonados': 'manage_orders',
   '/pedidos/print': 'manage_orders',
   '/promocoes': 'manage_promotions',
   '/cupons': 'manage_promotions',

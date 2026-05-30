@@ -69,4 +69,25 @@ describe('api client', () => {
     expect(call[1].method).toBe('POST');
     expect(call[1].body).toBe(JSON.stringify({ variant_id: 'v1', quantity: 2 }));
   });
+
+  it('allows POST requests to include idempotency headers', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ data: { ok: true } }),
+    });
+
+    await api.post(
+      '/checkout/cart-1/complete',
+      { method: 'pix' },
+      { headers: { 'Idempotency-Key': 'checkout-key-1' } }
+    );
+
+    const call = mockFetch.mock.calls[0];
+    expect(call[1].headers).toMatchObject({
+      'Content-Type': 'application/json',
+      'X-Store-Slug': 'thuram-cell',
+      'X-Correlation-ID': expect.stringMatching(/^sf-[a-z0-9-]{8,}$/),
+      'Idempotency-Key': 'checkout-key-1',
+    });
+  });
 });

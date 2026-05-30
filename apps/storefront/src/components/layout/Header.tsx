@@ -25,7 +25,7 @@ export function Header() {
           <span className="hidden md:block opacity-80">
             {whatsapp.enabled ? `WhatsApp ${whatsapp.number}` : config.store.name}
           </span>
-          <span className="text-accent text-center flex-1 md:flex-none">
+          <span className="text-paper text-center flex-1 md:flex-none font-semibold">
             Frete grátis acima de R$ 299
           </span>
           <span className="hidden md:block opacity-60">
@@ -50,7 +50,7 @@ export function Header() {
               type="button"
               onClick={() => setSearchOpen(true)}
               className="hidden md:flex items-center gap-2 input-editorial w-full text-sm text-mute hover:border-accent/50 transition-colors"
-              aria-label="Abrir busca"
+              aria-label="Buscar produtos"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               <span>Buscar produtos...</span>
@@ -60,7 +60,7 @@ export function Header() {
             <div className="flex items-center justify-end gap-3 md:gap-5">
               <Link
                 href="/minha-conta"
-                className="hidden md:flex items-center gap-1 text-mute hover:text-ink transition-colors micro"
+                className="hidden md:flex items-center gap-1 text-ink-2 hover:text-ink transition-colors micro"
               >
                 <User className="h-4 w-4" />
                 <span>Conta</span>
@@ -131,7 +131,7 @@ export function Header() {
               </Link>
             ))}
           </div>
-          <div className="micro text-mute">
+          <div className="micro text-ink-2">
             {config.merch.urgency_rule === 'stock' && 'Estoque limitado'}
             {config.merch.urgency_rule === 'pickup' && 'Retire hoje'}
             {config.merch.urgency_rule === 'edition' && 'Edição limitada'}

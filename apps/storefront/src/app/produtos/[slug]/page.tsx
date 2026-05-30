@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -20,6 +20,7 @@ import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { formatPrice } from '@/lib/format';
+import { buildProductWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
 import { JsonLdProduct } from '@/components/seo/JsonLdProduct';
 import { JsonLdBreadcrumb } from '@/components/seo/JsonLdBreadcrumb';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
@@ -41,6 +42,7 @@ export default function ProductDetailPage({
   const [addingToCart, setAddingToCart] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('descricao');
+  const [now, setNow] = useState(() => Date.now());
   const { cartId, setCartId, setCart, setError } = useCartStore();
   const config = useStoreConfig();
   const whatsapp = config.merch.whatsapp;
@@ -61,6 +63,15 @@ export default function ProductDetailPage({
   const displayPrice = activeVariant?.price ?? product?.min_price ?? 0;
   const displayPromo = activeVariant?.promotional_price ?? product?.min_promotional_price ?? null;
   const hasPromo = displayPromo != null && displayPromo < displayPrice;
+  const flashPix = product?.flash_pix ?? null;
+  const flashPixRemainingMs = flashPix ? new Date(flashPix.ends_at).getTime() - now : 0;
+  const flashPixMinutes = Math.max(0, Math.floor(flashPixRemainingMs / 60000));
+
+  useEffect(() => {
+    if (!flashPix) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [flashPix]);
 
   // ---- Reviews ----
   const queryClient = useQueryClient();
@@ -191,6 +202,17 @@ export default function ProductDetailPage({
   }
 
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  const productWhatsAppUrl = whatsapp.enabled
+    ? createWhatsAppUrl(
+        whatsapp.number,
+        buildProductWhatsAppMessage({
+          storeName: config.store.name,
+          productName: product.name,
+          productUrl: `${baseUrl}/produtos/${product.slug}?source=whatsapp`,
+          price: displayPromo ?? displayPrice,
+        })
+      )
+    : null;
 
   // Spec rows — only those with a value render.
   const specs: { label: string; value: React.ReactNode }[] = [
@@ -303,6 +325,13 @@ export default function ProductDetailPage({
                 {formatPrice(displayPrice)}
               </span>
             )}
+            {flashPix && flashPixRemainingMs > 0 && (
+              <div className="mt-3 rounded-theme border border-accent/30 bg-accent/5 p-3">
+                <span className="badge-accent inline-block mb-1">Pix Relâmpago -{flashPix.discount_percent}%</span>
+                <p className="text-sm text-ink font-mono">No Pix: {formatPrice(flashPix.discounted_price)}</p>
+                <p className="text-xs text-mute">Termina em {flashPixMinutes} min. Desconto aplicado no checkout Pix.</p>
+              </div>
+            )}
             <p className="text-sm text-mute mt-1">ou em até 12x no cartão</p>
           </div>
 
@@ -382,9 +411,9 @@ export default function ProductDetailPage({
           </div>
 
           {/* WhatsApp CTA */}
-          {whatsapp.enabled && (
+          {productWhatsAppUrl && (
             <a
-              href={`https://wa.me/${whatsapp.number.replace(/\D/g, '')}?text=Olá! Tenho interesse no produto: ${product.name}`}
+              href={productWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="block w-full mb-6"

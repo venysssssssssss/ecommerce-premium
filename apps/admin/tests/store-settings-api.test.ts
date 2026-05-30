@@ -59,6 +59,7 @@ describe('store settings API helpers', () => {
         headers: expect.objectContaining({
           Authorization: 'Bearer token-123',
           'X-Store-Slug': 'demo',
+          'X-Correlation-ID': expect.stringMatching(/^admin-[a-z0-9-]{8,}$/),
         }),
       }),
     );

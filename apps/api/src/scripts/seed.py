@@ -3,21 +3,33 @@
 from __future__ import annotations
 
 import asyncio
+import json
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 from uuid import uuid4
 
 from apps.api.src.core.config import settings
+from apps.api.src.domain.stores.schemas import DEFAULT_STORE_SETTINGS
 from apps.api.src.infrastructure.db.models import (
     Brand,
     Category,
+    CustomerConsent,
     Entitlement,
     FeatureFlag,
     InventoryLevel,
+    Order,
+    OrderAddress,
+    OrderItem,
+    OrderPayment,
+    OrderStatusHistory,
     Plan,
     Product,
+    ProductImage,
     ProductVariant,
     Promotion,
+    Review,
     StockLocation,
     Store,
     Subscription,
@@ -27,6 +39,475 @@ from apps.api.src.infrastructure.db.models import (
 )
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+DEMO_STORE_SPECS: list[dict[str, Any]] = [
+    {
+        "name": "Conecta Cell Assistência",
+        "slug": "demo-celulares-assistencia",
+        "domain": "conectacell.demo.br",
+        "template": "hangar",
+        "segment": "Celulares e assistência técnica",
+        "whatsapp": "+55 (11) 98765-4321",
+        "categories": [
+            {"name": "Celulares", "slug": "celulares", "description": "Aparelhos novos e seminovos revisados."},
+            {"name": "Assistência", "slug": "assistencia", "description": "Serviços rápidos com garantia."},
+            {"name": "Acessórios", "slug": "acessorios", "description": "Capinhas, películas e carregadores."},
+        ],
+        "products": [
+            {
+                "key": "iphone-11-tela",
+                "name": "Troca de tela iPhone 11",
+                "slug": "troca-tela-iphone-11",
+                "brand": "Conecta Lab",
+                "brand_slug": "conecta-lab",
+                "category": "assistencia",
+                "short_description": "Tela premium instalada no mesmo dia com 90 dias de garantia.",
+                "description": "Serviço de troca de tela para iPhone 11 com peça premium, teste de touch, Face ID e vedação antes da entrega.",
+                "price": "429.90",
+                "promo_price": "389.90",
+                "stock": 12,
+                "image": "/demo/celulares/troca-tela-iphone-11.jpg",
+                "featured": True,
+                "tags": "assistencia,iphone,tela,rapido",
+            },
+            {
+                "key": "galaxy-a15",
+                "name": "Samsung Galaxy A15 128GB",
+                "slug": "samsung-galaxy-a15-128gb-demo",
+                "brand": "Samsung",
+                "brand_slug": "samsung-demo",
+                "category": "celulares",
+                "short_description": "Smartphone 128GB com tela Super AMOLED e garantia de loja.",
+                "description": "Galaxy A15 128GB nacional, dual chip, bateria 5000mAh e retirada hoje na loja.",
+                "price": "1099.00",
+                "promo_price": "999.00",
+                "stock": 8,
+                "image": "/demo/celulares/galaxy-a15.jpg",
+                "featured": True,
+                "tags": "samsung,android,128gb,pix",
+            },
+            {
+                "key": "pelicula-privacidade",
+                "name": "Película 3D privacidade aplicada",
+                "slug": "pelicula-3d-privacidade-aplicada",
+                "brand": "Conecta Lab",
+                "brand_slug": "conecta-lab",
+                "category": "acessorios",
+                "short_description": "Película aplicada na hora com alinhamento profissional.",
+                "description": "Película de privacidade 3D com aplicação assistida, limpeza de tela e garantia contra bolhas na instalação.",
+                "price": "59.90",
+                "promo_price": "49.90",
+                "stock": 35,
+                "image": "/demo/celulares/pelicula-privacidade.jpg",
+                "featured": False,
+                "tags": "pelicula,privacidade,aplicacao",
+            },
+            {
+                "key": "carregador-turbo",
+                "name": "Carregador Turbo USB-C 25W",
+                "slug": "carregador-turbo-usb-c-25w-demo",
+                "brand": "Conecta Lab",
+                "brand_slug": "conecta-lab",
+                "category": "acessorios",
+                "short_description": "Carregador rápido homologado para Android e iPhone USB-C.",
+                "description": "Fonte turbo 25W com proteção contra aquecimento, cabo USB-C e nota fiscal.",
+                "price": "89.90",
+                "promo_price": None,
+                "stock": 24,
+                "image": "/demo/celulares/carregador-25w.jpg",
+                "featured": False,
+                "tags": "carregador,usb-c,turbo",
+            },
+        ],
+        "customers": [
+            {"name": "Mariana Costa", "email": "mariana.costa@demo.br", "phone": "11987654321"},
+            {"name": "Rafael Lima", "email": "rafael.lima@demo.br", "phone": "11966554433"},
+            {"name": "Patrícia Gomes", "email": "patricia.gomes@demo.br", "phone": "11977889900"},
+        ],
+        "orders": [
+            {"customer": 0, "product": "galaxy-a15", "quantity": 1, "status": "paid", "days_ago": 1, "method": "pix"},
+            {"customer": 1, "product": "iphone-11-tela", "quantity": 1, "status": "pending_payment", "days_ago": 0, "method": "pix"},
+            {"customer": 2, "product": "pelicula-privacidade", "quantity": 2, "status": "delivered", "days_ago": 8, "method": "pix"},
+        ],
+        "flash_pix": {"name": "Pix relâmpago acessórios", "discount_percent": 12, "duration_days": 7, "product_keys": ["pelicula-privacidade", "carregador-turbo"]},
+    },
+    {
+        "name": "Obra Fácil Materiais",
+        "slug": "demo-materiais-obra",
+        "domain": "obrafacil.demo.br",
+        "template": "obra",
+        "segment": "Materiais de construção e ferramentas",
+        "whatsapp": "+55 (31) 99876-1200",
+        "categories": [
+            {"name": "Ferramentas", "slug": "ferramentas", "description": "Ferramentas para obra e manutenção."},
+            {"name": "Materiais básicos", "slug": "materiais-basicos", "description": "Cimento, argamassa e insumos de giro."},
+            {"name": "Hidráulica", "slug": "hidraulica", "description": "Peças para reparo e acabamento."},
+        ],
+        "products": [
+            {"key": "furadeira", "name": "Furadeira de impacto 650W", "slug": "furadeira-impacto-650w", "brand": "Vonder", "brand_slug": "vonder-demo", "category": "ferramentas", "short_description": "Furadeira 650W com maleta e jogo de brocas.", "description": "Furadeira de impacto 650W para alvenaria e madeira, pronta para retirar ou receber por motoboy.", "price": "299.90", "promo_price": "269.90", "stock": 9, "image": "/demo/obra/furadeira-650w.jpg", "featured": True, "tags": "ferramenta,obra,furadeira"},
+            {"key": "cimento", "name": "Cimento CP-II 50kg", "slug": "cimento-cp-ii-50kg", "brand": "Nacional", "brand_slug": "nacional-demo", "category": "materiais-basicos", "short_description": "Cimento para retirada rápida no balcão.", "description": "Saco de cimento CP-II 50kg com estoque conferido e preço especial no Pix.", "price": "39.90", "promo_price": "36.90", "stock": 60, "image": "/demo/obra/cimento-cpii.jpg", "featured": True, "tags": "cimento,construcao,pix"},
+            {"key": "trena", "name": "Trena emborrachada 5m", "slug": "trena-emborrachada-5m", "brand": "Obra Fácil", "brand_slug": "obra-facil", "category": "ferramentas", "short_description": "Trena 5m com trava e fita resistente.", "description": "Trena compacta para medição de obra, acabamento emborrachado e presilha metálica.", "price": "34.90", "promo_price": None, "stock": 33, "image": "/demo/obra/trena-5m.jpg", "featured": False, "tags": "trena,medicao,ferramenta"},
+            {"key": "torneira", "name": "Torneira cozinha parede cromada", "slug": "torneira-cozinha-parede-cromada", "brand": "HidroMax", "brand_slug": "hidromax-demo", "category": "hidraulica", "short_description": "Torneira cromada com bica móvel e instalação simples.", "description": "Torneira de parede para cozinha com vedação cerâmica, acabamento cromado e garantia de 1 ano.", "price": "119.90", "promo_price": "99.90", "stock": 14, "image": "/demo/obra/torneira-cromada.jpg", "featured": False, "tags": "hidraulica,torneira,cozinha"},
+        ],
+        "customers": [
+            {"name": "João Batista", "email": "joao.batista@demo.br", "phone": "31988880001"},
+            {"name": "Construtora Alfa", "email": "compras@construtoraalfa.demo.br", "phone": "31977770002"},
+            {"name": "Elaine Duarte", "email": "elaine.duarte@demo.br", "phone": "31966660003"},
+        ],
+        "orders": [
+            {"customer": 0, "product": "cimento", "quantity": 5, "status": "paid", "days_ago": 2, "method": "pix"},
+            {"customer": 1, "product": "furadeira", "quantity": 1, "status": "picking", "days_ago": 1, "method": "pix"},
+            {"customer": 2, "product": "torneira", "quantity": 1, "status": "pending_payment", "days_ago": 0, "method": "pix"},
+        ],
+        "flash_pix": {"name": "Pix da obra hoje", "discount_percent": 8, "duration_days": 5, "product_keys": ["cimento", "torneira"]},
+    },
+    {
+        "name": "Bossa Presentes & Beleza",
+        "slug": "demo-bossa-presentes",
+        "domain": "bossapresentes.demo.br",
+        "template": "bossa",
+        "segment": "Moda, beleza e presentes",
+        "whatsapp": "+55 (71) 99123-4567",
+        "categories": [
+            {"name": "Beleza", "slug": "beleza", "description": "Kits de autocuidado e maquiagem."},
+            {"name": "Presentes", "slug": "presentes", "description": "Itens prontos para presentear."},
+            {"name": "Moda", "slug": "moda", "description": "Acessórios e peças selecionadas."},
+        ],
+        "products": [
+            {"key": "kit-skincare", "name": "Kit skincare glow brasileiro", "slug": "kit-skincare-glow-brasileiro", "brand": "Bossa Beauty", "brand_slug": "bossa-beauty", "category": "beleza", "short_description": "Rotina completa com sérum, hidratante e necessaire.", "description": "Kit de skincare com textura leve para o clima brasileiro, embalagem pronta para presente.", "price": "159.90", "promo_price": "139.90", "stock": 18, "image": "/demo/bossa/kit-skincare.jpg", "featured": True, "tags": "beleza,skincare,presente"},
+            {"key": "bolsa-couro", "name": "Bolsa tiracolo caramelo", "slug": "bolsa-tiracolo-caramelo", "brand": "Bossa Atelier", "brand_slug": "bossa-atelier", "category": "moda", "short_description": "Bolsa compacta em couro sintético premium.", "description": "Bolsa tiracolo caramelo com ferragens douradas, forro interno e alça regulável.", "price": "189.90", "promo_price": None, "stock": 7, "image": "/demo/bossa/bolsa-caramelo.jpg", "featured": True, "tags": "moda,bolsa,presente"},
+            {"key": "vela-aromatica", "name": "Vela aromática capim-limão", "slug": "vela-aromatica-capim-limao", "brand": "Casa Bossa", "brand_slug": "casa-bossa", "category": "presentes", "short_description": "Vela artesanal em pote âmbar com embalagem de presente.", "description": "Vela vegetal de capim-limão com queima limpa, ideal para lembranças e kits corporativos.", "price": "49.90", "promo_price": "39.90", "stock": 28, "image": "/demo/bossa/vela-capim-limao.jpg", "featured": False, "tags": "vela,presente,aroma"},
+            {"key": "perfume-mini", "name": "Perfume mini floral 30ml", "slug": "perfume-mini-floral-30ml", "brand": "Bossa Beauty", "brand_slug": "bossa-beauty", "category": "beleza", "short_description": "Fragrância floral fresca em tamanho bolsa.", "description": "Perfume 30ml com saída cítrica e corpo floral, ótimo para presente rápido pelo WhatsApp.", "price": "89.90", "promo_price": "79.90", "stock": 16, "image": "/demo/bossa/perfume-mini.jpg", "featured": False, "tags": "perfume,beleza,presente"},
+        ],
+        "customers": [
+            {"name": "Camila Rocha", "email": "camila.rocha@demo.br", "phone": "71981230001"},
+            {"name": "Luiza Menezes", "email": "luiza.menezes@demo.br", "phone": "71981230002"},
+            {"name": "Fernanda Sales", "email": "fernanda.sales@demo.br", "phone": "71981230003"},
+        ],
+        "orders": [
+            {"customer": 0, "product": "kit-skincare", "quantity": 1, "status": "paid", "days_ago": 1, "method": "pix"},
+            {"customer": 1, "product": "vela-aromatica", "quantity": 3, "status": "delivered", "days_ago": 6, "method": "pix"},
+            {"customer": 2, "product": "perfume-mini", "quantity": 1, "status": "pending_payment", "days_ago": 0, "method": "pix"},
+        ],
+        "flash_pix": {"name": "Pix presente do dia", "discount_percent": 10, "duration_days": 6, "product_keys": ["kit-skincare", "vela-aromatica", "perfume-mini"]},
+    },
+]
+
+
+def _scoped_slug(store_slug: str, slug: str) -> str:
+    return f"{store_slug}-{slug}"
+
+
+def build_demo_store_settings(spec: dict[str, Any]) -> str:
+    settings = deepcopy(DEFAULT_STORE_SETTINGS.model_dump(mode="json"))
+    settings["theme"]["template"] = spec["template"]
+    settings["theme"]["wordmark"] = spec["name"]
+    settings["theme"]["voice"] = "industrial" if spec["template"] == "obra" else "comercial"
+    settings["merch"]["featured_categories"] = [
+        _scoped_slug(spec["slug"], category["slug"]) for category in spec["categories"][:3]
+    ]
+    settings["merch"]["whatsapp"] = {"enabled": True, "number": spec["whatsapp"]}
+    return json.dumps(settings, ensure_ascii=False)
+
+
+async def seed_demo_stores(session: AsyncSession, admin: User) -> None:
+    now = datetime.now(UTC)
+    hashed_password = "$2b$12$tNZXAw5Y0cgm/gvgBxxO2O0w7T2CNHu5FChhnLGlu83c0DmoZsKx."
+
+    for spec in DEMO_STORE_SPECS:
+        tenant = Tenant(
+            id=uuid4(),
+            name=spec["name"],
+            slug=spec["slug"],
+            settings=json.dumps({"segment": spec["segment"]}, ensure_ascii=False),
+            is_active=True,
+        )
+        session.add(tenant)
+        await session.flush()
+
+        store = Store(
+            id=uuid4(),
+            tenant_id=tenant.id,
+            name=spec["name"],
+            slug=spec["slug"],
+            domain=spec["domain"],
+            currency="BRL",
+            timezone="America/Sao_Paulo",
+            settings=build_demo_store_settings(spec),
+            is_active=True,
+        )
+        session.add(store)
+        await session.flush()
+
+        session.add(
+            TenantMember(
+                id=uuid4(),
+                tenant_id=tenant.id,
+                user_id=admin.id,
+                role="owner",
+                permissions="*",
+            )
+        )
+
+        location = StockLocation(
+            id=uuid4(),
+            store_id=store.id,
+            name="Loja Principal",
+            code=f"DEMO-{spec['slug'].replace('-', '')[:24].upper()}",
+            is_active=True,
+        )
+        session.add(location)
+        await session.flush()
+
+        categories: dict[str, Category] = {}
+        for order, category_data in enumerate(spec["categories"]):
+            category = Category(
+                id=uuid4(),
+                store_id=store.id,
+                name=category_data["name"],
+                slug=_scoped_slug(spec["slug"], category_data["slug"]),
+                description=category_data["description"],
+                sort_order=order,
+                is_active=True,
+                seo_title=f"{category_data['name']} | {spec['name']}",
+                seo_description=category_data["description"],
+            )
+            session.add(category)
+            categories[category_data["slug"]] = category
+
+        brands: dict[str, Brand] = {}
+        for product_data in spec["products"]:
+            brand_slug = product_data["brand_slug"]
+            if brand_slug in brands:
+                continue
+            brand = Brand(
+                id=uuid4(),
+                store_id=store.id,
+                name=product_data["brand"],
+                slug=_scoped_slug(spec["slug"], brand_slug),
+                description=f"Marca presente na demo {spec['name']}",
+                is_active=True,
+            )
+            session.add(brand)
+            brands[brand_slug] = brand
+
+        await session.flush()
+
+        products: dict[str, Product] = {}
+        variants: dict[str, ProductVariant] = {}
+        product_images: dict[str, str] = {}
+        for product_data in spec["products"]:
+            product = Product(
+                id=uuid4(),
+                store_id=store.id,
+                name=product_data["name"],
+                slug=_scoped_slug(spec["slug"], product_data["slug"]),
+                short_description=product_data["short_description"],
+                description=product_data["description"],
+                brand_id=brands[product_data["brand_slug"]].id,
+                category_id=categories[product_data["category"]].id,
+                status="published",
+                is_featured=product_data.get("featured", False),
+                tags=product_data.get("tags", ""),
+                seo_title=product_data["name"],
+                seo_description=product_data["short_description"],
+                warranty="Garantia de loja conforme política da demo",
+                invoice_available=True,
+            )
+            session.add(product)
+            await session.flush()
+
+            image = ProductImage(
+                id=uuid4(),
+                product_id=product.id,
+                url=product_data["image"],
+                alt_text=product_data["name"],
+                sort_order=0,
+                is_primary=True,
+            )
+            session.add(image)
+
+            variant = ProductVariant(
+                id=uuid4(),
+                product_id=product.id,
+                sku=f"{spec['slug'][:10].upper()}-{product_data['key'][:18].upper()}",
+                name=product_data["name"],
+                condition="new",
+                price=Decimal(product_data["price"]),
+                promotional_price=Decimal(product_data["promo_price"])
+                if product_data.get("promo_price")
+                else None,
+                is_active=True,
+            )
+            session.add(variant)
+            await session.flush()
+
+            session.add(
+                InventoryLevel(
+                    id=uuid4(),
+                    variant_id=variant.id,
+                    location_id=location.id,
+                    quantity=int(product_data["stock"]),
+                    reserved_quantity=0,
+                )
+            )
+            products[product_data["key"]] = product
+            variants[product_data["key"]] = variant
+            product_images[product_data["key"]] = product_data["image"]
+
+        flash_pix = spec["flash_pix"]
+        eligible_products = [str(products[key].id) for key in flash_pix["product_keys"]]
+        session.add(
+            Promotion(
+                id=uuid4(),
+                store_id=store.id,
+                name=flash_pix["name"],
+                description=f"Campanha Pix Relâmpago ativa para {spec['name']}",
+                type="flash_pix",
+                discount_value=Decimal(str(flash_pix["discount_percent"])),
+                coupon_code=f"PIX{spec['template'].upper()}"[:100],
+                starts_at=now - timedelta(hours=1),
+                ends_at=now + timedelta(days=int(flash_pix["duration_days"])),
+                min_cart_total=Decimal("0"),
+                eligible_product_ids=",".join(eligible_products),
+                priority=20,
+                is_active=True,
+                created_by=admin.id,
+            )
+        )
+
+        customers: list[User] = []
+        for customer_data in spec["customers"]:
+            customer = User(
+                id=uuid4(),
+                name=customer_data["name"],
+                email=customer_data["email"],
+                phone=customer_data["phone"],
+                hashed_password=hashed_password,
+                is_active=True,
+                is_admin=False,
+                role="customer",
+            )
+            session.add(customer)
+            await session.flush()
+            session.add(
+                CustomerConsent(
+                    id=uuid4(),
+                    store_id=store.id,
+                    user_id=customer.id,
+                    email=customer.email,
+                    phone=customer.phone,
+                    channel="whatsapp",
+                    opted_in=True,
+                    source="demo_seed",
+                    ip_address="127.0.0.1",
+                    request_id=f"seed-{spec['slug']}",
+                )
+            )
+            customers.append(customer)
+
+        for index, order_data in enumerate(spec["orders"], start=1):
+            customer = customers[int(order_data["customer"])]
+            variant = variants[order_data["product"]]
+            product = products[order_data["product"]]
+            quantity = int(order_data["quantity"])
+            unit_price = variant.promotional_price or variant.price
+            subtotal = (unit_price * quantity).quantize(Decimal("0.01"))
+            status = order_data["status"]
+            created_at = now - timedelta(days=int(order_data["days_ago"]), hours=index)
+            order = Order(
+                id=uuid4(),
+                store_id=store.id,
+                order_number=f"{spec['slug'][:6].upper()}-{index:04d}",
+                customer_id=customer.id,
+                customer_name=customer.name,
+                customer_email=customer.email,
+                customer_phone=customer.phone,
+                status=status,
+                subtotal=subtotal,
+                discount=Decimal("0"),
+                shipping_cost=Decimal("0"),
+                total=subtotal,
+                shipping_method="store_pickup" if index != 2 else "local_delivery",
+                notes="Pedido brasileiro plausível criado pelo seed da demo S11.",
+                created_at=created_at,
+                updated_at=created_at,
+            )
+            session.add(order)
+            await session.flush()
+
+            session.add(
+                OrderItem(
+                    id=uuid4(),
+                    order_id=order.id,
+                    variant_id=variant.id,
+                    product_name=product.name,
+                    variant_name=variant.name,
+                    sku=variant.sku,
+                    quantity=quantity,
+                    unit_price=unit_price,
+                    total_price=subtotal,
+                    image_url=product_images[order_data["product"]],
+                )
+            )
+            session.add(
+                OrderAddress(
+                    id=uuid4(),
+                    order_id=order.id,
+                    type="shipping",
+                    street="Rua das Palmeiras",
+                    number=str(100 + index),
+                    complement="Loja" if index == 1 else "",
+                    neighborhood="Centro",
+                    city="São Paulo" if spec["template"] == "hangar" else "Belo Horizonte" if spec["template"] == "obra" else "Salvador",
+                    state="SP" if spec["template"] == "hangar" else "MG" if spec["template"] == "obra" else "BA",
+                    zip_code="01001-000" if spec["template"] == "hangar" else "30130-010" if spec["template"] == "obra" else "40020-000",
+                    recipient_name=customer.name,
+                    recipient_phone=customer.phone,
+                )
+            )
+            payment_status = "approved" if status in {"paid", "picking", "delivered"} else "pending"
+            session.add(
+                OrderPayment(
+                    id=uuid4(),
+                    order_id=order.id,
+                    method=order_data["method"],
+                    amount=subtotal,
+                    status=payment_status,
+                    external_id=f"demo_{spec['slug']}_{index}",
+                    pix_code=f"000201DEMO{index}{spec['slug'].replace('-', '').upper()}",
+                    pix_qr_code_url="/demo/pix-qrcode.svg",
+                    paid_at=created_at + timedelta(minutes=3) if payment_status == "approved" else None,
+                )
+            )
+            session.add(
+                OrderStatusHistory(
+                    id=uuid4(),
+                    order_id=order.id,
+                    old_status="",
+                    new_status=status,
+                    changed_by=admin.id,
+                    note="Status inicial do pedido de demonstração S11.",
+                    created_at=created_at,
+                )
+            )
+
+        first_product = next(iter(products.values()))
+        first_customer = customers[0]
+        session.add(
+            Review(
+                id=uuid4(),
+                product_id=first_product.id,
+                user_id=first_customer.id,
+                store_id=store.id,
+                rating=5,
+                title="Atendimento rápido pelo WhatsApp",
+                comment="Comprei pelo link e retirei na loja no mesmo dia.",
+                is_approved=True,
+            )
+        )
+
+    print(f"  ✅ {len(DEMO_STORE_SPECS)} demo stores (produtos, Pix relâmpago, WhatsApp, clientes e pedidos)")
 
 
 async def seed() -> None:
@@ -84,6 +565,12 @@ async def seed() -> None:
         session.add(thuram_tenant)
         await session.flush()
 
+        store_settings = DEFAULT_STORE_SETTINGS.model_dump(mode="json")
+        store_settings["merch"]["whatsapp"] = {
+            "enabled": True,
+            "number": "+55 (11) 99999-9999",
+        }
+
         thuram_store = Store(
             id=uuid4(),
             tenant_id=thuram_tenant.id,
@@ -92,6 +579,7 @@ async def seed() -> None:
             domain="thuramcell.com.br",
             currency="BRL",
             timezone="America/Sao_Paulo",
+            settings=json.dumps(store_settings),
             is_active=True,
         )
         session.add(thuram_store)
@@ -601,6 +1089,8 @@ async def seed() -> None:
             session.add(promo)
 
         print(f"  ✅ {len(promotions_data)} promotions/coupons")
+
+        await seed_demo_stores(session, admin)
 
         # --- Plans ---
         plans_data = [

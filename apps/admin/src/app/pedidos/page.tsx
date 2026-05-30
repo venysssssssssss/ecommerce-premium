@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, ShoppingBag, ArrowRight, X, ChevronLeft, ChevronRight, Download, Mail, RotateCcw, Truck, FileText, Printer, Save, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -253,6 +254,9 @@ export default function AdminOrdersPage() {
           <p className="text-premium-muted text-sm">{meta?.total ?? orders.length} pedidos</p>
         </div>
         <div className="flex gap-2">
+          <Link href="/pedidos/novo" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-gold text-black hover:bg-gold/90 transition-colors">
+            <ShoppingBag className="h-4 w-4" /> Venda assistida
+          </Link>
           <button onClick={exportCSV} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-surface text-premium-muted border border-border hover:text-premium-text transition-colors">
             <Download className="h-4 w-4" /> Exportar CSV
           </button>

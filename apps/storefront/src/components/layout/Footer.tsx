@@ -40,7 +40,7 @@ export function Footer() {
             <h3 className="display text-xl text-ink mb-3">
               {config.theme.wordmark}
             </h3>
-            <p className="text-sm text-mute leading-relaxed max-w-[28ch]">
+            <p className="text-sm text-ink-2 leading-relaxed max-w-[28ch]">
               {config.store.name} — sua loja online de confiança.
             </p>
             {whatsapp.enabled && (
@@ -63,7 +63,7 @@ export function Footer() {
                 <li key={cat}>
                   <Link
                     href={`/produtos?category=${cat}`}
-                    className="text-sm text-mute hover:text-accent transition-colors capitalize"
+                    className="text-sm text-ink-2 hover:text-accent transition-colors capitalize"
                   >
                     {cat.replace(/-/g, ' ')}
                   </Link>
@@ -82,15 +82,15 @@ export function Footer() {
                     href={`https://wa.me/${whatsapp.number.replace(/\D/g, '')}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-mute hover:text-accent transition-colors"
+                    className="text-sm text-ink-2 hover:text-accent transition-colors"
                   >
                     WhatsApp
                   </a>
                 </li>
               )}
-              <li><Link href="/trocas" className="text-sm text-mute hover:text-accent transition-colors">Trocas e Devoluções</Link></li>
-              <li><Link href="/privacidade" className="text-sm text-mute hover:text-accent transition-colors">Privacidade</Link></li>
-              <li><Link href="/termos" className="text-sm text-mute hover:text-accent transition-colors">Termos de Uso</Link></li>
+              <li><Link href="/trocas" className="text-sm text-ink-2 hover:text-accent transition-colors">Trocas e Devoluções</Link></li>
+              <li><Link href="/privacidade" className="text-sm text-ink-2 hover:text-accent transition-colors">Privacidade</Link></li>
+              <li><Link href="/termos" className="text-sm text-ink-2 hover:text-accent transition-colors">Termos de Uso</Link></li>
             </ul>
           </div>
 
@@ -103,7 +103,7 @@ export function Footer() {
                   key={method}
                   className="border border-hair rounded-theme p-3"
                 >
-                  <span className="font-mono text-xs tracking-wider uppercase text-mute block">
+                  <span className="font-mono text-xs tracking-wider uppercase text-ink-2 block">
                     {method === config.merch.payment_priority[0] ? 'Preferencial' : 'Aceito'}
                   </span>
                   <span className="font-mono text-sm font-semibold text-ink">
@@ -118,10 +118,10 @@ export function Footer() {
         {/* ── Bottom Rule ── */}
         <hr className="rule-strong mt-10 mb-6" />
         <div className="flex flex-col md:flex-row justify-between items-center gap-2">
-          <p className="micro text-mute">
+          <p className="micro text-ink-2">
             &copy; {new Date().getFullYear()} {config.store.name}. Todos os direitos reservados.
           </p>
-          <p className="micro text-mute opacity-60">
+          <p className="micro text-ink-2">
             {config.store.currency} · {config.store.timezone.split('/')[1]}
           </p>
         </div>

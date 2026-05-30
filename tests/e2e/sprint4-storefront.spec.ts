@@ -11,8 +11,11 @@ test.describe('Sprint 4 Storefront Features', () => {
     const loginRes = await request.post(`${API_URL}/auth/login`, {
       data: { email: 'admin@thuramcell.com.br', password: 'Admin@2026!' },
     });
-    const loginData = await loginRes.json();
+    const loginBody = await loginRes.text();
+    expect(loginRes.ok(), `Admin login failed: ${loginRes.status()} ${loginBody}`).toBeTruthy();
+    const loginData = JSON.parse(loginBody);
     const token = loginData.access_token;
+    expect(token, 'Admin login response did not include access_token').toBeTruthy();
     const storeSlug = loginData.user?.stores?.[0]?.slug || 'thuram-cell';
 
     // Seed product via API
@@ -20,7 +23,7 @@ test.describe('Sprint 4 Storefront Features', () => {
     createdProductName = `E2E Sprint4 Product ${ts}`;
     createdProductSlug = `e2e-sprint4-product-${ts}`;
 
-    await request.post(`${API_URL}/admin/products`, {
+    const createProductRes = await request.post(`${API_URL}/admin/products`, {
       headers: {
         Authorization: `Bearer ${token}`,
         'X-Store-Slug': storeSlug,
@@ -41,6 +44,13 @@ test.describe('Sprint 4 Storefront Features', () => {
         ],
       },
     });
+    const createProductBody = await createProductRes.text();
+    expect(
+      createProductRes.ok(),
+      `Admin product seed failed: ${createProductRes.status()} ${createProductBody}`
+    ).toBeTruthy();
+    const createProductData = JSON.parse(createProductBody);
+    expect(createProductData.data?.slug).toBe(createdProductSlug);
   });
 
   test('S4.1.1b: Add product (admin) -> Appears in storefront -> Add to cart -> Checkout -> PIX', async ({ page }) => {
@@ -85,6 +95,28 @@ test.describe('Sprint 4 Storefront Features', () => {
     await expect(page.getByText(/registrado com sucesso/i)).toBeVisible();
   });
 
+  test('S11.5: Cart can be shared through WhatsApp', async ({ page }) => {
+    await page.goto(`/produtos/${createdProductSlug}`);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(createdProductName);
+
+    await page.getByRole('button', { name: /adicionar ao carrinho/i }).click();
+    await expect(page.getByText(/adicionado/i)).toBeVisible({ timeout: 5000 });
+
+    await page.goto('/carrinho');
+    const shareButton = page.getByRole('button', { name: /enviar carrinho no whatsapp/i });
+    await expect(shareButton).toBeVisible({ timeout: 10000 });
+
+    const popupPromise = page.waitForEvent('popup');
+    await shareButton.click();
+    const popup = await popupPromise;
+
+    await expect(popup).toHaveURL(/(wa\.me\/5511999999999|api\.whatsapp\.com\/send\/\?phone=5511999999999)/);
+    const popupUrl = new URL(popup.url());
+    const message = decodeURIComponent(popupUrl.searchParams.get('text') || '');
+    expect(message).toContain(createdProductName);
+    expect(message).toContain('source=whatsapp');
+  });
+
   test('S4.1.1c: Checkout -> Stripe payment -> Redirect', async ({ page }) => {
     // Go directly to the seeded product
     await page.goto(`/produtos/${createdProductSlug}`);
@@ -109,8 +141,8 @@ test.describe('Sprint 4 Storefront Features', () => {
     // Payment step: select Card/Stripe payment
     await expect(page.getByText(/método de pagamento/i)).toBeVisible({ timeout: 5000 });
     
-    // Click Stripe payment option (contains card/cartão text)
-    await page.locator('label:has-text("Cartão de Crédito")').click();
+    // Click card/Stripe payment option. The checkout uses button cards, not labels.
+    await page.getByRole('button', { name: /cartão de crédito/i }).click();
 
     // Intercept redirect to verify Stripe Checkout URL
     const payButton = page.getByRole('button', { name: /^pagar\s+r\$/i });

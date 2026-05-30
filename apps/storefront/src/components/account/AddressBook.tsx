@@ -101,14 +101,14 @@ export function AddressBook() {
           <input className="input-editorial" placeholder="Complemento" value={form.complement} onChange={(e) => set('complement', e.target.value)} />
           <input className="input-editorial" placeholder="Bairro" value={form.neighborhood} onChange={(e) => set('neighborhood', e.target.value)} />
           <input className="input-editorial" placeholder="Cidade" value={form.city} onChange={(e) => set('city', e.target.value)} />
-          <input className="input-editorial uppercase" maxLength={2} placeholder="UF" value={form.state} onChange={(e) => set('state', e.target.value)} />
+          <input className="input-editorial uppercase" maxLength={2} placeholder="Estado (UF)" value={form.state} onChange={(e) => set('state', e.target.value)} />
           <label className="col-span-2 flex items-center gap-2 text-sm text-mute">
             <input type="checkbox" checked={form.is_default} onChange={(e) => set('is_default', e.target.checked)} />
             Definir como endereço padrão
           </label>
           <div className="col-span-2 flex gap-2">
             <Button type="submit" disabled={save.isPending}>
-              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Salvar
+              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Salvar endereço
             </Button>
             <Button type="button" variant="ghost" onClick={() => { setEditing(null); setForm(EMPTY); }}>Cancelar</Button>
           </div>

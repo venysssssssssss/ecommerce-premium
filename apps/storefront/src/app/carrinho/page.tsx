@@ -4,21 +4,26 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Trash2, Plus, Minus, ShoppingCart, ArrowRight, Tag, PackageOpen, Truck } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingCart, ArrowRight, Tag, PackageOpen, Truck, MessageCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
 import { formatPrice } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@thuram/ui';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import type { ApiResponse, Cart } from '@thuram/types';
+import { useStoreConfig } from '@/components/layout/Providers';
+import type { ApiResponse, Cart, SharedCart } from '@thuram/types';
 
 export default function CartPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { cartId, setCartId, setCart, clearCart } = useCartStore();
+  const config = useStoreConfig();
+  const whatsapp = config.merch.whatsapp;
+  const whatsappEnabled = whatsapp.enabled && /\d/.test(whatsapp.number);
   const [zipCode, setZipCode] = useState('');
   const [shippingError, setShippingError] = useState<string | null>(null);
+  const [shareError, setShareError] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery<ApiResponse<Cart>>({
     queryKey: ['cart', cartId],
@@ -92,6 +97,23 @@ export default function CartPage() {
     },
   });
 
+  const shareCartMutation = useMutation({
+    mutationFn: async () => {
+      return api.post<ApiResponse<SharedCart>>(`/public/carts/${cartId}/share`, {
+        source: 'whatsapp',
+      });
+    },
+    onSuccess: (res) => {
+      setShareError(null);
+      if (res.data?.whatsapp_url && typeof window !== 'undefined') {
+        window.open(res.data.whatsapp_url, '_blank', 'noopener,noreferrer');
+      }
+    },
+    onError: (err: any) => {
+      setShareError(err.message || 'Não foi possível gerar o link do WhatsApp');
+    },
+  });
+
   // Decrement quantity: remove item if quantity would go to 0
   const handleDecrement = (itemId: string, currentQty: number) => {
     if (currentQty <= 1) {
@@ -153,7 +175,7 @@ export default function CartPage() {
 
   return (
     <div className="wrap py-8">
-      <SectionHeader eyebrow="Seu pedido" title="Carrinho" className="mb-6" />
+      <SectionHeader as="h1" eyebrow="Seu pedido" title="Carrinho" className="mb-6" />
 
       <div className="grid lg:grid-cols-[1fr_360px] gap-8 items-start">
         {/* Left column — items */}
@@ -351,15 +373,32 @@ export default function CartPage() {
           </div>
         </div>
 
-        <Button
-          size="lg"
-          className="w-full"
-          onClick={() => router.push(`/checkout/${cartId}`)}
-          disabled={cart.items.length === 0}
-        >
-          Finalizar Compra
-          <ArrowRight className="h-5 w-5" aria-hidden="true" />
-        </Button>
+        <div className="space-y-3">
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() => router.push(`/checkout/${cartId}`)}
+            disabled={cart.items.length === 0}
+          >
+            Finalizar Compra
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </Button>
+
+          {whatsappEnabled && (
+            <Button
+              type="button"
+              variant="whatsapp"
+              size="lg"
+              className="w-full"
+              onClick={() => shareCartMutation.mutate()}
+              disabled={shareCartMutation.isPending || cart.items.length === 0}
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              {shareCartMutation.isPending ? 'Gerando link...' : 'Enviar carrinho no WhatsApp'}
+            </Button>
+          )}
+          {shareError && <p className="text-xs text-alert font-mono">{shareError}</p>}
+        </div>
       </div>
         </aside>
       </div>

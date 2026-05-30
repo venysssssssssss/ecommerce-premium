@@ -5,13 +5,14 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import bcrypt
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.src.api.v1.dependencies.auth import require_auth
+from apps.api.src.api.v1.dependencies.auth import get_current_store, require_auth
 from apps.api.src.api.v1.dependencies.tenant import get_tenant_member
+from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
 from apps.api.src.core.security import (
     create_access_token,
@@ -19,9 +20,9 @@ from apps.api.src.core.security import (
     is_staff_role,
     verify_token,
 )
-from apps.api.src.infrastructure.db.models import Store, TenantMember, User
+from apps.api.src.domain.customers.consent import upsert_whatsapp_consent
 from apps.api.src.domain.notifications.channels import EmailChannel
-from apps.api.src.core.config import settings
+from apps.api.src.infrastructure.db.models import Store, TenantMember, User
 
 router = APIRouter()
 
@@ -253,41 +254,46 @@ async def forgot_password(
             "user_id": str(user.id),
             "expires": datetime.now(UTC) + timedelta(hours=1),
         }
-        
+
         # Resolve Store associated with the user for SMTP config/metadata
         store = None
         if user.is_admin:
             store_res = await db.execute(select(Store).where(Store.is_active.is_(True)).limit(1))
             store = store_res.scalar_one_or_none()
         else:
-            member_res = await db.execute(select(TenantMember).where(TenantMember.user_id == user.id).limit(1))
+            member_res = await db.execute(
+                select(TenantMember).where(TenantMember.user_id == user.id).limit(1)
+            )
             member = member_res.scalar_one_or_none()
             if member:
                 store_res = await db.execute(
-                    select(Store).where(Store.tenant_id == member.tenant_id, Store.is_active.is_(True)).limit(1)
+                    select(Store)
+                    .where(Store.tenant_id == member.tenant_id, Store.is_active.is_(True))
+                    .limit(1)
                 )
                 store = store_res.scalar_one_or_none()
 
         email_channel = EmailChannel()
         reset_url = f"{settings.admin_app_url}/login/reset?token={token}"
-        
+
         store_name = store.name if store else settings.store_name
         email_body = (
             f"Olá, {user.name}!\n\n"
-            f"Recebemos uma solicitação de redefinição de senha para sua conta vinculada à loja {store_name}.\n"
+            "Recebemos uma solicitação de redefinição de senha para sua conta vinculada "
+            f"à loja {store_name}.\n"
             f"Para definir uma nova senha, clique no link abaixo ou copie-o no seu navegador:\n\n"
             f"{reset_url}\n\n"
             f"Este link é válido por 1 hora.\n"
             f"Se você não solicitou essa redefinição, por favor ignore este e-mail."
         )
-        
+
         await email_channel.send(
             to=user.email,
             subject="Recuperação de senha",
             body=email_body,
             metadata={"store": store} if store else None
         )
-        
+
         print(f"[DEV] Password reset token for {body.email}: {token}")
     return {"message": "Se o e-mail existir, você receberá instruções de recuperação."}
 
@@ -319,10 +325,16 @@ class RegisterRequest(BaseModel):
     email: str = Field(pattern=r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
     password: str = Field(min_length=8)
     phone: str = ""
+    whatsapp_opt_in: bool = False
 
 
 @router.post("/register")
-async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) -> LoginResponse:
+async def register(
+    body: RegisterRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    store: Store | None = Depends(get_current_store),
+) -> LoginResponse:
     existing = (await db.execute(select(User).where(User.email == body.email))).scalar_one_or_none()
     if existing:
         raise HTTPException(status_code=409, detail="Email already registered")
@@ -338,6 +350,19 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
         is_active=True,
     )
     db.add(user)
+    await db.flush()
+    if store is not None:
+        await upsert_whatsapp_consent(
+            db,
+            store=store,
+            user=user,
+            opted_in=body.whatsapp_opt_in,
+            source="registration",
+            email=body.email,
+            phone=body.phone,
+            ip_address=request.client.host if request.client else "",
+            request_id=request.headers.get("x-request-id", ""),
+        )
     await db.commit()
 
     access_token = create_access_token(

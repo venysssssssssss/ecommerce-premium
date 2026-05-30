@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +14,9 @@ from sqlalchemy.orm import joinedload
 
 from apps.api.src.api.v1.dependencies.auth import require_public_store
 from apps.api.src.core.database import get_db
+from apps.api.src.core.logging import get_logger
+from apps.api.src.domain.commerce_events import emit_commerce_event
+from apps.api.src.domain.customers.consent import upsert_whatsapp_consent
 from apps.api.src.domain.events.outbox import emit_event
 from apps.api.src.infrastructure.db.models import (
     Cart,
@@ -22,17 +27,21 @@ from apps.api.src.infrastructure.db.models import (
     OrderItem,
     OrderPayment,
     OrderStatusHistory,
+    Promotion,
     Store,
 )
+from apps.api.src.infrastructure.payments.base import PaymentResult
 from apps.api.src.infrastructure.payments.factory import get_payment_provider
 
 router = APIRouter()
+logger = get_logger(__name__)
 
 
 class CustomerInfo(BaseModel):
     name: str
     email: str
     phone: str
+    whatsapp_opt_in: bool = False
 
 
 class ShippingInfo(BaseModel):
@@ -57,10 +66,67 @@ class PaymentRequest(BaseModel):
     method: str = "pix"
 
 
+async def _apply_flash_pix_discount(
+    db: AsyncSession,
+    *,
+    store: Store,
+    cart: Cart,
+    payment_method: str,
+) -> None:
+    if payment_method != "pix":
+        return
+
+    product_ids = {str(item.product_id) for item in cart.items if item.product_id}
+    if not product_ids:
+        return
+
+    now = datetime.now(UTC)
+    result = await db.execute(
+        select(Promotion)
+        .where(
+            Promotion.store_id == store.id,
+            Promotion.type == "flash_pix",
+            Promotion.is_active.is_(True),
+            Promotion.starts_at <= now,
+            Promotion.ends_at > now,
+        )
+        .order_by(Promotion.priority.desc(), Promotion.ends_at.asc())
+    )
+
+    best_discount = Decimal("0")
+    best_promo: Promotion | None = None
+    for promo in result.scalars().all():
+        eligible_ids = {
+            value.strip() for value in promo.eligible_product_ids.split(",") if value.strip()
+        }
+        if not eligible_ids:
+            continue
+        eligible_total = sum(
+            (item.total_price for item in cart.items if str(item.product_id) in eligible_ids),
+            Decimal("0"),
+        )
+        if eligible_total <= 0:
+            continue
+        discount = (eligible_total * (promo.discount_value / Decimal("100"))).quantize(
+            Decimal("0.01")
+        )
+        if discount > best_discount:
+            best_discount = discount
+            best_promo = promo
+
+    if best_promo and best_discount > 0:
+        cart.discount = best_discount
+        cart.coupon_code = best_promo.coupon_code or "PIXRELAMPAGO"
+        cart.total = cart.subtotal - cart.discount + cart.shipping_cost
+        if cart.total < 0:
+            cart.total = Decimal("0")
+
+
 @router.post("/{cart_id}/start")
 async def start_checkout(
     cart_id: str,
     body: CheckoutRequest,
+    request: Request,
     store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
@@ -98,6 +164,29 @@ async def start_checkout(
         shipping_data=json.dumps(body.shipping.model_dump()),
     )
     db.add(session)
+    await upsert_whatsapp_consent(
+        db,
+        store=store,
+        opted_in=body.customer.whatsapp_opt_in,
+        source="checkout",
+        email=body.customer.email,
+        phone=body.customer.phone,
+        ip_address=request.client.host if request.client else "",
+        request_id=request.headers.get("x-request-id", ""),
+    )
+    await emit_commerce_event(
+        db,
+        event="checkout.started",
+        store_id=store.id,
+        tenant_id=store.tenant_id,
+        aggregate_type="checkout_session",
+        aggregate_id=session.id,
+        payload={
+            "cart_id": str(cart.id),
+            "total": float(cart.total),
+            "item_count": len(cart.items),
+        },
+    )
     await db.commit()
 
     return {
@@ -132,19 +221,35 @@ async def complete_checkout(
     store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    # Idempotency check
+    # Idempotency check: same store + same key must return the original order payload.
     if idempotency_key:
         existing_order = await db.execute(
-            select(Order).where(Order.idempotency_key == idempotency_key)
+            select(Order)
+            .options(joinedload(Order.payments))
+            .where(Order.idempotency_key == idempotency_key, Order.store_id == store.id)
         )
-        existing = existing_order.scalar_one_or_none()
+        existing = existing_order.unique().scalar_one_or_none()
         if existing:
+            payment = existing.payments[0] if existing.payments else None
             return {
                 "data": {
                     "order_id": str(existing.id),
                     "order_number": existing.order_number,
                     "status": existing.status,
                     "total": float(existing.total),
+                    "payment_method": payment.method if payment else body.method,
+                    "pix_code": payment.pix_code if payment and payment.pix_code else None,
+                    "pix_qr_code_url": payment.pix_qr_code_url
+                    if payment and payment.pix_qr_code_url
+                    else None,
+                    "boleto_url": payment.boleto_url if payment and payment.boleto_url else None,
+                    "redirect_url": payment.redirect_url
+                    if payment and payment.redirect_url
+                    else None,
+                    "expires_at": (datetime.now(UTC) + timedelta(minutes=30)).isoformat()
+                    if payment and payment.method == "pix"
+                    else None,
+                    "created_at": existing.created_at.isoformat(),
                     "idempotent": True,
                 }
             }
@@ -172,14 +277,16 @@ async def complete_checkout(
     customer_phone = checkout_session.customer_phone if checkout_session else ""
 
     shipping_data: dict[str, Any] = {}
+    default_method = checkout_session.shipping_method if checkout_session else "store_pickup"
     if checkout_session and checkout_session.shipping_data:
         try:
             shipping_data = json.loads(checkout_session.shipping_data)
         except (json.JSONDecodeError, TypeError):
             pass
 
-        default_method = checkout_session.shipping_method if checkout_session else "store_pickup"
     shipping_method = shipping_data.get("method", default_method)
+
+    await _apply_flash_pix_discount(db, store=store, cart=cart, payment_method=body.method)
 
     # Generate order number
     order_number = f"THU-{uuid4().hex[:8].upper()}"
@@ -253,21 +360,51 @@ async def complete_checkout(
     )
     db.add(address)
 
-    # Use PaymentProvider abstraction via factory
-    provider = get_payment_provider(store)
-    payment_result = await provider.create_payment(
-        order_id=str(order.id),
-        amount=order.total,
-        method=body.method,
-        customer={"name": customer_name, "email": customer_email},
-    )
+    # Use PaymentProvider abstraction via factory. Pickup is offline and must not
+    # be sent to Pix/boleto gateways. Card values are normalized for providers.
+    is_card = body.method in ("card", "credit_card", "stripe")
+    is_pickup_payment = body.method in ("pickup", "pickup_payment")
+    provider_method = "card" if is_card else body.method
+    if is_pickup_payment:
+        payment_result = PaymentResult(
+            success=True,
+            provider_id=f"pickup_{uuid4().hex[:16]}",
+            status="pending",
+        )
+    else:
+        provider = get_payment_provider(store)
+        payment_result = await provider.create_payment(
+            order_id=str(order.id),
+            amount=order.total,
+            method=provider_method,
+            customer={"name": customer_name, "email": customer_email},
+        )
+
+    if not payment_result.success:
+        logger.warning(
+            "payment_provider_failed",
+            store_id=str(store.id),
+            tenant_id=str(store.tenant_id),
+            order_id=str(order.id),
+            payment_method=body.method,
+            provider_method=provider_method,
+            error=payment_result.error or "Payment provider error",
+        )
+        raise HTTPException(
+            status_code=502,
+            detail=payment_result.error or "Payment provider error",
+        )
 
     # Normalize provider output per method. Card/Stripe returns the hosted
     # checkout URL in pix_qr_url; treat it as a redirect target.
-    is_card = body.method in ("card", "credit_card", "stripe")
+    expires_at = (
+        (datetime.now(UTC) + timedelta(minutes=30)).isoformat()
+        if body.method == "pix"
+        else None
+    )
     pix_code = payment_result.pix_code or "" if body.method == "pix" else ""
     pix_qr_code_url = payment_result.pix_qr_url or "" if body.method == "pix" else ""
-    boleto_url = payment_result.boleto_url or ""
+    boleto_url = payment_result.boleto_url or "" if body.method == "boleto" else ""
     redirect_url = (payment_result.pix_qr_url or "") if is_card else ""
 
     # Add payment
@@ -284,6 +421,20 @@ async def complete_checkout(
         redirect_url=redirect_url,
     )
     db.add(payment)
+    await emit_commerce_event(
+        db,
+        event="payment.created",
+        store_id=store.id,
+        tenant_id=store.tenant_id,
+        aggregate_type="payment",
+        aggregate_id=payment.id,
+        payload={
+            "order_id": str(order.id),
+            "method": body.method,
+            "amount": float(order.total),
+            "status": payment.status,
+        },
+    )
 
     # Add status history
     history = OrderStatusHistory(
@@ -332,6 +483,7 @@ async def complete_checkout(
             "pix_qr_code_url": pix_qr_code_url or None,
             "boleto_url": boleto_url or None,
             "redirect_url": redirect_url or None,
+            "expires_at": expires_at,
             "created_at": order.created_at.isoformat(),
         }
     }

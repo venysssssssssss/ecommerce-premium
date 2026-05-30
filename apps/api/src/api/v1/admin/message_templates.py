@@ -1,0 +1,226 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
+from apps.api.src.core.database import get_db
+from apps.api.src.infrastructure.db.models import MessageTemplate, Store
+
+router = APIRouter(
+    dependencies=[Depends(require_auth), Depends(require_permission("manage_settings"))]
+)
+
+ALLOWED_VARIABLES = {
+    "customer_name",
+    "order_number",
+    "payment_link",
+    "pix_code",
+    "product_name",
+    "store_name",
+}
+PLACEHOLDER_RE = re.compile(r"{{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*}}")
+
+
+@dataclass(frozen=True)
+class DefaultTemplate:
+    key: str
+    name: str
+    body: str
+
+
+DEFAULT_TEMPLATES: tuple[DefaultTemplate, ...] = (
+    DefaultTemplate(
+        "product_recommendation",
+        "Produto recomendado",
+        "Olá {{customer_name}}! Separei uma sugestão da {{store_name}}: {{product_name}}.",
+    ),
+    DefaultTemplate(
+        "abandoned_cart",
+        "Carrinho abandonado",
+        "Oi {{customer_name}}, seu carrinho na {{store_name}} ficou te esperando. "
+        "Finalize aqui: {{payment_link}}",
+    ),
+    DefaultTemplate(
+        "pix_pending",
+        "Pedido aguardando Pix",
+        "Olá {{customer_name}}! Seu pedido {{order_number}} está aguardando Pix. "
+        "Pix copia e cola: {{pix_code}}. Link: {{payment_link}}",
+    ),
+    DefaultTemplate(
+        "order_paid",
+        "Pedido pago",
+        "Pagamento confirmado, {{customer_name}}! "
+        "Pedido {{order_number}} já está em preparo na {{store_name}}.",
+    ),
+    DefaultTemplate(
+        "ready_for_pickup",
+        "Pronto para retirada",
+        "{{customer_name}}, seu pedido {{order_number}} "
+        "está pronto para retirada na {{store_name}}.",
+    ),
+    DefaultTemplate(
+        "flash_promo",
+        "Promoção relâmpago",
+        "Oferta relâmpago na {{store_name}}: {{product_name}}. Garanta aqui: {{payment_link}}",
+    ),
+    DefaultTemplate(
+        "post_sale_review",
+        "Pós-venda/review",
+        "{{customer_name}}, tudo certo com o pedido {{order_number}}? "
+        "Sua avaliação ajuda muito a {{store_name}}.",
+    ),
+)
+DEFAULT_BY_KEY = {template.key: template for template in DEFAULT_TEMPLATES}
+
+
+class TemplateUpdate(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class TemplateRender(BaseModel):
+    variables: dict[str, str] = Field(default_factory=dict)
+
+
+def _placeholders(body: str) -> set[str]:
+    return {match.group(1) for match in PLACEHOLDER_RE.finditer(body)}
+
+
+def _validate_template_body(body: str) -> None:
+    invalid = sorted(_placeholders(body) - ALLOWED_VARIABLES)
+    if invalid:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Variável inválida: {', '.join(invalid)}",
+        )
+
+
+def _render(body: str, variables: dict[str, str], store: Store) -> str:
+    values = {name: variables.get(name, "") for name in ALLOWED_VARIABLES}
+    values["store_name"] = variables.get("store_name") or store.name
+
+    def replace(match: re.Match[str]) -> str:
+        key = match.group(1)
+        return values.get(key, "")
+
+    rendered = PLACEHOLDER_RE.sub(replace, body)
+    return rendered.replace("undefined", "").strip()
+
+
+def _template_payload(
+    default: DefaultTemplate,
+    custom: MessageTemplate | None,
+) -> dict[str, Any]:
+    body = custom.body if custom else default.body
+    return {
+        "id": str(custom.id) if custom else default.key,
+        "key": default.key,
+        "name": custom.name if custom else default.name,
+        "body": body,
+        "default_body": default.body,
+        "allowed_variables": sorted(ALLOWED_VARIABLES),
+        "is_custom": custom is not None,
+        "updated_at": custom.updated_at.isoformat() if custom else None,
+    }
+
+
+async def _custom_templates(db: AsyncSession, store: Store) -> dict[str, MessageTemplate]:
+    result = await db.execute(
+        select(MessageTemplate).where(MessageTemplate.store_id == store.id)
+    )
+    return {template.key: template for template in result.scalars().all()}
+
+
+def _default_or_404(key: str) -> DefaultTemplate:
+    default = DEFAULT_BY_KEY.get(key)
+    if default is None:
+        raise HTTPException(status_code=404, detail="Template não encontrado")
+    return default
+
+
+@router.get("/message-templates")
+async def list_message_templates(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    custom_by_key = await _custom_templates(db, store)
+    return {
+        "data": [
+            _template_payload(default, custom_by_key.get(default.key))
+            for default in DEFAULT_TEMPLATES
+        ]
+    }
+
+
+@router.patch("/message-templates/{key}")
+async def update_message_template(
+    key: str,
+    body: TemplateUpdate,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    default = _default_or_404(key)
+    _validate_template_body(body.body)
+
+    result = await db.execute(
+        select(MessageTemplate).where(
+            MessageTemplate.store_id == store.id,
+            MessageTemplate.key == key,
+        )
+    )
+    template = result.scalar_one_or_none()
+    if template is None:
+        template = MessageTemplate(
+            id=uuid4(),
+            store_id=store.id,
+            key=key,
+            name=default.name,
+            body=body.body,
+        )
+        db.add(template)
+    else:
+        template.body = body.body
+        template.name = default.name
+    await db.commit()
+    await db.refresh(template)
+    return {"data": _template_payload(default, template)}
+
+
+@router.post("/message-templates/{key}/render")
+async def render_message_template(
+    key: str,
+    body: TemplateRender,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    default = _default_or_404(key)
+    custom_by_key = await _custom_templates(db, store)
+    payload = _template_payload(default, custom_by_key.get(key))
+    return {"data": {"message": _render(payload["body"], body.variables, store)}}
+
+
+@router.post("/message-templates/{key}/restore")
+async def restore_message_template(
+    key: str,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    default = _default_or_404(key)
+    result = await db.execute(
+        select(MessageTemplate).where(
+            MessageTemplate.store_id == store.id,
+            MessageTemplate.key == key,
+        )
+    )
+    template = result.scalar_one_or_none()
+    if template is not None:
+        await db.delete(template)
+        await db.commit()
+    return {"data": _template_payload(default, None)}

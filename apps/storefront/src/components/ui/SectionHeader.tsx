@@ -6,6 +6,7 @@ interface SectionHeaderProps {
   subtitle?: string;
   className?: string;
   align?: 'left' | 'center';
+  as?: 'h1' | 'h2';
 }
 
 export function SectionHeader({
@@ -14,7 +15,10 @@ export function SectionHeader({
   subtitle,
   className,
   align = 'left',
+  as = 'h2',
 }: SectionHeaderProps) {
+  const Heading = as;
+
   return (
     <div className={cn(
       'mb-8',
@@ -24,9 +28,9 @@ export function SectionHeader({
       {eyebrow && (
         <span className="eyebrow block mb-3">{eyebrow}</span>
       )}
-      <h2 className="display text-3xl md:text-4xl lg:text-5xl text-ink">
+      <Heading className="display text-3xl md:text-4xl lg:text-5xl text-ink">
         {title}
-      </h2>
+      </Heading>
       {subtitle && (
         <p className="mt-3 text-ink-2 max-w-[52ch] text-base leading-relaxed">
           {subtitle}
