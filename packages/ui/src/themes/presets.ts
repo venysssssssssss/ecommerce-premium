@@ -32,6 +32,8 @@ export interface ThemePreset {
   fonts: ThemeFonts;
   wordmark: string;
   voice: VoiceId;
+  logoUrl?: string;
+  faviconUrl?: string;
 }
 
 export interface MerchConfig {

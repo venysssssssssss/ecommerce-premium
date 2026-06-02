@@ -1,5 +1,5 @@
 {
-  "name": "@thuram/types",
+  "name": "@fastshopping/types",
   "version": "0.1.0",
   "private": true,
   "main": "./src/index.ts",
