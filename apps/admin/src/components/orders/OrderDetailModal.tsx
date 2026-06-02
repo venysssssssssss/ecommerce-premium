@@ -1,7 +1,45 @@
 'use client';
 
 import { useState } from 'react';
-import { X, ArrowRight, RotateCcw, Mail, Printer, Truck, FileText, Save, Loader2 } from 'lucide-react';
+import { X, ArrowRight, RotateCcw, Mail, Printer, Truck, FileText, Save, Loader2, AlertTriangle } from 'lucide-react';
+
+function NfePendingProvider({ orderId }: { orderId: string }) {
+  const [showAlert, setShowAlert] = useState(false);
+
+  return (
+    <div className="text-center py-3">
+      <FileText className="h-6 w-6 mx-auto mb-1 text-premium-muted/30" />
+      <p className="text-xs text-premium-muted mb-2">NF-e ainda não emitida para este pedido</p>
+      <button
+        onClick={() => setShowAlert(true)}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-gold/30 bg-gold/5 text-gold hover:bg-gold/10 transition-colors"
+        aria-label={`Emitir NF-e para o pedido ${orderId}`}
+      >
+        <FileText className="h-3 w-3" />
+        Emitir NF-e
+      </button>
+      {showAlert && (
+        <div className="mt-3 flex items-start gap-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg text-left" role="alert">
+          <AlertTriangle className="h-4 w-4 text-yellow-400 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-xs text-yellow-300 font-medium">Provedor fiscal não configurado</p>
+            <p className="text-[10px] text-yellow-400/70 mt-0.5">
+              Configure um provedor de NF-e (ex: Focus NFe, Bling, eNotas) nas configurações para habilitar a emissão automática.
+            </p>
+          </div>
+          <button
+            onClick={() => setShowAlert(false)}
+            className="text-yellow-400/50 hover:text-yellow-300"
+            aria-label="Fechar aviso"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 
 interface OrderItem {
   id: string;
@@ -303,11 +341,8 @@ export function OrderDetailModal({
                 )}
               </div>
             ) : (
-              <div className="text-center py-3">
-                <FileText className="h-6 w-6 mx-auto mb-1 text-premium-muted/30" />
-                <p className="text-xs text-premium-muted">NF-e ainda não emitida para este pedido</p>
-                <p className="text-[10px] text-premium-muted/50 mt-1">A emissão de NF-e será integrada em breve</p>
-              </div>
+              <NfePendingProvider orderId={order.id} />
+            
             )}
           </div>
         </div>
