@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { ProfileSettings } from '@/components/account/ProfileSettings';
 import { AddressBook } from '@/components/account/AddressBook';
-import type { Order } from '@thuram/types';
+import type { Order } from '@fastshopping/types';
 
 export default function MinhaContaPage() {
   const router = useRouter();

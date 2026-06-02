@@ -10,7 +10,7 @@ import {
   type Order,
   type Product,
   type Review,
-} from '@thuram/types';
+} from '@fastshopping/types';
 
 interface ProductQuery {
   category?: string;

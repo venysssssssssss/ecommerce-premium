@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Smartphone } from 'lucide-react';
-import { cn } from '@thuram/ui';
+import { cn } from '@fastshopping/ui';
 import { formatPrice } from '@/lib/format';
-import type { Product } from '@thuram/types';
+import type { Product } from '@fastshopping/types';
 
 interface ProductCardProps {
   product: Pick<Product, 'id' | 'name' | 'slug' | 'min_price' | 'min_promotional_price' | 'total_stock' | 'images' | 'brand' | 'category'>;

@@ -3,8 +3,8 @@
 // Uses Next.js unstable_cache for 60s TTL
 
 import { unstable_cache } from 'next/cache';
-import type { StoreConfig, ThemePreset } from '@thuram/ui';
-import { PRESETS, EDITORIAL } from '@thuram/ui';
+import type { StoreConfig, ThemePreset } from '@fastshopping/ui';
+import { PRESETS, EDITORIAL } from '@fastshopping/ui';
 
 // Mock fixtures for dev (until Fase B delivers the API)
 import fixtureThuramCell from './themes/__fixtures__/thuram-cell.json';
@@ -116,4 +116,4 @@ export const resolveStoreConfig = unstable_cache(
 );
 
 // ─── Re-export types ───
-export type { StoreConfig, ThemePreset, MerchConfig } from '@thuram/ui';
+export type { StoreConfig, ThemePreset, MerchConfig } from '@fastshopping/ui';

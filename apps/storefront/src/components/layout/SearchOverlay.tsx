@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Search, X, Loader2, Package, ArrowRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { useDebounce } from '@thuram/ui';
+import { useDebounce } from '@fastshopping/ui';
 import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
 

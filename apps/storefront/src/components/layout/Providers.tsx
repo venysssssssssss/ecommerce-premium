@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createContext, useContext, useState } from 'react';
-import type { StoreConfig } from '@thuram/ui';
+import type { StoreConfig } from '@fastshopping/ui';
 
 // ─── Store config context ───
 const StoreConfigContext = createContext<StoreConfig | null>(null);

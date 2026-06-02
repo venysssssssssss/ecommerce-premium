@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import type { ApiResponse, Product } from '@thuram/types';
+import type { ApiResponse, Product } from '@fastshopping/types';
 
 const API_BASE = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 const STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'thuram-cell';
@@ -27,7 +27,7 @@ export async function generateMetadata({
       openGraph: {
         title: product.seo_title || product.name,
         description: product.seo_description || product.short_description,
-        images: product.images?.[0]?.url ? [product.images[0].url] : [],
+        // og:image is provided by the colocated dynamic opengraph-image.tsx route
         type: 'website',
       } as Metadata['openGraph'],
     };

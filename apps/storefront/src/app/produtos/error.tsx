@@ -1,6 +1,6 @@
 'use client';
 
-import { ErrorState } from '@thuram/ui';
+import { ErrorState } from '@fastshopping/ui';
 
 export default function ProductsError({
   error,

@@ -1,5 +1,5 @@
 {
-  "name": "@thuram/storefront",
+  "name": "@fastshopping/storefront",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -13,10 +13,11 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fastshopping/types": "*",
+    "@fastshopping/ui": "*",
     "@hookform/resolvers": "^3.10.0",
+    "@sentry/nextjs": "^10.55.0",
     "@tanstack/react-query": "^5.60.0",
-    "@thuram/types": "*",
-    "@thuram/ui": "*",
     "clsx": "^2.1.1",
     "lucide-react": "^0.460.0",
     "next": "^14.2.0",
@@ -29,14 +30,14 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
+    "@testing-library/jest-dom": "^6.6.0",
+    "@testing-library/react": "^16.1.0",
     "@types/node": "^22.0.0",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.0",
-    "postcss": "^8.4.0",
-    "@testing-library/jest-dom": "^6.6.0",
-    "@testing-library/react": "^16.1.0",
     "jsdom": "^25.0.0",
+    "postcss": "^8.4.0",
     "prettier": "^3.4.0",
     "tailwindcss": "^3.4.0",
     "typescript": "^5.6.0",

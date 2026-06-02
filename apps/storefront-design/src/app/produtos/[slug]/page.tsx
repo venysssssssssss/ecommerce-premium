@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { formatPrice } from '@/lib/format';
 import { JsonLdProduct } from '@/components/seo/JsonLdProduct';
 import { JsonLdBreadcrumb } from '@/components/seo/JsonLdBreadcrumb';
-import type { ApiResponse, Product, Cart, Review } from '@thuram/types';
+import type { ApiResponse, Product, Cart, Review } from '@fastshopping/types';
 
 export default function ProductDetailPage({
   params,

@@ -9,8 +9,8 @@ import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
 import { formatPrice } from '@/lib/format';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@thuram/ui';
-import type { ApiResponse, Cart } from '@thuram/types';
+import { EmptyState } from '@fastshopping/ui';
+import type { ApiResponse, Cart } from '@fastshopping/types';
 
 export default function CartPage() {
   const router = useRouter();

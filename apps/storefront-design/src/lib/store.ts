@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Cart, CartItem } from '@thuram/types';
+import type { Cart, CartItem } from '@fastshopping/types';
 
 interface CartState {
   cart: Cart | null;

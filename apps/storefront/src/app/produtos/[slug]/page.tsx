@@ -28,7 +28,7 @@ import { ProductGallery } from '@/components/products/ProductGallery';
 import { RelatedProducts } from '@/components/products/RelatedProducts';
 import { WishlistButton } from '@/components/products/WishlistButton';
 import { useStoreConfig } from '@/components/layout/Providers';
-import type { ApiResponse, Product, ProductVariant, Cart, Review } from '@thuram/types';
+import type { ApiResponse, Product, ProductVariant, Cart, Review } from '@fastshopping/types';
 
 type TabId = 'descricao' | 'especificacoes' | 'avaliacoes' | 'frete';
 

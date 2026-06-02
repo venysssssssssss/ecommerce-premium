@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import { useState, useCallback, useEffect } from 'react';
 import { Smartphone, ZoomIn, X, ChevronLeft, ChevronRight } from 'lucide-react';
-import { cn } from '@thuram/ui';
-import type { ProductImage } from '@thuram/types';
+import { cn } from '@fastshopping/ui';
+import type { ProductImage } from '@fastshopping/types';
 
 interface ProductGalleryProps {
   images: ProductImage[];

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Heart } from 'lucide-react';
-import { cn } from '@thuram/ui';
+import { cn } from '@fastshopping/ui';
 import { useWishlistStore, type WishlistItem } from '@/lib/wishlist-store';
 
 interface WishlistButtonProps {

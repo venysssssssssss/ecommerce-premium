@@ -19,8 +19,9 @@ import { Providers } from '@/components/layout/Providers';
 import { CookieConsent } from '@/components/layout/CookieConsent';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { resolveStoreConfig } from '@/lib/theme';
-import { themeToCSS, isDarkTheme } from '@thuram/ui';
-import type { StoreConfig } from '@thuram/ui';
+import { themeToCSS, isDarkTheme } from '@fastshopping/ui';
+import type { StoreConfig } from '@fastshopping/ui';
+import { ThemePreviewListener } from '@/components/ThemePreviewListener';
 
 // ─── Static font imports (all templates) ───
 // Only the active template's fonts will be referenced via CSS vars.
@@ -164,6 +165,7 @@ export default async function RootLayout({
           <Footer />
           <CookieConsent />
           <MobileBottomNav />
+          <ThemePreviewListener />
         </Providers>
       </body>
     </html>

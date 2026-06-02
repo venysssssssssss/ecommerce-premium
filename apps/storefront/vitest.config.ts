@@ -13,8 +13,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@thuram/types': path.resolve(__dirname, '../../packages/types/src/index.ts'),
-      '@thuram/ui': path.resolve(__dirname, '../../packages/ui/src/index.ts'),
+      '@fastshopping/types': path.resolve(__dirname, '../../packages/types/src/index.ts'),
+      '@fastshopping/ui': path.resolve(__dirname, '../../packages/ui/src/index.ts'),
     },
   },
 });

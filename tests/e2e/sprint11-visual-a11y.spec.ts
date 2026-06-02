@@ -42,8 +42,35 @@ async function seedCartInBrowser(page: Page, cartId: string) {
 async function prepareVisualPage(page: Page, template: string, target: VisualTarget) {
   await page.goto(target.path, { waitUntil: 'domcontentloaded' });
   await page.locator('html').evaluate((node, value) => node.setAttribute('data-template', value), template);
+  // PDP/checkout fetch their data client-side; on slower (mobile) emulation the
+  // 250ms wait used to race the fetch, leaving the page without its <h1> and
+  // producing a thin screenshot. Wait for the page's main heading to render.
+  // (networkidle is unusable here — Next dev keeps an HMR websocket open.)
+  await page.locator('h1').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(250);
+  // Listing/detail pages lazy-load content (images, sections) on scroll, so a
+  // full-page screenshot's height is non-deterministic until everything is in.
+  // Scroll through the page, then wait for the document height to settle.
+  await page.evaluate(async () => {
+    await new Promise<void>((resolve) => {
+      let last = -1;
+      let stableTicks = 0;
+      const step = 600;
+      const timer = setInterval(() => {
+        window.scrollBy(0, step);
+        const h = document.body.scrollHeight;
+        const atBottom = window.scrollY + window.innerHeight >= h - 2;
+        stableTicks = h === last ? stableTicks + 1 : 0;
+        last = h;
+        if (atBottom && stableTicks >= 3) {
+          clearInterval(timer);
+          window.scrollTo(0, 0);
+          resolve();
+        }
+      }, 120);
+    });
+  });
+  await page.waitForTimeout(300);
 }
 
 async function criticalA11ySmoke(page: Page) {
@@ -86,6 +113,10 @@ async function criticalA11ySmoke(page: Page) {
 }
 
 test.describe('Sprint 11 visual baseline and critical a11y', () => {
+  // 9–15 client-rendered page loads + screenshots per test; far beyond the
+  // default 30s, especially under mobile (Pixel 5) CPU emulation.
+  test.describe.configure({ timeout: 120_000 });
+
   test('desktop snapshots for Hangar, Obra and Bossa on critical pages', async ({ page, request }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Desktop baseline only runs on chromium project');
     const product = await firstProduct(request);
