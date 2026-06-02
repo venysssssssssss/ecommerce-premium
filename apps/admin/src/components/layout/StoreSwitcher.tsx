@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Store, ChevronDown } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
+import { FastShoppingBrand } from '@fastshopping/ui';
 
 interface StoreSwitcherProps {
   collapsed?: boolean;
@@ -59,7 +60,7 @@ export function StoreSwitcher({ collapsed = false }: StoreSwitcherProps) {
         className="flex items-center gap-2 text-sm text-[#F5F5F5] w-full hover:bg-[#242424] rounded-lg px-2 py-1.5 transition-colors"
       >
         <Store className="h-4 w-4 text-gold shrink-0" />
-        <span className="truncate">{activeStore?.name || 'Thuram Cell'}</span>
+        <span className="truncate">{activeStore?.name || FastShoppingBrand.name}</span>
         {stores.length > 1 && (
           <ChevronDown className={`h-3 w-3 ml-auto text-[#A0A0A0] transition-transform ${open ? 'rotate-180' : ''}`} />
         )}

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { loginFormSchema } from '@/lib/validations';
 import { Eye, EyeOff, Loader2, LogIn, ShieldAlert, Clock } from 'lucide-react';
+import { FastShoppingBrand } from '@fastshopping/ui';
 
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuth();
@@ -85,10 +86,10 @@ export default function LoginPage() {
       <div className="relative w-full max-w-md">
         {/* Brand */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600 shadow-lg shadow-blue-600/20 mb-4">
-            <ShieldAlert className="w-8 h-8 text-white" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#6C5CE7] shadow-lg shadow-[#6C5CE7]/20 mb-4 text-3xl">
+            {FastShoppingBrand.logoIcon}
           </div>
-          <h1 className="text-2xl font-bold text-white">Thuram Cell</h1>
+          <h1 className="text-2xl font-bold text-white">{FastShoppingBrand.name}</h1>
           <p className="text-gray-400 text-sm mt-1">Painel Administrativo</p>
         </div>
 
@@ -141,7 +142,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 autoFocus
                 className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
-                placeholder="admin@thuramcell.com.br"
+                placeholder="admin@fastshopping.com.br"
                 disabled={loading || isLocked}
                 aria-describedby={error ? 'login-error' : undefined}
               />
@@ -184,7 +185,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading || isLocked}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white rounded-xl font-medium transition-all hover:shadow-lg hover:shadow-blue-600/20 active:scale-[0.98]"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-[#6C5CE7] hover:bg-[#5b4ec2] disabled:bg-[#6C5CE7]/50 disabled:cursor-not-allowed text-white rounded-xl font-medium transition-all hover:shadow-lg hover:shadow-[#6C5CE7]/20 active:scale-[0.98]"
             >
               {loading ? (
                 <>
@@ -211,7 +212,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-center text-gray-500 text-xs mt-6">
-          Thuram Cell &copy; {new Date().getFullYear()} &mdash; Plataforma de e-commerce &middot; v0.1.0
+          {FastShoppingBrand.name} &copy; {new Date().getFullYear()} &mdash; Plataforma de e-commerce &middot; v0.1.0
         </p>
       </div>
     </div>

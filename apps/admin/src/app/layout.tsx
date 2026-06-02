@@ -4,15 +4,32 @@ import './globals.css';
 import { Providers } from '@/components/layout/Providers';
 import { AuthWrapper } from '@/components/layout/AuthWrapper';
 
+import { FastShoppingBrand } from '@fastshopping/ui';
+
 const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 export const metadata: Metadata = {
   title: {
-    default: 'Thuram Admin',
-    template: '%s | Thuram Admin',
+    default: 'FastShopping Admin',
+    template: '%s | FastShopping Admin',
   },
-  description: 'Painel administrativo Thuram Cell',
+  description: 'Painel administrativo FastShopping',
   robots: { index: false, follow: false },
+  icons: {
+    icon: FastShoppingBrand.favicon,
+  },
+  openGraph: {
+    title: 'FastShopping Admin',
+    description: 'Painel administrativo FastShopping',
+    images: [
+      {
+        url: FastShoppingBrand.ogImage,
+        width: 1200,
+        height: 630,
+        alt: 'FastShopping Admin',
+      },
+    ],
+  },
 };
 
 export default function RootLayout({

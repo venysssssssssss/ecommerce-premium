@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, LogOut } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { FastShoppingBrand } from '@fastshopping/ui';
 
 interface MobileNavItem {
   label: string;
@@ -67,9 +68,9 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
         {/* Header */}
         <div className="h-0.5 bg-gradient-to-r from-[#A8892E] via-[#C9A84C] to-[#D4B96A]" />
         <div className="h-14 flex items-center justify-between px-4 border-b border-[#2E2E2E]">
-          <span className="text-lg font-bold">
-            <span className="text-gold">THURAM</span>
-            <span className="text-[#F5F5F5]"> Admin</span>
+          <span className="text-lg font-bold flex items-center gap-1.5">
+            <span className="text-gold">{FastShoppingBrand.logoIcon}</span>
+            <span className="text-[#F5F5F5]">{FastShoppingBrand.logoText}</span>
           </span>
           <button
             onClick={() => setOpen(false)}
@@ -110,7 +111,7 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
             <LogOut className="h-4 w-4" />
             Sair
           </button>
-          <div className="text-xs text-[#707070] mt-2">Thuram Cell v0.1.0</div>
+          <div className="text-xs text-[#707070] mt-2">{FastShoppingBrand.name} v0.1.0</div>
         </div>
       </aside>
     </>

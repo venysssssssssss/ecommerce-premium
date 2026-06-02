@@ -6,8 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Package, Pencil, Archive, Trash2, CheckSquare, X, Download, Upload, ArrowUp, ArrowDown, Copy, DollarSign, CheckCircle2 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { StatusBadge, EmptyState, ErrorState, DataToolbar, useDebounce } from '@thuram/ui';
-import type { ListResponse, AdminProductListItem, ProductStatus } from '@thuram/types';
+import { StatusBadge, EmptyState, ErrorState, DataToolbar, useDebounce } from '@fastshopping/ui';
+import type { ListResponse, AdminProductListItem, ProductStatus } from '@fastshopping/types';
 import { useToast } from '@/hooks/useToast';
 import { PermissionGate } from '@/hooks/usePermission';
 

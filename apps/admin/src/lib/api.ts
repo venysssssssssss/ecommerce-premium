@@ -31,6 +31,8 @@ export interface ThemeConfigPayload {
   };
   wordmark: string;
   voice: StorefrontVoice;
+  logoUrl?: string;
+  faviconUrl?: string;
 }
 
 export interface MerchConfigPayload {

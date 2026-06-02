@@ -1,7 +1,15 @@
+const path = require('path');
+const { withSentryConfig } = require('@sentry/nextjs');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   reactStrictMode: true,
   basePath: '/admin',
+  experimental: {
+    instrumentationHook: true,
+    outputFileTracingRoot: path.join(__dirname, '../../'),
+  },
   async rewrites() {
     return [
       {
@@ -12,4 +20,12 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+// withSentryConfig is a no-op for runtime when SENTRY_DSN is unset; source-map
+// upload only runs when SENTRY_AUTH_TOKEN + org/project are provided in CI.
+module.exports = withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  silent: !process.env.CI,
+  disableLogger: true,
+  widenClientFileUpload: true,
+});

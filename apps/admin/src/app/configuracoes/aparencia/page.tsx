@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, Loader2, RotateCcw, Save, Smartphone, Sparkles } from 'lucide-react';
 import {
@@ -73,11 +73,53 @@ function normalizePaymentPriority(value: string): PaymentMethod[] {
   return Array.from(new Set(items.length ? items : PAYMENT_OPTIONS));
 }
 
+function getLuminance(hex: string): number {
+  const cleanHex = hex.replace('#', '');
+  const fullHex = cleanHex.length === 3
+    ? cleanHex.split('').map(char => char + char).join('')
+    : cleanHex;
+
+  const rgb = fullHex.match(/.{2}/g)!.map((h) => {
+    const v = parseInt(h, 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+function getContrastRatio(c1: string, c2: string): number {
+  try {
+    const l1 = getLuminance(c1);
+    const l2 = getLuminance(c2);
+    const lighter = Math.max(l1, l2);
+    const darker = Math.min(l1, l2);
+    return (lighter + 0.05) / (darker + 0.05);
+  } catch (e) {
+    return 1;
+  }
+}
+
 export default function AparenciaPage() {
   const queryClient = useQueryClient();
   const [settings, setSettings] = useState<StoreSettingsPayload>(() => createStoreSettingsFromPreset('hangar'));
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (iframeRef.current?.contentWindow) {
+        iframeRef.current.contentWindow.postMessage(
+          {
+            type: 'theme-preview',
+            tokens: settings.theme.tokens,
+            fonts: settings.theme.fonts,
+          },
+          '*'
+        );
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [settings.theme.tokens, settings.theme.fonts]);
 
   const currentStoreQuery = useQuery<CurrentStoreResponse>({
     queryKey: ['current-store-settings'],
@@ -100,10 +142,77 @@ export default function AparenciaPage() {
     }
   }, [appearanceQuery.data]);
 
-  const selectedPreset = useMemo(
-    () => STOREFRONT_PRESETS.find((preset) => preset.template === settings.theme.template),
-    [settings.theme.template],
-  );
+  const [customPresets, setCustomPresets] = useState<any[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('fs_custom_presets');
+      return saved ? JSON.parse(saved) : [];
+    }
+    return [];
+  });
+
+  const allPresets = useMemo(() => [...STOREFRONT_PRESETS, ...customPresets], [customPresets]);
+
+  const selectedPreset = useMemo(() => {
+    return allPresets.find(
+      (preset) =>
+        preset.template === settings.theme.template &&
+        (preset.template !== 'custom' || preset.theme.tokens.paper === settings.theme.tokens.paper)
+    ) ?? allPresets[0];
+  }, [allPresets, settings.theme.template, settings.theme.tokens.paper]);
+
+  const saveCustomPreset = (name: string) => {
+    const nextPreset = {
+      template: 'custom',
+      label: name,
+      vertical: 'Personalizado',
+      description: 'Preset customizado salvo pelo usuário.',
+      theme: { ...settings.theme, template: 'custom' },
+      merch: settings.merch,
+    };
+    const updated = [...customPresets, nextPreset];
+    setCustomPresets(updated);
+    localStorage.setItem('fs_custom_presets', JSON.stringify(updated));
+    setToast({ type: 'success', message: `Preset "${name}" clonado com sucesso.` });
+  };
+
+  function exportPreset() {
+    const data = {
+      tokens: settings.theme.tokens,
+      fonts: settings.theme.fonts,
+      wordmark: settings.theme.wordmark,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `theme-${settings.theme.template}-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setToast({ type: 'success', message: 'Preset exportado com sucesso.' });
+  }
+
+  async function importPreset(file: File) {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (data.tokens && data.fonts) {
+        setSettings((current) => ({
+          ...current,
+          theme: {
+            ...current.theme,
+            tokens: { ...current.theme.tokens, ...data.tokens },
+            fonts: { ...current.theme.fonts, ...data.fonts },
+            wordmark: data.wordmark || current.theme.wordmark,
+          },
+        }));
+        setToast({ type: 'success', message: 'Preset importado com sucesso.' });
+      } else {
+        setToast({ type: 'error', message: 'JSON inválido: tokens ou fonts faltando.' });
+      }
+    } catch (e: any) {
+      setToast({ type: 'error', message: 'Erro ao ler arquivo: ' + e.message });
+    }
+  }
 
   const saveMutation = useMutation({
     mutationFn: () => updateStoreSettings(storeId as string, settings),
@@ -153,6 +262,22 @@ export default function AparenciaPage() {
   function resetToTemplate() {
     selectTemplate(settings.theme.template as StorefrontTemplate);
     setToast({ type: 'success', message: 'Tokens restaurados para o padrão do template.' });
+  }
+
+  async function handleAssetUpload(file: File, field: 'logoUrl' | 'faviconUrl') {
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const res = await api.upload<{ url: string }>('/admin/media/upload', formData);
+      const url = res.url;
+      setSettings((current) => ({
+        ...current,
+        theme: { ...current.theme, [field]: url },
+      }));
+      setToast({ type: 'success', message: `${field === 'logoUrl' ? 'Logo' : 'Favicon'} enviado com sucesso.` });
+    } catch (error: any) {
+      setToast({ type: 'error', message: error.message || 'Erro ao enviar arquivo.' });
+    }
   }
 
   if (currentStoreQuery.isLoading || appearanceQuery.isLoading) {
@@ -212,13 +337,18 @@ export default function AparenciaPage() {
       )}
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-4">
-        {STOREFRONT_PRESETS.map((preset) => {
-          const active = settings.theme.template === preset.template;
+        {allPresets.map((preset) => {
+          const active = selectedPreset?.label === preset.label;
           return (
             <button
-              key={preset.template}
+              key={preset.label}
               type="button"
-              onClick={() => selectTemplate(preset.template)}
+              onClick={() => {
+                setSettings({
+                  theme: { ...preset.theme },
+                  merch: { ...preset.merch },
+                });
+              }}
               className={`rounded-2xl border p-4 text-left transition-all ${
                 active ? 'border-gold bg-gold/10 shadow-gold' : 'border-border bg-surface hover:border-gold/60'
               }`}
@@ -238,6 +368,44 @@ export default function AparenciaPage() {
             </button>
           );
         })}
+      </section>
+
+      <section className="card-admin p-4 flex flex-wrap gap-4 items-center justify-between">
+        <div className="flex items-center gap-2">
+          <p className="text-sm font-semibold">Presets customizados</p>
+          <span className="text-xs text-premium-muted">Salve, exporte ou importe as configurações atuais.</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const name = prompt('Nome do preset:');
+              if (name) saveCustomPreset(name);
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold hover:border-gold/60"
+          >
+            Clonar tema atual
+          </button>
+          <button
+            type="button"
+            onClick={exportPreset}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold hover:border-gold/60"
+          >
+            Exportar JSON
+          </button>
+          <label className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold hover:border-gold/60 cursor-pointer">
+            Importar JSON
+            <input
+              type="file"
+              accept=".json"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) importPreset(file);
+              }}
+              className="hidden"
+            />
+          </label>
+        </div>
       </section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
@@ -321,6 +489,50 @@ export default function AparenciaPage() {
                 />
               </div>
             </div>
+
+            <div className="mt-6 border-t border-border pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-premium-muted mb-3">
+                Verificador de Contraste WCAG AA
+              </h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {(() => {
+                  const paper = settings.theme.tokens.paper;
+                  const accent = settings.theme.tokens.accent;
+                  const accentInk = settings.theme.tokens.accent_ink;
+                  const ink = settings.theme.tokens.ink;
+
+                  const ratioAccentPaper = getContrastRatio(accent, paper);
+                  const ratioAccentInk = getContrastRatio(accent, accentInk);
+                  const ratioInkPaper = getContrastRatio(ink, paper);
+
+                  const renderBadge = (ratio: number) => {
+                    const pass = ratio >= 4.5;
+                    return (
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${pass ? 'bg-green-950/40 text-green-400 border border-green-800/60' : 'bg-red-950/40 text-red-400 border border-red-800/60'}`}>
+                        {pass ? 'AA ✓' : 'Fail ✗'} ({ratio.toFixed(2)}:1)
+                      </span>
+                    );
+                  };
+
+                  return (
+                    <>
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-[#242424] border border-border">
+                        <span className="text-xs text-premium-muted">Acento vs Fundo</span>
+                        {renderBadge(ratioAccentPaper)}
+                      </div>
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-[#242424] border border-border">
+                        <span className="text-xs text-premium-muted">Acento vs Texto Acento</span>
+                        {renderBadge(ratioAccentInk)}
+                      </div>
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-[#242424] border border-border">
+                        <span className="text-xs text-premium-muted">Texto vs Fundo</span>
+                        {renderBadge(ratioInkPaper)}
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
           </section>
 
           <section className="card-admin p-6">
@@ -357,6 +569,48 @@ export default function AparenciaPage() {
                   onChange={(event) => updateNumberToken('paper_chroma', Number(event.target.value))}
                   className="w-full accent-gold"
                 />
+              </div>
+            </div>
+          </section>
+
+          <section className="card-admin p-6">
+            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
+              <Sparkles className="h-4 w-4 text-gold" /> Identidade visual
+            </h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label className={labelClass}>Upload do Logo</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleAssetUpload(file, 'logoUrl');
+                  }}
+                  className="mb-2 text-xs"
+                />
+                {settings.theme.logoUrl && (
+                  <div className="mt-2 border border-border rounded p-2 bg-[#242424] max-w-[200px]">
+                    <img src={settings.theme.logoUrl} alt="Logo" className="max-h-[60px] object-contain" />
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className={labelClass}>Upload do Favicon</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleAssetUpload(file, 'faviconUrl');
+                  }}
+                  className="mb-2 text-xs"
+                />
+                {settings.theme.faviconUrl && (
+                  <div className="mt-2 border border-border rounded p-2 bg-[#242424] max-w-[60px]">
+                    <img src={settings.theme.faviconUrl} alt="Favicon" className="max-h-[30px] object-contain animate-pulse" />
+                  </div>
+                )}
               </div>
             </div>
           </section>
@@ -479,6 +733,7 @@ export default function AparenciaPage() {
             <Eye className="h-4 w-4 text-gold" />
           </div>
           <iframe
+            ref={iframeRef}
             key={previewKey}
             title="Preview da storefront"
             src={previewUrl}

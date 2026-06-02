@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search, FileText, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Copy, Check, Download, UserX } from 'lucide-react';
-import { useDebounce, Skeleton } from '@thuram/ui';
+import { useDebounce, Skeleton } from '@fastshopping/ui';
 import { api } from '@/lib/api';
 
 interface AuditEntry {

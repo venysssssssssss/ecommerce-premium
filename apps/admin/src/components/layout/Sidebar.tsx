@@ -9,6 +9,7 @@ import { NotificationBell } from './NotificationBell';
 import { StoreSwitcher } from './StoreSwitcher';
 import { useAuth } from '@/lib/auth';
 import { getNavItemsForRole } from '@/lib/nav';
+import { FastShoppingBrand } from '@fastshopping/ui';
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -23,9 +24,9 @@ export function Sidebar() {
     >
       <div className="h-0.5 bg-gradient-to-r from-[#A8892E] via-[#C9A84C] to-[#D4B96A]" />
       <div className="h-16 flex items-center justify-between px-6 border-b border-[#2E2E2E]">
-        <span className="text-lg font-bold">
-          <span className="text-gold">THURAM</span>
-          <span className="text-[#F5F5F5]"> Admin</span>
+        <span className="text-lg font-bold flex items-center gap-1.5">
+          <span className="text-gold">{FastShoppingBrand.logoIcon}</span>
+          <span className="text-[#F5F5F5]">{FastShoppingBrand.logoText}</span>
         </span>
         <div className="flex items-center gap-2">
           <NotificationBell />
@@ -83,7 +84,7 @@ export function Sidebar() {
           Sair
         </button>
         <div className="flex items-center justify-between">
-          <div className="text-xs text-[#A0A0A0]">Thuram Cell v1.0.0</div>
+          <div className="text-xs text-[#A0A0A0]">{FastShoppingBrand.name} v1.0.0</div>
           <button
             onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}
             className="text-[10px] text-[#707070] hover:text-[#A0A0A0] transition-colors"

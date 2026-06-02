@@ -9,7 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { api } from '@/lib/api';
 import ImageUploader from '@/components/ui/ImageUploader';
 import { productFormSchema, type ProductFormValues } from '@/lib/validations';
-import type { ApiResponse, Product } from '@thuram/types';
+import type { ApiResponse, Product } from '@fastshopping/types';
 import { TabsNav, TabPanel, type Tab } from '@/components/ui/TabsNav';
 import { useToast } from '@/hooks/useToast';
 import { ProductHistoryTab } from '@/components/products/ProductHistoryTab';

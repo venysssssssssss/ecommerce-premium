@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { ErrorState } from '@thuram/ui';
+import { ErrorState } from '@fastshopping/ui';
 import { friendlyAdminError } from '@/lib/friendly-errors';
 
 export default function RootError({

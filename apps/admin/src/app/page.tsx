@@ -18,7 +18,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Skeleton, ErrorState } from '@thuram/ui';
+import { Skeleton, ErrorState } from '@fastshopping/ui';
 import { OrderTimeDistribution, ConversionRateWidget } from '@/components/dashboard/AdvancedWidgets';
 import { ReportModal } from '@/components/dashboard/ReportModal';
 import {

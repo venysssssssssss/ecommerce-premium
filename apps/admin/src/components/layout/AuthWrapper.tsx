@@ -45,7 +45,7 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
       <div className="flex h-screen">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-gold focus:text-[#0A0A0A] focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-semibold"
+          className="skip-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-gold focus:text-[#0A0A0A] focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-semibold"
         >
           Pular para conteúdo principal
         </a>
@@ -53,7 +53,7 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <MobileSidebar items={visibleItems} />
 
-        <main id="main-content" className="flex-1 overflow-auto p-4 pt-16 md:p-6" role="main">
+        <main id="main-content" className="flex-1 overflow-auto p-4 pt-16 md:p-6" role="main" aria-live="polite">
           {children}
         </main>
 

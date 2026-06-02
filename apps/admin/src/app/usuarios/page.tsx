@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, UserPlus, Trash2, Shield, Mail, Calendar, Loader2 } from 'lucide-react';
-import { useDebounce, Skeleton, EmptyState, ErrorState, StatusBadge } from '@thuram/ui';
+import { useDebounce, Skeleton, EmptyState, ErrorState, StatusBadge } from '@fastshopping/ui';
 import { api } from '@/lib/api';
 
 interface TenantMember {
