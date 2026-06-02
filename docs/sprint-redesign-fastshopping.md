@@ -331,6 +331,67 @@ Add Playwright visual comparison tests for:
 
 ---
 
+## Workstream L — Planos, Trial & Data-Driven (escopo estendido)
+
+> Camada de negócio que torna a FastShopping um SaaS vendável: planos com
+> gating, trial operacional de 20 dias, e o diferencial data-driven para o
+> vendedor (junção dos pontos fortes de Amazon/Mercado Livre + insights).
+
+**Precificação (BRL/mês):**
+
+| Plano | Preço | Produtos | Lojas | Users | Pedidos/mês | Taxa | Data-driven |
+|-------|-------|----------|-------|-------|-------------|------|-------------|
+| **Starter** | R$89 | 300 | 1 | 3 | 500 | 2% | Básico (KPIs) |
+| **Growth** ★ | R$249 | 3.000 | 3 | 10 | 5.000 | 1% | Cohort, funil, ABC, insights |
+| **Scale** | R$599 | ∞ | 10 | ∞ | ∞ | 0.5% | + relatórios avançados, export, API |
+
+**Trial 20 dias** = Growth completo, soft-caps: 50 produtos, 50 pedidos,
+1 loja, selo "powered by FastShopping" no checkout, export/PDF travado.
+Countdown visível no topbar.
+
+### L1 · Plan seed + modelo de features
+
+- Seed 3 planos (`starter`/`growth`/`scale`) na tabela `Plan` com `features` JSON
+- Schema de features: limites + flags (`data_cohort`, `abc_curve`, `export`, `api`, `multi_brand`, `whatsapp`, `coupons`)
+- Migration/seed idempotente
+
+### L2 · Trial lifecycle
+
+- Criar `Subscription` status `trialing` com `trial_ends_at = now + 20d` no onboarding
+- Soft-caps de trial (50 produtos / 50 pedidos / 1 loja) sobrepõem limites Growth
+- Job de expiração (arq): `trialing` → `past_due`/read-only após 20d
+- Watermark "powered by FastShopping" no storefront durante trial
+
+### L3 · Feature gating (backend + frontend)
+
+- Dependency `require_feature(flag)` no FastAPI → 402/403 com `upgrade_required`
+- Hook `usePlanFeature(flag)` no admin → cadeado + CTA "Assine Growth"
+- Enforcement de limites (produtos/pedidos/users/lojas) com mensagem de upgrade
+
+### L4 · Página /assinatura (billing)
+
+- Comparativo 3 colunas dos planos, plano atual destacado
+- Barra de uso vs limite por recurso
+- CTA upgrade/downgrade, badge de trial + dias restantes
+- Copy brand voice ("Direto ao ponto…")
+
+### L5 · Trial countdown no topbar
+
+- Badge no topbar (G2): "X dias de trial" + link /assinatura
+- Estado de aviso (≤3 dias) em `--danger`
+- Some quando `status === 'active'`
+
+### L6 · Dashboard data-driven (motor de insights)
+
+- KPIs: receita, ticket médio, conversão, recompra (MetricCard, I2)
+- **Insights automáticos por regras**: queda de venda de produto, estoque baixo p/ reabastecer, melhor horário, cohort de junho
+- Curva ABC de produtos
+- Funil + carrinho abandonado
+- Sugestão de preço/promoção
+- Insights avançados gated em Growth+
+
+---
+
 ## Proporção de Uso
 
 > Do brand book: **~70% branco/neutro, ~25% tinta, ~5% acento**.
@@ -367,12 +428,66 @@ Add Playwright visual comparison tests for:
 
 ---
 
+## Checklist de Progresso
+
+> Legenda: `[x]` feito · `[~]` parcial · `[ ]` pendente
+> Última atualização: 2026-06-02 — commit `326d496`
+
+### Fase 1 — Fundação (Workstream F)
+- [x] **F1** · Tokens CSS: paleta light + tipografia (`globals.css`)
+- [x] **F2** · Tailwind config: map tokens → utilities
+- [x] **F3** · Core component classes (`.btn-primary/.btn-ghost/.btn-dark`, `.eyebrow`, `.badge-*`; aliases legados mantidos)
+- [x] **F4** · Logo SVG component (3-barras, sm/md/lg, mono/markOnly)
+
+### Fase 2 — Shell (Workstream G)
+- [x] **G1** · Sidebar redesign (branca, lockup Logo, active acento, 248px)
+- [ ] **G2** · Topbar / header bar (título, store switcher, avatar, countdown trial)
+- [x] **G3** · Layout wrapper (fontes Bricolage+Hanken+JetBrains, body branco, skip-link)
+- [~] **G4** · Mobile responsive (sidebar usa translateX; falta drawer+overlay)
+
+### Fase 3 — Páginas (Workstream H)
+- [ ] **H1** · Login page
+- [ ] **H2** · Dashboard
+- [ ] **H3** · Products pages
+- [ ] **H4** · Orders pages
+- [ ] **H5** · Customers, Reviews, Categories, Brands
+- [ ] **H6** · Settings pages
+- [ ] **H7** · Utility pages
+
+### Fase 4 — Dados (Workstream I)
+- [ ] **I1** · Chart color system
+- [ ] **I2** · KPI card component (`MetricCard.tsx`)
+- [ ] **I3** · Table component (`DataTable.tsx`)
+
+### Fase 5 — Brand (Workstream J)
+- [x] **J1** · Update `packages/ui/src/brand/fastshopping.ts` (tokens brand book)
+- [ ] **J2** · Email template brand update
+- [ ] **J3** · Icon audit (stroke 1.6 — aplicado na sidebar; falta global)
+- [ ] **J4** · Tom de voz audit
+
+### Fase 6 — Polish (Workstream K)
+- [ ] **K1** · Contrast checker pass (WCAG AA)
+- [ ] **K2** · Animation & motion (focus ring verde já no `globals.css`)
+- [ ] **K3** · Print styles update (base aplicada no `globals.css`)
+- [ ] **K4** · Vitest snapshot update
+- [ ] **K5** · E2E visual regression
+
+### Fase 7 — Planos, Trial & Data-Driven (Workstream L, estendido)
+- [ ] **L1** · Plan seed + modelo de features (Starter/Growth/Scale)
+- [ ] **L2** · Trial lifecycle (20d, soft-caps, expiração, watermark)
+- [ ] **L3** · Feature gating (backend `require_feature` + hook `usePlanFeature`)
+- [ ] **L4** · Página /assinatura (billing)
+- [ ] **L5** · Trial countdown no topbar
+- [ ] **L6** · Dashboard data-driven (motor de insights)
+
+---
+
 ## Definição de Pronto
 
-- [ ] Admin inteiramente light-mode, zero referências a dark hardcoded
-- [ ] Todas as 3 fontes carregando (Bricolage, Hanken, JetBrains)
-- [ ] Signal Green como único acento, proporção 70/25/5 respeitada
-- [ ] Logo 3-barras em sidebar + login + 403 + emails
+- [~] Admin inteiramente light-mode, zero referências a dark hardcoded (fundação OK; páginas H pendentes)
+- [x] Todas as 3 fontes carregando (Bricolage, Hanken, JetBrains)
+- [~] Signal Green como único acento, proporção 70/25/5 respeitada (tokens prontos; auditar páginas)
+- [~] Logo 3-barras em sidebar + login + 403 + emails (sidebar OK; falta login/403/emails)
 - [ ] `next build` 0 erros
 - [ ] Vitest 281+ testes passando (após snapshot update)
 - [ ] Contraste WCAG AA em todas as combinações de token
