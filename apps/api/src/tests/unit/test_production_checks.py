@@ -102,6 +102,7 @@ class TestValidateProductionSettings:
             minio_secret_key="strong_minio_pass_2026!",
             meili_master_key="strong_meili_key_2026!",
             payment_provider="stripe",
+            redis_url="redis://:strong_redis_pass@redis-prod:6379/0",
         )
         # Should not raise
         validate_production_settings(settings)

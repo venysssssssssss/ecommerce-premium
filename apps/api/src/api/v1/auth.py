@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import bcrypt
@@ -12,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import get_current_store, require_auth
 from apps.api.src.api.v1.dependencies.tenant import get_tenant_member
+from apps.api.src.core import auth_store
 from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
 from apps.api.src.core.security import (
@@ -19,16 +21,13 @@ from apps.api.src.core.security import (
     create_refresh_token,
     is_staff_role,
     verify_token,
+    rate_limiter,
 )
 from apps.api.src.domain.customers.consent import upsert_whatsapp_consent
 from apps.api.src.domain.notifications.channels import EmailChannel
-from apps.api.src.infrastructure.db.models import Store, TenantMember, User
+from apps.api.src.infrastructure.db.models import AuditLog, Store, TenantMember, User
 
 router = APIRouter()
-
-# In-memory reset tokens (dev); production should use Redis
-_reset_tokens: dict[str, dict] = {}
-_refresh_blacklist: set[str] = set()
 
 
 class LoginRequest(BaseModel):
@@ -91,6 +90,13 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
+def _ttl_until(exp: int | float | None) -> int:
+    """Seconds until a JWT `exp` claim, floored at 1. Used as revocation TTL."""
+    if not exp:
+        return 1
+    return max(1, int(exp - datetime.now(UTC).timestamp()))
+
+
 def _user_to_response(user: User, role: str | None = None) -> UserResponse:
     return UserResponse(
         id=str(user.id),
@@ -140,6 +146,17 @@ async def _get_user_stores(user: User, db: AsyncSession) -> list[MeStoreResponse
 
 @router.post("/login", response_model=LoginResponse)
 async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> LoginResponse:
+    email_hash = hashlib.sha256(body.email.lower().strip().encode()).hexdigest()[:16]
+    if not await rate_limiter.is_allowed(
+        f"rl:acct:{email_hash}:/api/v1/auth/login",
+        max_requests=5,
+        window_seconds=60.0
+    ):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many login attempts. Please try again later."
+        )
+
     result = await db.execute(
         select(User).where(User.email == body.email, User.is_active.is_(True))
     )
@@ -170,14 +187,18 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> Login
 
 
 @router.post("/refresh", response_model=LoginResponse)
-async def refresh_token(body: RefreshRequest, db: AsyncSession = Depends(get_db)) -> LoginResponse:
+async def refresh_token(
+    request: Request,
+    body: RefreshRequest,
+    db: AsyncSession = Depends(get_db),
+) -> LoginResponse:
     try:
         claims = verify_token(body.refresh_token, expected_type="refresh")
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid refresh token") from None
 
     jti = claims.get("jti", "")
-    if jti in _refresh_blacklist:
+    if await auth_store.is_revoked(jti):
         raise HTTPException(status_code=401, detail="Refresh token revoked")
 
     user_id = UUID(claims["sub"])
@@ -192,7 +213,19 @@ async def refresh_token(body: RefreshRequest, db: AsyncSession = Depends(get_db)
         extra_claims={"email": user.email, "is_admin": user.is_admin, "role": effective_role},
     )
     new_refresh = create_refresh_token(subject=str(user.id))
-    _refresh_blacklist.add(jti)
+    await auth_store.revoke_jti(jti, _ttl_until(claims.get("exp")))
+
+    audit_entry = AuditLog(
+        id=uuid4(),
+        user_id=user.id,
+        action="token_rotated",
+        entity_type="refresh_token",
+        entity_id=jti,
+        changes=f'{{"new_jti": "{verify_token(new_refresh).get("jti", "")}"}}',
+        ip_address=request.client.host if request.client else "",
+    )
+    db.add(audit_entry)
+    await db.commit()
 
     return LoginResponse(
         access_token=access_token,
@@ -203,13 +236,28 @@ async def refresh_token(body: RefreshRequest, db: AsyncSession = Depends(get_db)
 
 @router.post("/logout")
 async def logout(
+    request: Request,
     body: RefreshRequest | None = None,
     current_user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     if body and body.refresh_token:
         try:
             claims = verify_token(body.refresh_token, expected_type="refresh")
-            _refresh_blacklist.add(claims.get("jti", ""))
+            jti = claims.get("jti", "")
+            await auth_store.revoke_jti(jti, _ttl_until(claims.get("exp")))
+
+            audit_entry = AuditLog(
+                id=uuid4(),
+                user_id=current_user.id,
+                action="token_revoked",
+                entity_type="refresh_token",
+                entity_id=jti,
+                changes='{"reason": "logout"}',
+                ip_address=request.client.host if request.client else "",
+            )
+            db.add(audit_entry)
+            await db.commit()
         except Exception:
             pass
     return {"message": "Logged out"}
@@ -246,14 +294,22 @@ async def forgot_password(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Always returns success (anti-enumeration)."""
+    email_hash = hashlib.sha256(body.email.lower().strip().encode()).hexdigest()[:16]
+    if not await rate_limiter.is_allowed(
+        f"rl:acct:{email_hash}:/api/v1/auth/forgot-password",
+        max_requests=3,
+        window_seconds=300.0
+    ):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many request attempts. Please try again later."
+        )
+
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
     if user:
         token = secrets.token_urlsafe(32)
-        _reset_tokens[token] = {
-            "user_id": str(user.id),
-            "expires": datetime.now(UTC) + timedelta(hours=1),
-        }
+        await auth_store.store_reset_token(token, str(user.id))
 
         # Resolve Store associated with the user for SMTP config/metadata
         store = None
@@ -283,7 +339,7 @@ async def forgot_password(
             f"à loja {store_name}.\n"
             f"Para definir uma nova senha, clique no link abaixo ou copie-o no seu navegador:\n\n"
             f"{reset_url}\n\n"
-            f"Este link é válido por 1 hora.\n"
+            f"Este link é válido por 30 minutos.\n"
             f"Se você não solicitou essa redefinição, por favor ignore este e-mail."
         )
 
@@ -303,11 +359,11 @@ async def reset_password(
     body: ResetPasswordRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
-    entry = _reset_tokens.get(body.token)
-    if not entry or entry["expires"] < datetime.now(UTC):
+    user_id_str = await auth_store.consume_reset_token(body.token)
+    if not user_id_str:
         raise HTTPException(status_code=400, detail="Token inválido ou expirado")
 
-    user_id = UUID(entry["user_id"])
+    user_id = UUID(user_id_str)
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     if not user:
@@ -315,7 +371,6 @@ async def reset_password(
 
     user.hashed_password = hash_password(body.password)
     await db.commit()
-    del _reset_tokens[body.token]
 
     return {"message": "Senha alterada com sucesso"}
 

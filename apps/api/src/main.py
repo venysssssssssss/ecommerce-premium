@@ -27,6 +27,10 @@ async def lifespan(app: FastAPI) -> Any:
     setup_logging()
     setup_telemetry()
 
+    from apps.api.src.core.sentry import setup_sentry
+
+    setup_sentry()
+
     # Validate production settings (fail-fast on default secrets)
     from apps.api.src.core.production_checks import validate_production_settings
 
@@ -34,6 +38,21 @@ async def lifespan(app: FastAPI) -> Any:
 
     logger.info("thuram_api_started", version="0.1.0", environment=settings.environment)
     yield
+
+    # Graceful shutdown: drain by closing shared resources so a SIGTERM/preStop
+    # cleanly returns connections instead of leaking them on replica rollout.
+    from apps.api.src.core import auth_store
+    from apps.api.src.core.database import dispose_engine
+
+    try:
+        await auth_store.close()
+    except Exception as exc:  # noqa: BLE001 — shutdown must not raise
+        logger.warning("auth_store_close_failed", error=str(exc))
+    try:
+        await dispose_engine()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("engine_dispose_failed", error=str(exc))
+
     logger.info("thuram_api_shutdown")
 
 
@@ -96,7 +115,7 @@ async def app_exception_handler(request: Request, exc: AppException) -> JSONResp
 
 
 # Health / Metrics
-@app.get("/health")
+@app.get("/health", tags=["health"])
 async def health_check() -> dict[str, Any]:
     status: dict[str, Any] = {"status": "healthy", "service": "thuram-cell-api", "checks": {}}
 
@@ -141,7 +160,7 @@ async def health_check() -> dict[str, Any]:
     return status
 
 
-@app.get("/ready", response_model=None)
+@app.get("/ready", response_model=None, tags=["health"])
 async def readiness_check() -> dict[str, Any] | JSONResponse:
     from apps.api.src.core.database import engine
 
@@ -153,17 +172,17 @@ async def readiness_check() -> dict[str, Any] | JSONResponse:
         return JSONResponse(status_code=503, content={"status": "not_ready", "error": str(e)})
 
 
-@app.get("/health/ready", response_model=None)
+@app.get("/health/ready", response_model=None, tags=["health"])
 async def health_ready() -> dict[str, Any] | JSONResponse:
     return await readiness_check()
 
 
-@app.get("/health/deep")
+@app.get("/health/deep", tags=["health"])
 async def health_deep() -> dict[str, Any]:
     return await health_check()
 
 
-@app.get("/metrics")
+@app.get("/metrics", tags=["observability"])
 async def metrics() -> Any:
     from prometheus_client import REGISTRY
 
@@ -173,7 +192,7 @@ async def metrics() -> Any:
     )
 
 
-@app.get("/api/v1/public/domains/check")
+@app.get("/api/v1/public/domains/check", tags=["public"])
 async def check_domain(
     domain: str,
     db: AsyncSession = Depends(get_db),

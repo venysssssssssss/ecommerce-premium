@@ -247,11 +247,15 @@ class RateLimiterRedis:
     def __init__(self) -> None:
         self._redis: object | None = None
         self._memory: dict[str, list[float]] = defaultdict(list)
-        self._limits: dict[str, int] = {
-            "/admin": 200,
-            "/cart": 60,
-            "/checkout": 20,
-            "/public": 300,
+        self._limits: dict[str, tuple[int, float]] = {
+            "/api/v1/auth/login": (5, 60.0),
+            "/api/v1/auth/refresh": (10, 60.0),
+            "/api/v1/auth/forgot-password": (3, 300.0),
+            "/api/v1/auth/register": (5, 60.0),
+            "/admin": (200, 60.0),
+            "/cart": (60, 60.0),
+            "/checkout": (20, 60.0),
+            "/public": (300, 60.0),
         }
 
     async def _get_client(self) -> Any:  # type: ignore[misc]
@@ -319,12 +323,15 @@ async def rate_limit_middleware(request: Request):
     path = request.url.path
 
     max_requests = 300
+    window_seconds = 60.0
     for prefix, limit in rate_limiter._limits.items():
         if path.startswith(prefix):
-            max_requests = limit
+            max_requests, window_seconds = limit
             break
 
-    if not await rate_limiter.is_allowed(f"rl:{client_ip}:{path}", max_requests=max_requests):
+    if not await rate_limiter.is_allowed(
+        f"rl:{client_ip}:{path}", max_requests=max_requests, window_seconds=window_seconds
+    ):
         return JSONResponse(
             status_code=429,
             content={"detail": "Too many requests. Please try again later."},
