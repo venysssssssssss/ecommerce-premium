@@ -404,3 +404,27 @@ async def reorder_images(
 
     await db.commit()
     return {"data": {"reordered": True}}
+
+
+@router.post("/upload")
+async def upload_media_file(
+    file: UploadFile,
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    """Upload any asset (e.g. store logo or favicon) to MinIO."""
+    if file.content_type and file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(status_code=400, detail="Invalid image type")
+
+    contents = await file.read()
+    if len(contents) > MAX_IMAGE_SIZE:
+        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
+
+    # Upload to MinIO under assets prefix
+    url = await minio_storage.upload(
+        contents,
+        content_type=file.content_type or "image/jpeg",
+        prefix="assets",
+        object_name=f"{store.slug}-{uuid4().hex[:8]}",
+    )
+
+    return {"url": url}

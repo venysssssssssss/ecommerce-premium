@@ -14,18 +14,22 @@ class Settings(BaseSettings):
     environment: str = "development"  # development | test | staging | production
 
     # Application
-    app_name: str = "Thuram Cell API"
+    app_name: str = "FastShopping API"
     debug: bool = False
     api_secret_key: str = "dev-secret-key-change-in-production-min-32-chars!!"
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001", "http://localhost"]
 
     # Database
     database_url: str = "postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell"
+    db_pool_size: int = 20
+    db_max_overflow: int = 10
+    db_pool_recycle: int = 1800  # recycle connections after 30 min (avoid stale)
 
     # Redis
     redis_url: str = "redis://localhost:6379/0"
     redis_cache_url: str = "redis://localhost:6379/1"
     redis_queue_url: str = "redis://localhost:6379/2"
+    redis_password: str = ""
 
     # MinIO
     minio_endpoint: str = "localhost:9000"
@@ -59,6 +63,11 @@ class Settings(BaseSettings):
 
     # OpenTelemetry
     otel_exporter_otlp_endpoint: str = "http://localhost:4317"
+
+    # Sentry error tracking (no-op when DSN empty)
+    sentry_dsn: str = ""
+    sentry_traces_sample_rate: float = 0.1
+    sentry_profiles_sample_rate: float = 0.0
 
     # Payments
     payment_provider: str = "fake"  # fake | mercado_pago | stripe

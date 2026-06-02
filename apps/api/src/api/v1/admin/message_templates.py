@@ -224,3 +224,103 @@ async def restore_message_template(
         await db.delete(template)
         await db.commit()
     return {"data": _template_payload(default, None)}
+
+
+FASTSHOPPING_EMAIL_LAYOUT = """<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notificação FastShopping</title>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #121212;
+            color: #F5F5F5;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: #1A1A1A;
+            border: 1px solid #2E2E2E;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        .header {
+            background: linear-gradient(135deg, #A8892E, #C9A84C, #D4B96A);
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 1px solid #2E2E2E;
+        }
+        .header-logo {
+            font-size: 28px;
+            font-weight: 800;
+            color: #0A0A0A;
+            text-decoration: none;
+            letter-spacing: 1px;
+        }
+        .content {
+            padding: 40px 30px;
+            line-height: 1.6;
+            color: #E0E0E0;
+            font-size: 16px;
+        }
+        .footer {
+            padding: 20px 30px;
+            background-color: #141414;
+            border-top: 1px solid #2E2E2E;
+            text-align: center;
+            font-size: 12px;
+            color: #707070;
+        }
+        .footer a {
+            color: #C9A84C;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <span class="header-logo">⚡ FastShopping</span>
+        </div>
+        <div class="content">
+            {{CONTENT}}
+        </div>
+        <div class="footer">
+            <p>Você recebeu este e-mail da loja <strong>{{STORE_NAME}}</strong>.</p>
+            <p>FastShopping &copy; 2026 &middot; Todos os direitos reservados.</p>
+        </div>
+    </div>
+</body>
+</html>
+"""
+
+
+def render_email_html(content: str, store_name: str) -> str:
+    """Render a text/markdown body inside the branded HTML email layout."""
+    paragraphs = content.replace("\n\n", "</p><p>").replace("\n", "<br>")
+    html_content = f"<p>{paragraphs}</p>"
+    return FASTSHOPPING_EMAIL_LAYOUT.replace("{{CONTENT}}", html_content).replace("{{STORE_NAME}}", store_name)
+
+
+@router.post("/message-templates/{key}/preview-email")
+async def preview_email_template(
+    key: str,
+    body: TemplateRender,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, str]:
+    """Render the email template content inside the HTML brand layout and return it."""
+    default = _default_or_404(key)
+    custom_by_key = await _custom_templates(db, store)
+    payload = _template_payload(default, custom_by_key.get(key))
+    rendered_text = _render(payload["body"], body.variables, store)
+
+    html = render_email_html(rendered_text, store.name)
+    return {"html": html}
+

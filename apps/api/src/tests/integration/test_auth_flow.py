@@ -5,7 +5,6 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.src.api.v1.auth import _reset_tokens
 from apps.api.src.core.security import verify_token
 from apps.api.src.infrastructure.db.models import User, Tenant, Store, TenantMember
 from apps.api.src.main import app
@@ -14,7 +13,15 @@ import bcrypt
 
 
 @pytest.mark.asyncio
-async def test_forgot_password_and_reset_password_flow(db_session: AsyncSession) -> None:
+async def test_forgot_password_and_reset_password_flow(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Pin the reset token so the test is independent of where auth_store persists
+    # it (Redis vs in-memory fallback) — the token is otherwise only emailed.
+    fixed_token = "fixed-test-reset-token-abc123"
+    monkeypatch.setattr(
+        "apps.api.src.api.v1.auth.secrets.token_urlsafe", lambda _n: fixed_token
+    )
     # 1. Create a user
     user_id = uuid4()
     hashed_password = bcrypt.hashpw("OriginalPassword123!".encode(), bcrypt.gensalt()).decode()
@@ -63,19 +70,10 @@ async def test_forgot_password_and_reset_password_flow(db_session: AsyncSession)
         assert resp.status_code == 200
         assert "recuperação" in resp.json()["message"]
 
-        # Find the token in reset tokens
-        found_token = None
-        for token, val in _reset_tokens.items():
-            if val["user_id"] == str(user_id):
-                found_token = token
-                break
-
-        assert found_token is not None
-
-        # 4. Reset the password
+        # 4. Reset the password using the pinned token
         resp_reset = await client.post(
             "/api/v1/auth/reset-password",
-            json={"token": found_token, "password": "NewSecretPassword123!"}
+            json={"token": fixed_token, "password": "NewSecretPassword123!"}
         )
         assert resp_reset.status_code == 200
         assert "sucesso" in resp_reset.json()["message"]
