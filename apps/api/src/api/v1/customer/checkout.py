@@ -286,6 +286,9 @@ async def complete_checkout(
 
     shipping_method = shipping_data.get("method", default_method)
 
+    from apps.api.src.domain.entitlements import check_order_limit
+
+    await check_order_limit(db, store)
     await _apply_flash_pix_discount(db, store=store, cart=cart, payment_method=body.method)
 
     # Generate order number

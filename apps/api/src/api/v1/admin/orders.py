@@ -296,6 +296,10 @@ async def create_order(
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
+    from apps.api.src.domain.entitlements import check_order_limit
+
+    await check_order_limit(db, store)
+
     import random
     import string
 

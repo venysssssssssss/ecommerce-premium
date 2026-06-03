@@ -11,6 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_store
 from apps.api.src.core.database import get_db
+from sqlalchemy.orm import joinedload
+
+from apps.api.src.domain.plans import TRIAL_LIMITS
 from apps.api.src.infrastructure.db.models import Order, Product, Store, Subscription, Tenant
 
 router = APIRouter(dependencies=[Depends(require_auth)])
@@ -45,6 +48,7 @@ async def get_usage(
     subscription = (
         await db.execute(
             select(Subscription)
+            .options(joinedload(Subscription.plan))
             .join(Tenant)
             .where(
                 Tenant.id == store.tenant_id,
@@ -64,7 +68,10 @@ async def get_usage(
             "max_products": plan_features.get("max_products", 0),
             "max_stores": plan_features.get("max_stores", 1),
             "max_users": plan_features.get("max_users", 3),
+            "max_orders_month": plan_features.get("max_orders_month", 0),
         }
+        if subscription.status == "trialing":
+            limits = {**limits, **TRIAL_LIMITS}
 
     return {
         "data": {

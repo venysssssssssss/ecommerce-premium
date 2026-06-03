@@ -13,6 +13,7 @@ from sqlalchemy.orm import joinedload, selectinload
 from apps.api.src.api.v1.dependencies.auth import require_auth
 from apps.api.src.api.v1.dependencies.tenant import get_effective_role, require_store_access
 from apps.api.src.core.database import get_db
+from apps.api.src.domain.plans import TRIAL_LIMITS, ensure_default_plans
 from apps.api.src.infrastructure.db.models import (
     Order,
     Product,
@@ -32,6 +33,7 @@ async def get_tenant_info(
     store: Store = Depends(require_store_access),
     current_user: User = Depends(require_auth),
 ) -> dict[str, Any]:
+    await ensure_default_plans(db)
     tenant = (await db.execute(select(Tenant).where(Tenant.id == store.tenant_id))).scalar_one()
 
     subscription = (
@@ -49,6 +51,7 @@ async def get_tenant_info(
 
     plan_name = "Starter"
     plan_slug = "starter"
+    features: dict[str, Any] = {}
     limits: dict[str, int] = {
         "max_products": 100,
         "max_stores": 1,
@@ -69,6 +72,10 @@ async def get_tenant_info(
             }
         except json.JSONDecodeError:
             pass
+
+    if subscription and subscription.status == "trialing":
+        limits = {**limits, **TRIAL_LIMITS}
+        features = {**features, **TRIAL_LIMITS}
 
     products_count = (
         await db.execute(select(func.count(Product.id)).where(Product.store_id == store.id))
@@ -111,6 +118,10 @@ async def get_tenant_info(
             "plan": plan_name,
             "plan_slug": plan_slug,
             "subscription_status": subscription.status if subscription else "none",
+            "subscription_ends_at": (
+                subscription.ends_at.isoformat() if subscription and subscription.ends_at else None
+            ),
+            "features": features,
             "role": effective_role,
             "usage": {
                 "products": products_count,

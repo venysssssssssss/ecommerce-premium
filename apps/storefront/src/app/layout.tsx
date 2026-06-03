@@ -82,6 +82,17 @@ function buildThemeStyle(config: StoreConfig): React.CSSProperties {
   } as React.CSSProperties;
 }
 
+
+function TrialWatermark({ config }: { config: StoreConfig }) {
+  if (config.store.subscription_status !== 'trialing') return null;
+
+  return (
+    <div className="pointer-events-none fixed bottom-20 left-4 z-50 rounded-full border border-hair-strong bg-paper/90 px-3 py-1.5 text-[11px] font-semibold text-ink shadow-sm backdrop-blur md:bottom-4">
+      Loja em trial · FastShopping
+    </div>
+  );
+}
+
 // ─── Dynamic metadata ───
 export async function generateMetadata(): Promise<Metadata> {
   const headerList = await headers();
@@ -165,6 +176,7 @@ export default async function RootLayout({
           <Footer />
           <CookieConsent />
           <MobileBottomNav />
+          <TrialWatermark config={config} />
           <ThemePreviewListener />
         </Providers>
       </body>

@@ -22,6 +22,8 @@ from apps.api.src.infrastructure.db.models import (
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 
+PAID_STATUSES = ("paid", "confirmed", "picking", "ready_for_pickup", "shipped", "delivered")
+
 
 @router.get("/dashboard", dependencies=[Depends(require_permission("view_dashboard"))])
 async def get_dashboard(
@@ -219,6 +221,54 @@ async def get_dashboard(
 
     avg_ticket = kpis["gross_revenue"] / kpis["total_orders"] if kpis["total_orders"] > 0 else 0
 
+    best_hour = None
+    if status.get("paid", 0) or revenue:
+        hour_rows = await db.execute(
+            select(func.extract("hour", Order.created_at).label("hour"), func.count(Order.id))
+            .where(
+                Order.store_id == store.id,
+                Order.created_at >= thirty_days_ago,
+                Order.status.in_(PAID_STATUSES),
+            )
+            .group_by(func.extract("hour", Order.created_at))
+            .order_by(func.count(Order.id).desc())
+            .limit(1)
+        )
+        best = hour_rows.first()
+        if best:
+            best_hour = {"hour": int(best[0]), "orders": int(best[1])}
+
+    insights = []
+    if kpis["low_stock_products"] > 0:
+        insights.append({
+            "id": "low-stock",
+            "title": "Repor itens de maior giro",
+            "body": f"{kpis['low_stock_products']} produto(s) estão no limite de estoque.",
+            "tone": "urgent",
+        })
+    if tops:
+        leader = tops[0]
+        insights.append({
+            "id": "abc-leader",
+            "title": "Curva ABC: proteger campeão",
+            "body": f"{leader['name']} lidera receita no período. Priorize estoque e destaque na home.",
+            "tone": "opportunity",
+        })
+    if best_hour:
+        insights.append({
+            "id": "best-hour",
+            "title": "Melhor janela comercial",
+            "body": f"Maior tração às {best_hour['hour']:02d}h. Programe campanha Pix perto desse horário.",
+            "tone": "info",
+        })
+    if kpis["pending_orders"] > 0:
+        insights.append({
+            "id": "pending-orders",
+            "title": "Converter pedidos pendentes",
+            "body": f"{kpis['pending_orders']} pedido(s) aguardam pagamento ou revisão.",
+            "tone": "urgent",
+        })
+
     return {
         "data": {
             "kpis": {
@@ -238,5 +288,6 @@ async def get_dashboard(
             "funnel": fun,
             "top_products": tops,
             "recent_orders": recent,
+            "insights": insights[:4],
         }
     }
