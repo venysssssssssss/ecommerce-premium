@@ -173,20 +173,20 @@ export default function ConfiguracoesPage() {
   }
 
   const inputClass = "input-admin w-full";
-  const labelClass = "block text-sm text-premium-muted mb-1";
+  const labelClass = "block text-sm text-ink-500 mb-1";
 
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Configurações</h1>
-          <p className="text-premium-muted text-sm">Gerencie as configurações da loja</p>
+          <p className="text-ink-500 text-sm">Gerencie as configurações da loja</p>
         </div>
         {activeTab !== 'plano' && (
           <button
             onClick={handleSave}
             disabled={saveMutation.isPending}
-            className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
           >
             {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             Salvar Alterações
@@ -204,15 +204,15 @@ export default function ConfiguracoesPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 border-b border-[#2E2E2E] overflow-x-auto">
+      <div className="flex gap-1 mb-6 border-b border-ink-200 overflow-x-auto">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => setActiveTab(key)}
             className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
               activeTab === key
-                ? 'border-gold text-gold'
-                : 'border-transparent text-[#A0A0A0] hover:text-[#F5F5F5]'
+                ? 'border-accent text-green-700'
+                : 'border-transparent text-ink-500 hover:text-ink-950'
             }`}
           >
             <Icon className="h-4 w-4" />
@@ -226,7 +226,7 @@ export default function ConfiguracoesPage() {
         <>
         <div className="card-admin p-6">
           <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-            <Store className="h-4 w-4 text-gold" /> Dados da Loja
+            <Store className="h-4 w-4 text-green-700" /> Dados da Loja
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -263,29 +263,29 @@ export default function ConfiguracoesPage() {
         {/* Logo & Branding */}
         <div className="card-admin p-6 mt-6">
           <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-            <ImageIcon className="h-4 w-4 text-gold" /> Identidade Visual
+            <ImageIcon className="h-4 w-4 text-green-700" /> Identidade Visual
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className={labelClass}>URL do Logo</label>
               <input className={inputClass} value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://cdn.loja.com/logo.png" />
               {logoUrl && (
-                <div className="mt-3 p-3 bg-surface rounded-lg border border-border">
+                <div className="mt-3 p-3 bg-white rounded-lg border border-ink-200">
                   <img src={logoUrl} alt="Logo preview" className="max-h-16 max-w-[200px] object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} />
                 </div>
               )}
-              <p className="text-[10px] text-premium-muted mt-1">Recomendado: PNG/SVG transparente, 400x100px</p>
+              <p className="text-[10px] text-ink-500 mt-1">Recomendado: PNG/SVG transparente, 400x100px</p>
             </div>
             <div>
               <label className={labelClass}>URL do Favicon</label>
               <input className={inputClass} value={faviconUrl} onChange={(e) => setFaviconUrl(e.target.value)} placeholder="https://cdn.loja.com/favicon.ico" />
               {faviconUrl && (
-                <div className="mt-3 p-3 bg-surface rounded-lg border border-border inline-flex items-center gap-2">
+                <div className="mt-3 p-3 bg-white rounded-lg border border-ink-200 inline-flex items-center gap-2">
                   <img src={faviconUrl} alt="Favicon preview" className="w-8 h-8 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} />
-                  <span className="text-xs text-premium-muted">Favicon</span>
+                  <span className="text-xs text-ink-500">Favicon</span>
                 </div>
               )}
-              <p className="text-[10px] text-premium-muted mt-1">32x32px ou 64x64px, formato .ico/.png</p>
+              <p className="text-[10px] text-ink-500 mt-1">32x32px ou 64x64px, formato .ico/.png</p>
             </div>
           </div>
         </div>
@@ -293,7 +293,7 @@ export default function ConfiguracoesPage() {
         {/* Contact Info */}
         <div className="card-admin p-6 mt-6">
           <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-            <Phone className="h-4 w-4 text-gold" /> Contato da Loja
+            <Phone className="h-4 w-4 text-green-700" /> Contato da Loja
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -325,7 +325,7 @@ export default function ConfiguracoesPage() {
         <div className="space-y-6">
           <div className="card-admin p-6">
             <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-gold" /> Pix
+              <CreditCard className="h-4 w-4 text-green-700" /> Pix
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -347,17 +347,17 @@ export default function ConfiguracoesPage() {
 
           <div className="card-admin p-6">
             <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-gold" /> Cartão de Crédito
+              <CreditCard className="h-4 w-4 text-green-700" /> Cartão de Crédito
             </h2>
             <div className="space-y-4 max-w-md">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium">Gateway de Cartão</p>
-                  <p className="text-xs text-premium-muted">Habilitar processamento por cartão</p>
+                  <p className="text-xs text-ink-500">Habilitar processamento por cartão</p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" className="sr-only peer" checked={cardGatewayEnabled} onChange={(e) => setCardGatewayEnabled(e.target.checked)} />
-                  <div className="w-11 h-6 bg-surface rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
+                  <div className="w-11 h-6 bg-white rounded-full peer peer-checked:bg-accent peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
                 </label>
               </div>
               {cardGatewayEnabled && (
@@ -369,13 +369,13 @@ export default function ConfiguracoesPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium">Modo Simulação</p>
-                  <p className="text-xs text-premium-muted">Pagamentos não serão processados de verdade</p>
+                  <p className="text-xs text-ink-500">Pagamentos não serão processados de verdade</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {simulationMode && <span className="text-xs px-2 py-0.5 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded-full">Modo Simulação</span>}
+                  {simulationMode && <span className="text-xs px-2 py-0.5 bg-[#FFF4E5] text-[#A66A00] border border-[#E08A1E]/20 rounded-full">Modo Simulação</span>}
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input type="checkbox" className="sr-only peer" checked={simulationMode} onChange={(e) => setSimulationMode(e.target.checked)} />
-                    <div className="w-11 h-6 bg-surface rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
+                    <div className="w-11 h-6 bg-white rounded-full peer peer-checked:bg-accent peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
                   </label>
                 </div>
               </div>
@@ -393,7 +393,7 @@ export default function ConfiguracoesPage() {
       {activeTab === 'shipping' && (
         <div className="card-admin p-6">
           <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-            <Truck className="h-4 w-4 text-gold" /> Configurações de Frete
+            <Truck className="h-4 w-4 text-green-700" /> Configurações de Frete
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl">
             <div>
@@ -413,7 +413,7 @@ export default function ConfiguracoesPage() {
                 onChange={(e) => setShippingZones(e.target.value)}
                 placeholder='[{"zone": "Sudeste", "states": ["SP","RJ","MG","ES"], "cost": 15, "days": 3}]'
               />
-              <p className="text-xs text-premium-muted mt-1">Formato: array de objetos com zone, states, cost, days</p>
+              <p className="text-xs text-ink-500 mt-1">Formato: array de objetos com zone, states, cost, days</p>
             </div>
           </div>
         </div>
@@ -423,7 +423,7 @@ export default function ConfiguracoesPage() {
       {activeTab === 'email' && (
         <div className="card-admin p-6">
           <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-            <Mail className="h-4 w-4 text-gold" /> Configuração SMTP
+            <Mail className="h-4 w-4 text-green-700" /> Configuração SMTP
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl">
             <div>
@@ -462,14 +462,14 @@ export default function ConfiguracoesPage() {
         <div className="space-y-6">
           <div className="card-admin p-6">
             <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-              <Plug className="h-4 w-4 text-gold" /> Meta Pixel
+              <Plug className="h-4 w-4 text-green-700" /> Meta Pixel
             </h2>
             <div className="space-y-4 max-w-md">
               <div className="flex items-center justify-between">
                 <p className="text-sm">Habilitado</p>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" className="sr-only peer" checked={metaPixelEnabled} onChange={(e) => setMetaPixelEnabled(e.target.checked)} />
-                  <div className="w-11 h-6 bg-surface rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
+                  <div className="w-11 h-6 bg-white rounded-full peer peer-checked:bg-accent peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
                 </label>
               </div>
               <div>
@@ -480,14 +480,14 @@ export default function ConfiguracoesPage() {
           </div>
           <div className="card-admin p-6">
             <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-              <Plug className="h-4 w-4 text-gold" /> Google Analytics 4
+              <Plug className="h-4 w-4 text-green-700" /> Google Analytics 4
             </h2>
             <div className="space-y-4 max-w-md">
               <div className="flex items-center justify-between">
                 <p className="text-sm">Habilitado</p>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" className="sr-only peer" checked={ga4Enabled} onChange={(e) => setGa4Enabled(e.target.checked)} />
-                  <div className="w-11 h-6 bg-surface rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
+                  <div className="w-11 h-6 bg-white rounded-full peer peer-checked:bg-accent peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
                 </label>
               </div>
               <div>

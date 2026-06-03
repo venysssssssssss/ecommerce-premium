@@ -99,19 +99,19 @@ export default function ImportarProdutosPage() {
         <div>
           <Link
             href="/produtos"
-            className="inline-flex items-center gap-1.5 text-xs text-premium-muted hover:text-gold transition-colors mb-2"
+            className="inline-flex items-center gap-1.5 text-xs text-ink-500 hover:text-green-700 transition-colors mb-2"
           >
             <ArrowLeft className="h-3 w-3" /> Voltar aos Produtos
           </Link>
-          <p className="text-xs uppercase tracking-[0.24em] text-gold">Produtos</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-green-700">Produtos</p>
           <h1 className="text-2xl font-bold">Importar CSV em Massa</h1>
-          <p className="text-sm text-premium-muted">
+          <p className="text-sm text-ink-500">
             Faça upload de um arquivo CSV para criar produtos em lote.
           </p>
         </div>
         <button
           onClick={handleExport}
-          className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:border-gold/60 transition-colors"
+          className="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold hover:border-accent/60 transition-colors"
         >
           <Download className="h-4 w-4" /> Exportar Produtos (CSV)
         </button>
@@ -120,19 +120,19 @@ export default function ImportarProdutosPage() {
       {/* Instructions */}
       <div className="card-admin p-5">
         <div className="flex items-start gap-3">
-          <Info className="h-5 w-5 text-gold shrink-0 mt-0.5" />
+          <Info className="h-5 w-5 text-green-700 shrink-0 mt-0.5" />
           <div className="text-sm space-y-2">
             <p className="font-semibold">Formato do arquivo CSV</p>
-            <p className="text-premium-muted">
+            <p className="text-ink-500">
               O CSV deve ter cabeçalho na primeira linha. Colunas aceitas:
             </p>
             <div className="overflow-x-auto">
-              <table className="text-xs text-premium-muted mt-2">
+              <table className="text-xs text-ink-500 mt-2">
                 <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-1.5 pr-4 font-semibold text-[#F5F5F5]">Coluna</th>
-                    <th className="text-left py-1.5 pr-4 font-semibold text-[#F5F5F5]">Obrigatório</th>
-                    <th className="text-left py-1.5 font-semibold text-[#F5F5F5]">Descrição</th>
+                  <tr className="border-b border-ink-200">
+                    <th className="text-left py-1.5 pr-4 font-semibold text-ink-950">Coluna</th>
+                    <th className="text-left py-1.5 pr-4 font-semibold text-ink-950">Obrigatório</th>
+                    <th className="text-left py-1.5 font-semibold text-ink-950">Descrição</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -146,8 +146,8 @@ export default function ImportarProdutosPage() {
                     ['brand', 'Não', 'Marca do produto'],
                     ['stock', 'Não', 'Quantidade em estoque'],
                   ].map(([col, req, desc]) => (
-                    <tr key={col} className="border-b border-border/50">
-                      <td className="py-1.5 pr-4 font-mono text-gold">{col}</td>
+                    <tr key={col} className="border-b border-ink-200/50">
+                      <td className="py-1.5 pr-4 font-mono text-green-700">{col}</td>
                       <td className="py-1.5 pr-4">{req}</td>
                       <td className="py-1.5">{desc}</td>
                     </tr>
@@ -172,7 +172,7 @@ export default function ImportarProdutosPage() {
                 handleFile(e.dataTransfer.files[0]);
               }}
               onClick={() => inputRef.current?.click()}
-              className={`upload-zone ${dragActive ? 'upload-zone-active' : ''} ${file ? 'border-gold/30' : ''}`}
+              className={`upload-zone ${dragActive ? 'upload-zone-active' : ''} ${file ? 'border-accent/30' : ''}`}
               role="button"
               tabIndex={0}
               aria-label="Arraste um arquivo CSV ou clique para selecionar"
@@ -180,16 +180,16 @@ export default function ImportarProdutosPage() {
             >
               {file ? (
                 <div className="flex items-center justify-center gap-3">
-                  <FileSpreadsheet className="h-8 w-8 text-gold" />
+                  <FileSpreadsheet className="h-8 w-8 text-green-700" />
                   <div className="text-left">
                     <p className="text-sm font-medium">{file.name}</p>
-                    <p className="text-xs text-premium-muted">
+                    <p className="text-xs text-ink-500">
                       {(file.size / 1024).toFixed(1)} KB
                     </p>
                   </div>
                   <button
                     onClick={(e) => { e.stopPropagation(); reset(); }}
-                    className="p-1 text-premium-muted hover:text-red-400 transition-colors"
+                    className="p-1 text-ink-500 hover:text-[var(--danger)] transition-colors"
                     aria-label="Remover arquivo"
                   >
                     <X className="h-4 w-4" />
@@ -197,11 +197,11 @@ export default function ImportarProdutosPage() {
                 </div>
               ) : (
                 <>
-                  <Upload className={`h-8 w-8 mx-auto mb-2 ${dragActive ? 'text-gold' : 'text-[#707070]'}`} />
-                  <p className="text-sm text-[#A0A0A0]">
+                  <Upload className={`h-8 w-8 mx-auto mb-2 ${dragActive ? 'text-green-700' : 'text-ink-400'}`} />
+                  <p className="text-sm text-ink-500">
                     {dragActive ? 'Solte aqui!' : 'Arraste um arquivo CSV ou clique para selecionar'}
                   </p>
-                  <p className="text-xs text-[#707070] mt-1">CSV até 10MB</p>
+                  <p className="text-xs text-ink-400 mt-1">CSV até 10MB</p>
                 </>
               )}
               <input
@@ -217,7 +217,7 @@ export default function ImportarProdutosPage() {
             </div>
 
             {error && (
-              <div className="mt-4 flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm" role="alert">
+              <div className="mt-4 flex items-center gap-2 p-3 bg-[var(--danger-tint)] border border-[var(--danger)]/20 rounded-xl text-[var(--danger)] text-sm" role="alert">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 {error}
               </div>
@@ -227,7 +227,7 @@ export default function ImportarProdutosPage() {
               <button
                 onClick={handleUpload}
                 disabled={!file || uploading}
-                className="btn-gold inline-flex items-center gap-2 px-6 py-2.5 text-sm disabled:opacity-50"
+                className="btn-primary inline-flex items-center gap-2 px-6 py-2.5 text-sm disabled:opacity-50"
               >
                 {uploading ? (
                   <>
@@ -247,16 +247,16 @@ export default function ImportarProdutosPage() {
           /* Result */
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-full ${result.errors.length === 0 ? 'bg-green-500/10' : 'bg-yellow-500/10'}`}>
+              <div className={`p-2 rounded-full ${result.errors.length === 0 ? 'bg-green-50' : 'bg-[#FFF4E5]'}`}>
                 {result.errors.length === 0 ? (
-                  <CheckCircle className="h-6 w-6 text-green-400" />
+                  <CheckCircle className="h-6 w-6 text-green-700" />
                 ) : (
-                  <AlertCircle className="h-6 w-6 text-yellow-400" />
+                  <AlertCircle className="h-6 w-6 text-[#A66A00]" />
                 )}
               </div>
               <div>
                 <p className="font-semibold">Importação concluída</p>
-                <p className="text-sm text-premium-muted">
+                <p className="text-sm text-ink-500">
                   {result.created} produto(s) criado(s)
                   {result.errors.length > 0 && ` · ${result.errors.length} erro(s)`}
                 </p>
@@ -265,10 +265,10 @@ export default function ImportarProdutosPage() {
 
             {result.errors.length > 0 && (
               <div className="space-y-1.5">
-                <p className="text-xs text-premium-muted uppercase font-medium">Erros encontrados</p>
-                <div className="max-h-48 overflow-y-auto space-y-1 bg-surface/50 rounded-lg p-3">
+                <p className="text-xs text-ink-500 uppercase font-medium">Erros encontrados</p>
+                <div className="max-h-48 overflow-y-auto space-y-1 bg-ink-50 rounded-lg p-3">
                   {result.errors.map((err, i) => (
-                    <div key={i} className="flex items-start gap-2 text-sm text-red-400">
+                    <div key={i} className="flex items-start gap-2 text-sm text-[var(--danger)]">
                       <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                       <span>{err}</span>
                     </div>
@@ -280,14 +280,14 @@ export default function ImportarProdutosPage() {
             <div className="flex gap-2 pt-2">
               <button
                 onClick={reset}
-                className="btn-gold inline-flex items-center gap-2 px-6 py-2 text-sm"
+                className="btn-primary inline-flex items-center gap-2 px-6 py-2 text-sm"
               >
                 <Upload className="h-4 w-4" />
                 Importar outro arquivo
               </button>
               <Link
                 href="/produtos"
-                className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:border-gold/60 transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold hover:border-accent/60 transition-colors"
               >
                 Ver produtos
               </Link>

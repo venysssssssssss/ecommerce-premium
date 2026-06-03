@@ -41,7 +41,7 @@ export function UsageBar({ collapsed = false }: UsageBarProps) {
 
   return (
     <div className="px-4 py-3 space-y-2">
-      <p className="text-[10px] font-semibold text-[#A0A0A0] uppercase tracking-wider mb-2">
+      <p className="eyebrow mb-2">
         Uso do Plano
       </p>
       {items.map((item) => {
@@ -49,12 +49,12 @@ export function UsageBar({ collapsed = false }: UsageBarProps) {
         return (
           <div key={item.label} className="space-y-1">
             <div className="flex justify-between text-[10px]">
-              <span className="text-[#A0A0A0]">{item.label}</span>
-              <span className="text-[#F5F5F5] font-medium">
+              <span className="text-ink-500">{item.label}</span>
+              <span className="font-medium text-ink-950">
                 {item.used} / {item.limit}
               </span>
             </div>
-            <div className="h-1 bg-[#242424] rounded-full overflow-hidden">
+            <div className="h-1 overflow-hidden rounded-full bg-ink-100">
               <div
                 className="h-full rounded-full transition-all"
                 style={{
@@ -62,7 +62,7 @@ export function UsageBar({ collapsed = false }: UsageBarProps) {
                   background:
                     pct > 80
                       ? 'linear-gradient(90deg, #ef4444, #f59e0b)'
-                      : 'linear-gradient(90deg, #C9A84C, #D4B96A)',
+                      : 'linear-gradient(90deg, var(--accent), var(--green-300))',
                 }}
               />
             </div>
@@ -72,7 +72,7 @@ export function UsageBar({ collapsed = false }: UsageBarProps) {
       {anyOver80 && (
         <Link
           href="/configuracoes?tab=plano"
-          className="block text-[10px] text-gold hover:underline mt-1"
+          className="mt-1 block text-[10px] font-semibold text-green-700 hover:underline"
         >
           Fazer upgrade →
         </Link>

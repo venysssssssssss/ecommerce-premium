@@ -95,7 +95,7 @@ function generatePDF(title: string, rows: Record<string, unknown>[]) {
       </tbody>
     </table>`;
   win.document.write(`<!doctype html><html><head><title>${title}</title></head><body>
-    <h1 style="font-family:sans-serif;color:#A8892E;">${title}</h1>
+    <h1 style="font-family:sans-serif;color:#00875C;">${title}</h1>
     <p style="font-family:sans-serif;color:#666;font-size:12px;">Gerado em ${new Date().toLocaleString('pt-BR')}</p>
     ${tableHtml}
     <script>window.print();</script>
@@ -147,10 +147,10 @@ export default function RelatoriosPage() {
   }
 
   return (
-    <PermissionGate permission="manage_settings" fallback={<p className="text-[#A0A0A0]">Sem permissão</p>}>
+    <PermissionGate permission="manage_settings" fallback={<p className="text-ink-500">Sem permissão</p>}>
       <div>
         <div className="flex items-center gap-3 mb-6">
-          <BarChart3 className="h-6 w-6 text-gold" />
+          <BarChart3 className="h-6 w-6 text-green-700" />
           <h1 className="text-2xl font-bold">Relatórios</h1>
         </div>
 
@@ -162,10 +162,10 @@ export default function RelatoriosPage() {
                 <button
                   key={k}
                   onClick={() => setReportType(k)}
-                  className={`text-left p-4 rounded-lg border transition-all ${reportType === k ? 'bg-gold/10 border-gold' : 'bg-[#1A1A1A] border-[#2E2E2E] hover:border-gold/50'}`}
+                  className={`text-left p-4 rounded-lg border transition-all ${reportType === k ? 'bg-green-50 border-accent' : 'bg-white border-ink-200 hover:border-accent/50'}`}
                 >
                   <p className="text-sm font-bold mb-1">{r.label}</p>
-                  <p className="text-xs text-[#A0A0A0]">{r.description}</p>
+                  <p className="text-xs text-ink-500">{r.description}</p>
                 </button>
               );
             })}
@@ -173,41 +173,41 @@ export default function RelatoriosPage() {
 
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label className="block text-xs text-[#A0A0A0] mb-1"><Calendar className="h-3 w-3 inline mr-1" />Data início</label>
+              <label className="block text-xs text-ink-500 mb-1"><Calendar className="h-3 w-3 inline mr-1" />Data início</label>
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm focus:border-gold focus:outline-none"
+                className="bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm focus:border-accent focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs text-[#A0A0A0] mb-1">Data fim</label>
+              <label className="block text-xs text-ink-500 mb-1">Data fim</label>
               <input
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm focus:border-gold focus:outline-none"
+                className="bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm focus:border-accent focus:outline-none"
               />
             </div>
             <div className="flex-1" />
             <button
               onClick={run}
               disabled={isFetching}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
             >
               {isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <BarChart3 className="h-4 w-4" />}
               Gerar relatório
             </button>
             <button
               onClick={exportCSV}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#1A1A1A] border border-[#2E2E2E] text-[#F5F5F5] rounded-lg text-sm font-semibold hover:border-gold"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-ink-200 text-ink-950 rounded-lg text-sm font-semibold hover:border-accent"
             >
               <Download className="h-4 w-4" /> CSV
             </button>
             <button
               onClick={exportPDF}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#1A1A1A] border border-[#2E2E2E] text-[#F5F5F5] rounded-lg text-sm font-semibold hover:border-gold"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-ink-200 text-ink-950 rounded-lg text-sm font-semibold hover:border-accent"
             >
               <FileText className="h-4 w-4" /> PDF
             </button>
@@ -215,32 +215,32 @@ export default function RelatoriosPage() {
         </div>
 
         <div className="card-admin overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#2E2E2E] flex items-center justify-between">
+          <div className="px-6 py-4 border-b border-ink-200 flex items-center justify-between">
             <div>
               <h2 className="text-sm font-bold">{def.label}</h2>
-              <p className="text-xs text-[#A0A0A0]">{rows.length} registro(s)</p>
+              <p className="text-xs text-ink-500">{rows.length} registro(s)</p>
             </div>
           </div>
           <div className="overflow-x-auto">
             {isLoading ? (
-              <div className="p-12 text-center text-[#A0A0A0]"><Loader2 className="h-6 w-6 mx-auto animate-spin" /></div>
+              <div className="p-12 text-center text-ink-500"><Loader2 className="h-6 w-6 mx-auto animate-spin" /></div>
             ) : rows.length === 0 ? (
-              <div className="p-12 text-center text-[#A0A0A0] text-sm">
+              <div className="p-12 text-center text-ink-500 text-sm">
                 <FileText className="h-8 w-8 mx-auto mb-2 opacity-50" />
                 Clique em "Gerar relatório" para visualizar
               </div>
             ) : (
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-[#2E2E2E] bg-[#0A0A0A]/40 text-left">
+                  <tr className="border-b border-ink-200 bg-[#0A0A0A]/40 text-left">
                     {Object.keys(rows[0]).map((h) => (
-                      <th key={h} className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">{h}</th>
+                      <th key={h} className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {rows.slice(0, 100).map((r, i) => (
-                    <tr key={i} className="border-b border-[#2E2E2E] hover:bg-surface/30 text-sm">
+                    <tr key={i} className="border-b border-ink-200 hover:bg-ink-50 text-sm">
                       {Object.entries(r).map(([k, v]) => (
                         <td key={k} className="px-4 py-2.5">
                           {typeof v === 'number' && (k.toLowerCase().includes('total') || k.toLowerCase().includes('receita') || k.toLowerCase().includes('gasto'))
@@ -254,7 +254,7 @@ export default function RelatoriosPage() {
               </table>
             )}
             {rows.length > 100 && (
-              <p className="px-4 py-3 text-xs text-[#A0A0A0] text-center border-t border-[#2E2E2E]">
+              <p className="px-4 py-3 text-xs text-ink-500 text-center border-t border-ink-200">
                 Exibindo primeiros 100 de {rows.length}. Exporte para ver completo.
               </p>
             )}

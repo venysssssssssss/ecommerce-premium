@@ -152,17 +152,17 @@ export function CommandPalette() {
       aria-label="Command Palette"
     >
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-ink-950/28 backdrop-blur-sm" />
 
       {/* Palette */}
       <div
-        className="relative w-full max-w-xl bg-[#1A1A1A] border border-[#2E2E2E] rounded-2xl shadow-2xl overflow-hidden"
+        className="relative w-full max-w-xl bg-white border border-ink-200 rounded-2xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'paletteIn 0.15s ease-out' }}
       >
         {/* Search */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-[#2E2E2E]">
-          <Search className="h-5 w-5 text-[#707070] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-ink-200">
+          <Search className="h-5 w-5 text-ink-400 shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -170,11 +170,11 @@ export function CommandPalette() {
             onChange={(e) => { setQuery(e.target.value); setActiveIndex(0); }}
             onKeyDown={handleKeyDown}
             placeholder="Buscar páginas, ações…"
-            className="flex-1 bg-transparent text-[#F5F5F5] placeholder-[#707070] text-sm outline-none"
+            className="flex-1 bg-transparent text-ink-950 placeholder-ink-400 text-sm outline-none"
             aria-label="Buscar no command palette"
             data-search-input
           />
-          <kbd className="text-[10px] bg-[#242424] px-1.5 py-0.5 rounded text-[#707070] border border-[#2E2E2E] font-mono">
+          <kbd className="text-[10px] bg-ink-50 px-1.5 py-0.5 rounded text-ink-400 border border-ink-200 font-mono">
             ESC
           </kbd>
         </div>
@@ -182,13 +182,13 @@ export function CommandPalette() {
         {/* Results */}
         <div ref={listRef} className="max-h-72 overflow-y-auto py-2">
           {filtered.length === 0 ? (
-            <div className="px-4 py-8 text-center text-sm text-[#707070]">
+            <div className="px-4 py-8 text-center text-sm text-ink-400">
               Nenhum resultado para &ldquo;{query}&rdquo;
             </div>
           ) : (
             Object.entries(grouped).map(([section, sectionItems]) => (
               <div key={section}>
-                <div className="px-4 py-1.5 text-[10px] font-medium text-[#707070] uppercase tracking-wider">
+                <div className="px-4 py-1.5 text-[10px] font-medium text-ink-400 uppercase tracking-wider">
                   {section}
                 </div>
                 {sectionItems.map((item) => {
@@ -202,21 +202,21 @@ export function CommandPalette() {
                       onMouseEnter={() => setActiveIndex(idx)}
                       className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${
                         idx === activeIndex
-                          ? 'bg-[#C9A84C]/10 text-[#C9A84C]'
-                          : 'text-[#A0A0A0] hover:text-[#F5F5F5]'
+                          ? 'bg-[#00E599]/10 text-[#00E599]'
+                          : 'text-ink-500 hover:text-ink-950'
                       }`}
                     >
-                      <span className={idx === activeIndex ? 'text-[#C9A84C]' : 'text-[#707070]'}>
+                      <span className={idx === activeIndex ? 'text-[#00E599]' : 'text-ink-400'}>
                         {item.icon}
                       </span>
                       <div className="flex-1 min-w-0">
                         <span className="text-sm font-medium">{item.label}</span>
                         {item.description && (
-                          <span className="ml-2 text-xs text-[#707070]">{item.description}</span>
+                          <span className="ml-2 text-xs text-ink-400">{item.description}</span>
                         )}
                       </div>
                       {idx === activeIndex && (
-                        <ArrowRight className="h-3.5 w-3.5 text-[#C9A84C] shrink-0" />
+                        <ArrowRight className="h-3.5 w-3.5 text-[#00E599] shrink-0" />
                       )}
                     </button>
                   );
@@ -227,14 +227,14 @@ export function CommandPalette() {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-4 py-2 border-t border-[#2E2E2E] text-[10px] text-[#707070]">
+        <div className="flex items-center justify-between px-4 py-2 border-t border-ink-200 text-[10px] text-ink-400">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
-              <kbd className="bg-[#242424] px-1 py-0.5 rounded border border-[#2E2E2E] font-mono">↑↓</kbd>
+              <kbd className="bg-ink-50 px-1 py-0.5 rounded border border-ink-200 font-mono">↑↓</kbd>
               navegar
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="bg-[#242424] px-1 py-0.5 rounded border border-[#2E2E2E] font-mono">↵</kbd>
+              <kbd className="bg-ink-50 px-1 py-0.5 rounded border border-ink-200 font-mono">↵</kbd>
               selecionar
             </span>
           </div>

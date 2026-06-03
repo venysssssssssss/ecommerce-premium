@@ -17,7 +17,7 @@ export interface TabsNavProps {
 export function TabsNav({ tabs, activeTab, onTabChange }: TabsNavProps) {
   return (
     <div
-      className="flex gap-1 border-b border-[#2E2E2E] overflow-x-auto mb-6"
+      className="flex gap-1 border-b border-ink-200 overflow-x-auto mb-6"
       role="tablist"
       data-testid="tabs-nav"
     >
@@ -30,8 +30,8 @@ export function TabsNav({ tabs, activeTab, onTabChange }: TabsNavProps) {
           aria-controls={`tab-panel-${key}`}
           className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
             activeTab === key
-              ? 'border-gold text-gold'
-              : 'border-transparent text-[#A0A0A0] hover:text-[#F5F5F5]'
+              ? 'border-accent text-green-700'
+              : 'border-transparent text-ink-500 hover:text-ink-950'
           }`}
           data-testid={`tab-${key}`}
         >

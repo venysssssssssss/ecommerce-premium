@@ -89,7 +89,7 @@ export default function ReviewsPage() {
     return (
       <div className="flex gap-0.5">
         {Array.from({ length: 5 }).map((_, i) => (
-          <Star key={i} className={`h-3 w-3 ${i < rating ? 'fill-gold text-gold' : 'text-premium-muted/30'}`} />
+          <Star key={i} className={`h-3 w-3 ${i < rating ? 'fill-green-700 text-green-700' : 'text-ink-500/30'}`} />
         ))}
       </div>
     );
@@ -105,7 +105,7 @@ export default function ReviewsPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Reviews</h1>
-          <p className="text-premium-muted text-sm">{total} reviews</p>
+          <p className="text-ink-500 text-sm">{total} reviews</p>
         </div>
       </div>
 
@@ -116,14 +116,14 @@ export default function ReviewsPage() {
             key={t.key}
             onClick={() => { setTab(t.key); setPage(1); }}
             className={`text-sm px-4 py-2 rounded-lg transition-colors ${
-              tab === t.key ? 'bg-gold/10 text-gold border border-gold/20' : 'text-premium-muted hover:text-white border border-transparent'
+              tab === t.key ? 'bg-green-50 text-green-700 border border-green-200' : 'text-ink-500 hover:text-ink-950 border border-transparent'
             }`}
           >
             {t.label}
           </button>
         ))}
         <div className="relative ml-auto max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-premium-muted" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
           <input
             placeholder="Buscar..."
             className="input-admin pl-10 w-full"
@@ -137,14 +137,14 @@ export default function ReviewsPage() {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-border text-left">
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Produto</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Cliente</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Nota</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Comentário</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Data</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Status</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Ações</th>
+              <tr className="border-b border-ink-200 text-left">
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Produto</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Cliente</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Nota</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Comentário</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Data</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Status</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -163,34 +163,34 @@ export default function ReviewsPage() {
               ) : (
                 reviews.map(r => (
                   <>
-                    <tr key={r.id} className="border-b border-border hover:bg-surface/50 transition-colors text-sm">
+                    <tr key={r.id} className="border-b border-ink-200 hover:bg-ink-50 transition-colors text-sm">
                       <td className="px-4 py-3 font-medium max-w-[150px] truncate">{r.product_name || 'Produto'}</td>
-                      <td className="px-4 py-3 text-premium-muted">{r.user_name || 'Anônimo'}</td>
+                      <td className="px-4 py-3 text-ink-500">{r.user_name || 'Anônimo'}</td>
                       <td className="px-4 py-3">{renderStars(r.rating)}</td>
                       <td className="px-4 py-3 max-w-[250px]">
                         <p className="font-medium text-xs">{r.title}</p>
-                        <p className="text-premium-muted text-xs line-clamp-2 mt-0.5">{r.comment}</p>
+                        <p className="text-ink-500 text-xs line-clamp-2 mt-0.5">{r.comment}</p>
                         {/* Admin reply display */}
                         {r.admin_reply && (
-                          <div className="mt-2 pl-3 border-l-2 border-gold/30 bg-gold/5 rounded-r-lg p-2">
-                            <p className="text-xs text-gold font-medium flex items-center gap-1">
+                          <div className="mt-2 pl-3 border-l-2 border-green-300 bg-green-50/60 rounded-r-lg p-2">
+                            <p className="text-xs text-green-700 font-medium flex items-center gap-1">
                               <Reply className="h-3 w-3" /> Resposta da loja
                             </p>
-                            <p className="text-xs text-premium-muted mt-0.5">{r.admin_reply}</p>
+                            <p className="text-xs text-ink-500 mt-0.5">{r.admin_reply}</p>
                             {r.admin_reply_at && (
-                              <p className="text-[10px] text-premium-muted/50 mt-1">
+                              <p className="text-[10px] text-ink-400 mt-1">
                                 {new Date(r.admin_reply_at).toLocaleDateString('pt-BR')}
                               </p>
                             )}
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs text-premium-muted">
+                      <td className="px-4 py-3 text-xs text-ink-500">
                         {new Date(r.created_at).toLocaleDateString('pt-BR')}
                       </td>
                       <td className="px-4 py-3">
                         <span className={`text-xs px-2 py-0.5 rounded-full ${
-                          r.is_approved ? 'bg-green-500/10 text-green-400' : 'bg-yellow-500/10 text-yellow-400'
+                          r.is_approved ? 'bg-green-50 text-green-700' : 'bg-[#FFF4E5] text-[#A66A00]'
                         }`}>
                           {r.is_approved ? 'Aprovado' : 'Pendente'}
                         </span>
@@ -200,7 +200,7 @@ export default function ReviewsPage() {
                           {!r.is_approved && (
                             <button
                               onClick={() => approveMutation.mutate({ id: r.id, approved: true })}
-                              className="p-1.5 text-premium-muted hover:text-green-400 transition-colors"
+                              className="p-1.5 text-ink-500 hover:text-green-700 transition-colors"
                               title="Aprovar"
                             >
                               <Check className="h-4 w-4" />
@@ -209,7 +209,7 @@ export default function ReviewsPage() {
                           {r.is_approved && (
                             <button
                               onClick={() => approveMutation.mutate({ id: r.id, approved: false })}
-                              className="p-1.5 text-premium-muted hover:text-yellow-400 transition-colors"
+                              className="p-1.5 text-ink-500 hover:text-[#A66A00] transition-colors"
                               title="Rejeitar"
                             >
                               <X className="h-4 w-4" />
@@ -221,7 +221,7 @@ export default function ReviewsPage() {
                                 setRespondingTo(respondingTo === r.id ? null : r.id);
                                 setResponseText(r.admin_reply || '');
                               }}
-                              className={`p-1.5 transition-colors ${respondingTo === r.id ? 'text-gold' : 'text-premium-muted hover:text-gold'}`}
+                              className={`p-1.5 transition-colors ${respondingTo === r.id ? 'text-green-700' : 'text-ink-500 hover:text-green-700'}`}
                               title="Responder"
                             >
                               <Reply className="h-4 w-4" />
@@ -229,7 +229,7 @@ export default function ReviewsPage() {
                           </PermissionGate>
                           <button
                             onClick={() => { if (confirm('Excluir review?')) deleteMutation.mutate(r.id); }}
-                            className="p-1.5 text-premium-muted hover:text-red-400 transition-colors"
+                            className="p-1.5 text-ink-500 hover:text-[var(--danger)] transition-colors"
                             title="Excluir"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -239,10 +239,10 @@ export default function ReviewsPage() {
                     </tr>
                     {/* Inline reply form */}
                     {respondingTo === r.id && (
-                      <tr key={`${r.id}-reply`} className="bg-surface/30">
+                      <tr key={`${r.id}-reply`} className="bg-ink-50">
                         <td colSpan={7} className="px-4 py-3">
                           <div className="flex items-start gap-3 max-w-2xl">
-                            <Reply className="h-4 w-4 text-gold mt-2.5 flex-shrink-0" />
+                            <Reply className="h-4 w-4 text-green-700 mt-2.5 flex-shrink-0" />
                             <div className="flex-1">
                               <textarea
                                 value={responseText}
@@ -254,14 +254,14 @@ export default function ReviewsPage() {
                               <div className="flex justify-end gap-2 mt-2">
                                 <button
                                   onClick={() => { setRespondingTo(null); setResponseText(''); }}
-                                  className="text-xs text-premium-muted hover:text-white px-3 py-1.5 rounded-lg transition-colors"
+                                  className="text-xs text-ink-500 hover:text-ink-950 px-3 py-1.5 rounded-lg transition-colors"
                                 >
                                   Cancelar
                                 </button>
                                 <button
                                   onClick={() => handleReply(r.id)}
                                   disabled={!responseText.trim() || replyMutation.isPending}
-                                  className="inline-flex items-center gap-1.5 text-xs bg-gold text-surface-black px-3 py-1.5 rounded-lg font-medium hover:shadow-gold transition-all disabled:opacity-50"
+                                  className="inline-flex items-center gap-1.5 text-xs bg-accent text-ink-950 px-3 py-1.5 rounded-lg font-medium hover:shadow-md transition-all disabled:opacity-50"
                                 >
                                   {replyMutation.isPending ? (
                                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -283,13 +283,13 @@ export default function ReviewsPage() {
           </table>
         </div>
         {pages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
-            <span className="text-xs text-premium-muted">Página {page} de {pages}</span>
+          <div className="flex items-center justify-between px-4 py-3 border-t border-ink-200">
+            <span className="text-xs text-ink-500">Página {page} de {pages}</span>
             <div className="flex gap-1">
-              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded text-premium-muted hover:text-white disabled:opacity-30">
+              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30">
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-1.5 rounded text-premium-muted hover:text-white disabled:opacity-30">
+              <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30">
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>

@@ -14,17 +14,17 @@ export function Pagination({ page, totalPages, total, onPageChange }: Pagination
 
   return (
     <div
-      className="flex items-center justify-between px-4 py-3 border-t border-[#2E2E2E]"
+      className="flex items-center justify-between px-4 py-3 border-t border-ink-200"
       data-testid="pagination"
     >
-      <span className="text-xs text-premium-muted">
+      <span className="text-xs text-ink-500">
         {total != null ? `${total} itens · ` : ''}Página {page} de {totalPages}
       </span>
       <div className="flex items-center gap-1">
         <button
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
-          className="p-1.5 rounded-lg text-premium-muted hover:text-gold disabled:opacity-30 transition-colors"
+          className="p-1.5 rounded-lg text-ink-500 hover:text-green-700 disabled:opacity-30 transition-colors"
           aria-label="Página anterior"
           data-testid="pagination-prev"
         >
@@ -49,8 +49,8 @@ export function Pagination({ page, totalPages, total, onPageChange }: Pagination
               onClick={() => onPageChange(pageNum)}
               className={`w-8 h-8 rounded-lg text-xs font-medium transition-colors ${
                 pageNum === page
-                  ? 'bg-gold/10 text-gold border border-gold/20'
-                  : 'text-premium-muted hover:text-[#F5F5F5] hover:bg-[#242424]'
+                  ? 'bg-green-50 text-green-700 border border-green-200'
+                  : 'text-ink-500 hover:text-ink-950 hover:bg-ink-50'
               }`}
               aria-label={`Página ${pageNum}`}
               aria-current={pageNum === page ? 'page' : undefined}
@@ -63,7 +63,7 @@ export function Pagination({ page, totalPages, total, onPageChange }: Pagination
         <button
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
-          className="p-1.5 rounded-lg text-premium-muted hover:text-gold disabled:opacity-30 transition-colors"
+          className="p-1.5 rounded-lg text-ink-500 hover:text-green-700 disabled:opacity-30 transition-colors"
           aria-label="Próxima página"
           data-testid="pagination-next"
         >

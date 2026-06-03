@@ -25,16 +25,16 @@ const statusLabels: Record<string, string> = {
 };
 
 const statusColors: Record<string, string> = {
-  pending_payment: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
+  pending_payment: 'bg-[#FFF4E5] text-[#A66A00] border-[#E08A1E]/20',
   payment_under_review: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-  paid: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-  confirmed: 'bg-green-500/10 text-green-400 border-green-500/20',
-  picking: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+  paid: 'bg-ink-100 text-ink-700 border-ink-200',
+  confirmed: 'bg-green-50 text-green-700 border-green-200',
+  picking: 'bg-ink-100 text-ink-700 border-ink-200',
   ready_for_pickup: 'bg-teal-500/10 text-teal-400 border-teal-500/20',
   shipped: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
   out_for_delivery: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
-  delivered: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-  canceled: 'bg-red-500/10 text-red-400 border-red-500/20',
+  delivered: 'bg-green-50 text-green-700 border-green-200',
+  canceled: 'bg-[var(--danger-tint)] text-[var(--danger)] border-[var(--danger)]/20',
   refunded: 'bg-gray-500/10 text-gray-400 border-gray-500/20',
   return_requested: 'bg-pink-500/10 text-pink-400 border-pink-500/20',
   returned: 'bg-slate-500/10 text-slate-400 border-slate-500/20',
@@ -251,24 +251,24 @@ export default function AdminOrdersPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Pedidos</h1>
-          <p className="text-premium-muted text-sm">{meta?.total ?? orders.length} pedidos</p>
+          <p className="text-ink-500 text-sm">{meta?.total ?? orders.length} pedidos</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/pedidos/novo" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-gold text-black hover:bg-gold/90 transition-colors">
+          <Link href="/pedidos/novo" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-accent text-ink-950 hover:bg-accent/90 transition-colors">
             <ShoppingBag className="h-4 w-4" /> Venda assistida
           </Link>
-          <button onClick={exportCSV} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-surface text-premium-muted border border-border hover:text-premium-text transition-colors">
+          <button onClick={exportCSV} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-white text-ink-500 border border-ink-200 hover:text-ink-950 transition-colors">
             <Download className="h-4 w-4" /> Exportar CSV
           </button>
           <button
             onClick={() => setViewMode('kanban')}
-            className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${viewMode === 'kanban' ? 'bg-gold/10 text-gold border border-gold/30' : 'bg-surface text-premium-muted border border-border'}`}
+            className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${viewMode === 'kanban' ? 'bg-green-50 text-green-700 border border-green-300' : 'bg-white text-ink-500 border border-ink-200'}`}
           >
             Kanban
           </button>
           <button
             onClick={() => setViewMode('list')}
-            className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${viewMode === 'list' ? 'bg-gold/10 text-gold border border-gold/30' : 'bg-surface text-premium-muted border border-border'}`}
+            className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${viewMode === 'list' ? 'bg-green-50 text-green-700 border border-green-300' : 'bg-white text-ink-500 border border-ink-200'}`}
           >
             Lista
           </button>
@@ -278,7 +278,7 @@ export default function AdminOrdersPage() {
       {/* Toolbar: Search + Date Filters + Status Filter */}
       <div className="flex flex-wrap gap-3 mb-6 items-center">
         <div className="relative max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-premium-muted" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
           <input placeholder="Buscar cliente, email, pedido..." className="input-admin pl-10 w-full"
             value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
         </div>
@@ -289,7 +289,7 @@ export default function AdminOrdersPage() {
           onChange={e => { setDateFrom(e.target.value); setPage(1); }}
           title="Data início"
         />
-        <span className="text-premium-muted text-sm">até</span>
+        <span className="text-ink-500 text-sm">até</span>
         <input
           type="date"
           className="input-admin text-sm"
@@ -319,7 +319,7 @@ export default function AdminOrdersPage() {
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     {col.icon} {col.label}
                   </h3>
-                  <span className="text-xs bg-surface px-2 py-0.5 rounded-full text-premium-muted">
+                  <span className="text-xs bg-white px-2 py-0.5 rounded-full text-ink-500">
                     {ordersByStatus[col.key]?.length || 0}
                   </span>
                 </div>
@@ -327,21 +327,21 @@ export default function AdminOrdersPage() {
                   {ordersByStatus[col.key]?.map(order => (
                     <div
                       key={order.id}
-                      className="card-admin p-4 cursor-pointer hover:border-gold/30 transition-all"
+                      className="card-admin p-4 cursor-pointer hover:border-green-300 transition-all"
                       onClick={() => setSelectedOrder(order)}
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-mono text-xs text-gold">{order.order_number}</span>
-                        <span className="text-xs text-premium-muted">{new Date(order.created_at).toLocaleDateString('pt-BR')}</span>
+                        <span className="font-mono text-xs text-green-700">{order.order_number}</span>
+                        <span className="text-xs text-ink-500">{new Date(order.created_at).toLocaleDateString('pt-BR')}</span>
                       </div>
                       <p className="text-sm font-medium truncate">{order.customer_name}</p>
-                      <p className="text-xs text-premium-muted mb-2">{order.customer_email}</p>
+                      <p className="text-xs text-ink-500 mb-2">{order.customer_email}</p>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-semibold text-gold">{formatCurrency(order.total)}</span>
-                        <span className="text-xs text-premium-muted">{order.items_count} itens</span>
+                        <span className="text-sm font-semibold text-green-700">{formatCurrency(order.total)}</span>
+                        <span className="text-xs text-ink-500">{order.items_count} itens</span>
                       </div>
                       {getNextStatuses(order.status).length > 0 && (
-                        <div className="flex gap-1 mt-3 pt-3 border-t border-border">
+                        <div className="flex gap-1 mt-3 pt-3 border-t border-ink-200">
                           {getNextStatuses(order.status).map(next => (
                             <button
                               key={next}
@@ -349,7 +349,7 @@ export default function AdminOrdersPage() {
                                 e.stopPropagation();
                                 statusMutation.mutate({ id: order.id, status: next, note: 'Kanban update' });
                               }}
-                              className="text-xs px-2 py-1 rounded bg-surface hover:bg-gold/10 hover:text-gold transition-colors flex items-center gap-1"
+                              className="text-xs px-2 py-1 rounded bg-white hover:bg-green-50 hover:text-green-700 transition-colors flex items-center gap-1"
                             >
                               <ArrowRight className="h-3 w-3" /> {statusLabels[next] || next}
                             </button>
@@ -367,16 +367,16 @@ export default function AdminOrdersPage() {
 
       {/* Bulk Toolbar */}
       {viewMode === 'list' && selectedIds.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 mb-4 px-4 py-2 bg-[#C9A84C]/5 border border-[#C9A84C]/20 rounded-xl">
-          <span className="text-sm text-gold font-medium">{selectedIds.size} selecionado(s)</span>
-          <button onClick={() => setSelectedIds(new Set())} className="text-xs text-[#A0A0A0] hover:text-[#F5F5F5] flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-3 mb-4 px-4 py-2 bg-[#00E599]/5 border border-[#00E599]/20 rounded-xl">
+          <span className="text-sm text-green-700 font-medium">{selectedIds.size} selecionado(s)</span>
+          <button onClick={() => setSelectedIds(new Set())} className="text-xs text-ink-500 hover:text-ink-950 flex items-center gap-1">
             <X className="h-3 w-3" /> Limpar
           </button>
           <div className="flex-1" />
           <select
             value={bulkStatus}
             onChange={(e) => setBulkStatus(e.target.value)}
-            className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2 py-1.5 text-xs"
+            className="bg-white border border-ink-200 rounded-lg px-2 py-1.5 text-xs"
           >
             <option value="">Mudar status para…</option>
             {Object.entries(statusLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -384,13 +384,13 @@ export default function AdminOrdersPage() {
           <button
             onClick={() => bulkStatus && bulkStatusMutation.mutate({ ids: Array.from(selectedIds), status: bulkStatus })}
             disabled={!bulkStatus || bulkStatusMutation.isPending}
-            className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-lg text-xs font-semibold hover:bg-blue-500/20 transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-3 py-1.5 bg-ink-100 text-ink-700 border border-ink-200 rounded-lg text-xs font-semibold hover:bg-blue-500/20 transition-all disabled:opacity-50"
           >
             Aplicar
           </button>
           <button
             onClick={bulkPrintLabels}
-            className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-lg text-xs font-semibold hover:bg-emerald-500/20 transition-all"
+            className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 rounded-lg text-xs font-semibold hover:bg-emerald-500/20 transition-all"
           >
             <Printer className="h-3 w-3" /> Imprimir etiquetas
           </button>
@@ -403,7 +403,7 @@ export default function AdminOrdersPage() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-border text-left">
+                <tr className="border-b border-ink-200 text-left">
                   <th className="px-3 py-3 w-10">
                     <input
                       type="checkbox"
@@ -412,33 +412,33 @@ export default function AdminOrdersPage() {
                       className="rounded"
                     />
                   </th>
-                  <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Pedido</th>
-                  <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Cliente</th>
-                  <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Status</th>
-                  <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Total</th>
-                  <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Data</th>
-                  <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Ações</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Pedido</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Cliente</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Status</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Total</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Data</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {isLoading ? (
                   Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i} className="border-b border-border animate-pulse">
+                    <tr key={i} className="border-b border-ink-200 animate-pulse">
                       {Array.from({ length: 6 }).map((_, j) => (
-                        <td key={j} className="px-4 py-4"><div className="h-4 bg-surface rounded w-16" /></td>
+                        <td key={j} className="px-4 py-4"><div className="h-4 bg-white rounded w-16" /></td>
                       ))}
                     </tr>
                   ))
                 ) : orders.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center text-premium-muted">
+                    <td colSpan={7} className="px-4 py-12 text-center text-ink-500">
                       <ShoppingBag className="h-8 w-8 mx-auto mb-2 opacity-50" />
                       Nenhum pedido encontrado
                     </td>
                   </tr>
                 ) : (
                   orders.map(order => (
-                    <tr key={order.id} className="border-b border-border hover:bg-surface/50 text-sm">
+                    <tr key={order.id} className="border-b border-ink-200 hover:bg-ink-50 text-sm">
                       <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
@@ -447,10 +447,10 @@ export default function AdminOrdersPage() {
                           className="rounded"
                         />
                       </td>
-                      <td className="px-4 py-3 font-mono text-gold cursor-pointer" onClick={() => setSelectedOrder(order)}>{order.order_number}</td>
+                      <td className="px-4 py-3 font-mono text-green-700 cursor-pointer" onClick={() => setSelectedOrder(order)}>{order.order_number}</td>
                       <td className="px-4 py-3">
                         <div>{order.customer_name}</div>
-                        <div className="text-xs text-premium-muted">{order.customer_email}</div>
+                        <div className="text-xs text-ink-500">{order.customer_email}</div>
                       </td>
                       <td className="px-4 py-3">
                         <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[order.status] || ''}`}>
@@ -458,11 +458,11 @@ export default function AdminOrdersPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 font-semibold">{formatCurrency(order.total)}</td>
-                      <td className="px-4 py-3 text-xs text-premium-muted">{new Date(order.created_at).toLocaleDateString('pt-BR')}</td>
+                      <td className="px-4 py-3 text-xs text-ink-500">{new Date(order.created_at).toLocaleDateString('pt-BR')}</td>
                       <td className="px-4 py-3">
                         <button
                           onClick={e => { e.stopPropagation(); setSelectedOrder(order); }}
-                          className="text-xs text-gold hover:underline"
+                          className="text-xs text-green-700 hover:underline"
                         >
                           Detalhes
                         </button>
@@ -482,15 +482,15 @@ export default function AdminOrdersPage() {
           <button
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="p-2 rounded-lg bg-surface text-premium-muted hover:text-gold disabled:opacity-30 transition-colors"
+            className="p-2 rounded-lg bg-white text-ink-500 hover:text-green-700 disabled:opacity-30 transition-colors"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-sm text-premium-muted">Página {page} de {totalPages}</span>
+          <span className="text-sm text-ink-500">Página {page} de {totalPages}</span>
           <button
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
-            className="p-2 rounded-lg bg-surface text-premium-muted hover:text-gold disabled:opacity-30 transition-colors"
+            className="p-2 rounded-lg bg-white text-ink-500 hover:text-green-700 disabled:opacity-30 transition-colors"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -499,18 +499,18 @@ export default function AdminOrdersPage() {
 
       {/* Order Detail Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setSelectedOrder(null)}>
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setSelectedOrder(null)}>
           <div className="card-admin p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h2 className="text-xl font-bold">{selectedOrder.order_number}</h2>
-                <p className="text-xs text-premium-muted">{new Date(selectedOrder.created_at).toLocaleString('pt-BR')}</p>
+                <p className="text-xs text-ink-500">{new Date(selectedOrder.created_at).toLocaleString('pt-BR')}</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[selectedOrder.status] || ''}`}>
                   {statusLabels[selectedOrder.status] || selectedOrder.status}
                 </span>
-                <button onClick={() => setSelectedOrder(null)} className="p-1 text-premium-muted hover:text-premium-text">
+                <button onClick={() => setSelectedOrder(null)} className="p-1 text-ink-500 hover:text-ink-950">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -519,40 +519,40 @@ export default function AdminOrdersPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               {/* Customer Info */}
               <div>
-                <p className="text-xs text-premium-muted mb-1 uppercase font-medium">Cliente</p>
+                <p className="text-xs text-ink-500 mb-1 uppercase font-medium">Cliente</p>
                 <p className="text-sm font-semibold">{selectedOrder.customer_name}</p>
-                <p className="text-sm text-premium-muted">{selectedOrder.customer_email}</p>
-                {selectedOrder.customer_phone && <p className="text-sm text-premium-muted">{selectedOrder.customer_phone}</p>}
+                <p className="text-sm text-ink-500">{selectedOrder.customer_email}</p>
+                {selectedOrder.customer_phone && <p className="text-sm text-ink-500">{selectedOrder.customer_phone}</p>}
               </div>
               {/* Financial */}
               <div>
-                <p className="text-xs text-premium-muted mb-1 uppercase font-medium">Financeiro</p>
+                <p className="text-xs text-ink-500 mb-1 uppercase font-medium">Financeiro</p>
                 <div className="space-y-1 text-sm">
-                  <div className="flex justify-between"><span className="text-premium-muted">Subtotal</span><span>{formatCurrency(selectedOrder.subtotal)}</span></div>
+                  <div className="flex justify-between"><span className="text-ink-500">Subtotal</span><span>{formatCurrency(selectedOrder.subtotal)}</span></div>
                   {selectedOrder.discount > 0 && (
-                    <div className="flex justify-between"><span className="text-premium-muted">Desconto</span><span className="text-red-400">-{formatCurrency(selectedOrder.discount)}</span></div>
+                    <div className="flex justify-between"><span className="text-ink-500">Desconto</span><span className="text-[var(--danger)]">-{formatCurrency(selectedOrder.discount)}</span></div>
                   )}
-                  <div className="flex justify-between"><span className="text-premium-muted">Frete</span><span>{formatCurrency(selectedOrder.shipping_cost)}</span></div>
-                  <div className="flex justify-between font-bold text-gold pt-1 border-t border-border"><span>Total</span><span>{formatCurrency(selectedOrder.total)}</span></div>
+                  <div className="flex justify-between"><span className="text-ink-500">Frete</span><span>{formatCurrency(selectedOrder.shipping_cost)}</span></div>
+                  <div className="flex justify-between font-bold text-green-700 pt-1 border-t border-ink-200"><span>Total</span><span>{formatCurrency(selectedOrder.total)}</span></div>
                 </div>
               </div>
             </div>
 
             {/* Items */}
             <div className="mb-6">
-              <p className="text-xs text-premium-muted mb-2 uppercase font-medium">Itens ({selectedOrder.items_count})</p>
+              <p className="text-xs text-ink-500 mb-2 uppercase font-medium">Itens ({selectedOrder.items_count})</p>
               <div className="space-y-2">
                 {selectedOrder.items?.map((item: any) => (
-                  <div key={item.id} className="flex items-center justify-between bg-surface/50 p-3 rounded-lg">
+                  <div key={item.id} className="flex items-center justify-between bg-ink-50 p-3 rounded-lg">
                     <div className="flex items-center gap-3">
-                      {item.image_url && <img src={item.image_url} alt="" className="w-10 h-10 rounded object-cover bg-surface" />}
+                      {item.image_url && <img src={item.image_url} alt="" className="w-10 h-10 rounded object-cover bg-white" />}
                       <div>
                         <p className="text-sm">{item.product_name}</p>
-                        {item.variant_name && <p className="text-xs text-premium-muted">{item.variant_name} — SKU: {item.sku}</p>}
+                        {item.variant_name && <p className="text-xs text-ink-500">{item.variant_name} — SKU: {item.sku}</p>}
                       </div>
                     </div>
                     <div className="text-right">
-                      <span className="text-sm font-mono text-premium-muted">{item.quantity}x {formatCurrency(item.unit_price)}</span>
+                      <span className="text-sm font-mono text-ink-500">{item.quantity}x {formatCurrency(item.unit_price)}</span>
                       <p className="text-sm font-semibold">{formatCurrency(item.total_price)}</p>
                     </div>
                   </div>
@@ -563,25 +563,25 @@ export default function AdminOrdersPage() {
             {/* Status Timeline */}
             {selectedOrder.status_history && selectedOrder.status_history.length > 0 && (
               <div className="mb-6">
-                <p className="text-xs text-premium-muted mb-3 uppercase font-medium">Linha do Tempo</p>
+                <p className="text-xs text-ink-500 mb-3 uppercase font-medium">Linha do Tempo</p>
                 <div className="relative pl-6">
                   <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-border" />
                   <div className="space-y-4">
                     {[...selectedOrder.status_history].reverse().map((h: any, i: number) => (
                       <div key={h.id || i} className="relative">
                         <div className={`absolute left-[-18px] top-1.5 w-3 h-3 rounded-full border-2 ${
-                          i === 0 ? 'bg-blue-400 border-blue-400' : 'bg-surface border-premium-muted'
+                          i === 0 ? 'bg-blue-400 border-blue-400' : 'bg-white border-premium-muted'
                         }`} />
                         <div>
                           <div className="flex items-center gap-2 mb-0.5">
                             <span className={`text-xs px-1.5 py-0.5 rounded-full border ${statusColors[h.new_status] || ''}`}>
                               {statusLabels[h.new_status] || h.new_status}
                             </span>
-                            <span className="text-xs text-premium-muted">
+                            <span className="text-xs text-ink-500">
                               {new Date(h.created_at).toLocaleString('pt-BR')}
                             </span>
                           </div>
-                          {h.note && <p className="text-xs text-premium-muted mt-1">{h.note}</p>}
+                          {h.note && <p className="text-xs text-ink-500 mt-1">{h.note}</p>}
                         </div>
                       </div>
                     ))}
@@ -593,13 +593,13 @@ export default function AdminOrdersPage() {
             {/* Payments */}
             {selectedOrder.payments && selectedOrder.payments.length > 0 && (
               <div className="mb-6">
-                <p className="text-xs text-premium-muted mb-2 uppercase font-medium">Pagamentos</p>
+                <p className="text-xs text-ink-500 mb-2 uppercase font-medium">Pagamentos</p>
                 {selectedOrder.payments.map((p: any) => (
-                  <div key={p.id} className="flex items-center justify-between bg-surface/50 p-2 rounded-lg mb-1 text-sm">
+                  <div key={p.id} className="flex items-center justify-between bg-ink-50 p-2 rounded-lg mb-1 text-sm">
                     <span className="capitalize">{p.method}</span>
                     <div className="flex items-center gap-3">
                       <span>{formatCurrency(p.amount)}</span>
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-surface text-premium-muted">{p.status}</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-white text-ink-500">{p.status}</span>
                     </div>
                   </div>
                 ))}
@@ -609,12 +609,12 @@ export default function AdminOrdersPage() {
             {/* Address */}
             {selectedOrder.addresses && selectedOrder.addresses.length > 0 && (
               <div className="mb-6">
-                <p className="text-xs text-premium-muted mb-2 uppercase font-medium">Endereço de Entrega</p>
+                <p className="text-xs text-ink-500 mb-2 uppercase font-medium">Endereço de Entrega</p>
                 {selectedOrder.addresses.map((a: any) => (
-                  <div key={a.id} className="text-sm bg-surface/50 p-3 rounded-lg">
+                  <div key={a.id} className="text-sm bg-ink-50 p-3 rounded-lg">
                     <p className="font-medium">{a.recipient_name}</p>
-                    <p className="text-premium-muted">{a.street}, {a.number} — {a.neighborhood}</p>
-                    <p className="text-premium-muted">{a.city}/{a.state} — {a.zip_code}</p>
+                    <p className="text-ink-500">{a.street}, {a.number} — {a.neighborhood}</p>
+                    <p className="text-ink-500">{a.city}/{a.state} — {a.zip_code}</p>
                   </div>
                 ))}
               </div>
@@ -622,16 +622,16 @@ export default function AdminOrdersPage() {
 
             {/* Tracking Code */}
             <div className="mb-6">
-              <p className="text-xs text-premium-muted mb-2 uppercase font-medium flex items-center gap-2">
+              <p className="text-xs text-ink-500 mb-2 uppercase font-medium flex items-center gap-2">
                 <Truck className="h-3.5 w-3.5" /> Rastreio e Envio
               </p>
-              <div className="bg-surface/50 p-4 rounded-lg space-y-3">
+              <div className="bg-ink-50 p-4 rounded-lg space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-premium-muted">Método de Envio:</span>
+                  <span className="text-sm text-ink-500">Método de Envio:</span>
                   <span className="text-sm font-medium">{selectedOrder.shipping_method || 'Não informado'}</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-sm text-premium-muted whitespace-nowrap">Código de Rastreio:</span>
+                  <span className="text-sm text-ink-500 whitespace-nowrap">Código de Rastreio:</span>
                   {editingTracking ? (
                     <div className="flex items-center gap-2 flex-1">
                       <input
@@ -644,22 +644,22 @@ export default function AdminOrdersPage() {
                       <button
                         onClick={() => trackingMutation.mutate({ id: selectedOrder.id, tracking_code: trackingInput })}
                         disabled={trackingMutation.isPending}
-                        className="p-1.5 text-gold hover:bg-gold/10 rounded transition-colors"
+                        className="p-1.5 text-green-700 hover:bg-green-50 rounded transition-colors"
                       >
                         {trackingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                       </button>
-                      <button onClick={() => setEditingTracking(false)} className="p-1.5 text-premium-muted hover:text-white">
+                      <button onClick={() => setEditingTracking(false)} className="p-1.5 text-ink-500 hover:text-ink-950">
                         <X className="h-4 w-4" />
                       </button>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 flex-1">
-                      <span className={`text-sm font-mono ${selectedOrder.tracking_code ? 'text-gold' : 'text-premium-muted'}`}>
+                      <span className={`text-sm font-mono ${selectedOrder.tracking_code ? 'text-green-700' : 'text-ink-500'}`}>
                         {selectedOrder.tracking_code || '—'}
                       </span>
                       <button
                         onClick={() => { setTrackingInput(selectedOrder.tracking_code || ''); setEditingTracking(true); }}
-                        className="text-xs text-gold hover:underline"
+                        className="text-xs text-green-700 hover:underline"
                       >
                         {selectedOrder.tracking_code ? 'Editar' : 'Adicionar'}
                       </button>
@@ -671,40 +671,40 @@ export default function AdminOrdersPage() {
 
             {/* Documentos Fiscais (NF-e Stub) */}
             <div className="mb-6">
-              <p className="text-xs text-premium-muted mb-2 uppercase font-medium flex items-center gap-2">
+              <p className="text-xs text-ink-500 mb-2 uppercase font-medium flex items-center gap-2">
                 <FileText className="h-3.5 w-3.5" /> Documentos Fiscais
               </p>
-              <div className="bg-surface/50 p-4 rounded-lg">
+              <div className="bg-ink-50 p-4 rounded-lg">
                 {selectedOrder.nfe_number ? (
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span className="text-premium-muted">NF-e:</span>
-                      <span className="font-mono text-gold">{selectedOrder.nfe_number}</span>
+                      <span className="text-ink-500">NF-e:</span>
+                      <span className="font-mono text-green-700">{selectedOrder.nfe_number}</span>
                     </div>
                     {selectedOrder.nfe_key && (
                       <div className="flex justify-between text-sm">
-                        <span className="text-premium-muted">Chave:</span>
-                        <span className="font-mono text-xs text-premium-muted">{selectedOrder.nfe_key}</span>
+                        <span className="text-ink-500">Chave:</span>
+                        <span className="font-mono text-xs text-ink-500">{selectedOrder.nfe_key}</span>
                       </div>
                     )}
                   </div>
                 ) : (
                   <div className="text-center py-3">
-                    <FileText className="h-6 w-6 mx-auto mb-1 text-premium-muted/30" />
-                    <p className="text-xs text-premium-muted">NF-e ainda não emitida para este pedido</p>
-                    <p className="text-[10px] text-premium-muted/50 mt-1">A emissão de NF-e será integrada em breve</p>
+                    <FileText className="h-6 w-6 mx-auto mb-1 text-ink-500/30" />
+                    <p className="text-xs text-ink-500">NF-e ainda não emitida para este pedido</p>
+                    <p className="text-[10px] text-ink-400 mt-1">A emissão de NF-e será integrada em breve</p>
                   </div>
                 )}
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap gap-2 pt-4 border-t border-border">
+            <div className="flex flex-wrap gap-2 pt-4 border-t border-ink-200">
               {getNextStatuses(selectedOrder.status).map(next => (
                 <button
                   key={next}
                   onClick={() => statusMutation.mutate({ id: selectedOrder.id, status: next, note: 'Manual transition' })}
-                  className="btn-gold px-4 py-2 rounded-lg text-sm flex items-center gap-2"
+                  className="btn-primary px-4 py-2 rounded-lg text-sm flex items-center gap-2"
                 >
                   <ArrowRight className="h-4 w-4" /> {statusLabels[next]}
                 </button>
@@ -712,7 +712,7 @@ export default function AdminOrdersPage() {
               {['paid', 'confirmed'].includes(selectedOrder.status) && (
                 <button
                   onClick={() => setRefunding({ order: selectedOrder, amount: selectedOrder.total, reason: '' })}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-[var(--danger-tint)] text-[var(--danger)] border border-[var(--danger)]/20 hover:bg-red-500/20 transition-colors"
                 >
                   <RotateCcw className="h-4 w-4" /> Reembolso
                 </button>
@@ -720,13 +720,13 @@ export default function AdminOrdersPage() {
               <button
                 onClick={() => resendEmailMutation.mutate(selectedOrder.id)}
                 disabled={resendEmailMutation.isPending}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-surface text-premium-muted border border-border hover:text-premium-text transition-colors"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white text-ink-500 border border-ink-200 hover:text-ink-950 transition-colors"
               >
                 <Mail className="h-4 w-4" /> Reenviar E-mail
               </button>
               <button
                 onClick={() => window.print()}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-surface text-premium-muted border border-border hover:text-premium-text transition-colors"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white text-ink-500 border border-ink-200 hover:text-ink-950 transition-colors"
               >
               <Printer className="h-4 w-4" /> Imprimir
               </button>
@@ -737,15 +737,15 @@ export default function AdminOrdersPage() {
 
       {/* Refund Modal */}
       {refunding && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60]" onClick={() => setRefunding(null)}>
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-[60]" onClick={() => setRefunding(null)}>
           <div className="card-admin p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">Confirmar Reembolso</h2>
-            <p className="text-sm text-premium-muted mb-4">
-              Pedido: <span className="font-mono text-premium-text">{refunding.order.order_number}</span>
+            <p className="text-sm text-ink-500 mb-4">
+              Pedido: <span className="font-mono text-ink-950">{refunding.order.order_number}</span>
             </p>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Valor do reembolso</label>
+                <label className="block text-sm text-ink-500 mb-1">Valor do reembolso</label>
                 <input
                   type="number"
                   className="input-admin w-full"
@@ -755,10 +755,10 @@ export default function AdminOrdersPage() {
                   max={refunding.order.total}
                   step="0.01"
                 />
-                <p className="text-xs text-premium-muted mt-1">Valor total do pedido: {formatCurrency(refunding.order.total)}</p>
+                <p className="text-xs text-ink-500 mt-1">Valor total do pedido: {formatCurrency(refunding.order.total)}</p>
               </div>
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Motivo *</label>
+                <label className="block text-sm text-ink-500 mb-1">Motivo *</label>
                 <textarea
                   className="input-admin w-full h-20"
                   value={refunding.reason}
@@ -771,7 +771,7 @@ export default function AdminOrdersPage() {
                 <button
                   onClick={() => refundMutation.mutate({ id: refunding.order.id, amount: refunding.amount, reason: refunding.reason })}
                   disabled={!refunding.reason.trim() || refunding.amount <= 0 || refundMutation.isPending}
-                  className="bg-red-500/10 text-red-400 border border-red-500/20 px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-500/20 transition-colors"
+                  className="bg-[var(--danger-tint)] text-[var(--danger)] border border-[var(--danger)]/20 px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-500/20 transition-colors"
                 >
                   Confirmar Reembolso
                 </button>

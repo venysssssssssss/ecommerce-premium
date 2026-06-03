@@ -105,8 +105,8 @@ export default function PermissoesPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 text-[#A0A0A0]">
-        <Loader2 className="h-8 w-8 animate-spin text-gold mb-4" />
+      <div className="flex flex-col items-center justify-center p-12 text-ink-500">
+        <Loader2 className="h-8 w-8 animate-spin text-green-700 mb-4" />
         <p className="text-sm">Carregando permissões...</p>
       </div>
     );
@@ -115,10 +115,10 @@ export default function PermissoesPage() {
   if (isError) {
     return (
       <div className="card-admin p-8 text-center">
-        <p className="text-sm text-red-400 mb-3">Erro ao carregar matriz de permissões</p>
+        <p className="text-sm text-[var(--danger)] mb-3">Erro ao carregar matriz de permissões</p>
         <button
           onClick={() => refetch()}
-          className="px-4 py-2 bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg text-sm hover:border-gold"
+          className="px-4 py-2 bg-white border border-ink-200 rounded-lg text-sm hover:border-accent"
         >
           Tentar novamente
         </button>
@@ -129,19 +129,19 @@ export default function PermissoesPage() {
   const roleMatrices = matrixData?.data ?? [];
 
   return (
-    <PermissionGate permission="manage_users" fallback={<p className="text-[#A0A0A0]">Sem permissão</p>}>
+    <PermissionGate permission="manage_users" fallback={<p className="text-ink-500">Sem permissão</p>}>
       <div>
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <Shield className="h-6 w-6 text-gold" />
+            <Shield className="h-6 w-6 text-green-700" />
             <div>
               <h1 className="text-2xl font-bold">Matriz de Permissões</h1>
-              <p className="text-xs text-[#A0A0A0]">Configure quais papéis acessam cada recurso da loja</p>
+              <p className="text-xs text-ink-500">Configure quais papéis acessam cada recurso da loja</p>
             </div>
           </div>
           <button
             onClick={handleResetAll}
-            className="inline-flex items-center gap-1 px-3 py-2 bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg text-xs text-[#A0A0A0] hover:text-[#F5F5F5] transition-colors"
+            className="inline-flex items-center gap-1 px-3 py-2 bg-white border border-ink-200 rounded-lg text-xs text-ink-500 hover:text-ink-950 transition-colors"
           >
             <RotateCcw className="h-3 w-3" /> Restaurar todos os padrões
           </button>
@@ -151,10 +151,10 @@ export default function PermissoesPage() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[#2E2E2E] bg-[#0A0A0A]/40">
-                  <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase text-left">Permissão</th>
+                <tr className="border-b border-ink-200 bg-[#0A0A0A]/40">
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase text-left">Permissão</th>
                   {roleMatrices.map((rm) => (
-                    <th key={rm.role} className="px-3 py-3 text-xs font-medium uppercase text-center text-gold">
+                    <th key={rm.role} className="px-3 py-3 text-xs font-medium uppercase text-center text-green-700">
                       {ROLE_LABELS[rm.role] || rm.role}
                     </th>
                   ))}
@@ -162,7 +162,7 @@ export default function PermissoesPage() {
               </thead>
               <tbody>
                 {ALL_PERMISSIONS.map((p) => (
-                  <tr key={p} className="border-b border-[#2E2E2E] hover:bg-surface/30">
+                  <tr key={p} className="border-b border-ink-200 hover:bg-ink-50">
                     <td className="px-4 py-3 text-sm">{PERM_LABELS[p]}</td>
                     {roleMatrices.map((rm) => {
                       const permItem = rm.permissions.find((item) => item.permission === p);
@@ -180,12 +180,12 @@ export default function PermissoesPage() {
                             className={`w-6 h-6 rounded-md border transition-all inline-flex items-center justify-center ${
                               checked
                                 ? hasOverride
-                                  ? 'bg-gold border-gold text-[#0A0A0A] ring-1 ring-gold/45'
-                                  : 'bg-gold border-gold text-[#0A0A0A]'
+                                  ? 'bg-accent border-accent text-ink-950 ring-1 ring-green-300'
+                                  : 'bg-accent border-accent text-ink-950'
                                 : hasOverride
-                                  ? 'bg-[#1A1A1A] border-gold/40 text-[#A0A0A0]'
-                                  : 'bg-[#1A1A1A] border-[#2E2E2E] text-[#A0A0A0]'
-                            } ${locked ? 'opacity-60 cursor-not-allowed' : 'hover:border-gold'}`}
+                                  ? 'bg-white border-accent/40 text-ink-500'
+                                  : 'bg-white border-ink-200 text-ink-500'
+                            } ${locked ? 'opacity-60 cursor-not-allowed' : 'hover:border-accent'}`}
                           >
                             {checked && <Check className="h-3 w-3" />}
                           </button>
@@ -199,7 +199,7 @@ export default function PermissoesPage() {
           </div>
         </div>
 
-        <p className="mt-4 text-xs text-[#A0A0A0]">
+        <p className="mt-4 text-xs text-ink-500">
           Owner sempre tem acesso total. Quadrados com bordas destacadas indicam que a permissão foi personalizada (override) especificamente para este papel no seu tenant.
         </p>
       </div>

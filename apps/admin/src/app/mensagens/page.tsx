@@ -22,7 +22,7 @@ const SAMPLE_VARIABLES = {
   payment_link: 'https://loja.exemplo/pedido/AS123',
   pix_code: '000201PIX',
   product_name: 'iPhone 11 128GB',
-  store_name: 'Thuram Cell Store',
+  store_name: 'FastShopping Store',
 };
 
 function waMe(message: string) {
@@ -97,23 +97,23 @@ export default function MessageTemplatesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Mensagens comerciais</h1>
-        <p className="text-sm text-premium-muted">Edite modelos prontos para WhatsApp sem deixar variáveis quebradas.</p>
+        <p className="text-sm text-ink-500">Edite modelos prontos para WhatsApp sem deixar variáveis quebradas.</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
         <aside className="card-admin p-3">
-          {templatesQuery.isLoading && <p className="p-3 text-sm text-premium-muted">Carregando...</p>}
+          {templatesQuery.isLoading && <p className="p-3 text-sm text-ink-500">Carregando...</p>}
           {templates.map((template) => (
             <button
               key={template.key}
               type="button"
               onClick={() => setActiveKey(template.key)}
               className={`mb-1 block w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                active?.key === template.key ? 'bg-gold/10 text-gold' : 'hover:bg-surface'
+                active?.key === template.key ? 'bg-green-50 text-green-700' : 'hover:bg-white'
               }`}
             >
               <span className="block font-medium">{template.name}</span>
-              <span className="text-xs text-premium-muted">{template.is_custom ? 'Customizado' : 'Padrão'}</span>
+              <span className="text-xs text-ink-500">{template.is_custom ? 'Customizado' : 'Padrão'}</span>
             </button>
           ))}
         </aside>
@@ -123,13 +123,13 @@ export default function MessageTemplatesPage() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold">{active.name}</h2>
-                <p className="text-xs text-premium-muted">Variáveis permitidas: {active.allowed_variables.map((name) => `{{${name}}}`).join(', ')}</p>
+                <p className="text-xs text-ink-500">Variáveis permitidas: {active.allowed_variables.map((name) => `{{${name}}}`).join(', ')}</p>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => restoreTemplate.mutate()} className="rounded-lg border border-border px-3 py-2 text-sm hover:border-gold/50">
+                <button type="button" onClick={() => restoreTemplate.mutate()} className="rounded-lg border border-ink-200 px-3 py-2 text-sm hover:border-accent/50">
                   <RotateCcw className="mr-1 inline h-4 w-4" /> Restaurar
                 </button>
-                <button type="button" onClick={() => saveTemplate.mutate()} className="btn-gold px-3 py-2 text-sm" disabled={saveTemplate.isPending}>
+                <button type="button" onClick={() => saveTemplate.mutate()} className="btn-primary px-3 py-2 text-sm" disabled={saveTemplate.isPending}>
                   <Save className="mr-1 inline h-4 w-4" /> Salvar
                 </button>
               </div>
@@ -143,15 +143,15 @@ export default function MessageTemplatesPage() {
             />
 
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border border-border bg-surface p-4">
+              <div className="rounded-xl border border-ink-200 bg-white p-4">
                 <h3 className="mb-2 text-sm font-semibold">Preview com dados exemplo</h3>
-                <p className="whitespace-pre-wrap text-sm text-premium-muted">{preview || 'Clique fora do editor para atualizar.'}</p>
+                <p className="whitespace-pre-wrap text-sm text-ink-500">{preview || 'Clique fora do editor para atualizar.'}</p>
               </div>
-              <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
-                <button type="button" onClick={copyPreview} className="flex w-full items-center justify-center gap-2 rounded-lg border border-border px-4 py-2 text-sm hover:border-gold/50">
+              <div className="space-y-3 rounded-xl border border-ink-200 bg-white p-4">
+                <button type="button" onClick={copyPreview} className="flex w-full items-center justify-center gap-2 rounded-lg border border-ink-200 px-4 py-2 text-sm hover:border-accent/50">
                   <Copy className="h-4 w-4" /> Copiar preview
                 </button>
-                <a href={waMe(preview)} target="_blank" rel="noopener noreferrer" className="btn-gold flex w-full items-center justify-center gap-2 px-4 py-2">
+                <a href={waMe(preview)} target="_blank" rel="noopener noreferrer" className="btn-primary flex w-full items-center justify-center gap-2 px-4 py-2">
                   <MessageCircle className="h-4 w-4" /> Abrir WhatsApp
                 </a>
               </div>

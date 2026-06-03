@@ -222,25 +222,25 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
     <div className="card-admin p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Upload className="h-4 w-4 text-gold" />
+          <Upload className="h-4 w-4 text-green-700" />
           Upload de Imagem
         </h3>
         <button
           type="button"
           onClick={onCancel}
-          className="text-premium-muted hover:text-red-400 transition-colors"
+          className="text-ink-500 hover:text-[var(--danger)] transition-colors"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
       {/* Mode tabs */}
-      <div className="flex gap-1 mb-4 bg-surface-dark rounded-lg p-1">
+      <div className="flex gap-1 mb-4 bg-ink-100 rounded-lg p-1">
         <button
           type="button"
           onClick={() => { setMode('file'); setError(''); }}
           className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all ${
-            mode === 'file' ? 'bg-surface-elevated text-gold' : 'text-premium-muted hover:text-premium-text'
+            mode === 'file' ? 'bg-white text-green-700' : 'text-ink-500 hover:text-ink-950'
           }`}
         >
           <Upload className="h-3.5 w-3.5" />
@@ -250,7 +250,7 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
           type="button"
           onClick={() => { setMode('url'); setError(''); }}
           className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all ${
-            mode === 'url' ? 'bg-surface-elevated text-gold' : 'text-premium-muted hover:text-premium-text'
+            mode === 'url' ? 'bg-white text-green-700' : 'text-ink-500 hover:text-ink-950'
           }`}
         >
           <LinkIcon className="h-3.5 w-3.5" />
@@ -260,7 +260,7 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
           type="button"
           onClick={() => { setMode('clipboard'); setError(''); }}
           className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all ${
-            mode === 'clipboard' ? 'bg-surface-elevated text-gold' : 'text-premium-muted hover:text-premium-text'
+            mode === 'clipboard' ? 'bg-white text-green-700' : 'text-ink-500 hover:text-ink-950'
           }`}
         >
           <Clipboard className="h-3.5 w-3.5" />
@@ -287,16 +287,16 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
           />
           {uploading ? (
             <div className="flex flex-col items-center gap-2">
-              <Loader2 className="h-8 w-8 text-gold animate-spin" />
-              <span className="text-sm text-premium-muted">Enviando...</span>
+              <Loader2 className="h-8 w-8 text-green-700 animate-spin" />
+              <span className="text-sm text-ink-500">Enviando...</span>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              <Upload className="h-8 w-8 text-gold/50" />
-              <span className="text-sm text-premium-muted">
+              <Upload className="h-8 w-8 text-green-700/50" />
+              <span className="text-sm text-ink-500">
                 Arraste uma imagem ou clique para selecionar
               </span>
-              <span className="text-xs text-premium-muted/50">
+              <span className="text-xs text-ink-400">
                 JPEG, PNG, WebP, AVIF - Max 10MB
               </span>
             </div>
@@ -327,7 +327,7 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
                 }
               }}
               disabled={uploading}
-              className="px-4 py-2 bg-surface-elevated hover:bg-border text-xs text-premium-text rounded-lg transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-white hover:bg-ink-100 text-xs text-ink-950 rounded-lg transition-colors disabled:opacity-50"
             >
               {preview ? (uploading ? 'Enviando...' : 'Enviar') : 'Preview'}
             </button>
@@ -350,11 +350,11 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
           // Trigger paste prompt or show instructions to use Ctrl+V
         }}>
           <div className="flex flex-col items-center gap-2">
-            <Clipboard className="h-8 w-8 text-gold/50" />
-            <span className="text-sm text-premium-muted">
+            <Clipboard className="h-8 w-8 text-green-700/50" />
+            <span className="text-sm text-ink-500">
               Copie uma imagem e pressione Ctrl+V
             </span>
-            <span className="text-xs text-premium-muted/50">
+            <span className="text-xs text-ink-400">
               O upload inicia automaticamente ao detectar a imagem
             </span>
           </div>
@@ -370,7 +370,7 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
               style={{ width: `${Math.min(progress, 100)}%` }}
             />
           </div>
-          <p className="text-xs text-premium-muted mt-1 text-center">
+          <p className="text-xs text-ink-500 mt-1 text-center">
             {Math.round(progress)}%
           </p>
         </div>
@@ -384,7 +384,7 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
             <button
               type="button"
               onClick={clearPreview}
-              className="absolute top-2 right-2 p-1 bg-surface-black/60 rounded-full text-white hover:text-red-400 transition-colors"
+              className="absolute top-2 right-2 p-1 bg-ink-950/60 rounded-full text-white hover:text-[var(--danger)] transition-colors"
             >
               <X className="h-3 w-3" />
             </button>
@@ -394,7 +394,7 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
 
       {/* Error */}
       {error && (
-        <div className="mt-4 px-3 py-2 bg-red-500/10 border border-red-500/20 rounded-lg text-xs text-red-400 flex items-center gap-2">
+        <div className="mt-4 px-3 py-2 bg-[var(--danger-tint)] border border-[var(--danger)]/20 rounded-lg text-xs text-[var(--danger)] flex items-center gap-2">
           <span className="status-dot status-error" />
           {error}
           <button
@@ -408,7 +408,7 @@ export default function ImageUploader({ productId, onUploadComplete, onCancel }:
                 uploadFile(fileInputRef.current.files[0]);
               }
             }}
-            className="ml-auto text-red-400 hover:text-red-300 transition-colors underline"
+            className="ml-auto text-[var(--danger)] hover:text-[var(--danger)] transition-colors underline"
           >
             Tentar novamente
           </button>

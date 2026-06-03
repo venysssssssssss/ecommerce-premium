@@ -94,11 +94,11 @@ export default function MarcasPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Marcas</h1>
-          <p className="text-premium-muted text-sm">{meta?.total ?? brands.length} marcas</p>
+          <p className="text-ink-500 text-sm">{meta?.total ?? brands.length} marcas</p>
         </div>
         <button
           onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
-          className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
+          className="inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-md transition-all"
         >
           <Plus className="h-4 w-4" /> Nova Marca
         </button>
@@ -106,26 +106,26 @@ export default function MarcasPage() {
 
       {/* Create/Edit Modal */}
       {(showCreate || editing) && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
           <div className="card-admin p-6 w-full max-w-lg" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Marca' : 'Nova Marca'}</h2>
-            {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-lg mb-4">{error}</div>}
+            {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Nome *</label>
+                <label className="block text-sm text-ink-500 mb-1">Nome *</label>
                 <input className="input-admin w-full" value={form.name} onChange={e => setForm({ ...form, name: e.target.value, slug: e.target.value.toLowerCase().replace(/\s+/g, '-') })} required />
               </div>
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Slug</label>
+                <label className="block text-sm text-ink-500 mb-1">Slug</label>
                 <input className="input-admin w-full" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} />
               </div>
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Descrição</label>
+                <label className="block text-sm text-ink-500 mb-1">Descrição</label>
                 <textarea className="input-admin w-full h-20" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
               </div>
               <div className="flex gap-3 justify-end">
                 <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
-                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-gold px-4 py-2 rounded-lg text-sm">
+                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-primary px-4 py-2 rounded-lg text-sm">
                   {editing ? 'Salvar' : 'Criar'}
                 </button>
               </div>
@@ -137,16 +137,16 @@ export default function MarcasPage() {
       {/* Search + Filters */}
       <div className="flex flex-wrap gap-3 mb-6 items-center">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-premium-muted" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
           <input placeholder="Buscar marcas..." className="input-admin pl-10 w-full" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
         </div>
-        <div className="flex gap-1 bg-surface rounded-xl p-1">
+        <div className="flex gap-1 bg-white rounded-xl p-1">
           {(['all', 'active', 'inactive'] as const).map(f => (
             <button
               key={f}
               onClick={() => { setStatusFilter(f); setPage(1); }}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                statusFilter === f ? 'bg-gold/10 text-gold' : 'text-premium-muted hover:text-premium-text'
+                statusFilter === f ? 'bg-green-50 text-green-700' : 'text-ink-500 hover:text-ink-950'
               }`}
             >
               {f === 'all' ? 'Todos' : f === 'active' ? 'Ativos' : 'Inativos'}
@@ -168,7 +168,7 @@ export default function MarcasPage() {
               action={
                 <button
                   onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
-                  className="bg-gold text-[#0A0A0A] px-4 py-2 rounded-xl text-sm font-semibold"
+                  className="bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold"
                 >
                   Nova Marca
                 </button>
@@ -177,40 +177,40 @@ export default function MarcasPage() {
           </div>
         ) : (
           brands.map(brand => (
-            <div key={brand.id} className="card-admin p-5 hover:border-gold/30 transition-all group">
+            <div key={brand.id} className="card-admin p-5 hover:border-green-300 transition-all group">
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
                   {brand.logo_url ? (
-                    <img src={brand.logo_url} alt={brand.name} className="w-12 h-12 rounded-lg object-cover bg-surface" />
+                    <img src={brand.logo_url} alt={brand.name} className="w-12 h-12 rounded-lg object-cover bg-white" />
                   ) : (
-                    <div className="w-12 h-12 rounded-lg bg-surface flex items-center justify-center">
-                      <Tag className="h-5 w-5 text-premium-muted" />
+                    <div className="w-12 h-12 rounded-lg bg-white flex items-center justify-center">
+                      <Tag className="h-5 w-5 text-ink-500" />
                     </div>
                   )}
                   <div>
-                    <h3 className="font-semibold text-premium-text flex items-center gap-2">
+                    <h3 className="font-semibold text-ink-950 flex items-center gap-2">
                       {brand.name}
                       {brand.product_count != null && brand.product_count > 0 && (
-                        <span className="text-xs bg-gold/10 text-gold px-1.5 py-0.5 rounded-full font-normal">
+                        <span className="text-xs bg-green-50 text-green-700 px-1.5 py-0.5 rounded-full font-normal">
                           {brand.product_count}
                         </span>
                       )}
                     </h3>
-                    <p className="text-xs text-premium-muted">{brand.slug}</p>
+                    <p className="text-xs text-ink-500">{brand.slug}</p>
                   </div>
                 </div>
-                <span className={`text-xs px-2 py-0.5 rounded-full ${brand.is_active ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                <span className={`text-xs px-2 py-0.5 rounded-full ${brand.is_active ? 'bg-green-50 text-green-700' : 'bg-[var(--danger-tint)] text-[var(--danger)]'}`}>
                   {brand.is_active ? 'Ativo' : 'Inativo'}
                 </span>
               </div>
-              {brand.description && <p className="text-sm text-premium-muted mb-3 line-clamp-2">{brand.description}</p>}
+              {brand.description && <p className="text-sm text-ink-500 mb-3 line-clamp-2">{brand.description}</p>}
               <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => startEdit(brand)} className="p-1.5 text-premium-muted hover:text-gold transition-colors" title="Editar"><Pencil className="h-4 w-4" /></button>
-                <label className="p-1.5 text-premium-muted hover:text-gold transition-colors cursor-pointer" title="Upload logo">
+                <button onClick={() => startEdit(brand)} className="p-1.5 text-ink-500 hover:text-green-700 transition-colors" title="Editar"><Pencil className="h-4 w-4" /></button>
+                <label className="p-1.5 text-ink-500 hover:text-green-700 transition-colors cursor-pointer" title="Upload logo">
                   <Upload className="h-4 w-4" />
                   <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleLogoUpload(brand.id, f); }} />
                 </label>
-                <button onClick={() => { if (confirm('Excluir marca?')) deleteMutation.mutate(brand.id); }} className="p-1.5 text-premium-muted hover:text-red-400 transition-colors" title="Excluir"><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => { if (confirm('Excluir marca?')) deleteMutation.mutate(brand.id); }} className="p-1.5 text-ink-500 hover:text-[var(--danger)] transition-colors" title="Excluir"><Trash2 className="h-4 w-4" /></button>
               </div>
             </div>
           ))
@@ -223,17 +223,17 @@ export default function MarcasPage() {
           <button
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="p-2 rounded-lg bg-surface text-premium-muted hover:text-gold disabled:opacity-30 transition-colors"
+            className="p-2 rounded-lg bg-white text-ink-500 hover:text-green-700 disabled:opacity-30 transition-colors"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-sm text-premium-muted">
+          <span className="text-sm text-ink-500">
             Página {page} de {totalPages}
           </span>
           <button
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
-            className="p-2 rounded-lg bg-surface text-premium-muted hover:text-gold disabled:opacity-30 transition-colors"
+            className="p-2 rounded-lg bg-white text-ink-500 hover:text-green-700 disabled:opacity-30 transition-colors"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

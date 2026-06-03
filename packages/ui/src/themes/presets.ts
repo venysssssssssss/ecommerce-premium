@@ -57,6 +57,8 @@ export interface StoreConfig {
     slug: string;
     currency: string;
     timezone: string;
+    subscription_status?: string;
+    subscription_ends_at?: string | null;
   };
 }
 

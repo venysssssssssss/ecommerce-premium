@@ -69,23 +69,23 @@ export function CustomDesignRequest() {
 
   const requests: CustomDesignRequestItem[] = requestsQuery.data?.data ?? [];
   const inputClass = 'input-admin w-full';
-  const labelClass = 'block text-sm text-premium-muted mb-1';
+  const labelClass = 'block text-sm text-ink-500 mb-1';
 
   return (
     <section className="card-admin p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <Sparkles className="h-4 w-4 text-gold" /> Design sob demanda
+            <Sparkles className="h-4 w-4 text-green-700" /> Design sob demanda
           </h2>
-          <p className="mt-1 text-xs text-premium-muted">
+          <p className="mt-1 text-xs text-ink-500">
             Quer algo além dos templates? Descreva sua ideia e nossa equipe cria um design exclusivo.
           </p>
         </div>
         {!open && (
           <button
             onClick={() => { setOpen(true); setFeedback(null); }}
-            className="shrink-0 rounded-xl bg-gold px-4 py-2 text-sm font-semibold text-surface-black transition-all hover:shadow-gold"
+            className="shrink-0 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink-950 transition-all hover:shadow-md"
           >
             Solicitar design custom
           </button>
@@ -93,7 +93,7 @@ export function CustomDesignRequest() {
       </div>
 
       {feedback && (
-        <div className="mt-4 rounded-md border border-gold/30 bg-gold/10 p-3 text-sm">{feedback}</div>
+        <div className="mt-4 rounded-md border border-green-300 bg-green-50 p-3 text-sm">{feedback}</div>
       )}
 
       {open && (
@@ -153,7 +153,7 @@ export function CustomDesignRequest() {
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="inline-flex items-center gap-2 rounded-xl bg-gold px-4 py-2 text-sm font-semibold text-surface-black transition-all hover:shadow-gold disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink-950 transition-all hover:shadow-md disabled:opacity-50"
             >
               {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Enviar solicitação
@@ -161,7 +161,7 @@ export function CustomDesignRequest() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-xl border border-border px-4 py-2 text-sm font-semibold"
+              className="rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold"
             >
               Cancelar
             </button>
@@ -171,18 +171,18 @@ export function CustomDesignRequest() {
 
       {requests.length > 0 && (
         <div className="mt-6">
-          <p className="mb-2 text-xs uppercase tracking-[0.24em] text-premium-muted">Solicitações</p>
-          <ul className="divide-y divide-border rounded-xl border border-border">
+          <p className="mb-2 text-xs uppercase tracking-[0.24em] text-ink-500">Solicitações</p>
+          <ul className="divide-y divide-border rounded-xl border border-ink-200">
             {requests.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-4 p-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{r.title}</p>
-                  <p className="text-xs text-premium-muted">
+                  <p className="text-xs text-ink-500">
                     {r.budget_range}{r.deadline ? ` · ${r.deadline}` : ''} ·{' '}
                     {new Date(r.created_at).toLocaleDateString('pt-BR')}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full border border-gold/30 bg-gold/10 px-3 py-1 text-xs text-gold">
+                <span className="shrink-0 rounded-full border border-green-300 bg-green-50 px-3 py-1 text-xs text-green-700">
                   {STATUS_LABELS[r.status] ?? r.status}
                 </span>
               </li>

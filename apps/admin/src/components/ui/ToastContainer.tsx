@@ -10,27 +10,27 @@ const VARIANT_STYLES: Record<
   { bg: string; border: string; text: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   success: {
-    bg: 'bg-green-500/10',
+    bg: 'bg-green-50',
     border: 'border-green-500/30',
-    text: 'text-green-400',
+    text: 'text-green-700',
     icon: CheckCircle,
   },
   error: {
-    bg: 'bg-red-500/10',
+    bg: 'bg-[var(--danger-tint)]',
     border: 'border-red-500/30',
-    text: 'text-red-400',
+    text: 'text-[var(--danger)]',
     icon: XCircle,
   },
   info: {
-    bg: 'bg-blue-500/10',
+    bg: 'bg-ink-100',
     border: 'border-blue-500/30',
-    text: 'text-blue-400',
+    text: 'text-ink-700',
     icon: Info,
   },
   warning: {
-    bg: 'bg-yellow-500/10',
+    bg: 'bg-[#FFF4E5]',
     border: 'border-yellow-500/30',
-    text: 'text-yellow-400',
+    text: 'text-[#A66A00]',
     icon: AlertTriangle,
   },
 };
@@ -69,7 +69,7 @@ export function ToastContainer() {
             <p className={`text-sm flex-1 ${style.text}`}>{toast.message}</p>
             <button
               onClick={() => removeToast(toast.id)}
-              className="shrink-0 p-0.5 rounded-md text-[#A0A0A0] hover:text-[#F5F5F5] transition-colors"
+              className="shrink-0 p-0.5 rounded-md text-ink-500 hover:text-ink-950 transition-colors"
               aria-label="Fechar notificação"
             >
               <X className="h-4 w-4" />

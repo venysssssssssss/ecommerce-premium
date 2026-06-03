@@ -24,10 +24,10 @@ export function DataToolbar({
   return (
     <div className={cn('flex flex-wrap gap-3 items-center', className)}>
       <div className="relative flex-1 max-w-xs">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A0A0A0]" />
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" strokeWidth={1.6} />
         <input
           placeholder={searchPlaceholder}
-          className="w-full bg-[#242424] border border-[#2E2E2E] rounded-lg py-2 pl-10 pr-3 text-sm text-[#F5F5F5] placeholder:text-[#A0A0A0] focus:outline-none focus:border-[#C9A84C]/50 focus:ring-2 focus:ring-[#C9A84C]/10 transition-all"
+          className="w-full rounded-lg border border-ink-200 bg-white py-2 pl-10 pr-3 text-sm text-ink-950 placeholder:text-ink-400 transition-all focus:border-accent focus:outline-none focus:ring-2 focus:ring-green-500/20"
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
         />

@@ -21,12 +21,12 @@ export function AdminEmptyState({
       className="card-admin p-12 flex flex-col items-center justify-center text-center"
       data-testid="empty-state"
     >
-      <div className="text-[#707070] mb-3">
+      <div className="text-ink-400 mb-3">
         {icon || <Inbox className="h-12 w-12 mx-auto" />}
       </div>
-      <h3 className="text-lg font-semibold text-premium-muted mb-1">{title}</h3>
+      <h3 className="text-lg font-semibold text-ink-500 mb-1">{title}</h3>
       {description && (
-        <p className="text-sm text-[#707070] max-w-sm mb-4">{description}</p>
+        <p className="text-sm text-ink-400 max-w-sm mb-4">{description}</p>
       )}
       {action && <div>{action}</div>}
     </div>

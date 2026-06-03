@@ -87,17 +87,17 @@ export default function NovoProdutoPage() {
   return (
     <div>
       <div className="flex items-center gap-4 mb-6">
-        <button onClick={() => router.back()} className="p-2 text-[#A0A0A0] hover:text-gold transition-colors">
+        <button onClick={() => router.back()} className="p-2 text-ink-500 hover:text-green-700 transition-colors">
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div className="flex-1">
           <h1 className="text-2xl font-bold">Novo Produto</h1>
-          <p className="text-[#A0A0A0] text-sm">Preencha os dados do produto</p>
+          <p className="text-ink-500 text-sm">Preencha os dados do produto</p>
         </div>
         <button
           onClick={handleSubmit(onSubmit)}
           disabled={createMutation.isPending}
-          className="inline-flex items-center gap-2 bg-gold text-[#0A0A0A] px-6 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50"
+          className="inline-flex items-center gap-2 bg-accent text-ink-950 px-6 py-2 rounded-pill text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           {createMutation.isPending ? 'Salvando...' : 'Salvar Produto'}
@@ -105,7 +105,7 @@ export default function NovoProdutoPage() {
       </div>
 
       {serverError && (
-        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-4 rounded-xl mb-6">{serverError}</div>
+        <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-4 rounded-xl mb-6">{serverError}</div>
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -114,16 +114,16 @@ export default function NovoProdutoPage() {
           <h2 className="text-lg font-semibold mb-4">Informacoes Basicas</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-[#A0A0A0] mb-1">Nome *</label>
+              <label className="block text-sm text-ink-500 mb-1">Nome *</label>
               <input className="input-admin w-full" {...register('name')} />
-              {errors.name && <p className="text-red-400 text-xs mt-1">{errors.name.message}</p>}
+              {errors.name && <p className="text-[var(--danger)] text-xs mt-1">{errors.name.message}</p>}
             </div>
             <div>
-              <label className="block text-sm text-[#A0A0A0] mb-1">Slug</label>
+              <label className="block text-sm text-ink-500 mb-1">Slug</label>
               <input className="input-admin w-full" {...register('slug')} placeholder="auto-gerado" />
             </div>
             <div>
-              <label className="block text-sm text-[#A0A0A0] mb-1">Status</label>
+              <label className="block text-sm text-ink-500 mb-1">Status</label>
               <select className="input-admin w-full" {...register('status')}>
                 <option value="draft">Rascunho</option>
                 <option value="published">Publicado</option>
@@ -131,29 +131,29 @@ export default function NovoProdutoPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm text-[#A0A0A0] mb-1">Marca</label>
+              <label className="block text-sm text-ink-500 mb-1">Marca</label>
               <select className="input-admin w-full" {...register('brand_id')}>
                 <option value="">Nenhuma</option>
                 {brands.map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm text-[#A0A0A0] mb-1">Categoria</label>
+              <label className="block text-sm text-ink-500 mb-1">Categoria</label>
               <select className="input-admin w-full" {...register('category_id')}>
                 <option value="">Nenhuma</option>
                 {categories.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm text-[#A0A0A0] mb-1">Tags (separadas por virgula)</label>
+              <label className="block text-sm text-ink-500 mb-1">Tags (separadas por virgula)</label>
               <input className="input-admin w-full" {...register('tags')} />
             </div>
             <div className="col-span-2">
-              <label className="block text-sm text-[#A0A0A0] mb-1">Descricao Curta</label>
+              <label className="block text-sm text-ink-500 mb-1">Descricao Curta</label>
               <input className="input-admin w-full" {...register('short_description')} />
             </div>
             <div className="col-span-2">
-              <label className="block text-sm text-[#A0A0A0] mb-1">Descricao Completa</label>
+              <label className="block text-sm text-ink-500 mb-1">Descricao Completa</label>
               <textarea className="input-admin w-full h-32" {...register('description')} />
             </div>
           </div>
@@ -164,11 +164,11 @@ export default function NovoProdutoPage() {
           <h2 className="text-lg font-semibold mb-4">SEO</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-[#A0A0A0] mb-1">Titulo SEO</label>
+              <label className="block text-sm text-ink-500 mb-1">Titulo SEO</label>
               <input className="input-admin w-full" {...register('seo.meta_title')} />
             </div>
             <div>
-              <label className="block text-sm text-[#A0A0A0] mb-1">Descricao SEO</label>
+              <label className="block text-sm text-ink-500 mb-1">Descricao SEO</label>
               <input className="input-admin w-full" {...register('seo.meta_description')} />
             </div>
           </div>
@@ -178,12 +178,12 @@ export default function NovoProdutoPage() {
         <div className="card-admin p-6">
           <h2 className="text-lg font-semibold mb-4">Especificacoes</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Garantia</label><input className="input-admin w-full" {...register('warranty')} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Modelo Compativel</label><input className="input-admin w-full" {...register('model_compatible')} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Material</label><input className="input-admin w-full" {...register('material')} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Tipo de Protecao</label><input className="input-admin w-full" {...register('protection_type')} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Acessorios Inclusos</label><input className="input-admin w-full" {...register('accessories_included')} /></div>
-            <div><label className="block text-sm text-[#A0A0A0] mb-1">Estoque Minimo</label><input type="number" className="input-admin w-full" {...register('min_stock')} /></div>
+            <div><label className="block text-sm text-ink-500 mb-1">Garantia</label><input className="input-admin w-full" {...register('warranty')} /></div>
+            <div><label className="block text-sm text-ink-500 mb-1">Modelo Compativel</label><input className="input-admin w-full" {...register('model_compatible')} /></div>
+            <div><label className="block text-sm text-ink-500 mb-1">Material</label><input className="input-admin w-full" {...register('material')} /></div>
+            <div><label className="block text-sm text-ink-500 mb-1">Tipo de Protecao</label><input className="input-admin w-full" {...register('protection_type')} /></div>
+            <div><label className="block text-sm text-ink-500 mb-1">Acessorios Inclusos</label><input className="input-admin w-full" {...register('accessories_included')} /></div>
+            <div><label className="block text-sm text-ink-500 mb-1">Estoque Minimo</label><input type="number" className="input-admin w-full" {...register('min_stock')} /></div>
           </div>
         </div>
 
@@ -191,7 +191,7 @@ export default function NovoProdutoPage() {
         <div className="card-admin p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold">Imagens ({uploadedImageIds.length})</h2>
-            <button type="button" onClick={() => setShowUploader(!showUploader)} className="inline-flex items-center gap-1 text-sm text-gold hover:underline">
+            <button type="button" onClick={() => setShowUploader(!showUploader)} className="inline-flex items-center gap-1 text-sm text-green-700 hover:underline">
               <ImagePlus className="h-4 w-4" /> Adicionar Imagem
             </button>
           </div>
@@ -201,7 +201,7 @@ export default function NovoProdutoPage() {
             </div>
           )}
           {uploadedImageIds.length === 0 && !showUploader && (
-            <p className="text-[#A0A0A0] text-sm text-center py-4 border border-dashed border-[#2E2E2E] rounded-xl">
+            <p className="text-ink-500 text-sm text-center py-4 border border-dashed border-ink-200 rounded-xl">
               As imagens podem ser adicionadas apos salvar o produto.
             </p>
           )}
@@ -211,40 +211,40 @@ export default function NovoProdutoPage() {
         <div className="card-admin p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold">Variantes</h2>
-            <button type="button" onClick={() => append({ sku: '', name: '', color: '', storage: '', price: 0, promotional_price: 0, initial_stock: 10, condition: 'new' })} className="inline-flex items-center gap-1 text-sm text-gold hover:underline">
+            <button type="button" onClick={() => append({ sku: '', name: '', color: '', storage: '', price: 0, promotional_price: 0, initial_stock: 10, condition: 'new' })} className="inline-flex items-center gap-1 text-sm text-green-700 hover:underline">
               <Plus className="h-4 w-4" /> Adicionar Variante
             </button>
           </div>
           {errors.variants && !Array.isArray(errors.variants) && (
-            <p className="text-red-400 text-xs mb-3">{(errors.variants as any)?.root?.message || (errors.variants as any)?.message || 'Verifique as variantes'}</p>
+            <p className="text-[var(--danger)] text-xs mb-3">{(errors.variants as any)?.root?.message || (errors.variants as any)?.message || 'Verifique as variantes'}</p>
           )}
           <div className="space-y-4">
             {variantFields.map((field, idx) => (
-              <div key={field.id} className="bg-surface/50 rounded-xl p-4 border border-[#2E2E2E] relative">
+              <div key={field.id} className="bg-ink-50 rounded-xl p-4 border border-ink-200 relative">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-medium text-[#F5F5F5]">Variante {idx + 1}</span>
+                  <span className="text-sm font-medium text-ink-950">Variante {idx + 1}</span>
                   {variantFields.length > 1 && (
-                    <button type="button" onClick={() => remove(idx)} className="p-1 text-[#A0A0A0] hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => remove(idx)} className="p-1 text-ink-500 hover:text-[var(--danger)]"><Trash2 className="h-4 w-4" /></button>
                   )}
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
                   <div>
-                    <label className="block text-xs text-[#A0A0A0] mb-1">SKU *</label>
+                    <label className="block text-xs text-ink-500 mb-1">SKU *</label>
                     <input className="input-admin w-full text-sm" {...register(`variants.${idx}.sku`)} />
-                    {errors.variants?.[idx]?.sku && <p className="text-red-400 text-[10px] mt-0.5">{errors.variants[idx]?.sku?.message}</p>}
+                    {errors.variants?.[idx]?.sku && <p className="text-[var(--danger)] text-[10px] mt-0.5">{errors.variants[idx]?.sku?.message}</p>}
                   </div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Nome</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.name`)} /></div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Cor</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.color`)} /></div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Armazenamento</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.storage`)} /></div>
+                  <div><label className="block text-xs text-ink-500 mb-1">Nome</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.name`)} /></div>
+                  <div><label className="block text-xs text-ink-500 mb-1">Cor</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.color`)} /></div>
+                  <div><label className="block text-xs text-ink-500 mb-1">Armazenamento</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.storage`)} /></div>
                   <div>
-                    <label className="block text-xs text-[#A0A0A0] mb-1">Preco *</label>
+                    <label className="block text-xs text-ink-500 mb-1">Preco *</label>
                     <input type="number" step="0.01" className="input-admin w-full text-sm" {...register(`variants.${idx}.price`)} />
-                    {errors.variants?.[idx]?.price && <p className="text-red-400 text-[10px] mt-0.5">{errors.variants[idx]?.price?.message}</p>}
+                    {errors.variants?.[idx]?.price && <p className="text-[var(--danger)] text-[10px] mt-0.5">{errors.variants[idx]?.price?.message}</p>}
                   </div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Preco Promocional</label><input type="number" step="0.01" className="input-admin w-full text-sm" {...register(`variants.${idx}.promotional_price`)} /></div>
-                  <div><label className="block text-xs text-[#A0A0A0] mb-1">Estoque Inicial</label><input type="number" className="input-admin w-full text-sm" {...register(`variants.${idx}.initial_stock`)} /></div>
+                  <div><label className="block text-xs text-ink-500 mb-1">Preco Promocional</label><input type="number" step="0.01" className="input-admin w-full text-sm" {...register(`variants.${idx}.promotional_price`)} /></div>
+                  <div><label className="block text-xs text-ink-500 mb-1">Estoque Inicial</label><input type="number" className="input-admin w-full text-sm" {...register(`variants.${idx}.initial_stock`)} /></div>
                   <div>
-                    <label className="block text-xs text-[#A0A0A0] mb-1">Condicao</label>
+                    <label className="block text-xs text-ink-500 mb-1">Condicao</label>
                     <select className="input-admin w-full text-sm" {...register(`variants.${idx}.condition`)}>
                       <option value="new">Novo</option>
                       <option value="seminovo">Seminovo</option>

@@ -162,11 +162,11 @@ export default function NewAssistedSalePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/pedidos" className="mb-2 inline-flex items-center gap-2 text-sm text-premium-muted hover:text-gold">
+          <Link href="/pedidos" className="mb-2 inline-flex items-center gap-2 text-sm text-ink-500 hover:text-green-700">
             <ArrowLeft className="h-4 w-4" /> Voltar para pedidos
           </Link>
           <h1 className="text-2xl font-bold">Criar venda assistida</h1>
-          <p className="text-sm text-premium-muted">Monte o pedido durante a conversa e envie Pix/link pelo WhatsApp.</p>
+          <p className="text-sm text-ink-500">Monte o pedido durante a conversa e envie Pix/link pelo WhatsApp.</p>
         </div>
       </div>
 
@@ -192,8 +192,8 @@ export default function NewAssistedSalePage() {
                   onChange={(event) => setSearch(event.target.value)}
                 />
                 {search.trim().length >= 2 && !selectedProduct && (
-                  <div className="absolute z-20 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-border bg-[#151515] shadow-xl">
-                    {productSearch.isLoading && <p className="p-3 text-sm text-premium-muted">Buscando...</p>}
+                  <div className="absolute z-20 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-ink-200 bg-[#151515] shadow-xl">
+                    {productSearch.isLoading && <p className="p-3 text-sm text-ink-500">Buscando...</p>}
                     {productSearch.data?.data.map((product) => (
                       <button
                         key={product.id}
@@ -203,14 +203,14 @@ export default function NewAssistedSalePage() {
                           setSearch(product.name);
                           setSelectedVariantId('');
                         }}
-                        className="block w-full border-b border-border px-3 py-2 text-left text-sm hover:bg-gold/10"
+                        className="block w-full border-b border-ink-200 px-3 py-2 text-left text-sm hover:bg-green-50"
                       >
                         <span className="block font-medium">{product.name}</span>
-                        <span className="text-xs text-premium-muted">{money.format(product.min_price)} · estoque {product.total_stock}</span>
+                        <span className="text-xs text-ink-500">{money.format(product.min_price)} · estoque {product.total_stock}</span>
                       </button>
                     ))}
                     {productSearch.data?.data.length === 0 && (
-                      <p className="p-3 text-sm text-premium-muted">Nenhum produto encontrado.</p>
+                      <p className="p-3 text-sm text-ink-500">Nenhum produto encontrado.</p>
                     )}
                   </div>
                 )}
@@ -237,22 +237,22 @@ export default function NewAssistedSalePage() {
                 onChange={(event) => setQuantity(Math.max(1, Number(event.target.value) || 1))}
               />
 
-              <button type="button" onClick={addSelectedItem} className="btn-gold inline-flex items-center justify-center gap-2 px-4 py-2">
+              <button type="button" onClick={addSelectedItem} className="btn-primary inline-flex items-center justify-center gap-2 px-4 py-2">
                 <Plus className="h-4 w-4" /> Adicionar
               </button>
             </div>
 
             <div className="mt-5 space-y-2">
-              {items.length === 0 && <p className="text-sm text-premium-muted">Nenhum item adicionado.</p>}
+              {items.length === 0 && <p className="text-sm text-ink-500">Nenhum item adicionado.</p>}
               {items.map((item) => (
-                <div key={item.variant_id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3">
+                <div key={item.variant_id} className="flex items-center justify-between gap-3 rounded-lg border border-ink-200 bg-white p-3">
                   <div>
                     <p className="text-sm font-medium">{item.product_name}</p>
-                    <p className="text-xs text-premium-muted">{item.quantity}x {item.variant_name} · {money.format(item.unit_price)}</p>
+                    <p className="text-xs text-ink-500">{item.quantity}x {item.variant_name} · {money.format(item.unit_price)}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <strong className="text-sm text-gold">{money.format(item.unit_price * item.quantity)}</strong>
-                    <button type="button" onClick={() => setItems((current) => current.filter((entry) => entry.variant_id !== item.variant_id))} className="text-red-400" aria-label="Remover item">
+                    <strong className="text-sm text-green-700">{money.format(item.unit_price * item.quantity)}</strong>
+                    <button type="button" onClick={() => setItems((current) => current.filter((entry) => entry.variant_id !== item.variant_id))} className="text-[var(--danger)]" aria-label="Remover item">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
@@ -284,13 +284,13 @@ export default function NewAssistedSalePage() {
         <aside className="space-y-4">
           <section className="card-admin p-5">
             <h2 className="mb-4 font-semibold">Resumo</h2>
-            <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
-              <span className="text-sm text-premium-muted">Total</span>
-              <strong className="text-2xl text-gold">{money.format(total)}</strong>
+            <div className="mb-4 flex items-center justify-between border-b border-ink-200 pb-3">
+              <span className="text-sm text-ink-500">Total</span>
+              <strong className="text-2xl text-green-700">{money.format(total)}</strong>
             </div>
             <button
               type="button"
-              className="btn-gold flex w-full items-center justify-center gap-2 px-4 py-3 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-primary flex w-full items-center justify-center gap-2 px-4 py-3 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={!canCreate || createSale.isPending}
               onClick={() => createSale.mutate()}
             >
@@ -301,20 +301,20 @@ export default function NewAssistedSalePage() {
 
           {result && (
             <section className="card-admin p-5">
-              <p className="mb-1 text-xs uppercase tracking-wide text-premium-muted">Pedido {result.order_number}</p>
-              <h2 className="mb-3 font-semibold text-gold">Pix gerado</h2>
+              <p className="mb-1 text-xs uppercase tracking-wide text-ink-500">Pedido {result.order_number}</p>
+              <h2 className="mb-3 font-semibold text-green-700">Pix gerado</h2>
               {result.pix_code && (
-                <div className="mb-3 rounded-lg border border-border bg-surface p-3">
-                  <p className="mb-1 text-xs text-premium-muted">Pix copia e cola</p>
+                <div className="mb-3 rounded-lg border border-ink-200 bg-white p-3">
+                  <p className="mb-1 text-xs text-ink-500">Pix copia e cola</p>
                   <code className="break-all text-xs">{result.pix_code}</code>
                 </div>
               )}
               <textarea className="input-admin min-h-44 w-full text-sm" readOnly value={result.message} />
               <div className="mt-3 grid gap-2">
-                <button type="button" onClick={copyMessage} className="flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-2 text-sm hover:border-gold/50">
+                <button type="button" onClick={copyMessage} className="flex items-center justify-center gap-2 rounded-lg border border-ink-200 px-4 py-2 text-sm hover:border-accent/50">
                   <Copy className="h-4 w-4" /> Copiar mensagem
                 </button>
-                <a href={result.whatsapp_url} target="_blank" rel="noopener noreferrer" className="btn-gold flex items-center justify-center gap-2 px-4 py-2">
+                <a href={result.whatsapp_url} target="_blank" rel="noopener noreferrer" className="btn-primary flex items-center justify-center gap-2 px-4 py-2">
                   <ExternalLink className="h-4 w-4" /> Abrir WhatsApp
                 </a>
               </div>

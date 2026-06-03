@@ -253,6 +253,12 @@ body {
 }
 .countdown-pulse { animation: countdownPulse 1s ease-in-out infinite; }
 
+
+/* ── Icon audit ───────────────────────────────────────────── */
+.lucide {
+  stroke-width: 1.6;
+}
+
 /* ── Focus ring (green glow) ──────────────────────────────── */
 *:focus-visible {
   outline: 2px solid var(--accent);
@@ -291,9 +297,13 @@ body {
 
 /* ── Print ────────────────────────────────────────────────── */
 @media print {
-  .no-print { display: none !important; }
+  .no-print, .mobile-hamburger, aside, header { display: none !important; }
   body { background: #fff; color: #000; }
-  .card-admin { border: 1px solid #ddd; background: #fff; box-shadow: none; }
+  main { padding: 0 !important; overflow: visible !important; }
+  a { color: #000; text-decoration: none; }
+  .card-admin { break-inside: avoid; border: 1px solid #ddd; background: #fff; box-shadow: none; }
+  table { break-inside: auto; }
+  tr { break-inside: avoid; break-after: auto; }
 }
 
 /* ── Mobile responsive ────────────────────────────────────── */

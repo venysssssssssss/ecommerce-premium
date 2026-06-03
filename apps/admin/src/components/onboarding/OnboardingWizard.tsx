@@ -102,34 +102,34 @@ export function OnboardingWizard() {
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[150] p-4"
+      className="fixed inset-0 bg-ink-950/28 backdrop-blur-sm flex items-center justify-center z-[150] p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Assistente de configuração inicial"
     >
-      <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl">
+      <div className="bg-white border border-ink-200 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl">
         {/* Progress bar */}
-        <div className="h-1 bg-[#2E2E2E]">
+        <div className="h-1 bg-ink-200">
           <div
-            className="h-full bg-gradient-to-r from-[#A8892E] to-[#C9A84C] transition-all duration-500"
+            className="h-full bg-gradient-to-r from-[#00875C] to-[#00E599] transition-all duration-500"
             style={{ width: `${progress}%` }}
           />
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[#2E2E2E]">
+        <div className="flex items-center justify-between p-6 border-b border-ink-200">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gold/10 rounded-xl text-gold">
+            <div className="p-2 bg-green-50 rounded-xl text-green-700">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">Bem-vindo ao Thuram Cell!</h2>
-              <p className="text-xs text-[#707070]">Passo {step + 1} de {STEPS.length}</p>
+              <h2 className="text-lg font-bold">Bem-vindo à FastShopping!</h2>
+              <p className="text-xs text-ink-400">Passo {step + 1} de {STEPS.length}</p>
             </div>
           </div>
           <button
             onClick={dismiss}
-            className="p-1 text-[#707070] hover:text-white transition-colors"
+            className="p-1 text-ink-400 hover:text-ink-950 transition-colors"
             aria-label="Pular configuração"
           >
             <X className="h-5 w-5" />
@@ -141,14 +141,14 @@ export function OnboardingWizard() {
           {STEPS.map((s, i) => (
             <div key={s.id} className="flex items-center gap-2 shrink-0">
               <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                i < step ? 'bg-green-500/20 text-green-400' :
-                i === step ? 'bg-gold/20 text-gold' :
-                'bg-[#2E2E2E] text-[#707070]'
+                i < step ? 'bg-green-500/20 text-green-700' :
+                i === step ? 'bg-green-100 text-green-700' :
+                'bg-ink-200 text-ink-400'
               }`}>
                 {i < step ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
               </div>
               {i < STEPS.length - 1 && (
-                <div className={`w-6 h-0.5 ${i < step ? 'bg-green-500/30' : 'bg-[#2E2E2E]'}`} />
+                <div className={`w-6 h-0.5 ${i < step ? 'bg-green-200' : 'bg-ink-200'}`} />
               )}
             </div>
           ))}
@@ -157,12 +157,12 @@ export function OnboardingWizard() {
         {/* Content */}
         <div className="p-6">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-gold/10 rounded-xl text-gold">
+            <div className="p-2 bg-green-50 rounded-xl text-green-700">
               {currentStep.icon}
             </div>
             <div>
               <h3 className="font-semibold">{currentStep.title}</h3>
-              <p className="text-xs text-[#707070]">{currentStep.description}</p>
+              <p className="text-xs text-ink-400">{currentStep.description}</p>
             </div>
           </div>
 
@@ -170,17 +170,17 @@ export function OnboardingWizard() {
           {step === 0 && (
             <div className="space-y-3">
               <div>
-                <label htmlFor="store-name" className="block text-xs text-[#A0A0A0] mb-1">Nome da Loja *</label>
+                <label htmlFor="store-name" className="block text-xs text-ink-500 mb-1">Nome da Loja *</label>
                 <input
                   id="store-name"
                   className="input-admin w-full"
-                  placeholder="Thuram Cell"
+                  placeholder="FastShopping"
                   value={storeForm.name}
                   onChange={(e) => setStoreForm({ ...storeForm, name: e.target.value })}
                 />
               </div>
               <div>
-                <label htmlFor="store-desc" className="block text-xs text-[#A0A0A0] mb-1">Descrição</label>
+                <label htmlFor="store-desc" className="block text-xs text-ink-500 mb-1">Descrição</label>
                 <textarea
                   id="store-desc"
                   className="input-admin w-full h-16"
@@ -191,18 +191,18 @@ export function OnboardingWizard() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="store-email" className="block text-xs text-[#A0A0A0] mb-1">Email</label>
+                  <label htmlFor="store-email" className="block text-xs text-ink-500 mb-1">Email</label>
                   <input
                     id="store-email"
                     type="email"
                     className="input-admin w-full"
-                    placeholder="loja@thuramcell.com"
+                    placeholder="loja@fastshopping.com.br"
                     value={storeForm.email}
                     onChange={(e) => setStoreForm({ ...storeForm, email: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label htmlFor="store-phone" className="block text-xs text-[#A0A0A0] mb-1">Telefone</label>
+                  <label htmlFor="store-phone" className="block text-xs text-ink-500 mb-1">Telefone</label>
                   <input
                     id="store-phone"
                     className="input-admin w-full"
@@ -219,11 +219,11 @@ export function OnboardingWizard() {
           {step === 1 && (
             <div className="text-center py-6">
               <div className="upload-zone mx-auto max-w-xs">
-                <Upload className="h-8 w-8 mx-auto mb-2 text-[#707070]" />
-                <p className="text-sm text-[#A0A0A0]">Arraste o logo da loja aqui</p>
-                <p className="text-xs text-[#707070] mt-1">PNG, JPG até 2MB</p>
+                <Upload className="h-8 w-8 mx-auto mb-2 text-ink-400" />
+                <p className="text-sm text-ink-500">Arraste o logo da loja aqui</p>
+                <p className="text-xs text-ink-400 mt-1">PNG, JPG até 2MB</p>
               </div>
-              <p className="text-xs text-[#707070] mt-4">
+              <p className="text-xs text-ink-400 mt-4">
                 Você pode pular e configurar depois em Configurações → Loja
               </p>
             </div>
@@ -233,7 +233,7 @@ export function OnboardingWizard() {
           {step === 2 && (
             <div className="space-y-3">
               <div>
-                <label htmlFor="pix-key" className="block text-xs text-[#A0A0A0] mb-1">Chave Pix</label>
+                <label htmlFor="pix-key" className="block text-xs text-ink-500 mb-1">Chave Pix</label>
                 <input
                   id="pix-key"
                   className="input-admin w-full"
@@ -242,7 +242,7 @@ export function OnboardingWizard() {
                   onChange={(e) => setPixKey(e.target.value)}
                 />
               </div>
-              <p className="text-xs text-[#707070]">
+              <p className="text-xs text-ink-400">
                 Mais métodos de pagamento podem ser configurados em Configurações → Pagamentos
               </p>
             </div>
@@ -252,7 +252,7 @@ export function OnboardingWizard() {
           {step === 3 && (
             <div className="space-y-3">
               <div>
-                <label htmlFor="product-name" className="block text-xs text-[#A0A0A0] mb-1">Nome do Produto *</label>
+                <label htmlFor="product-name" className="block text-xs text-ink-500 mb-1">Nome do Produto *</label>
                 <input
                   id="product-name"
                   className="input-admin w-full"
@@ -262,7 +262,7 @@ export function OnboardingWizard() {
                 />
               </div>
               <div>
-                <label htmlFor="product-price" className="block text-xs text-[#A0A0A0] mb-1">Preço (R$) *</label>
+                <label htmlFor="product-price" className="block text-xs text-ink-500 mb-1">Preço (R$) *</label>
                 <input
                   id="product-price"
                   type="number"
@@ -274,7 +274,7 @@ export function OnboardingWizard() {
                   step="0.01"
                 />
               </div>
-              <p className="text-xs text-[#707070]">
+              <p className="text-xs text-ink-400">
                 O produto será criado como rascunho. Você pode editá-lo depois.
               </p>
             </div>
@@ -282,18 +282,18 @@ export function OnboardingWizard() {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between p-6 border-t border-[#2E2E2E]">
+        <div className="flex items-center justify-between p-6 border-t border-ink-200">
           {step > 0 ? (
             <button
               onClick={() => setStep(step - 1)}
-              className="flex items-center gap-1 text-sm text-[#A0A0A0] hover:text-white transition-colors"
+              className="flex items-center gap-1 text-sm text-ink-500 hover:text-ink-950 transition-colors"
             >
               <ArrowLeft className="h-4 w-4" /> Voltar
             </button>
           ) : (
             <button
               onClick={dismiss}
-              className="text-sm text-[#707070] hover:text-[#A0A0A0] transition-colors"
+              className="text-sm text-ink-400 hover:text-ink-500 transition-colors"
             >
               Pular configuração
             </button>
@@ -301,7 +301,7 @@ export function OnboardingWizard() {
           <button
             onClick={handleNext}
             disabled={saveSettingsMutation.isPending || createProductMutation.isPending}
-            className="flex items-center gap-2 px-5 py-2 bg-gold text-[#0A0A0A] rounded-xl text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2 bg-accent text-ink-950 rounded-xl text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
           >
             {(saveSettingsMutation.isPending || createProductMutation.isPending) && (
               <Loader2 className="h-4 w-4 animate-spin" />

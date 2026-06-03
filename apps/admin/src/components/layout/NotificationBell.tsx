@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, X, Check, AlertTriangle, ShoppingBag, Star, Clock, CheckCheck } from 'lucide-react';
+import { Bell, AlertTriangle, ShoppingBag, Star, Clock, CheckCheck } from 'lucide-react';
 import { api } from '@/lib/api';
 
 interface Notification {
@@ -42,10 +42,10 @@ export function NotificationBell() {
 
   function getIcon(type: string) {
     switch (type) {
-      case 'low_stock': return <AlertTriangle className="h-4 w-4 text-orange-400" />;
-      case 'pending_order': return <ShoppingBag className="h-4 w-4 text-blue-400" />;
-      case 'pending_review': return <Star className="h-4 w-4 text-yellow-400" />;
-      default: return <Bell className="h-4 w-4 text-[#A0A0A0]" />;
+      case 'low_stock': return <AlertTriangle className="h-4 w-4 text-[#C0392B]" strokeWidth={1.6} />;
+      case 'pending_order': return <ShoppingBag className="h-4 w-4 text-green-700" strokeWidth={1.6} />;
+      case 'pending_review': return <Star className="h-4 w-4 text-[#A66A00]" strokeWidth={1.6} />;
+      default: return <Bell className="h-4 w-4 text-ink-400" strokeWidth={1.6} />;
     }
   }
 
@@ -53,12 +53,12 @@ export function NotificationBell() {
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="relative p-2 text-[#A0A0A0] hover:text-gold transition-colors"
+        className="relative rounded-md p-2 text-ink-500 transition-colors hover:bg-ink-50 hover:text-ink-950"
         aria-label={`Notificações${unreadCount > 0 ? ` — ${unreadCount} não lidas` : ''}`}
       >
-        <Bell className="h-5 w-5" />
+        <Bell className="h-5 w-5" strokeWidth={1.6} />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center animate-pulse">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--danger)] text-[9px] font-bold text-white">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -67,17 +67,17 @@ export function NotificationBell() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 w-80 bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl shadow-2xl z-50 overflow-hidden">
+          <div className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-lg">
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#2E2E2E]">
+            <div className="flex items-center justify-between border-b border-ink-200 px-4 py-3">
               <h3 className="text-sm font-semibold">Notificações</h3>
               {unreadCount > 0 && (
                 <button
                   onClick={() => markAllReadMutation.mutate()}
-                  className="text-xs text-gold hover:underline flex items-center gap-1"
+                  className="flex items-center gap-1 text-xs font-semibold text-green-700 hover:underline"
                   aria-label="Marcar todas como lidas"
                 >
-                  <CheckCheck className="h-3 w-3" /> Ler todas
+                  <CheckCheck className="h-3 w-3" strokeWidth={1.6} /> Ler todas
                 </button>
               )}
             </div>
@@ -85,7 +85,7 @@ export function NotificationBell() {
             {/* List */}
             <div className="max-h-72 overflow-y-auto">
               {notifications.length === 0 ? (
-                <div className="p-6 text-center text-sm text-[#707070]">
+                <div className="p-6 text-center text-sm text-ink-400">
                   <Bell className="h-6 w-6 mx-auto mb-2 opacity-30" />
                   Nenhuma notificação
                 </div>
@@ -93,8 +93,8 @@ export function NotificationBell() {
                 notifications.map((n) => (
                   <div
                     key={n.id}
-                    className={`flex items-start gap-3 px-4 py-3 border-b border-[#2E2E2E]/50 hover:bg-surface/50 transition-colors cursor-pointer ${
-                      !n.is_read ? 'bg-[#C9A84C]/5' : ''
+                    className={`flex cursor-pointer items-start gap-3 border-b border-ink-200/70 px-4 py-3 transition-colors hover:bg-ink-50 ${
+                      !n.is_read ? 'bg-green-50/60' : ''
                     }`}
                     onClick={() => {
                       if (!n.is_read) markReadMutation.mutate(n.id);
@@ -104,14 +104,14 @@ export function NotificationBell() {
                     <div className="mt-0.5">{getIcon(n.type)}</div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium">{n.title}</p>
-                      <p className="text-xs text-[#A0A0A0] line-clamp-2">{n.message}</p>
-                      <p className="text-[10px] text-[#707070] mt-1 flex items-center gap-1">
-                        <Clock className="h-2.5 w-2.5" />
+                      <p className="line-clamp-2 text-xs text-ink-500">{n.message}</p>
+                      <p className="mt-1 flex items-center gap-1 text-[10px] text-ink-400">
+                        <Clock className="h-2.5 w-2.5" strokeWidth={1.6} />
                         {new Date(n.created_at).toLocaleDateString('pt-BR')}
                       </p>
                     </div>
                     {!n.is_read && (
-                      <div className="w-2 h-2 bg-gold rounded-full mt-2 shrink-0" />
+                      <div className="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent" />
                     )}
                   </div>
                 ))

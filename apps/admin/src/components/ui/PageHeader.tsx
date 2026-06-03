@@ -18,7 +18,7 @@ export function PageHeader({ title, subtitle, action, prefix }: PageHeaderProps)
         {prefix}
         <div>
           <h1 className="text-2xl font-bold">{title}</h1>
-          {subtitle && <p className="text-premium-muted text-sm">{subtitle}</p>}
+          {subtitle && <p className="text-ink-500 text-sm">{subtitle}</p>}
         </div>
       </div>
       {action && <div>{action}</div>}

@@ -292,15 +292,15 @@ export default function AparenciaPage() {
   const storefrontUrl = process.env.NEXT_PUBLIC_STOREFRONT_URL || 'http://localhost:3000';
   const previewUrl = `${storefrontUrl}?store=${storeSlug ?? ''}&preview=1`;
   const inputClass = 'input-admin w-full';
-  const labelClass = 'block text-sm text-premium-muted mb-1';
+  const labelClass = 'block text-sm text-ink-500 mb-1';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.24em] text-gold">Storefront</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-green-700">Storefront</p>
           <h1 className="text-2xl font-bold">Aparência</h1>
-          <p className="text-sm text-premium-muted">
+          <p className="text-sm text-ink-500">
             Escolha um template raiz e ajuste tokens, merchandising e preview por tenant.
           </p>
         </div>
@@ -308,7 +308,7 @@ export default function AparenciaPage() {
           <button
             onClick={resetToTemplate}
             disabled={!storeId || saveMutation.isPending}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-semibold transition-all hover:border-gold/60 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold transition-all hover:border-accent/60 disabled:opacity-50"
           >
             <RotateCcw className="h-4 w-4" />
             Resetar template
@@ -316,7 +316,7 @@ export default function AparenciaPage() {
           <button
             onClick={() => saveMutation.mutate()}
             disabled={!storeId || saveMutation.isPending}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-sm font-semibold text-surface-black transition-all hover:shadow-gold disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink-950 transition-all hover:shadow-md disabled:opacity-50"
           >
             {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             Salvar
@@ -350,7 +350,7 @@ export default function AparenciaPage() {
                 });
               }}
               className={`rounded-2xl border p-4 text-left transition-all ${
-                active ? 'border-gold bg-gold/10 shadow-gold' : 'border-border bg-surface hover:border-gold/60'
+                active ? 'border-accent bg-green-50 shadow-md' : 'border-ink-200 bg-white hover:border-accent/60'
               }`}
             >
               <div className="mb-4 flex gap-2">
@@ -363,8 +363,8 @@ export default function AparenciaPage() {
                 ))}
               </div>
               <p className="text-sm font-semibold">{preset.label}</p>
-              <p className="text-xs text-gold">{preset.vertical}</p>
-              <p className="mt-2 text-xs text-premium-muted">{preset.description}</p>
+              <p className="text-xs text-green-700">{preset.vertical}</p>
+              <p className="mt-2 text-xs text-ink-500">{preset.description}</p>
             </button>
           );
         })}
@@ -373,7 +373,7 @@ export default function AparenciaPage() {
       <section className="card-admin p-4 flex flex-wrap gap-4 items-center justify-between">
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold">Presets customizados</p>
-          <span className="text-xs text-premium-muted">Salve, exporte ou importe as configurações atuais.</span>
+          <span className="text-xs text-ink-500">Salve, exporte ou importe as configurações atuais.</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -382,18 +382,18 @@ export default function AparenciaPage() {
               const name = prompt('Nome do preset:');
               if (name) saveCustomPreset(name);
             }}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold hover:border-gold/60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2 text-sm font-semibold hover:border-accent/60"
           >
             Clonar tema atual
           </button>
           <button
             type="button"
             onClick={exportPreset}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold hover:border-gold/60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2 text-sm font-semibold hover:border-accent/60"
           >
             Exportar JSON
           </button>
-          <label className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold hover:border-gold/60 cursor-pointer">
+          <label className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2 text-sm font-semibold hover:border-accent/60 cursor-pointer">
             Importar JSON
             <input
               type="file"
@@ -412,7 +412,7 @@ export default function AparenciaPage() {
         <div className="space-y-6">
           <section className="card-admin p-6">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-gold" /> Tokens e tipografia
+              <Sparkles className="h-4 w-4 text-green-700" /> Tokens e tipografia
             </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {colorTokens.map(({ key, label }) => (
@@ -422,7 +422,7 @@ export default function AparenciaPage() {
                     <input
                       aria-label={label}
                       type="color"
-                      className="h-10 w-12 rounded border border-border bg-surface"
+                      className="h-10 w-12 rounded border border-ink-200 bg-white"
                       value={settings.theme.tokens[key]}
                       onChange={(event) => updateToken(key, event.target.value)}
                     />
@@ -490,8 +490,8 @@ export default function AparenciaPage() {
               </div>
             </div>
 
-            <div className="mt-6 border-t border-border pt-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-premium-muted mb-3">
+            <div className="mt-6 border-t border-ink-200 pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-500 mb-3">
                 Verificador de Contraste WCAG AA
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -508,7 +508,7 @@ export default function AparenciaPage() {
                   const renderBadge = (ratio: number) => {
                     const pass = ratio >= 4.5;
                     return (
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${pass ? 'bg-green-950/40 text-green-400 border border-green-800/60' : 'bg-red-950/40 text-red-400 border border-red-800/60'}`}>
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${pass ? 'bg-green-950/40 text-green-700 border border-green-800/60' : 'bg-red-950/40 text-[var(--danger)] border border-red-800/60'}`}>
                         {pass ? 'AA ✓' : 'Fail ✗'} ({ratio.toFixed(2)}:1)
                       </span>
                     );
@@ -516,16 +516,16 @@ export default function AparenciaPage() {
 
                   return (
                     <>
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-[#242424] border border-border">
-                        <span className="text-xs text-premium-muted">Acento vs Fundo</span>
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-ink-50 border border-ink-200">
+                        <span className="text-xs text-ink-500">Acento vs Fundo</span>
                         {renderBadge(ratioAccentPaper)}
                       </div>
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-[#242424] border border-border">
-                        <span className="text-xs text-premium-muted">Acento vs Texto Acento</span>
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-ink-50 border border-ink-200">
+                        <span className="text-xs text-ink-500">Acento vs Texto Acento</span>
                         {renderBadge(ratioAccentInk)}
                       </div>
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-[#242424] border border-border">
-                        <span className="text-xs text-premium-muted">Texto vs Fundo</span>
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-ink-50 border border-ink-200">
+                        <span className="text-xs text-ink-500">Texto vs Fundo</span>
                         {renderBadge(ratioInkPaper)}
                       </div>
                     </>
@@ -537,12 +537,12 @@ export default function AparenciaPage() {
 
           <section className="card-admin p-6">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-gold" /> Layout e textura
+              <Sparkles className="h-4 w-4 text-green-700" /> Layout e textura
             </h2>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
                 <label className={labelClass}>
-                  Border radius: <span className="text-gold">{settings.theme.tokens.radius}px</span>
+                  Border radius: <span className="text-green-700">{settings.theme.tokens.radius}px</span>
                 </label>
                 <input
                   aria-label="Border radius"
@@ -552,12 +552,12 @@ export default function AparenciaPage() {
                   step={1}
                   value={settings.theme.tokens.radius}
                   onChange={(event) => updateNumberToken('radius', Number(event.target.value))}
-                  className="w-full accent-gold"
+                  className="w-full accent-green-500"
                 />
               </div>
               <div>
                 <label className={labelClass}>
-                  Intensidade da textura: <span className="text-gold">{settings.theme.tokens.paper_chroma.toFixed(2)}</span>
+                  Intensidade da textura: <span className="text-green-700">{settings.theme.tokens.paper_chroma.toFixed(2)}</span>
                 </label>
                 <input
                   aria-label="Intensidade da textura"
@@ -567,7 +567,7 @@ export default function AparenciaPage() {
                   step={0.01}
                   value={settings.theme.tokens.paper_chroma}
                   onChange={(event) => updateNumberToken('paper_chroma', Number(event.target.value))}
-                  className="w-full accent-gold"
+                  className="w-full accent-green-500"
                 />
               </div>
             </div>
@@ -575,7 +575,7 @@ export default function AparenciaPage() {
 
           <section className="card-admin p-6">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-gold" /> Identidade visual
+              <Sparkles className="h-4 w-4 text-green-700" /> Identidade visual
             </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
@@ -590,7 +590,7 @@ export default function AparenciaPage() {
                   className="mb-2 text-xs"
                 />
                 {settings.theme.logoUrl && (
-                  <div className="mt-2 border border-border rounded p-2 bg-[#242424] max-w-[200px]">
+                  <div className="mt-2 border border-ink-200 rounded p-2 bg-ink-50 max-w-[200px]">
                     <img src={settings.theme.logoUrl} alt="Logo" className="max-h-[60px] object-contain" />
                   </div>
                 )}
@@ -607,7 +607,7 @@ export default function AparenciaPage() {
                   className="mb-2 text-xs"
                 />
                 {settings.theme.faviconUrl && (
-                  <div className="mt-2 border border-border rounded p-2 bg-[#242424] max-w-[60px]">
+                  <div className="mt-2 border border-ink-200 rounded p-2 bg-ink-50 max-w-[60px]">
                     <img src={settings.theme.faviconUrl} alt="Favicon" className="max-h-[30px] object-contain animate-pulse" />
                   </div>
                 )}
@@ -617,7 +617,7 @@ export default function AparenciaPage() {
 
           <section className="card-admin p-6">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-              <Smartphone className="h-4 w-4 text-gold" /> Merchandising
+              <Smartphone className="h-4 w-4 text-green-700" /> Merchandising
             </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
@@ -680,12 +680,12 @@ export default function AparenciaPage() {
                     }))
                   }
                 />
-                <p className="mt-1 text-[10px] text-premium-muted">Use: pix, card, boleto.</p>
+                <p className="mt-1 text-[10px] text-ink-500">Use: pix, card, boleto.</p>
               </div>
-              <div className="flex items-center justify-between rounded-xl border border-border p-4">
+              <div className="flex items-center justify-between rounded-xl border border-ink-200 p-4">
                 <div>
                   <p className="text-sm font-medium">WhatsApp ativo</p>
-                  <p className="text-xs text-premium-muted">Exibe CTA de conversa na storefront.</p>
+                  <p className="text-xs text-ink-500">Exibe CTA de conversa na storefront.</p>
                 </div>
                 <input
                   type="checkbox"
@@ -725,12 +725,12 @@ export default function AparenciaPage() {
         </div>
 
         <aside className="card-admin overflow-hidden">
-          <div className="flex items-center justify-between border-b border-border p-4">
+          <div className="flex items-center justify-between border-b border-ink-200 p-4">
             <div>
               <p className="text-sm font-semibold">Preview</p>
-              <p className="text-xs text-premium-muted">{selectedPreset?.label ?? 'Template'} · {storeSlug}</p>
+              <p className="text-xs text-ink-500">{selectedPreset?.label ?? 'Template'} · {storeSlug}</p>
             </div>
-            <Eye className="h-4 w-4 text-gold" />
+            <Eye className="h-4 w-4 text-green-700" />
           </div>
           <iframe
             ref={iframeRef}

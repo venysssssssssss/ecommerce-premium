@@ -21,16 +21,16 @@ export interface ConfirmModalProps {
 
 const VARIANT_MAP = {
   danger: {
-    icon: 'text-red-400',
+    icon: 'text-[var(--danger)]',
     btn: 'bg-red-500 hover:bg-red-600 text-white',
   },
   warning: {
-    icon: 'text-yellow-400',
-    btn: 'bg-yellow-500 hover:bg-yellow-600 text-surface-black',
+    icon: 'text-[#A66A00]',
+    btn: 'bg-yellow-500 hover:bg-yellow-600 text-ink-950',
   },
   default: {
-    icon: 'text-gold',
-    btn: 'bg-gold hover:brightness-110 text-surface-black',
+    icon: 'text-green-700',
+    btn: 'bg-accent hover:brightness-110 text-ink-950',
   },
 };
 
@@ -71,7 +71,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 flex items-center justify-center z-50"
+      className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50"
       onClick={onCancel}
       onKeyDown={handleKeyDown}
       role="dialog"
@@ -80,7 +80,7 @@ export function ConfirmModal({
       data-testid="confirm-modal"
     >
       <div
-        className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md animate-[slideIn_0.2s_ease-out]"
+        className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md animate-[slideIn_0.2s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3 mb-4">
@@ -90,12 +90,12 @@ export function ConfirmModal({
               {title}
             </h3>
             {description && (
-              <p className="text-sm text-[#A0A0A0] mt-1">{description}</p>
+              <p className="text-sm text-ink-500 mt-1">{description}</p>
             )}
           </div>
           <button
             onClick={onCancel}
-            className="p-1 text-[#A0A0A0] hover:text-[#F5F5F5] transition-colors"
+            className="p-1 text-ink-500 hover:text-ink-950 transition-colors"
             aria-label="Fechar"
           >
             <X className="h-4 w-4" />
@@ -106,7 +106,7 @@ export function ConfirmModal({
           <button
             ref={cancelRef}
             onClick={onCancel}
-            className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-white rounded-lg transition-colors"
+            className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950 rounded-lg transition-colors"
             data-testid="confirm-modal-cancel"
           >
             {cancelLabel}

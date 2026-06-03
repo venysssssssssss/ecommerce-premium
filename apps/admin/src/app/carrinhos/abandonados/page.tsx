@@ -80,15 +80,15 @@ export default function AbandonedCartsPage() {
     return (
       <div className="space-y-4">
         <div>
-          <h1 className="text-3xl font-bold text-premium-900 dark:text-white">Carrinhos abandonados</h1>
-          <p className="text-premium-muted">Recupere clientes com opt-in no WhatsApp.</p>
+          <h1 className="text-3xl font-bold text-ink-950">Carrinhos abandonados</h1>
+          <p className="text-ink-500">Recupere clientes com opt-in no WhatsApp.</p>
         </div>
-        <div className="card-admin p-6 border-red-500/20 bg-red-500/5">
+        <div className="card-admin p-6 border-[var(--danger)]/20 bg-red-500/5">
           <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-red-400" />
+            <AlertCircle className="h-5 w-5 text-[var(--danger)]" />
             <div>
-              <h2 className="font-semibold text-red-300">Erro ao carregar carrinhos</h2>
-              <p className="text-sm text-premium-muted mt-1">{friendlyAdminError((error as Error).message)}</p>
+              <h2 className="font-semibold text-[var(--danger)]">Erro ao carregar carrinhos</h2>
+              <p className="text-sm text-ink-500 mt-1">{friendlyAdminError((error as Error).message)}</p>
               <button className="btn-secondary mt-4" onClick={() => refetch()}>
                 Tentar de novo
               </button>
@@ -103,8 +103,8 @@ export default function AbandonedCartsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-premium-900 dark:text-white">Carrinhos abandonados</h1>
-          <p className="text-premium-muted">
+          <h1 className="text-3xl font-bold text-ink-950">Carrinhos abandonados</h1>
+          <p className="text-ink-500">
             Clientes com item no carrinho há mais de 30 minutos e consentimento WhatsApp ativo.
           </p>
         </div>
@@ -115,13 +115,13 @@ export default function AbandonedCartsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="card-admin p-5">
-          <p className="text-sm text-premium-muted">Na fila agora</p>
+          <p className="text-sm text-ink-500">Na fila agora</p>
           <p className="mt-2 text-3xl font-bold text-white">{isLoading ? '—' : carts.length}</p>
-          <p className="text-xs text-premium-muted mt-1">Sem opt-out e sem contato marcado.</p>
+          <p className="text-xs text-ink-500 mt-1">Sem opt-out e sem contato marcado.</p>
         </div>
         <div className="card-admin p-5 md:col-span-2">
           <p className="text-sm font-medium text-white">Como usar</p>
-          <p className="mt-2 text-sm text-premium-muted">
+          <p className="mt-2 text-sm text-ink-500">
             Abra o WhatsApp, envie a mensagem pronta e marque contato feito para não chamar o mesmo cliente duas vezes.
           </p>
         </div>
@@ -139,9 +139,9 @@ export default function AbandonedCartsPage() {
         </div>
       ) : carts.length === 0 ? (
         <div className="card-admin p-10 text-center">
-          <ShoppingCart className="mx-auto h-10 w-10 text-gold mb-3" />
+          <ShoppingCart className="mx-auto h-10 w-10 text-green-700 mb-3" />
           <h2 className="text-lg font-semibold text-white">Nenhum carrinho para recuperar agora</h2>
-          <p className="text-sm text-premium-muted mt-2">
+          <p className="text-sm text-ink-500 mt-2">
             Quando um cliente com opt-in abandonar o checkout, ele aparece aqui com mensagem pronta.
           </p>
         </div>
@@ -153,20 +153,20 @@ export default function AbandonedCartsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-semibold text-white">{cart.customer.name || 'Cliente sem nome'}</h2>
-                    <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-xs font-semibold text-green-300">
+                    <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-300">
                       Opt-in WhatsApp
                     </span>
                     <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-300">
                       parado há {formatAbandonedTime(cart.abandoned_minutes)}
                     </span>
                   </div>
-                  <p className="text-sm text-premium-muted mt-1">
+                  <p className="text-sm text-ink-500 mt-1">
                     {cart.customer.phone} · {cart.customer.email || 'sem e-mail'} · {cart.item_count} item(ns) · {formatCurrency(cart.total)}
                   </p>
                   <div className="mt-4 space-y-2">
                     {cart.items.slice(0, 3).map((item) => (
                       <div key={`${cart.id}-${item.product_name}`} className="flex justify-between gap-3 text-sm">
-                        <span className="text-premium-muted">
+                        <span className="text-ink-500">
                           {item.quantity}x {item.product_name}{item.variant_name ? ` · ${item.variant_name}` : ''}
                         </span>
                         <span className="text-white font-medium">{formatCurrency(item.total_price)}</span>
@@ -182,7 +182,7 @@ export default function AbandonedCartsPage() {
                 </div>
                 <div className="flex w-full flex-col gap-2 lg:w-56">
                   <a
-                    className="btn-gold inline-flex items-center justify-center gap-2 px-4 py-2"
+                    className="btn-primary inline-flex items-center justify-center gap-2 px-4 py-2"
                     href={cart.whatsapp_url}
                     target="_blank"
                     rel="noopener noreferrer"

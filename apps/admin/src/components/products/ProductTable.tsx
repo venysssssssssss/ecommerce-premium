@@ -58,8 +58,8 @@ export function ProductTable({
 
   function SortIcon({ field }: { field: string }) {
     if (sortBy !== field) return <ArrowUp className="h-3 w-3 text-[#3E3E3E]" />;
-    if (sortOrder === 'asc') return <ArrowUp className="h-3 w-3 text-gold" />;
-    return <ArrowDown className="h-3 w-3 text-gold" />;
+    if (sortOrder === 'asc') return <ArrowUp className="h-3 w-3 text-green-700" />;
+    return <ArrowDown className="h-3 w-3 text-green-700" />;
   }
 
   if (isLoading) {
@@ -74,7 +74,7 @@ export function ProductTable({
         description={searchQuery || statusFilter ? 'Tente ajustar os filtros de busca' : 'Comece cadastrando seu primeiro produto'}
         action={
           !searchQuery && !statusFilter ? (
-            <Link href="/produtos/novo" className="bg-gold text-[#0A0A0A] px-4 py-2 rounded-xl text-sm font-semibold inline-block">
+            <Link href="/produtos/novo" className="bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold inline-block">
               Novo Produto
             </Link>
           ) : undefined
@@ -88,33 +88,33 @@ export function ProductTable({
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-[#2E2E2E] text-left">
+            <tr className="border-b border-ink-200 text-left">
               <th className="px-4 py-3 w-10">
                 <button
                   onClick={onToggleAll}
-                  className="text-[#A0A0A0] hover:text-gold transition-colors"
+                  className="text-ink-500 hover:text-green-700 transition-colors"
                   aria-label="Selecionar todos os produtos"
                 >
                   <CheckSquare className="h-4 w-4" />
                 </button>
               </th>
-              <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">
-                <button onClick={() => onSort('name')} className="flex items-center gap-1 hover:text-gold transition-colors">
+              <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">
+                <button onClick={() => onSort('name')} className="flex items-center gap-1 hover:text-green-700 transition-colors">
                   Produto <SortIcon field="name" />
                 </button>
               </th>
-              <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">
-                <button onClick={() => onSort('status')} className="flex items-center gap-1 hover:text-gold transition-colors">
+              <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">
+                <button onClick={() => onSort('status')} className="flex items-center gap-1 hover:text-green-700 transition-colors">
                   Status <SortIcon field="status" />
                 </button>
               </th>
-              <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">
-                <button onClick={() => onSort('price')} className="flex items-center gap-1 hover:text-gold transition-colors">
+              <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">
+                <button onClick={() => onSort('price')} className="flex items-center gap-1 hover:text-green-700 transition-colors">
                   Preço <SortIcon field="price" />
                 </button>
               </th>
-              <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">Estoque</th>
-              <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">Ações</th>
+              <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Estoque</th>
+              <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -124,14 +124,14 @@ export function ProductTable({
               return (
                 <tr
                   key={product.id}
-                  className={`border-b border-[#2E2E2E] hover:bg-surface/50 transition-all duration-150 ${
-                    isSel ? 'bg-[#C9A84C]/5' : ''
+                  className={`border-b border-ink-200 hover:bg-ink-50 transition-all duration-150 ${
+                    isSel ? 'bg-[#00E599]/5' : ''
                   }`}
                 >
                   <td className="px-4 py-3">
                     <button
                       onClick={() => onToggleSelect(product.id)}
-                      className={`transition-colors ${isSel ? 'text-gold' : 'text-[#A0A0A0] hover:text-gold'}`}
+                      className={`transition-colors ${isSel ? 'text-green-700' : 'text-ink-500 hover:text-green-700'}`}
                       aria-label={`${isSel ? 'Desselecionar' : 'Selecionar'} ${product.name}`}
                     >
                       <CheckSquare className="h-4 w-4" />
@@ -139,8 +139,8 @@ export function ProductTable({
                   </td>
                   <td className="px-4 py-3">
                     <div>
-                      <p className="font-medium text-[#F5F5F5]">{product.name}</p>
-                      <p className="text-xs text-[#A0A0A0]">
+                      <p className="font-medium text-ink-950">{product.name}</p>
+                      <p className="text-xs text-ink-500">
                         {product.brand && `${product.brand.name} · `}
                         {product.category && `${product.category.name}`}
                         {product.variant_count > 0 && ` · ${product.variant_count} variantes`}
@@ -149,20 +149,20 @@ export function ProductTable({
                   </td>
                   <td className="px-4 py-3">
                     <span className={`text-xs px-2 py-0.5 rounded-full border ${
-                      product.status === 'published' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
-                      product.status === 'draft' ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' :
-                      'bg-red-500/10 text-red-400 border-red-500/20'
+                      product.status === 'published' ? 'bg-green-50 text-green-700 border-green-200' :
+                      product.status === 'draft' ? 'bg-[#FFF4E5] text-[#A66A00] border-[#E08A1E]/20' :
+                      'bg-[var(--danger-tint)] text-[var(--danger)] border-[var(--danger)]/20'
                     }`}>
                       {statusLabelMap[product.status] || product.status}
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="text-gold font-medium">
+                    <span className="text-green-700 font-medium">
                       R$ {product.min_price.toFixed(2)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={product.total_stock === 0 ? 'text-red-400' : 'text-[#F5F5F5]'}>
+                    <span className={product.total_stock === 0 ? 'text-[var(--danger)]' : 'text-ink-950'}>
                       {product.total_stock}
                     </span>
                   </td>
@@ -170,7 +170,7 @@ export function ProductTable({
                     <div className="flex gap-1">
                       <PermissionGate permission="manage_products">
                         <button
-                          className="p-2 text-[#A0A0A0] hover:text-gold transition-colors"
+                          className="p-2 text-ink-500 hover:text-green-700 transition-colors"
                           title="Editar"
                           onClick={() => onEdit(product.id)}
                           aria-label={`Editar ${product.name}`}
@@ -180,7 +180,7 @@ export function ProductTable({
                       </PermissionGate>
                       <PermissionGate permission="manage_products">
                         <button
-                          className="p-2 text-[#A0A0A0] hover:text-gold transition-colors disabled:opacity-30"
+                          className="p-2 text-ink-500 hover:text-green-700 transition-colors disabled:opacity-30"
                           title="Duplicar"
                           onClick={() => onDuplicate(product.id)}
                           disabled={isDuplicatePending}
@@ -191,7 +191,7 @@ export function ProductTable({
                       </PermissionGate>
                       <PermissionGate permission="manage_products">
                         <button
-                          className="p-2 text-[#A0A0A0] hover:text-red-400 transition-colors"
+                          className="p-2 text-ink-500 hover:text-[var(--danger)] transition-colors"
                           title="Arquivar"
                           onClick={() => onArchive(product.id)}
                           disabled={product.status === 'archived'}

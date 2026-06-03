@@ -17,8 +17,8 @@ interface TenantMember {
   store_ids?: string[];
 }
 
-const ROLE_MAP: Record<string, { label: string; variant: 'gold' | 'info' | 'neutral' | 'success' | 'warning' | 'danger'; description: string }> = {
-  owner: { label: 'Owner', variant: 'gold', description: 'Acesso total à plataforma, incluindo billing e exclusão de loja' },
+const ROLE_MAP: Record<string, { label: string; variant: 'info' | 'neutral' | 'success' | 'warning' | 'danger'; description: string }> = {
+  owner: { label: 'Owner', variant: 'success', description: 'Acesso total à plataforma, incluindo billing e exclusão de loja' },
   admin: { label: 'Admin', variant: 'danger', description: 'Gerencia tudo exceto billing. Pode convidar e remover usuários' },
   manager: { label: 'Manager', variant: 'info', description: 'Gerencia produtos, pedidos, estoque, promoções e clientes' },
   editor: { label: 'Editor', variant: 'success', description: 'Cria e edita produtos, categorias e conteúdo. Não acessa pedidos' },
@@ -91,11 +91,11 @@ export default function UsuariosPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Usuários</h1>
-          <p className="text-premium-muted text-sm mt-1">Gerencie os membros da loja</p>
+          <p className="text-ink-500 text-sm mt-1">Gerencie os membros da loja</p>
         </div>
         <button
           onClick={() => setShowInvite(true)}
-          className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
+          className="inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-md transition-all"
         >
           <UserPlus className="h-4 w-4" /> Convidar Usuário
         </button>
@@ -112,7 +112,7 @@ export default function UsuariosPage() {
 
       {/* Search */}
       <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707070]" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
         <input
           type="text" value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -141,28 +141,28 @@ export default function UsuariosPage() {
         <div className="card-admin overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#1A1A1A] border-b border-[#2E2E2E]">
+              <thead className="bg-white border-b border-ink-200">
                 <tr>
-                  <th className="text-left px-4 py-3 font-medium text-[#A0A0A0]">Usuário</th>
-                  <th className="text-left px-4 py-3 font-medium text-[#A0A0A0]">Função</th>
-                  <th className="text-left px-4 py-3 font-medium text-[#A0A0A0]">Status</th>
-                  <th className="text-left px-4 py-3 font-medium text-[#A0A0A0]">Entrada</th>
-                  <th className="text-right px-4 py-3 font-medium text-[#A0A0A0]">Ações</th>
+                  <th className="text-left px-4 py-3 font-medium text-ink-500">Usuário</th>
+                  <th className="text-left px-4 py-3 font-medium text-ink-500">Função</th>
+                  <th className="text-left px-4 py-3 font-medium text-ink-500">Status</th>
+                  <th className="text-left px-4 py-3 font-medium text-ink-500">Entrada</th>
+                  <th className="text-right px-4 py-3 font-medium text-ink-500">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2E2E2E]">
+              <tbody className="divide-y divide-ink-200">
                 {members.map((m) => {
                   const roleInfo = ROLE_MAP[m.role] || { label: m.role, variant: 'neutral' as const };
                   return (
-                    <tr key={m.id} className="hover:bg-[#1A1A1A] transition">
+                    <tr key={m.id} className="hover:bg-white transition">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center text-gold font-semibold text-sm">
+                          <div className="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center text-green-700 font-semibold text-sm">
                             {m.name ? m.name.charAt(0).toUpperCase() : m.email.charAt(0).toUpperCase()}
                           </div>
                           <div>
                             <div className="font-medium">{m.name || '—'}</div>
-                            <div className="text-xs text-[#707070] flex items-center gap-1">
+                            <div className="text-xs text-ink-400 flex items-center gap-1">
                               <Mail className="h-3 w-3" /> {m.email}
                             </div>
                           </div>
@@ -181,7 +181,7 @@ export default function UsuariosPage() {
                             ))}
                           </select>
                           {ROLE_MAP[m.role]?.description && (
-                            <span className="text-[10px] text-[#707070] max-w-[180px] hidden lg:inline" title={ROLE_MAP[m.role].description}>
+                            <span className="text-[10px] text-ink-400 max-w-[180px] hidden lg:inline" title={ROLE_MAP[m.role].description}>
                               {ROLE_MAP[m.role].description.slice(0, 40)}...
                             </span>
                           )}
@@ -192,7 +192,7 @@ export default function UsuariosPage() {
                           {m.is_active ? 'Ativo' : 'Inativo'}
                         </StatusBadge>
                       </td>
-                      <td className="px-4 py-3 text-[#A0A0A0]">
+                      <td className="px-4 py-3 text-ink-500">
                         <span className="flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
                           {new Date(m.joined_at).toLocaleDateString('pt-BR')}
@@ -201,7 +201,7 @@ export default function UsuariosPage() {
                       <td className="px-4 py-3 text-right">
                         <button
                           onClick={() => setRemoveId(m.id)}
-                          className="p-1.5 rounded-lg text-[#707070] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                          className="p-1.5 rounded-lg text-ink-400 hover:text-[var(--danger)] hover:bg-[var(--danger-tint)] transition-colors"
                           title="Remover"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -218,12 +218,12 @@ export default function UsuariosPage() {
 
       {/* Invite Modal */}
       {showInvite && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md">
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50">
+          <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md">
             <h3 className="text-lg font-bold mb-4">Convidar Usuário</h3>
             <form onSubmit={handleInvite} className="space-y-4">
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Email</label>
+                <label className="block text-sm text-ink-500 mb-1">Email</label>
                 <input
                   type="email"
                   className="input-admin w-full"
@@ -235,7 +235,7 @@ export default function UsuariosPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Função</label>
+                <label className="block text-sm text-ink-500 mb-1">Função</label>
                 <select className="input-admin w-full" value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
                   {Object.entries(ROLE_MAP).filter(([k]) => k !== 'customer').map(([key, info]) => (
                     <option key={key} value={key}>{info.label} — {info.description.slice(0, 50)}</option>
@@ -243,7 +243,7 @@ export default function UsuariosPage() {
                 </select>
               </div>
               <div className="flex gap-3 justify-end pt-2">
-                <button type="button" onClick={() => setShowInvite(false)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-white">Cancelar</button>
+                <button type="button" onClick={() => setShowInvite(false)} className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950">Cancelar</button>
                 <button type="submit" disabled={inviteMutation.isPending || !inviteEmail} className="btn-admin px-4 py-2 text-sm disabled:opacity-50 inline-flex items-center gap-2">
                   {inviteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
                   Convidar
@@ -256,12 +256,12 @@ export default function UsuariosPage() {
 
       {/* Remove Confirmation Modal */}
       {removeId && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md">
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50">
+          <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md">
             <h3 className="text-lg font-bold mb-1">Remover Usuário</h3>
-            <p className="text-sm text-[#A0A0A0] mb-4">Tem certeza que deseja remover este usuário da loja? Esta ação pode ser desfeita convidando-o novamente.</p>
+            <p className="text-sm text-ink-500 mb-4">Tem certeza que deseja remover este usuário da loja? Esta ação pode ser desfeita convidando-o novamente.</p>
             <div className="flex gap-3 justify-end">
-              <button onClick={() => setRemoveId(null)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-white">Cancelar</button>
+              <button onClick={() => setRemoveId(null)} className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950">Cancelar</button>
               <button onClick={() => removeMutation.mutate(removeId)} disabled={removeMutation.isPending} className="px-4 py-2 text-sm bg-red-500 text-white rounded-xl font-semibold hover:bg-red-600 disabled:opacity-50 inline-flex items-center gap-2">
                 {removeMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                 Remover

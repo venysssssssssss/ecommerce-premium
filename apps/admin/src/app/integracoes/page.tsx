@@ -334,21 +334,21 @@ export default function IntegracoesPage() {
   return (
     <PermissionGate
       permission="manage_settings"
-      fallback={<p className="text-[#A0A0A0]">Sem permissão</p>}
+      fallback={<p className="text-ink-500">Sem permissão</p>}
     >
       <div>
         <div className="flex items-center gap-3 mb-6">
-          <Plug className="h-6 w-6 text-gold" />
+          <Plug className="h-6 w-6 text-green-700" />
           <h1 className="text-2xl font-bold">Integrações</h1>
         </div>
 
-        <div className="flex gap-2 mb-6 border-b border-[#2E2E2E]">
+        <div className="flex gap-2 mb-6 border-b border-ink-200">
           <button
             onClick={() => setTab('services')}
             className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
               tab === 'services'
-                ? 'text-gold border-gold'
-                : 'text-[#A0A0A0] border-transparent hover:text-[#F5F5F5]'
+                ? 'text-green-700 border-accent'
+                : 'text-ink-500 border-transparent hover:text-ink-950'
             }`}
           >
             <Plug className="h-4 w-4 inline mr-1" /> Provedores
@@ -357,8 +357,8 @@ export default function IntegracoesPage() {
             onClick={() => setTab('webhooks')}
             className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
               tab === 'webhooks'
-                ? 'text-gold border-gold'
-                : 'text-[#A0A0A0] border-transparent hover:text-[#F5F5F5]'
+                ? 'text-green-700 border-accent'
+                : 'text-ink-500 border-transparent hover:text-ink-950'
             }`}
           >
             <WebhookIcon className="h-4 w-4 inline mr-1" /> Webhooks ({webhooks.length})
@@ -367,8 +367,8 @@ export default function IntegracoesPage() {
             onClick={() => setTab('keys')}
             className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
               tab === 'keys'
-                ? 'text-gold border-gold'
-                : 'text-[#A0A0A0] border-transparent hover:text-[#F5F5F5]'
+                ? 'text-green-700 border-accent'
+                : 'text-ink-500 border-transparent hover:text-ink-950'
             }`}
           >
             <Key className="h-4 w-4 inline mr-1" /> API Keys ({keys.length})
@@ -383,18 +383,18 @@ export default function IntegracoesPage() {
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <CreditCard className="h-6 w-6 text-gold" />
+                      <CreditCard className="h-6 w-6 text-green-700" />
                       <h2 className="text-base font-bold">Stripe</h2>
                     </div>
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                       stripeEnabled && stripeKey
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        ? 'bg-green-50 text-green-700 border-green-200'
                         : 'bg-neutral-800 text-neutral-400 border-neutral-700'
                     }`}>
                       {stripeEnabled && stripeKey ? 'Conectado' : 'Desconectado'}
                     </span>
                   </div>
-                  <p className="text-sm text-[#A0A0A0] mb-4">
+                  <p className="text-sm text-ink-500 mb-4">
                     Processamento global de cartões de crédito/débito e gestão de assinaturas recorrentes SaaS.
                   </p>
                 </div>
@@ -402,13 +402,13 @@ export default function IntegracoesPage() {
                   <button
                     onClick={() => handleTestConnection('payment')}
                     disabled={testingConnection !== null || !stripeKey}
-                    className="px-3 py-1.5 bg-[#1E1E1E] text-xs font-semibold text-[#A0A0A0] hover:text-[#F5F5F5] rounded-lg border border-[#2E2E2E] transition-all disabled:opacity-50"
+                    className="px-3 py-1.5 bg-[#1E1E1E] text-xs font-semibold text-ink-500 hover:text-ink-950 rounded-lg border border-ink-200 transition-all disabled:opacity-50"
                   >
                     {testingConnection === 'payment' ? 'Testando...' : 'Testar conexão'}
                   </button>
                   <button
                     onClick={() => setActiveModal('stripe')}
-                    className="px-4 py-1.5 bg-gold text-[#0A0A0A] text-xs font-bold rounded-lg hover:shadow-gold transition-all"
+                    className="px-4 py-1.5 bg-accent text-ink-950 text-xs font-bold rounded-lg hover:shadow-md transition-all"
                   >
                     Configurar
                   </button>
@@ -420,18 +420,18 @@ export default function IntegracoesPage() {
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <CreditCard className="h-6 w-6 text-gold" />
+                      <CreditCard className="h-6 w-6 text-green-700" />
                       <h2 className="text-base font-bold">Mercado Pago</h2>
                     </div>
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                       mpEnabled && mpToken
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        ? 'bg-green-50 text-green-700 border-green-200'
                         : 'bg-neutral-800 text-neutral-400 border-neutral-700'
                     }`}>
                       {mpEnabled && mpToken ? 'Conectado' : 'Desconectado'}
                     </span>
                   </div>
-                  <p className="text-sm text-[#A0A0A0] mb-4">
+                  <p className="text-sm text-ink-500 mb-4">
                     Integração focada no mercado brasileiro, com suporte completo para Pix com QR code e boletos bancários.
                   </p>
                 </div>
@@ -439,13 +439,13 @@ export default function IntegracoesPage() {
                   <button
                     onClick={() => handleTestConnection('mercadopago')}
                     disabled={testingConnection !== null || !mpToken}
-                    className="px-3 py-1.5 bg-[#1E1E1E] text-xs font-semibold text-[#A0A0A0] hover:text-[#F5F5F5] rounded-lg border border-[#2E2E2E] transition-all disabled:opacity-50"
+                    className="px-3 py-1.5 bg-[#1E1E1E] text-xs font-semibold text-ink-500 hover:text-ink-950 rounded-lg border border-ink-200 transition-all disabled:opacity-50"
                   >
                     {testingConnection === 'mercadopago' ? 'Testando...' : 'Testar conexão'}
                   </button>
                   <button
                     onClick={() => setActiveModal('mercadopago')}
-                    className="px-4 py-1.5 bg-gold text-[#0A0A0A] text-xs font-bold rounded-lg hover:shadow-gold transition-all"
+                    className="px-4 py-1.5 bg-accent text-ink-950 text-xs font-bold rounded-lg hover:shadow-md transition-all"
                   >
                     Configurar
                   </button>
@@ -457,18 +457,18 @@ export default function IntegracoesPage() {
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <Mail className="h-6 w-6 text-gold" />
+                      <Mail className="h-6 w-6 text-green-700" />
                       <h2 className="text-base font-bold">SMTP E-mail</h2>
                     </div>
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                       smtpHost
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        ? 'bg-green-50 text-green-700 border-green-200'
                         : 'bg-neutral-800 text-neutral-400 border-neutral-700'
                     }`}>
                       {smtpHost ? 'Conectado' : 'Desconectado'}
                     </span>
                   </div>
-                  <p className="text-sm text-[#A0A0A0] mb-4">
+                  <p className="text-sm text-ink-500 mb-4">
                     Configuração de servidor SMTP próprio para envio de e-mails transacionais (pedido criado, pago, etc.).
                   </p>
                 </div>
@@ -476,13 +476,13 @@ export default function IntegracoesPage() {
                   <button
                     onClick={() => handleTestConnection('email')}
                     disabled={testingConnection !== null || !smtpHost}
-                    className="px-3 py-1.5 bg-[#1E1E1E] text-xs font-semibold text-[#A0A0A0] hover:text-[#F5F5F5] rounded-lg border border-[#2E2E2E] transition-all disabled:opacity-50"
+                    className="px-3 py-1.5 bg-[#1E1E1E] text-xs font-semibold text-ink-500 hover:text-ink-950 rounded-lg border border-ink-200 transition-all disabled:opacity-50"
                   >
                     {testingConnection === 'email' ? 'Testando...' : 'Testar conexão'}
                   </button>
                   <button
                     onClick={() => setActiveModal('email')}
-                    className="px-4 py-1.5 bg-gold text-[#0A0A0A] text-xs font-bold rounded-lg hover:shadow-gold transition-all"
+                    className="px-4 py-1.5 bg-accent text-ink-950 text-xs font-bold rounded-lg hover:shadow-md transition-all"
                   >
                     Configurar
                   </button>
@@ -494,25 +494,25 @@ export default function IntegracoesPage() {
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <Smartphone className="h-6 w-6 text-gold" />
+                      <Smartphone className="h-6 w-6 text-green-700" />
                       <h2 className="text-base font-bold">WhatsApp</h2>
                     </div>
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                       waEnabled && waNumber
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        ? 'bg-green-50 text-green-700 border-green-200'
                         : 'bg-neutral-800 text-neutral-400 border-neutral-700'
                     }`}>
                       {waEnabled && waNumber ? 'Conectado' : 'Desconectado'}
                     </span>
                   </div>
-                  <p className="text-sm text-[#A0A0A0] mb-4">
+                  <p className="text-sm text-ink-500 mb-4">
                     Notificações instantâneas no celular dos clientes sobre status de pedidos e carrinhos abandonados.
                   </p>
                 </div>
                 <div className="flex justify-end gap-2 mt-4">
                   <button
                     onClick={() => setActiveModal('whatsapp')}
-                    className="px-4 py-1.5 bg-gold text-[#0A0A0A] text-xs font-bold rounded-lg hover:shadow-gold transition-all"
+                    className="px-4 py-1.5 bg-accent text-ink-950 text-xs font-bold rounded-lg hover:shadow-md transition-all"
                   >
                     Configurar
                   </button>
@@ -522,54 +522,54 @@ export default function IntegracoesPage() {
 
             {/* Config Modals */}
             {activeModal === 'stripe' && (
-              <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" role="dialog">
-                <div className="bg-[#141414] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md shadow-2xl">
+              <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4" role="dialog">
+                <div className="bg-[#141414] border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
                   <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-lg font-bold text-gold">Configurar Stripe</h3>
-                    <button onClick={() => setActiveModal(null)} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+                    <h3 className="text-lg font-bold text-green-700">Configurar Stripe</h3>
+                    <button onClick={() => setActiveModal(null)} className="text-ink-500 hover:text-ink-950">
                       <X className="h-5 w-5" />
                     </button>
                   </div>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-semibold text-[#F5F5F5]">Habilitar Stripe</p>
-                        <p className="text-xs text-[#A0A0A0]">Processar pagamentos com cartão</p>
+                        <p className="text-sm font-semibold text-ink-950">Habilitar Stripe</p>
+                        <p className="text-xs text-ink-500">Processar pagamentos com cartão</p>
                       </div>
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" className="sr-only peer" checked={stripeEnabled} onChange={(e) => setStripeEnabled(e.target.checked)} />
-                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-[#2E2E2E]" />
+                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-accent peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-ink-200" />
                       </label>
                     </div>
                     <div>
-                      <label className="block text-xs text-[#A0A0A0] mb-1">Stripe Secret Key</label>
+                      <label className="block text-xs text-ink-500 mb-1">Stripe Secret Key</label>
                       <input
                         type="password"
                         value={stripeKey}
                         onChange={(e) => setStripeKey(e.target.value)}
                         placeholder="sk_live_..."
-                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                        className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm text-ink-950 focus:border-accent focus:outline-none font-mono"
                       />
                     </div>
-                    <div className="flex items-center justify-between border-t border-[#2E2E2E] pt-4">
+                    <div className="flex items-center justify-between border-t border-ink-200 pt-4">
                       <div>
-                        <p className="text-sm font-semibold text-[#F5F5F5]">Modo Simulação</p>
-                        <p className="text-xs text-[#A0A0A0]">Transações de teste fictícias</p>
+                        <p className="text-sm font-semibold text-ink-950">Modo Simulação</p>
+                        <p className="text-xs text-ink-500">Transações de teste fictícias</p>
                       </div>
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" className="sr-only peer" checked={stripeSim} onChange={(e) => setStripeSim(e.target.checked)} />
-                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-[#2E2E2E]" />
+                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-accent peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-ink-200" />
                       </label>
                     </div>
                   </div>
-                  <div className="flex justify-end gap-2 mt-6 border-t border-[#2E2E2E] pt-4">
-                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]">
+                  <div className="flex justify-end gap-2 mt-6 border-t border-ink-200 pt-4">
+                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950">
                       Cancelar
                     </button>
                     <button
                       onClick={handleSaveStripe}
                       disabled={saveSettings.isPending}
-                      className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all"
+                      className="px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold hover:shadow-md transition-all"
                     >
                       {saveSettings.isPending ? 'Salvando...' : 'Salvar'}
                     </button>
@@ -579,54 +579,54 @@ export default function IntegracoesPage() {
             )}
 
             {activeModal === 'mercadopago' && (
-              <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" role="dialog">
-                <div className="bg-[#141414] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md shadow-2xl">
+              <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4" role="dialog">
+                <div className="bg-[#141414] border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
                   <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-lg font-bold text-gold">Configurar Mercado Pago</h3>
-                    <button onClick={() => setActiveModal(null)} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+                    <h3 className="text-lg font-bold text-green-700">Configurar Mercado Pago</h3>
+                    <button onClick={() => setActiveModal(null)} className="text-ink-500 hover:text-ink-950">
                       <X className="h-5 w-5" />
                     </button>
                   </div>
                   <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-semibold text-[#F5F5F5]">Habilitar Mercado Pago</p>
-                        <p className="text-xs text-[#A0A0A0]">Processar Pix e boletos</p>
+                        <p className="text-sm font-semibold text-ink-950">Habilitar Mercado Pago</p>
+                        <p className="text-xs text-ink-500">Processar Pix e boletos</p>
                       </div>
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" className="sr-only peer" checked={mpEnabled} onChange={(e) => setMpEnabled(e.target.checked)} />
-                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-[#2E2E2E]" />
+                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-accent peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-ink-200" />
                       </label>
                     </div>
                     <div>
-                      <label className="block text-xs text-[#A0A0A0] mb-1">Access Token</label>
+                      <label className="block text-xs text-ink-500 mb-1">Access Token</label>
                       <input
                         type="password"
                         value={mpToken}
                         onChange={(e) => setMpToken(e.target.value)}
                         placeholder="APP_USR-..."
-                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                        className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm text-ink-950 focus:border-accent focus:outline-none font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-[#A0A0A0] mb-1">Public Key</label>
+                      <label className="block text-xs text-ink-500 mb-1">Public Key</label>
                       <input
                         type="text"
                         value={mpPublicKey}
                         onChange={(e) => setMpPublicKey(e.target.value)}
                         placeholder="APP_USR-..."
-                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                        className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm text-ink-950 focus:border-accent focus:outline-none font-mono"
                       />
                     </div>
-                    <div className="border-t border-[#2E2E2E] pt-3 mt-3">
-                      <p className="text-xs font-semibold text-gold mb-2">Dados Pix da Loja</p>
+                    <div className="border-t border-ink-200 pt-3 mt-3">
+                      <p className="text-xs font-semibold text-green-700 mb-2">Dados Pix da Loja</p>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-[10px] text-[#A0A0A0] mb-1">Tipo da Chave</label>
+                          <label className="block text-[10px] text-ink-500 mb-1">Tipo da Chave</label>
                           <select
                             value={mpPixKeyType}
                             onChange={(e) => setMpPixKeyType(e.target.value)}
-                            className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none"
+                            className="w-full bg-white border border-ink-200 rounded-lg px-2 py-2 text-xs text-ink-950 focus:border-accent focus:outline-none"
                           >
                             <option value="random">Aleatória</option>
                             <option value="cpf">CPF</option>
@@ -636,26 +636,26 @@ export default function IntegracoesPage() {
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[10px] text-[#A0A0A0] mb-1">Chave Pix</label>
+                          <label className="block text-[10px] text-ink-500 mb-1">Chave Pix</label>
                           <input
                             type="text"
                             value={mpPixKey}
                             onChange={(e) => setMpPixKey(e.target.value)}
                             placeholder="Sua chave Pix"
-                            className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                            className="w-full bg-white border border-ink-200 rounded-lg px-2 py-2 text-xs text-ink-950 focus:border-accent focus:outline-none font-mono"
                           />
                         </div>
                       </div>
                     </div>
                   </div>
-                  <div className="flex justify-end gap-2 mt-6 border-t border-[#2E2E2E] pt-4">
-                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]">
+                  <div className="flex justify-end gap-2 mt-6 border-t border-ink-200 pt-4">
+                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950">
                       Cancelar
                     </button>
                     <button
                       onClick={handleSaveMercadoPago}
                       disabled={saveSettings.isPending}
-                      className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all"
+                      className="px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold hover:shadow-md transition-all"
                     >
                       {saveSettings.isPending ? 'Salvando...' : 'Salvar'}
                     </button>
@@ -665,88 +665,88 @@ export default function IntegracoesPage() {
             )}
 
             {activeModal === 'email' && (
-              <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" role="dialog">
-                <div className="bg-[#141414] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md shadow-2xl">
+              <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4" role="dialog">
+                <div className="bg-[#141414] border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
                   <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-lg font-bold text-gold">Configurar SMTP E-mail</h3>
-                    <button onClick={() => setActiveModal(null)} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+                    <h3 className="text-lg font-bold text-green-700">Configurar SMTP E-mail</h3>
+                    <button onClick={() => setActiveModal(null)} className="text-ink-500 hover:text-ink-950">
                       <X className="h-5 w-5" />
                     </button>
                   </div>
                   <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
                     <div className="grid grid-cols-3 gap-2">
                       <div className="col-span-2">
-                        <label className="block text-xs text-[#A0A0A0] mb-1">Servidor SMTP</label>
+                        <label className="block text-xs text-ink-500 mb-1">Servidor SMTP</label>
                         <input
                           type="text"
                           value={smtpHost}
                           onChange={(e) => setSmtpHost(e.target.value)}
                           placeholder="smtp.exemplo.com"
-                          className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none"
+                          className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-xs text-ink-950 focus:border-accent focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-[#A0A0A0] mb-1">Porta</label>
+                        <label className="block text-xs text-ink-500 mb-1">Porta</label>
                         <input
                           type="number"
                           value={smtpPort}
                           onChange={(e) => setSmtpPort(e.target.value)}
                           placeholder="587"
-                          className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none"
+                          className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-xs text-ink-950 focus:border-accent focus:outline-none"
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs text-[#A0A0A0] mb-1">Usuário / E-mail</label>
+                      <label className="block text-xs text-ink-500 mb-1">Usuário / E-mail</label>
                       <input
                         type="text"
                         value={smtpUser}
                         onChange={(e) => setSmtpUser(e.target.value)}
                         placeholder="usuario@exemplo.com"
-                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                        className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-xs text-ink-950 focus:border-accent focus:outline-none font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-[#A0A0A0] mb-1">Senha</label>
+                      <label className="block text-xs text-ink-500 mb-1">Senha</label>
                       <input
                         type="password"
                         value={smtpPass}
                         onChange={(e) => setSmtpPass(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                        className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-xs text-ink-950 focus:border-accent focus:outline-none font-mono"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-2 border-t border-[#2E2E2E] pt-3 mt-3">
+                    <div className="grid grid-cols-2 gap-2 border-t border-ink-200 pt-3 mt-3">
                       <div>
-                        <label className="block text-xs text-[#A0A0A0] mb-1">E-mail Remetente</label>
+                        <label className="block text-xs text-ink-500 mb-1">E-mail Remetente</label>
                         <input
                           type="email"
                           value={smtpFromEmail}
                           onChange={(e) => setSmtpFromEmail(e.target.value)}
                           placeholder="no-reply@loja.com"
-                          className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none"
+                          className="w-full bg-white border border-ink-200 rounded-lg px-2 py-2 text-xs text-ink-950 focus:border-accent focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-[#A0A0A0] mb-1">Nome Remetente</label>
+                        <label className="block text-xs text-ink-500 mb-1">Nome Remetente</label>
                         <input
                           type="text"
                           value={smtpFromName}
                           onChange={(e) => setSmtpFromName(e.target.value)}
                           placeholder="Minha Loja"
-                          className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2 py-2 text-xs text-[#F5F5F5] focus:border-gold focus:outline-none"
+                          className="w-full bg-white border border-ink-200 rounded-lg px-2 py-2 text-xs text-ink-950 focus:border-accent focus:outline-none"
                         />
                       </div>
                     </div>
                   </div>
-                  <div className="flex justify-end gap-2 mt-6 border-t border-[#2E2E2E] pt-4">
-                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]">
+                  <div className="flex justify-end gap-2 mt-6 border-t border-ink-200 pt-4">
+                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950">
                       Cancelar
                     </button>
                     <button
                       onClick={handleSaveSmtp}
                       disabled={saveSettings.isPending}
-                      className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all"
+                      className="px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold hover:shadow-md transition-all"
                     >
                       {saveSettings.isPending ? 'Salvando...' : 'Salvar'}
                     </button>
@@ -756,45 +756,45 @@ export default function IntegracoesPage() {
             )}
 
             {activeModal === 'whatsapp' && (
-              <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" role="dialog">
-                <div className="bg-[#141414] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md shadow-2xl">
+              <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4" role="dialog">
+                <div className="bg-[#141414] border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
                   <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-lg font-bold text-gold">Configurar WhatsApp</h3>
-                    <button onClick={() => setActiveModal(null)} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+                    <h3 className="text-lg font-bold text-green-700">Configurar WhatsApp</h3>
+                    <button onClick={() => setActiveModal(null)} className="text-ink-500 hover:text-ink-950">
                       <X className="h-5 w-5" />
                     </button>
                   </div>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-semibold text-[#F5F5F5]">Habilitar WhatsApp</p>
-                        <p className="text-xs text-[#A0A0A0]">Disparar mensagens de carrinho e status</p>
+                        <p className="text-sm font-semibold text-ink-950">Habilitar WhatsApp</p>
+                        <p className="text-xs text-ink-500">Disparar mensagens de carrinho e status</p>
                       </div>
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" className="sr-only peer" checked={waEnabled} onChange={(e) => setWaEnabled(e.target.checked)} />
-                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-gold peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-[#2E2E2E]" />
+                        <div className="w-11 h-6 bg-[#2A2A2A] rounded-full peer peer-checked:bg-accent peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-[#0A0A0A] after:rounded-full after:h-5 after:w-5 after:transition-all border border-ink-200" />
                       </label>
                     </div>
                     <div>
-                      <label className="block text-xs text-[#A0A0A0] mb-1">Número de Telefone</label>
+                      <label className="block text-xs text-ink-500 mb-1">Número de Telefone</label>
                       <input
                         type="text"
                         value={waNumber}
                         onChange={(e) => setWaNumber(e.target.value)}
                         placeholder="5511999999999"
-                        className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm text-[#F5F5F5] focus:border-gold focus:outline-none font-mono"
+                        className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm text-ink-950 focus:border-accent focus:outline-none font-mono"
                       />
-                      <p className="text-[10px] text-[#A0A0A0] mt-1">Insira com código do país (DDI) e código de área (DDD). Ex: 5511999999999</p>
+                      <p className="text-[10px] text-ink-500 mt-1">Insira com código do país (DDI) e código de área (DDD). Ex: 5511999999999</p>
                     </div>
                   </div>
-                  <div className="flex justify-end gap-2 mt-6 border-t border-[#2E2E2E] pt-4">
-                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]">
+                  <div className="flex justify-end gap-2 mt-6 border-t border-ink-200 pt-4">
+                    <button onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950">
                       Cancelar
                     </button>
                     <button
                       onClick={handleSaveWhatsApp}
                       disabled={saveSettings.isPending}
-                      className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all"
+                      className="px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold hover:shadow-md transition-all"
                     >
                       {saveSettings.isPending ? 'Salvando...' : 'Salvar'}
                     </button>
@@ -810,7 +810,7 @@ export default function IntegracoesPage() {
             <div className="flex justify-end mb-4">
               <button
                 onClick={() => setShowWhForm(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold hover:shadow-md transition-all"
               >
                 <Plus className="h-4 w-4" /> Novo webhook
               </button>
@@ -819,15 +819,15 @@ export default function IntegracoesPage() {
             {showWhForm && (
               <div className="card-admin p-6 mb-4">
                 <h3 className="text-sm font-bold mb-4">Configurar novo webhook</h3>
-                <label className="block text-xs text-[#A0A0A0] mb-1">URL do endpoint</label>
+                <label className="block text-xs text-ink-500 mb-1">URL do endpoint</label>
                 <input
                   type="url"
                   value={whUrl}
                   onChange={(e) => setWhUrl(e.target.value)}
                   placeholder="https://exemplo.com/hook"
-                  className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm mb-4 focus:border-gold focus:outline-none"
+                  className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm mb-4 focus:border-accent focus:outline-none"
                 />
-                <label className="block text-xs text-[#A0A0A0] mb-2">Eventos</label>
+                <label className="block text-xs text-ink-500 mb-2">Eventos</label>
                 <div className="flex flex-wrap gap-2 mb-4">
                   {EVENT_OPTIONS.map((ev) => {
                     const active = whEvents.has(ev);
@@ -843,8 +843,8 @@ export default function IntegracoesPage() {
                         }}
                         className={`px-2 py-1 rounded-md text-xs font-mono border transition-all ${
                           active
-                            ? 'bg-gold text-[#0A0A0A] border-gold'
-                            : 'bg-[#1A1A1A] text-[#A0A0A0] border-[#2E2E2E]'
+                            ? 'bg-accent text-ink-950 border-accent'
+                            : 'bg-white text-ink-500 border-ink-200'
                         }`}
                       >
                         {ev}
@@ -855,14 +855,14 @@ export default function IntegracoesPage() {
                 <div className="flex justify-end gap-2">
                   <button
                     onClick={() => setShowWhForm(false)}
-                    className="px-3 py-1.5 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]"
+                    className="px-3 py-1.5 text-sm text-ink-500 hover:text-ink-950"
                   >
                     Cancelar
                   </button>
                   <button
                     onClick={submitWebhook}
                     disabled={createWebhook.isPending}
-                    className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold disabled:opacity-50"
+                    className="px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold disabled:opacity-50"
                   >
                     {createWebhook.isPending ? 'Criando…' : 'Criar'}
                   </button>
@@ -881,20 +881,20 @@ export default function IntegracoesPage() {
               </div>
             ) : webhooksQuery.isError ? (
               <div className="card-admin p-8 text-center">
-                <p className="text-sm text-red-400 mb-3">
+                <p className="text-sm text-[var(--danger)] mb-3">
                   {webhooksQuery.error?.message || 'Erro ao carregar webhooks'}
                 </p>
                 <button
                   onClick={() => webhooksQuery.refetch()}
-                  className="px-3 py-1.5 text-xs bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg hover:border-gold"
+                  className="px-3 py-1.5 text-xs bg-white border border-ink-200 rounded-lg hover:border-accent"
                 >
                   Tentar novamente
                 </button>
               </div>
             ) : webhooks.length === 0 ? (
               <div className="card-admin p-12 text-center">
-                <WebhookIcon className="h-10 w-10 mx-auto mb-3 text-[#A0A0A0]" />
-                <p className="text-[#A0A0A0] text-sm">Nenhum webhook configurado</p>
+                <WebhookIcon className="h-10 w-10 mx-auto mb-3 text-ink-500" />
+                <p className="text-ink-500 text-sm">Nenhum webhook configurado</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -903,7 +903,7 @@ export default function IntegracoesPage() {
                     <div className="flex items-center justify-between gap-3 mb-3">
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-mono truncate">{w.url}</p>
-                        <p className="text-xs text-[#A0A0A0] mt-1">
+                        <p className="text-xs text-ink-500 mt-1">
                           Criado{' '}
                           {w.created_at
                             ? new Date(w.created_at).toLocaleDateString('pt-BR')
@@ -917,7 +917,7 @@ export default function IntegracoesPage() {
                         }
                         className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold ${
                           w.is_active
-                            ? 'bg-emerald-500/10 text-emerald-400'
+                            ? 'bg-green-50 text-green-700'
                             : 'bg-gray-500/10 text-gray-400'
                         }`}
                       >
@@ -932,7 +932,7 @@ export default function IntegracoesPage() {
                         onClick={() => testWebhook.mutate(w.id)}
                         disabled={testWebhook.isPending}
                         title="Disparar payload de teste"
-                        className="text-[#A0A0A0] hover:text-gold p-1 disabled:opacity-50"
+                        className="text-ink-500 hover:text-green-700 p-1 disabled:opacity-50"
                       >
                         <Send className="h-4 w-4" />
                       </button>
@@ -940,7 +940,7 @@ export default function IntegracoesPage() {
                         onClick={() =>
                           setConfirmDelete({ type: 'webhook', id: w.id, label: w.url })
                         }
-                        className="text-red-400 hover:text-red-300 p-1"
+                        className="text-[var(--danger)] hover:text-[var(--danger)] p-1"
                         aria-label="Excluir webhook"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -950,7 +950,7 @@ export default function IntegracoesPage() {
                       {w.events.map((ev) => (
                         <span
                           key={ev}
-                          className="px-2 py-0.5 rounded-md text-xs font-mono bg-[#1A1A1A] border border-[#2E2E2E] text-[#A0A0A0]"
+                          className="px-2 py-0.5 rounded-md text-xs font-mono bg-white border border-ink-200 text-ink-500"
                         >
                           {ev}
                         </span>
@@ -968,7 +968,7 @@ export default function IntegracoesPage() {
             <div className="flex justify-end mb-4">
               <button
                 onClick={() => setShowKeyForm(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold hover:shadow-md transition-all"
               >
                 <Plus className="h-4 w-4" /> Nova chave
               </button>
@@ -977,7 +977,7 @@ export default function IntegracoesPage() {
             {showKeyForm && (
               <div className="card-admin p-6 mb-4">
                 <h3 className="text-sm font-bold mb-4">Gerar nova API Key</h3>
-                <label className="block text-xs text-[#A0A0A0] mb-1">
+                <label className="block text-xs text-ink-500 mb-1">
                   Nome (identificação)
                 </label>
                 <input
@@ -985,19 +985,19 @@ export default function IntegracoesPage() {
                   value={keyName}
                   onChange={(e) => setKeyName(e.target.value)}
                   placeholder="Ex: Integração Mercado Livre"
-                  className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm mb-4 focus:border-gold focus:outline-none"
+                  className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm mb-4 focus:border-accent focus:outline-none"
                 />
                 <div className="flex justify-end gap-2">
                   <button
                     onClick={() => setShowKeyForm(false)}
-                    className="px-3 py-1.5 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]"
+                    className="px-3 py-1.5 text-sm text-ink-500 hover:text-ink-950"
                   >
                     Cancelar
                   </button>
                   <button
                     onClick={submitKey}
                     disabled={createApiKey.isPending}
-                    className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold disabled:opacity-50"
+                    className="px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold disabled:opacity-50"
                   >
                     {createApiKey.isPending ? 'Gerando…' : 'Gerar chave'}
                   </button>
@@ -1016,20 +1016,20 @@ export default function IntegracoesPage() {
               </div>
             ) : keysQuery.isError ? (
               <div className="card-admin p-8 text-center">
-                <p className="text-sm text-red-400 mb-3">
+                <p className="text-sm text-[var(--danger)] mb-3">
                   {keysQuery.error?.message || 'Erro ao carregar chaves'}
                 </p>
                 <button
                   onClick={() => keysQuery.refetch()}
-                  className="px-3 py-1.5 text-xs bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg hover:border-gold"
+                  className="px-3 py-1.5 text-xs bg-white border border-ink-200 rounded-lg hover:border-accent"
                 >
                   Tentar novamente
                 </button>
               </div>
             ) : keys.length === 0 ? (
               <div className="card-admin p-12 text-center">
-                <Key className="h-10 w-10 mx-auto mb-3 text-[#A0A0A0]" />
-                <p className="text-[#A0A0A0] text-sm">Nenhuma chave criada</p>
+                <Key className="h-10 w-10 mx-auto mb-3 text-ink-500" />
+                <p className="text-ink-500 text-sm">Nenhuma chave criada</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -1038,7 +1038,7 @@ export default function IntegracoesPage() {
                     <div className="flex items-center justify-between gap-3 mb-2">
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold">{k.name}</p>
-                        <p className="text-xs text-[#A0A0A0] mt-1">
+                        <p className="text-xs text-ink-500 mt-1">
                           Criada{' '}
                           {k.created_at
                             ? new Date(k.created_at).toLocaleDateString('pt-BR')
@@ -1049,17 +1049,17 @@ export default function IntegracoesPage() {
                         onClick={() =>
                           setConfirmDelete({ type: 'key', id: k.id, label: k.name })
                         }
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold bg-red-500/10 text-red-400 hover:bg-red-500/20"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold bg-[var(--danger-tint)] text-[var(--danger)] hover:bg-red-500/20"
                       >
                         <Trash2 className="h-3 w-3" /> Revogar
                       </button>
                     </div>
-                    <div className="flex items-center gap-2 bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2">
-                      <code className="text-xs font-mono text-gold flex-1 truncate">
+                    <div className="flex items-center gap-2 bg-white border border-ink-200 rounded-lg px-3 py-2">
+                      <code className="text-xs font-mono text-green-700 flex-1 truncate">
                         {k.key_prefix}
                         {'•'.repeat(20)}
                       </code>
-                      <span className="text-[10px] uppercase tracking-wide text-[#A0A0A0]">
+                      <span className="text-[10px] uppercase tracking-wide text-ink-500">
                         {k.is_active ? 'ativa' : 'inativa'}
                       </span>
                     </div>
@@ -1072,23 +1072,23 @@ export default function IntegracoesPage() {
 
         {revealedSecret && (
           <div
-            className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4"
+            className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4"
             role="dialog"
             aria-modal="true"
             data-testid="reveal-secret-modal"
           >
-            <div className="bg-[#1A1A1A] border border-gold/40 rounded-xl p-6 w-full max-w-lg">
-              <h3 className="text-base font-bold mb-2 text-gold">{revealedSecret.label}</h3>
-              <p className="text-xs text-[#A0A0A0] mb-4">
+            <div className="bg-white border border-accent/40 rounded-xl p-6 w-full max-w-lg">
+              <h3 className="text-base font-bold mb-2 text-green-700">{revealedSecret.label}</h3>
+              <p className="text-xs text-ink-500 mb-4">
                 Esta chave aparece apenas uma vez. Copie e guarde em local seguro.
               </p>
-              <div className="flex items-center gap-2 bg-[#0A0A0A] border border-[#2E2E2E] rounded-lg px-3 py-3 mb-4">
-                <code className="text-xs font-mono text-gold flex-1 break-all">
+              <div className="flex items-center gap-2 bg-[#0A0A0A] border border-ink-200 rounded-lg px-3 py-3 mb-4">
+                <code className="text-xs font-mono text-green-700 flex-1 break-all">
                   {revealedSecret.value}
                 </code>
                 <button
                   onClick={() => copy(revealedSecret.value)}
-                  className="text-[#A0A0A0] hover:text-gold p-1"
+                  className="text-ink-500 hover:text-green-700 p-1"
                   aria-label="Copiar"
                 >
                   <Copy className="h-4 w-4" />
@@ -1097,7 +1097,7 @@ export default function IntegracoesPage() {
               <div className="flex justify-end">
                 <button
                   onClick={() => setRevealedSecret(null)}
-                  className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold"
+                  className="px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold"
                 >
                   Já copiei
                 </button>

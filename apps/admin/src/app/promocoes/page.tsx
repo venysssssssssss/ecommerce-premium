@@ -187,18 +187,18 @@ export default function PromocoesPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Promoções</h1>
-          <p className="text-premium-muted text-sm">{total} promoções</p>
+          <p className="text-ink-500 text-sm">{total} promoções</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={() => { setShowFlashPix(true); setFlashResult(null); setError(''); }}
-            className="inline-flex items-center gap-2 border border-gold/40 text-gold px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gold/10 transition-all"
+            className="inline-flex items-center gap-2 border border-accent/40 text-green-700 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-green-50 transition-all"
           >
             <Zap className="h-4 w-4" /> Pix Relâmpago
           </button>
           <button
             onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
-            className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
+            className="inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-md transition-all"
           >
             <Plus className="h-4 w-4" /> Nova Promoção
           </button>
@@ -207,7 +207,7 @@ export default function PromocoesPage() {
 
       {/* Search */}
       <div className="relative max-w-xs mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-premium-muted" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
         <input
           placeholder="Buscar promoções..."
           className="input-admin pl-10 w-full"
@@ -218,32 +218,32 @@ export default function PromocoesPage() {
 
       {/* Flash Pix Modal */}
       {showFlashPix && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setShowFlashPix(false)}>
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setShowFlashPix(false)}>
           <div className="card-admin p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-bold mb-2 flex items-center gap-2"><Zap className="h-5 w-5 text-gold" /> Campanha Pix Relâmpago</h2>
-            <p className="text-sm text-premium-muted mb-4">Escolha produtos, desconto e duração. A campanha gera link e mensagem WhatsApp.</p>
-            {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-lg mb-4">{error}</div>}
+            <h2 className="text-lg font-bold mb-2 flex items-center gap-2"><Zap className="h-5 w-5 text-green-700" /> Campanha Pix Relâmpago</h2>
+            <p className="text-sm text-ink-500 mb-4">Escolha produtos, desconto e duração. A campanha gera link e mensagem WhatsApp.</p>
+            {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
             <form
               onSubmit={(e) => { e.preventDefault(); setError(''); setFlashResult(null); flashPixMutation.mutate(flashForm); }}
               className="space-y-4"
             >
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Nome</label>
+                <label className="block text-sm text-ink-500 mb-1">Nome</label>
                 <input className="input-admin w-full" value={flashForm.name} onChange={e => setFlashForm({ ...flashForm, name: e.target.value })} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Desconto Pix (%)</label>
+                  <label className="block text-sm text-ink-500 mb-1">Desconto Pix (%)</label>
                   <input className="input-admin w-full" type="number" min={1} max={90} value={flashForm.discount_percent} onChange={e => setFlashForm({ ...flashForm, discount_percent: Number(e.target.value) })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Duração (horas)</label>
+                  <label className="block text-sm text-ink-500 mb-1">Duração (horas)</label>
                   <input className="input-admin w-full" type="number" min={1} max={168} value={flashForm.duration_hours} onChange={e => setFlashForm({ ...flashForm, duration_hours: Number(e.target.value) })} />
                 </div>
               </div>
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Produtos ({flashForm.product_ids.length})</label>
-                <div className="max-h-48 overflow-y-auto border border-border rounded-lg p-2 space-y-1 bg-surface">
+                <label className="block text-sm text-ink-500 mb-1">Produtos ({flashForm.product_ids.length})</label>
+                <div className="max-h-48 overflow-y-auto border border-ink-200 rounded-lg p-2 space-y-1 bg-white">
                   {products.slice(0, 80).map(p => (
                     <label key={p.id} className="flex items-center gap-2 text-sm p-1 hover:bg-background rounded cursor-pointer">
                       <input
@@ -254,19 +254,19 @@ export default function PromocoesPage() {
                       {p.name}
                     </label>
                   ))}
-                  {products.length === 0 && <p className="text-sm text-premium-muted p-2">Carregando produtos...</p>}
+                  {products.length === 0 && <p className="text-sm text-ink-500 p-2">Carregando produtos...</p>}
                 </div>
               </div>
               {flashResult && (
-                <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 space-y-2">
-                  <p className="text-sm text-green-400 font-semibold">Campanha criada.</p>
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3 space-y-2">
+                  <p className="text-sm text-green-700 font-semibold">Campanha criada.</p>
                   <input className="input-admin w-full text-xs" readOnly value={flashResult.campaign_link} />
                   <textarea className="input-admin w-full h-24 text-xs" readOnly value={flashResult.whatsapp_message} />
                 </div>
               )}
               <div className="flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => setShowFlashPix(false)} className="btn-outline px-4 py-2 rounded-lg text-sm">Fechar</button>
-                <button type="submit" disabled={flashPixMutation.isPending || flashForm.product_ids.length === 0} className="bg-gold text-surface-black px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50">
+                <button type="submit" disabled={flashPixMutation.isPending || flashForm.product_ids.length === 0} className="bg-accent text-ink-950 px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50">
                   {flashPixMutation.isPending ? 'Criando...' : 'Criar campanha'}
                 </button>
               </div>
@@ -277,19 +277,19 @@ export default function PromocoesPage() {
 
       {/* Create/Edit Modal */}
       {(showCreate || editing) && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
           <div className="card-admin p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Promoção' : 'Nova Promoção'}</h2>
-            {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-lg mb-4">{error}</div>}
+            {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Nome *</label>
+                  <label className="block text-sm text-ink-500 mb-1">Nome *</label>
                   <input className="input-admin w-full" value={form.name}
                     onChange={e => setForm({ ...form, name: e.target.value, coupon_code: form.coupon_code || e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '').toUpperCase().substring(0, 20) })} required />
                 </div>
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Tipo</label>
+                  <label className="block text-sm text-ink-500 mb-1">Tipo</label>
                   <select className="input-admin w-full" value={form.type}
                     onChange={e => setForm({ ...form, type: e.target.value })}>
                     <option value="percentage_discount">Desconto Percentual</option>
@@ -299,117 +299,117 @@ export default function PromocoesPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Valor do Desconto</label>
+                  <label className="block text-sm text-ink-500 mb-1">Valor do Desconto</label>
                   <input className="input-admin w-full" type="number" step="0.01" value={form.discount_value}
                     onChange={e => setForm({ ...form, discount_value: Number(e.target.value) })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Cupom (código)</label>
+                  <label className="block text-sm text-ink-500 mb-1">Cupom (código)</label>
                   <input className="input-admin w-full" value={form.coupon_code}
                     onChange={e => setForm({ ...form, coupon_code: e.target.value.toUpperCase() })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Início</label>
+                  <label className="block text-sm text-ink-500 mb-1">Início</label>
                   <input className="input-admin w-full" type="datetime-local" value={form.starts_at}
                     onChange={e => setForm({ ...form, starts_at: e.target.value })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Fim</label>
+                  <label className="block text-sm text-ink-500 mb-1">Fim</label>
                   <input className="input-admin w-full" type="datetime-local" value={form.ends_at}
                     onChange={e => setForm({ ...form, ends_at: e.target.value })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Valor Mínimo do Carrinho</label>
+                  <label className="block text-sm text-ink-500 mb-1">Valor Mínimo do Carrinho</label>
                   <input className="input-admin w-full" type="number" step="0.01" value={form.min_cart_total}
                     onChange={e => setForm({ ...form, min_cart_total: Number(e.target.value) })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Limite de Uso Total</label>
+                  <label className="block text-sm text-ink-500 mb-1">Limite de Uso Total</label>
                   <input className="input-admin w-full" type="number" value={form.usage_limit_total}
                     onChange={e => setForm({ ...form, usage_limit_total: parseInt(e.target.value) || 0 })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Prioridade</label>
+                  <label className="block text-sm text-ink-500 mb-1">Prioridade</label>
                   <input className="input-admin w-full" type="number" value={form.priority}
                     onChange={e => setForm({ ...form, priority: parseInt(e.target.value) || 0 })} />
                 </div>
               </div>
 
               {/* Eligibility multi-selects */}
-              <div className="space-y-3 pt-2 border-t border-border">
+              <div className="space-y-3 pt-2 border-t border-ink-200">
                 <p className="text-sm font-medium">Elegibilidade</p>
 
                 <div>
-                  <label className="block text-xs text-premium-muted mb-1">Produtos Elegíveis ({form.eligible_product_ids.length} selecionados)</label>
-                  <div className="max-h-32 overflow-y-auto border border-border rounded-lg p-2 space-y-1 bg-surface">
+                  <label className="block text-xs text-ink-500 mb-1">Produtos Elegíveis ({form.eligible_product_ids.length} selecionados)</label>
+                  <div className="max-h-32 overflow-y-auto border border-ink-200 rounded-lg p-2 space-y-1 bg-white">
                     {products.slice(0, 50).map(p => (
-                      <label key={p.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-white py-0.5">
+                      <label key={p.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-ink-950 py-0.5">
                         <input
                           type="checkbox"
-                          className="accent-gold rounded"
+                          className="accent-green-500 rounded"
                           checked={form.eligible_product_ids.includes(p.id)}
                           onChange={() => setForm({ ...form, eligible_product_ids: toggleArrayItem(form.eligible_product_ids, p.id) })}
                         />
                         {p.name}
                       </label>
                     ))}
-                    {products.length === 0 && <p className="text-xs text-premium-muted p-2">Carregando...</p>}
+                    {products.length === 0 && <p className="text-xs text-ink-500 p-2">Carregando...</p>}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs text-premium-muted mb-1">Categorias Elegíveis ({form.eligible_category_ids.length} selecionadas)</label>
-                  <div className="max-h-24 overflow-y-auto border border-border rounded-lg p-2 space-y-1 bg-surface">
+                  <label className="block text-xs text-ink-500 mb-1">Categorias Elegíveis ({form.eligible_category_ids.length} selecionadas)</label>
+                  <div className="max-h-24 overflow-y-auto border border-ink-200 rounded-lg p-2 space-y-1 bg-white">
                     {categories.map(c => (
-                      <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-white py-0.5">
+                      <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-ink-950 py-0.5">
                         <input
                           type="checkbox"
-                          className="accent-gold rounded"
+                          className="accent-green-500 rounded"
                           checked={form.eligible_category_ids.includes(c.id)}
                           onChange={() => setForm({ ...form, eligible_category_ids: toggleArrayItem(form.eligible_category_ids, c.id) })}
                         />
                         {c.name}
                       </label>
                     ))}
-                    {categories.length === 0 && <p className="text-xs text-premium-muted p-2">Carregando...</p>}
+                    {categories.length === 0 && <p className="text-xs text-ink-500 p-2">Carregando...</p>}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs text-premium-muted mb-1">Marcas Elegíveis ({form.eligible_brand_ids.length} selecionadas)</label>
-                  <div className="max-h-24 overflow-y-auto border border-border rounded-lg p-2 space-y-1 bg-surface">
+                  <label className="block text-xs text-ink-500 mb-1">Marcas Elegíveis ({form.eligible_brand_ids.length} selecionadas)</label>
+                  <div className="max-h-24 overflow-y-auto border border-ink-200 rounded-lg p-2 space-y-1 bg-white">
                     {brands.map(b => (
-                      <label key={b.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-white py-0.5">
+                      <label key={b.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-ink-950 py-0.5">
                         <input
                           type="checkbox"
-                          className="accent-gold rounded"
+                          className="accent-green-500 rounded"
                           checked={form.eligible_brand_ids.includes(b.id)}
                           onChange={() => setForm({ ...form, eligible_brand_ids: toggleArrayItem(form.eligible_brand_ids, b.id) })}
                         />
                         {b.name}
                       </label>
                     ))}
-                    {brands.length === 0 && <p className="text-xs text-premium-muted p-2">Carregando...</p>}
+                    {brands.length === 0 && <p className="text-xs text-ink-500 p-2">Carregando...</p>}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-6">
-                <label className="flex items-center gap-2 text-sm text-premium-muted">
-                  <input type="checkbox" className="accent-gold" checked={form.is_active}
+                <label className="flex items-center gap-2 text-sm text-ink-500">
+                  <input type="checkbox" className="accent-green-500" checked={form.is_active}
                     onChange={e => setForm({ ...form, is_active: e.target.checked })} /> Ativo
                 </label>
-                <label className="flex items-center gap-2 text-sm text-premium-muted">
-                  <input type="checkbox" className="accent-gold" checked={form.stackable}
+                <label className="flex items-center gap-2 text-sm text-ink-500">
+                  <input type="checkbox" className="accent-green-500" checked={form.stackable}
                     onChange={e => setForm({ ...form, stackable: e.target.checked })} /> Acumulável
                 </label>
-                <button type="button" onClick={() => calculatePreview()} className="text-sm text-gold hover:underline flex items-center gap-1">
+                <button type="button" onClick={() => calculatePreview()} className="text-sm text-green-700 hover:underline flex items-center gap-1">
                   <Eye className="h-3.5 w-3.5" /> Preview
                 </button>
               </div>
               <div className="flex gap-3 justify-end">
                 <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
-                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-gold px-4 py-2 rounded-lg text-sm">
+                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-primary px-4 py-2 rounded-lg text-sm">
                   {editing ? 'Salvar' : 'Criar'}
                 </button>
               </div>
@@ -420,20 +420,20 @@ export default function PromocoesPage() {
 
       {/* Preview Modal */}
       {preview && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setPreview(null)}>
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setPreview(null)}>
           <div className="card-admin p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">Simulação de Desconto</h2>
             <div className="space-y-2 mb-4">
-              <label className="block text-sm text-premium-muted">Valor do Carrinho (R$)</label>
+              <label className="block text-sm text-ink-500">Valor do Carrinho (R$)</label>
               <input type="number" value={previewSubtotal} onChange={e => setPreviewSubtotal(Number(e.target.value))} className="input-admin w-full" />
-              <button onClick={() => calculatePreview()} className="text-xs text-gold hover:underline">Recalcular</button>
+              <button onClick={() => calculatePreview()} className="text-xs text-green-700 hover:underline">Recalcular</button>
             </div>
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-premium-muted">Subtotal</span><span>R$ {preview.subtotal.toFixed(2)}</span></div>
-              <div className="flex justify-between"><span className="text-premium-muted">Desconto</span><span className="text-green-400">- R$ {preview.discount.toFixed(2)}</span></div>
-              <div className="flex justify-between font-bold text-base pt-2 border-t border-border"><span>Total</span><span className="text-gold">R$ {preview.final.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span className="text-ink-500">Subtotal</span><span>R$ {preview.subtotal.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span className="text-ink-500">Desconto</span><span className="text-green-700">- R$ {preview.discount.toFixed(2)}</span></div>
+              <div className="flex justify-between font-bold text-base pt-2 border-t border-ink-200"><span>Total</span><span className="text-green-700">R$ {preview.final.toFixed(2)}</span></div>
             </div>
-            {preview.label && <p className="text-xs text-yellow-400 mt-3">{preview.label}</p>}
+            {preview.label && <p className="text-xs text-[#A66A00] mt-3">{preview.label}</p>}
             <button onClick={() => setPreview(null)} className="btn-outline w-full mt-4 text-sm">Fechar</button>
           </div>
         </div>
@@ -444,45 +444,45 @@ export default function PromocoesPage() {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-border text-left">
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Nome</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Tipo</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Cupom</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Desconto</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Usos</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Status</th>
-                <th className="px-4 py-3 text-xs font-medium text-premium-muted uppercase">Ações</th>
+              <tr className="border-b border-ink-200 text-left">
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Nome</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Tipo</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Cupom</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Desconto</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Usos</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Status</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Ações</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 Array.from({ length: 4 }).map((_, i) => (
-                  <tr key={i} className="border-b border-border animate-pulse">
+                  <tr key={i} className="border-b border-ink-200 animate-pulse">
                     {Array.from({ length: 7 }).map((_, j) => (
-                      <td key={j} className="px-4 py-4"><div className="h-4 bg-surface rounded w-16" /></td>
+                      <td key={j} className="px-4 py-4"><div className="h-4 bg-white rounded w-16" /></td>
                     ))}
                   </tr>
                 ))
               ) : promotions.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-premium-muted">
+                  <td colSpan={7} className="px-4 py-12 text-center text-ink-500">
                     <Tag className="h-8 w-8 mx-auto mb-2 opacity-50" /> Nenhuma promoção cadastrada
                   </td>
                 </tr>
               ) : (
                 promotions.map(p => (
-                  <tr key={p.id} className="border-b border-border hover:bg-surface/50 transition-colors">
+                  <tr key={p.id} className="border-b border-ink-200 hover:bg-ink-50 transition-colors">
                     <td className="px-4 py-3">
                       <p className="font-medium">{p.name}</p>
-                      <p className="text-xs text-premium-muted">{p.description}</p>
+                      <p className="text-xs text-ink-500">{p.description}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-gold/10 text-gold border border-gold/20">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">
                         {typeLabels[p.type] || p.type}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <code className="text-sm font-mono text-gold">{p.coupon_code || '-'}</code>
+                      <code className="text-sm font-mono text-green-700">{p.coupon_code || '-'}</code>
                     </td>
                     <td className="px-4 py-3 text-sm">
                       {p.type === 'percentage_discount' ? `${p.discount_value}%` : `R$ ${p.discount_value.toFixed(2)}`}
@@ -491,15 +491,15 @@ export default function PromocoesPage() {
                       {p.usage_count}{p.usage_limit_total > 0 ? ` / ${p.usage_limit_total}` : ''}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${p.is_active ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${p.is_active ? 'bg-green-50 text-green-700' : 'bg-[var(--danger-tint)] text-[var(--danger)]'}`}>
                         {p.is_active ? 'Ativo' : 'Inativo'}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
-                        <button onClick={() => startEdit(p)} className="p-1.5 text-premium-muted hover:text-gold" title="Editar"><Pencil className="h-4 w-4" /></button>
-                        <button onClick={() => { if (confirm('Excluir promoção?')) deleteMutation.mutate(p.id); }} className="p-1.5 text-premium-muted hover:text-red-400" title="Excluir"><Trash2 className="h-4 w-4" /></button>
-                        <button onClick={() => { calculatePreview(p); }} className="p-1.5 text-premium-muted hover:text-gold" title="Preview"><Eye className="h-4 w-4" /></button>
+                        <button onClick={() => startEdit(p)} className="p-1.5 text-ink-500 hover:text-green-700" title="Editar"><Pencil className="h-4 w-4" /></button>
+                        <button onClick={() => { if (confirm('Excluir promoção?')) deleteMutation.mutate(p.id); }} className="p-1.5 text-ink-500 hover:text-[var(--danger)]" title="Excluir"><Trash2 className="h-4 w-4" /></button>
+                        <button onClick={() => { calculatePreview(p); }} className="p-1.5 text-ink-500 hover:text-green-700" title="Preview"><Eye className="h-4 w-4" /></button>
                       </div>
                     </td>
                   </tr>
@@ -509,13 +509,13 @@ export default function PromocoesPage() {
           </table>
         </div>
         {pages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
-            <span className="text-xs text-premium-muted">Página {page} de {pages}</span>
+          <div className="flex items-center justify-between px-4 py-3 border-t border-ink-200">
+            <span className="text-xs text-ink-500">Página {page} de {pages}</span>
             <div className="flex gap-1">
-              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded text-premium-muted hover:text-white disabled:opacity-30">
+              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30">
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-1.5 rounded text-premium-muted hover:text-white disabled:opacity-30">
+              <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30">
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>

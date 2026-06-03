@@ -48,7 +48,7 @@ export function OrderKanban({
               <h3 className="text-sm font-semibold flex items-center gap-2">
                 {col.icon} {col.label}
               </h3>
-              <span className="text-xs bg-surface px-2 py-0.5 rounded-full text-premium-muted">
+              <span className="text-xs bg-white px-2 py-0.5 rounded-full text-ink-500">
                 {ordersByStatus[col.key]?.length || 0}
               </span>
             </div>
@@ -56,7 +56,7 @@ export function OrderKanban({
               {ordersByStatus[col.key]?.map((order) => (
                 <div
                   key={order.id}
-                  className="card-admin p-4 cursor-pointer hover:border-gold/30 transition-all"
+                  className="card-admin p-4 cursor-pointer hover:border-green-300 transition-all"
                   onClick={() => onSelectOrder(order)}
                   role="button"
                   tabIndex={0}
@@ -64,19 +64,19 @@ export function OrderKanban({
                   onKeyDown={(e) => { if (e.key === 'Enter') onSelectOrder(order); }}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-xs text-gold">{order.order_number}</span>
-                    <span className="text-xs text-premium-muted">
+                    <span className="font-mono text-xs text-green-700">{order.order_number}</span>
+                    <span className="text-xs text-ink-500">
                       {new Date(order.created_at).toLocaleDateString('pt-BR')}
                     </span>
                   </div>
                   <p className="text-sm font-medium truncate">{order.customer_name}</p>
-                  <p className="text-xs text-premium-muted mb-2">{order.customer_email}</p>
+                  <p className="text-xs text-ink-500 mb-2">{order.customer_email}</p>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-gold">{formatCurrency(order.total)}</span>
-                    <span className="text-xs text-premium-muted">{order.items_count} itens</span>
+                    <span className="text-sm font-semibold text-green-700">{formatCurrency(order.total)}</span>
+                    <span className="text-xs text-ink-500">{order.items_count} itens</span>
                   </div>
                   {getNextStatuses(order.status).length > 0 && (
-                    <div className="flex gap-1 mt-3 pt-3 border-t border-border flex-wrap">
+                    <div className="flex gap-1 mt-3 pt-3 border-t border-ink-200 flex-wrap">
                       {getNextStatuses(order.status).map((next) => (
                         <button
                           key={next}
@@ -84,7 +84,7 @@ export function OrderKanban({
                             e.stopPropagation();
                             onStatusChange(order.id, next);
                           }}
-                          className="text-xs px-2 py-1 rounded bg-surface hover:bg-gold/10 hover:text-gold transition-colors flex items-center gap-1"
+                          className="text-xs px-2 py-1 rounded bg-white hover:bg-green-50 hover:text-green-700 transition-colors flex items-center gap-1"
                           aria-label={`Mover para ${statusLabels[next] || next}`}
                         >
                           <ArrowRight className="h-3 w-3" /> {statusLabels[next] || next}

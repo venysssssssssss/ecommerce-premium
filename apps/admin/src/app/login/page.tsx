@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { loginFormSchema } from '@/lib/validations';
 import { Eye, EyeOff, Loader2, LogIn, ShieldAlert, Clock } from 'lucide-react';
 import { FastShoppingBrand } from '@fastshopping/ui';
+import { Logo } from '@/components/brand/Logo';
 
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuth();
@@ -22,7 +23,10 @@ export default function LoginPage() {
 
   const isLocked = lockUntil !== null && Date.now() < lockUntil;
 
-  // Countdown timer
+  useEffect(() => {
+    if (isAuthenticated) router.push('/');
+  }, [isAuthenticated, router]);
+
   useEffect(() => {
     if (!lockUntil) return;
     const interval = setInterval(() => {
@@ -36,11 +40,6 @@ export default function LoginPage() {
     }, 100);
     return () => clearInterval(interval);
   }, [lockUntil]);
-
-  if (isAuthenticated) {
-    router.push('/');
-    return null;
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -67,7 +66,7 @@ export default function LoginPage() {
       const newCount = failCount + 1;
       setFailCount(newCount);
       if (newCount >= 5) {
-        setLockUntil(Date.now() + 30_000); // 30s lockout
+        setLockUntil(Date.now() + 30_000);
         setCountdown(30);
         setError('Conta bloqueada temporariamente. Aguarde o timer abaixo.');
       } else {
@@ -78,143 +77,142 @@ export default function LoginPage() {
     }
   }
 
+  if (isAuthenticated) return null;
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-4">
-      {/* Background pattern */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.15),transparent_70%)]" />
+    <div className="min-h-screen bg-white text-ink-950">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-10%,rgba(0,229,153,0.16),transparent_42%),linear-gradient(180deg,var(--white)_0%,var(--ink-50)_100%)]" />
 
-      <div className="relative w-full max-w-md">
-        {/* Brand */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#6C5CE7] shadow-lg shadow-[#6C5CE7]/20 mb-4 text-3xl">
-            {FastShoppingBrand.logoIcon}
+      <main className="relative flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="w-full max-w-[456px]">
+          <div className="mb-8 text-center">
+            <div className="mb-5 inline-flex rounded-[28px] border border-ink-200 bg-white px-5 py-4 shadow-md">
+              <Logo size="lg" />
+            </div>
+            <p className="eyebrow">Painel Administrativo</p>
+            <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-[-0.05em] text-ink-950">
+              Acesse sua operação
+            </h1>
+            <p className="mt-2 text-sm text-ink-500">
+              Gestão direta, segura e pronta para vender mais.
+            </p>
           </div>
-          <h1 className="text-2xl font-bold text-white">{FastShoppingBrand.name}</h1>
-          <p className="text-gray-400 text-sm mt-1">Painel Administrativo</p>
-        </div>
 
-        {/* Card */}
-        <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8">
-          {/* Shimmer loading bar at top */}
-          {loading && (
-            <div className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl overflow-hidden">
-              <div className="login-shimmer h-full w-full" />
-            </div>
-          )}
-
-          {error && (
-            <div
-              className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm flex items-start gap-3"
-              role="alert"
-            >
-              <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {/* Lockout countdown */}
-          {isLocked && countdown > 0 && (
-            <div className="mb-6 flex flex-col items-center gap-2 py-4 bg-amber-500/5 border border-amber-500/20 rounded-xl" role="status">
-              <Clock className="w-6 h-6 text-amber-400 countdown-pulse" aria-hidden="true" />
-              <span className="text-2xl font-mono font-bold text-amber-400 countdown-pulse">
-                {countdown}s
-              </span>
-              <span className="text-xs text-amber-400/70">Conta temporariamente bloqueada</span>
-              <div className="w-32 h-1.5 bg-amber-500/10 rounded-full overflow-hidden mt-1">
-                <div
-                  className="h-full bg-amber-400 rounded-full transition-all duration-100"
-                  style={{ width: `${(countdown / 30) * 100}%` }}
-                />
+          <section className="card-admin relative overflow-hidden p-7 sm:p-8" aria-label="Formulário de login">
+            {loading && (
+              <div className="absolute left-0 right-0 top-0 h-1 overflow-hidden">
+                <div className="login-shimmer h-full w-full" />
               </div>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-1.5">
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); setError(''); }}
-                autoComplete="email"
-                autoFocus
-                className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
-                placeholder="admin@fastshopping.com.br"
-                disabled={loading || isLocked}
-                aria-describedby={error ? 'login-error' : undefined}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-1.5">
-                Senha
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => { setPassword(e.target.value); setError(''); }}
-                  autoComplete="current-password"
-                  className="w-full px-4 py-2.5 pr-11 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
-                  placeholder="Sua senha"
-                  disabled={loading || isLocked}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition"
-                  tabIndex={-1}
-                  aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            {/* Fail attempt counter */}
-            {failCount > 0 && failCount < 5 && !isLocked && (
-              <p className="text-xs text-amber-400/70 text-center">
-                {5 - failCount} tentativa(s) restante(s) antes do bloqueio
-              </p>
             )}
 
-            <button
-              type="submit"
-              disabled={loading || isLocked}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-[#6C5CE7] hover:bg-[#5b4ec2] disabled:bg-[#6C5CE7]/50 disabled:cursor-not-allowed text-white rounded-xl font-medium transition-all hover:shadow-lg hover:shadow-[#6C5CE7]/20 active:scale-[0.98]"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Entrando...
-                </>
-              ) : (
-                <>
-                  <LogIn className="w-4 h-4" />
-                  Entrar
-                </>
+            {error && (
+              <div
+                id="login-error"
+                className="mb-6 flex items-start gap-3 rounded-lg border border-[var(--danger)]/20 bg-[var(--danger-tint)] p-4 text-sm text-[var(--danger)]"
+                role="alert"
+              >
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {isLocked && countdown > 0 && (
+              <div className="mb-6 flex flex-col items-center gap-2 rounded-lg border border-[#E08A1E]/25 bg-[#FFF4E5] py-4 text-[#A66A00]" role="status">
+                <Clock className="h-6 w-6 countdown-pulse" strokeWidth={1.6} aria-hidden="true" />
+                <span className="font-mono text-2xl font-bold countdown-pulse">{countdown}s</span>
+                <span className="text-xs">Conta temporariamente bloqueada</span>
+                <div className="mt-1 h-1.5 w-32 overflow-hidden rounded-full bg-white">
+                  <div
+                    className="h-full rounded-full bg-[#E08A1E] transition-all duration-100"
+                    style={{ width: `${(countdown / 30) * 100}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+              <div>
+                <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-ink-700">
+                  Email
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                  autoComplete="email"
+                  autoFocus
+                  className="input-admin w-full"
+                  placeholder="admin@fastshopping.com.br"
+                  disabled={loading || isLocked}
+                  aria-describedby={error ? 'login-error' : undefined}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-ink-700">
+                  Senha
+                </label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => { setPassword(e.target.value); setError(''); }}
+                    autoComplete="current-password"
+                    className="input-admin w-full pr-11"
+                    placeholder="Sua senha"
+                    disabled={loading || isLocked}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-400 transition-colors hover:text-ink-950"
+                    tabIndex={-1}
+                    aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" strokeWidth={1.6} /> : <Eye className="h-4 w-4" strokeWidth={1.6} />}
+                  </button>
+                </div>
+              </div>
+
+              {failCount > 0 && failCount < 5 && !isLocked && (
+                <p className="text-center text-xs text-[#A66A00]">
+                  {5 - failCount} tentativa(s) restante(s) antes do bloqueio
+                </p>
               )}
-            </button>
-          </form>
 
-          <div className="mt-4 text-center">
-            <Link
-              href="/login/forgot"
-              className="text-sm text-gray-400 hover:text-blue-400 transition-colors"
-            >
-              Esqueceu sua senha?
-            </Link>
-          </div>
+              <button
+                type="submit"
+                disabled={loading || isLocked}
+                className="btn-primary flex w-full items-center justify-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.6} />
+                    Entrando...
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="h-4 w-4" strokeWidth={1.6} />
+                    Entrar
+                  </>
+                )}
+              </button>
+            </form>
+
+            <div className="mt-5 text-center">
+              <Link href="/login/forgot" className="text-sm font-medium text-ink-500 transition-colors hover:text-green-700">
+                Esqueceu sua senha?
+              </Link>
+            </div>
+          </section>
+
+          <p className="mt-6 text-center text-xs text-ink-400">
+            {FastShoppingBrand.name} &copy; 2026 — Plataforma de e-commerce
+          </p>
         </div>
-
-        <p className="text-center text-gray-500 text-xs mt-6">
-          {FastShoppingBrand.name} &copy; {new Date().getFullYear()} &mdash; Plataforma de e-commerce &middot; v0.1.0
-        </p>
-      </div>
+      </main>
     </div>
   );
 }

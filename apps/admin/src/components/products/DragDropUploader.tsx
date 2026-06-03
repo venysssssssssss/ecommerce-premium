@@ -150,7 +150,7 @@ export function DragDropUploader({
       {/* Existing images */}
       {existingImages.length > 0 && (
         <div>
-          <p className="text-xs text-[#A0A0A0] mb-2 uppercase font-medium">
+          <p className="text-xs text-ink-500 mb-2 uppercase font-medium">
             Imagens ({existingImages.length})
           </p>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
@@ -162,8 +162,8 @@ export function DragDropUploader({
                 onDragOver={(e) => handleImageDragOver(e, idx)}
                 onDragEnd={handleImageDragEnd}
                 className={`relative group aspect-square rounded-lg overflow-hidden border ${
-                  dragIndex === idx ? 'border-gold' : 'border-[#2E2E2E]'
-                } bg-surface cursor-grab active:cursor-grabbing`}
+                  dragIndex === idx ? 'border-accent' : 'border-ink-200'
+                } bg-white cursor-grab active:cursor-grabbing`}
               >
                 <img
                   src={url}
@@ -171,12 +171,12 @@ export function DragDropUploader({
                   className="w-full h-full object-cover"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                <div className="absolute inset-0 bg-ink-950/28 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                   <GripVertical className="h-4 w-4 text-white" />
                   {onRemove && (
                     <button
                       onClick={() => onRemove(url)}
-                      className="p-1 bg-red-500/20 rounded-full text-red-400 hover:bg-red-500/30"
+                      className="p-1 bg-red-500/20 rounded-full text-[var(--danger)] hover:bg-red-500/30"
                       aria-label={`Remover imagem ${idx + 1}`}
                     >
                       <X className="h-3 w-3" />
@@ -184,7 +184,7 @@ export function DragDropUploader({
                   )}
                 </div>
                 {idx === 0 && (
-                  <span className="absolute top-1 left-1 text-[8px] bg-gold text-black px-1 rounded font-bold">
+                  <span className="absolute top-1 left-1 text-[8px] bg-accent text-ink-950 px-1 rounded font-bold">
                     Principal
                   </span>
                 )}
@@ -207,11 +207,11 @@ export function DragDropUploader({
           aria-label="Arraste imagens ou clique para selecionar"
           onKeyDown={(e) => { if (e.key === 'Enter') inputRef.current?.click(); }}
         >
-          <Upload className={`h-8 w-8 mx-auto mb-2 ${isDragging ? 'text-gold' : 'text-[#707070]'}`} />
-          <p className="text-sm text-[#A0A0A0]">
+          <Upload className={`h-8 w-8 mx-auto mb-2 ${isDragging ? 'text-green-700' : 'text-ink-400'}`} />
+          <p className="text-sm text-ink-500">
             {isDragging ? 'Solte aqui!' : 'Arraste imagens ou clique para selecionar'}
           </p>
-          <p className="text-xs text-[#707070] mt-1">
+          <p className="text-xs text-ink-400 mt-1">
             PNG, JPG, WebP até {maxSizeMB}MB — {maxFiles - totalImages} restante(s)
           </p>
           <input
@@ -232,12 +232,12 @@ export function DragDropUploader({
       {files.length > 0 && (
         <div className="space-y-2">
           {files.map((uf) => (
-            <div key={uf.id} className="flex items-center gap-3 bg-surface/50 p-2 rounded-lg">
-              <div className="w-10 h-10 rounded overflow-hidden bg-surface shrink-0">
+            <div key={uf.id} className="flex items-center gap-3 bg-ink-50 p-2 rounded-lg">
+              <div className="w-10 h-10 rounded overflow-hidden bg-ink-100 shrink-0">
                 {uf.preview ? (
                   <img src={uf.preview} alt="" className="w-full h-full object-cover" />
                 ) : (
-                  <ImageIcon className="w-full h-full p-2 text-[#707070]" />
+                  <ImageIcon className="w-full h-full p-2 text-ink-400" />
                 )}
               </div>
               <div className="flex-1 min-w-0">
@@ -248,21 +248,21 @@ export function DragDropUploader({
                   </div>
                 )}
                 {uf.status === 'error' && (
-                  <p className="text-[10px] text-red-400 flex items-center gap-1 mt-0.5">
+                  <p className="text-[10px] text-[var(--danger)] flex items-center gap-1 mt-0.5">
                     <AlertCircle className="h-3 w-3" /> {uf.error}
                   </p>
                 )}
                 {uf.status === 'done' && (
-                  <p className="text-[10px] text-green-400 mt-0.5">✓ Enviado</p>
+                  <p className="text-[10px] text-green-700 mt-0.5">✓ Enviado</p>
                 )}
               </div>
               <div className="shrink-0">
                 {uf.status === 'uploading' ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-gold" />
+                  <Loader2 className="h-4 w-4 animate-spin text-green-700" />
                 ) : (
                   <button
                     onClick={() => removeFile(uf.id)}
-                    className="p-1 text-[#707070] hover:text-red-400 transition-colors"
+                    className="p-1 text-ink-400 hover:text-[var(--danger)] transition-colors"
                     aria-label={`Remover ${uf.file.name}`}
                   >
                     <X className="h-3 w-3" />

@@ -167,28 +167,28 @@ export default function NotificacoesPage() {
   return (
     <PermissionGate
       permission="manage_settings"
-      fallback={<p className="text-[#A0A0A0]">Sem permissão</p>}
+      fallback={<p className="text-ink-500">Sem permissão</p>}
     >
       <div>
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <Bell className="h-6 w-6 text-gold" />
+            <Bell className="h-6 w-6 text-green-700" />
             <div>
               <h1 className="text-2xl font-bold">Notificações</h1>
-              <p className="text-xs text-[#A0A0A0]">
+              <p className="text-xs text-ink-500">
                 Templates de e-mail/push e centro de notificações in-app
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex gap-2 mb-6 border-b border-[#2E2E2E]">
+        <div className="flex gap-2 mb-6 border-b border-ink-200">
           <button
             onClick={() => setTab('templates')}
             className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
               tab === 'templates'
-                ? 'text-gold border-gold'
-                : 'text-[#A0A0A0] border-transparent hover:text-[#F5F5F5]'
+                ? 'text-green-700 border-accent'
+                : 'text-ink-500 border-transparent hover:text-ink-950'
             }`}
           >
             Templates
@@ -197,13 +197,13 @@ export default function NotificacoesPage() {
             onClick={() => setTab('notifications')}
             className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors inline-flex items-center gap-2 ${
               tab === 'notifications'
-                ? 'text-gold border-gold'
-                : 'text-[#A0A0A0] border-transparent hover:text-[#F5F5F5]'
+                ? 'text-green-700 border-accent'
+                : 'text-ink-500 border-transparent hover:text-ink-950'
             }`}
           >
             Centro de notificações
             {unreadCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-gold text-[#0A0A0A]">
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-accent text-ink-950">
                 {unreadCount}
               </span>
             )}
@@ -216,23 +216,23 @@ export default function NotificacoesPage() {
               <div className="card-admin p-12 animate-pulse h-64 bg-[#141414]" />
             ) : templatesQuery.isError ? (
               <div className="card-admin p-8 text-center">
-                <p className="text-sm text-red-400 mb-3">
+                <p className="text-sm text-[var(--danger)] mb-3">
                   {templatesQuery.error?.message || 'Erro ao carregar templates'}
                 </p>
                 <button
                   onClick={() => templatesQuery.refetch()}
-                  className="px-3 py-1.5 text-xs bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg hover:border-gold"
+                  className="px-3 py-1.5 text-xs bg-white border border-ink-200 rounded-lg hover:border-accent"
                 >
                   Tentar novamente
                 </button>
               </div>
             ) : templates.length === 0 ? (
               <div className="card-admin p-12 text-center">
-                <Bell className="h-10 w-10 mx-auto mb-3 text-[#A0A0A0]" />
-                <p className="text-[#A0A0A0] text-sm">
+                <Bell className="h-10 w-10 mx-auto mb-3 text-ink-500" />
+                <p className="text-ink-500 text-sm">
                   Nenhum template cadastrado para esta loja.
                 </p>
-                <p className="text-[10px] text-[#A0A0A0] mt-2">
+                <p className="text-[10px] text-ink-500 mt-2">
                   Os templates padrão são criados automaticamente quando o seed roda.
                 </p>
               </div>
@@ -251,8 +251,8 @@ export default function NotificacoesPage() {
                       }}
                       className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all flex items-center justify-between ${
                         activeId === t.id
-                          ? 'bg-gold/10 text-gold border border-gold/30'
-                          : 'hover:bg-[#1A1A1A] text-[#A0A0A0]'
+                          ? 'bg-green-50 text-green-700 border border-green-300'
+                          : 'hover:bg-white text-ink-500'
                       }`}
                     >
                       <span className="flex items-center gap-2 truncate">
@@ -275,12 +275,12 @@ export default function NotificacoesPage() {
                         <h2 className="text-base font-bold">
                           {labelForEvent(draft.event_key)}
                         </h2>
-                        <p className="text-xs text-[#A0A0A0] font-mono">
+                        <p className="text-xs text-ink-500 font-mono">
                           {draft.event_key} • {draft.channel}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <label className="flex items-center gap-2 text-xs text-[#A0A0A0] cursor-pointer">
+                        <label className="flex items-center gap-2 text-xs text-ink-500 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={draft.is_active}
@@ -294,7 +294,7 @@ export default function NotificacoesPage() {
                         <button
                           onClick={handleSave}
                           disabled={!dirty || saveTemplate.isPending}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-gold text-[#0A0A0A] rounded-lg text-xs font-semibold disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-accent text-ink-950 rounded-lg text-xs font-semibold disabled:opacity-50"
                         >
                           <Save className="h-3 w-3" />{' '}
                           {saveTemplate.isPending ? 'Salvando…' : 'Salvar'}
@@ -304,7 +304,7 @@ export default function NotificacoesPage() {
 
                     <div className="space-y-3">
                       <div>
-                        <label className="block text-xs text-[#A0A0A0] mb-1">
+                        <label className="block text-xs text-ink-500 mb-1">
                           Assunto / Título
                         </label>
                         <input
@@ -313,18 +313,18 @@ export default function NotificacoesPage() {
                           onChange={(e) =>
                             setDraft({ ...draft, subject: e.target.value })
                           }
-                          className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm focus:border-gold focus:outline-none"
+                          className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm focus:border-accent focus:outline-none"
                         />
                       </div>
 
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <label className="block text-xs text-[#A0A0A0]">
+                          <label className="block text-xs text-ink-500">
                             Corpo da mensagem
                           </label>
                           <button
                             onClick={() => setPreview((p) => !p)}
-                            className="text-xs text-gold hover:underline flex items-center gap-1"
+                            className="text-xs text-green-700 hover:underline flex items-center gap-1"
                           >
                             <Eye className="h-3 w-3" /> {preview ? 'Editar' : 'Pré-visualizar'}
                           </button>
@@ -332,9 +332,9 @@ export default function NotificacoesPage() {
                         {preview ? (
                           <div
                             data-testid="template-preview"
-                            className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap min-h-[200px]"
+                            className="bg-white border border-ink-200 rounded-lg px-4 py-3 text-sm whitespace-pre-wrap min-h-[200px]"
                           >
-                            <div className="text-xs text-[#A0A0A0] mb-2 pb-2 border-b border-[#2E2E2E]">
+                            <div className="text-xs text-ink-500 mb-2 pb-2 border-b border-ink-200">
                               {renderPreview(draft.subject)}
                             </div>
                             {renderPreview(draft.body)}
@@ -344,13 +344,13 @@ export default function NotificacoesPage() {
                             value={draft.body}
                             onChange={(e) => setDraft({ ...draft, body: e.target.value })}
                             rows={10}
-                            className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm font-mono focus:border-gold focus:outline-none"
+                            className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm font-mono focus:border-accent focus:outline-none"
                           />
                         )}
                       </div>
 
                       <div>
-                        <label className="block text-xs text-[#A0A0A0] mb-2">
+                        <label className="block text-xs text-ink-500 mb-2">
                           Variáveis disponíveis (clique para inserir)
                         </label>
                         <div className="flex flex-wrap gap-1.5">
@@ -360,7 +360,7 @@ export default function NotificacoesPage() {
                               onClick={() =>
                                 setDraft({ ...draft, body: draft.body + ' ' + v })
                               }
-                              className="px-2 py-1 rounded-md text-xs font-mono bg-[#1A1A1A] border border-[#2E2E2E] text-gold hover:border-gold transition-all"
+                              className="px-2 py-1 rounded-md text-xs font-mono bg-white border border-ink-200 text-green-700 hover:border-accent transition-all"
                             >
                               {v}
                             </button>
@@ -381,7 +381,7 @@ export default function NotificacoesPage() {
               <button
                 onClick={() => markAllRead.mutate()}
                 disabled={unreadCount === 0 || markAllRead.isPending}
-                className="inline-flex items-center gap-2 px-3 py-2 bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg text-xs text-[#A0A0A0] hover:text-[#F5F5F5] disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-ink-200 rounded-lg text-xs text-ink-500 hover:text-ink-950 disabled:opacity-50"
               >
                 <CheckCheck className="h-3 w-3" /> Marcar todas como lidas
               </button>
@@ -398,20 +398,20 @@ export default function NotificacoesPage() {
               </div>
             ) : notificationsQuery.isError ? (
               <div className="card-admin p-8 text-center">
-                <p className="text-sm text-red-400 mb-3">
+                <p className="text-sm text-[var(--danger)] mb-3">
                   {notificationsQuery.error?.message || 'Erro ao carregar notificações'}
                 </p>
                 <button
                   onClick={() => notificationsQuery.refetch()}
-                  className="px-3 py-1.5 text-xs bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg hover:border-gold"
+                  className="px-3 py-1.5 text-xs bg-white border border-ink-200 rounded-lg hover:border-accent"
                 >
                   Tentar novamente
                 </button>
               </div>
             ) : notifications.length === 0 ? (
               <div className="card-admin p-12 text-center">
-                <BellRing className="h-10 w-10 mx-auto mb-3 text-[#A0A0A0]" />
-                <p className="text-[#A0A0A0] text-sm">Nenhuma notificação</p>
+                <BellRing className="h-10 w-10 mx-auto mb-3 text-ink-500" />
+                <p className="text-ink-500 text-sm">Nenhuma notificação</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -421,18 +421,18 @@ export default function NotificacoesPage() {
                     onClick={() => !n.is_read && markRead.mutate(n.id)}
                     data-testid={`notification-${n.id}`}
                     className={`w-full text-left card-admin p-4 flex items-start gap-3 transition-all ${
-                      n.is_read ? 'opacity-60' : 'border-gold/30'
+                      n.is_read ? 'opacity-60' : 'border-green-300'
                     }`}
                   >
                     <span
                       className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                        n.is_read ? 'bg-gray-500' : 'bg-gold'
+                        n.is_read ? 'bg-gray-500' : 'bg-accent'
                       }`}
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold">{n.title}</p>
-                      <p className="text-xs text-[#A0A0A0] mt-1">{n.message}</p>
-                      <p className="text-[10px] text-[#A0A0A0] mt-2">
+                      <p className="text-xs text-ink-500 mt-1">{n.message}</p>
+                      <p className="text-[10px] text-ink-500 mt-2">
                         {n.created_at
                           ? new Date(n.created_at).toLocaleString('pt-BR')
                           : '—'}

@@ -8,6 +8,7 @@ import { FastShoppingBrand } from '@fastshopping/ui';
 
 interface StoreSwitcherProps {
   collapsed?: boolean;
+  compact?: boolean;
 }
 
 interface StoreInfo {
@@ -18,7 +19,7 @@ interface StoreInfo {
 
 const STORE_SLUG_KEY = 'thuram_admin_store_slug';
 
-export function StoreSwitcher({ collapsed = false }: StoreSwitcherProps) {
+export function StoreSwitcher({ collapsed = false, compact = false }: StoreSwitcherProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -48,33 +49,33 @@ export function StoreSwitcher({ collapsed = false }: StoreSwitcherProps) {
   if (collapsed) {
     return (
       <div className="p-2 flex justify-center" title={activeStore?.name || 'Loja'}>
-        <Store className="h-5 w-5 text-gold" />
+        <Store className="h-5 w-5 text-green-700" strokeWidth={1.6} />
       </div>
     );
   }
 
   return (
-    <div className="px-4 py-2" ref={ref}>
+    <div className={compact ? 'relative' : 'relative px-4 py-2'} ref={ref}>
       <button
         onClick={() => stores.length > 1 && setOpen(!open)}
-        className="flex items-center gap-2 text-sm text-[#F5F5F5] w-full hover:bg-[#242424] rounded-lg px-2 py-1.5 transition-colors"
+        className={`flex items-center gap-2 rounded-pill border border-ink-200 bg-white text-sm text-ink-700 transition-colors hover:border-ink-300 hover:bg-ink-50 ${compact ? 'max-w-48 px-3 py-1.5 shadow-sm' : 'w-full px-3 py-2'}`}
       >
-        <Store className="h-4 w-4 text-gold shrink-0" />
+        <Store className="h-4 w-4 shrink-0 text-green-700" strokeWidth={1.6} />
         <span className="truncate">{activeStore?.name || FastShoppingBrand.name}</span>
         {stores.length > 1 && (
-          <ChevronDown className={`h-3 w-3 ml-auto text-[#A0A0A0] transition-transform ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`ml-auto h-3 w-3 text-ink-400 transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.6} />
         )}
       </button>
       {open && stores.length > 1 && (
-        <div className="mt-1 bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg overflow-hidden shadow-lg">
+        <div className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-lg border border-ink-200 bg-white shadow-lg">
           {stores.map((store: StoreInfo) => (
             <button
               key={store.slug}
               onClick={() => switchStore(store.slug)}
               className={`w-full text-left px-3 py-2 text-sm transition-colors ${
                 store.slug === activeSlug
-                  ? 'bg-gold/10 text-gold'
-                  : 'text-[#A0A0A0] hover:bg-[#242424] hover:text-[#F5F5F5]'
+                  ? 'bg-green-50 text-green-700'
+                  : 'text-ink-500 hover:bg-ink-50 hover:text-ink-950'
               }`}
             >
               {store.name}

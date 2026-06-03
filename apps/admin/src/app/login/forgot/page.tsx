@@ -43,8 +43,8 @@ export default function ForgotPasswordPage() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.15),transparent_70%)]" />
         <div className="relative w-full max-w-md">
           <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8 text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-500/10 mb-4">
-              <CheckCircle className="w-8 h-8 text-green-400" />
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4">
+              <CheckCircle className="w-8 h-8 text-green-700" />
             </div>
             <h1 className="text-xl font-bold text-white mb-2">Email Enviado!</h1>
             <p className="text-gray-400 text-sm mb-6">
@@ -53,7 +53,7 @@ export default function ForgotPasswordPage() {
             </p>
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 transition-colors"
+              className="inline-flex items-center gap-2 text-sm text-ink-700 hover:text-blue-300 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               Voltar ao login
@@ -72,7 +72,7 @@ export default function ForgotPasswordPage() {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600/20 shadow-lg mb-4">
-            <Mail className="w-8 h-8 text-blue-400" />
+            <Mail className="w-8 h-8 text-ink-700" />
           </div>
           <h1 className="text-2xl font-bold text-white">Esqueceu sua senha?</h1>
           <p className="text-gray-400 text-sm mt-1">
@@ -84,7 +84,7 @@ export default function ForgotPasswordPage() {
         <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8">
           {error && (
             <div
-              className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm"
+              className="mb-6 p-4 bg-[var(--danger-tint)] border border-[var(--danger)]/20 rounded-xl text-[var(--danger)] text-sm"
               role="alert"
             >
               {error}
@@ -104,7 +104,7 @@ export default function ForgotPasswordPage() {
                 autoComplete="email"
                 autoFocus
                 className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
-                placeholder="admin@thuramcell.com.br"
+                placeholder="admin@fastshopping.com.br"
                 disabled={loading}
               />
             </div>
@@ -131,7 +131,7 @@ export default function ForgotPasswordPage() {
           <div className="mt-6 pt-4 border-t border-white/5 text-center">
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-ink-950 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               Voltar ao login

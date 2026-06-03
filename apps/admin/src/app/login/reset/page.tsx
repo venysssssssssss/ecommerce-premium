@@ -57,41 +57,41 @@ export default function ResetPasswordPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#0A0A0A] p-4">
       <div className="w-full max-w-md card-admin p-8">
-        <h1 className="text-xl font-bold text-[#F5F5F5] mb-2">Nova senha</h1>
-        <p className="text-sm text-[#A0A0A0] mb-6">Defina uma nova senha para sua conta.</p>
+        <h1 className="text-xl font-bold text-ink-950 mb-2">Nova senha</h1>
+        <p className="text-sm text-ink-500 mb-6">Defina uma nova senha para sua conta.</p>
 
         {done ? (
-          <p className="text-green-400 text-sm" role="status">
+          <p className="text-green-700 text-sm" role="status">
             Senha alterada! Redirecionando para o login…
           </p>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="block text-sm text-[#A0A0A0] mb-1">Nova senha</label>
+              <label className="block text-sm text-ink-500 mb-1">Nova senha</label>
               <input type="password" className="input-admin w-full" {...register('password')} />
               {errors.password && (
-                <p className="text-red-400 text-xs mt-1">{errors.password.message}</p>
+                <p className="text-[var(--danger)] text-xs mt-1">{errors.password.message}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm text-[#A0A0A0] mb-1">Confirmar senha</label>
+              <label className="block text-sm text-ink-500 mb-1">Confirmar senha</label>
               <input type="password" className="input-admin w-full" {...register('confirm')} />
               {errors.confirm && (
-                <p className="text-red-400 text-xs mt-1">{errors.confirm.message}</p>
+                <p className="text-[var(--danger)] text-xs mt-1">{errors.confirm.message}</p>
               )}
             </div>
             {error && (
-              <p className="text-red-400 text-sm" role="alert">
+              <p className="text-[var(--danger)] text-sm" role="alert">
                 {error}
               </p>
             )}
-            <button type="submit" disabled={isSubmitting} className="btn-gold w-full">
+            <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
               {isSubmitting ? 'Salvando…' : 'Redefinir senha'}
             </button>
           </form>
         )}
 
-        <Link href="/login" className="block text-center text-sm text-gold mt-4 hover:underline">
+        <Link href="/login" className="block text-center text-sm text-green-700 mt-4 hover:underline">
           Voltar ao login
         </Link>
       </div>

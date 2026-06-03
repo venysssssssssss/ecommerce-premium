@@ -11,7 +11,7 @@ export function SkeletonTable({ rows = 5, columns = 6 }: SkeletonTableProps) {
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-[#2E2E2E]">
+            <tr className="border-b border-ink-200">
               {Array.from({ length: columns }).map((_, j) => (
                 <th key={j} className="px-4 py-3">
                   <div className="h-3 skeleton rounded w-16" />
@@ -21,7 +21,7 @@ export function SkeletonTable({ rows = 5, columns = 6 }: SkeletonTableProps) {
           </thead>
           <tbody>
             {Array.from({ length: rows }).map((_, i) => (
-              <tr key={i} className="border-b border-[#2E2E2E]">
+              <tr key={i} className="border-b border-ink-200">
                 {Array.from({ length: columns }).map((_, j) => (
                   <td key={j} className="px-4 py-4">
                     <div

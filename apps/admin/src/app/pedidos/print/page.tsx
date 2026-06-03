@@ -24,9 +24,9 @@ export default function OrderPrintPage() {
 
   if (!orderId) {
     return (
-      <div className="p-8 text-center text-[#A0A0A0]">
+      <div className="p-8 text-center text-ink-500">
         <p>Nenhum pedido selecionado.</p>
-        <Link href="/pedidos" className="text-gold hover:underline mt-2 inline-block">
+        <Link href="/pedidos" className="text-green-700 hover:underline mt-2 inline-block">
           Voltar aos pedidos
         </Link>
       </div>
@@ -36,16 +36,16 @@ export default function OrderPrintPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-gold" />
+        <Loader2 className="h-8 w-8 animate-spin text-green-700" />
       </div>
     );
   }
 
   if (!order) {
     return (
-      <div className="p-8 text-center text-[#A0A0A0]">
+      <div className="p-8 text-center text-ink-500">
         <p>Pedido não encontrado.</p>
-        <Link href="/pedidos" className="text-gold hover:underline mt-2 inline-block">
+        <Link href="/pedidos" className="text-green-700 hover:underline mt-2 inline-block">
           Voltar aos pedidos
         </Link>
       </div>
@@ -58,12 +58,12 @@ export default function OrderPrintPage() {
     <div>
       {/* Controls — hidden when printing */}
       <div className="flex items-center justify-between mb-6 no-print">
-        <Link href="/pedidos" className="flex items-center gap-2 text-sm text-[#A0A0A0] hover:text-gold transition-colors">
+        <Link href="/pedidos" className="flex items-center gap-2 text-sm text-ink-500 hover:text-green-700 transition-colors">
           <ArrowLeft className="h-4 w-4" /> Voltar aos Pedidos
         </Link>
         <button
           onClick={() => window.print()}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-gold text-[#0A0A0A] rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-ink-950 rounded-xl text-sm font-semibold hover:shadow-md transition-all"
           aria-label="Imprimir pedido"
         >
           <Printer className="h-4 w-4" /> Imprimir
@@ -71,7 +71,7 @@ export default function OrderPrintPage() {
       </div>
 
       {/* Printable content */}
-      <div className="print-content bg-white text-black p-8 rounded-xl max-w-3xl mx-auto" id="print-order">
+      <div className="print-content bg-white text-ink-950 p-8 rounded-xl max-w-3xl mx-auto" id="print-order">
         <style>{`
           @media print {
             body { background: white !important; }
@@ -212,7 +212,7 @@ export default function OrderPrintPage() {
 
         {/* Footer */}
         <div className="text-center text-xs text-gray-400 pt-4 border-t border-gray-200">
-          Thuram Cell — {new Date().toLocaleDateString('pt-BR')} — Documento interno
+          FastShopping — {new Date().toLocaleDateString('pt-BR')} — Documento interno
         </div>
       </div>
     </div>

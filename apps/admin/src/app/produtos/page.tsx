@@ -294,9 +294,9 @@ export default function AdminProductsPage() {
   }
 
   function SortIcon({ field }: { field: string }) {
-    if (sortBy !== field) return <ArrowUp className="h-3 w-3 text-[#3E3E3E]" />;
-    if (sortOrder === 'asc') return <ArrowUp className="h-3 w-3 text-gold" />;
-    return <ArrowDown className="h-3 w-3 text-gold" />;
+    if (sortBy !== field) return <ArrowUp className="h-3 w-3 text-ink-300" />;
+    if (sortOrder === 'asc') return <ArrowUp className="h-3 w-3 text-green-700" />;
+    return <ArrowDown className="h-3 w-3 text-green-700" />;
   }
 
   if (error) {
@@ -314,8 +314,8 @@ export default function AdminProductsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold">Produtos</h1>
-          <p className="text-[#A0A0A0] text-sm">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.04em] text-ink-950">Produtos</h1>
+          <p className="text-ink-500 text-sm">
             {data?.meta?.total ?? 0} produtos cadastrados
           </p>
         </div>
@@ -328,7 +328,7 @@ export default function AdminProductsPage() {
                 exportProductsCSV(res.data || []);
               } catch { /* fail silently */ }
             }}
-            className="inline-flex items-center gap-2 px-3 py-2 border border-[#2E2E2E] rounded-xl text-sm text-[#A0A0A0] hover:text-gold hover:border-gold/30 transition-all"
+            className="inline-flex items-center gap-2 px-3 py-2 border border-ink-200 rounded-pill text-sm text-ink-500 hover:text-green-700 hover:border-green-300 transition-all"
             title="Exportar CSV"
           >
             <Download className="h-4 w-4" />
@@ -338,7 +338,7 @@ export default function AdminProductsPage() {
           {/* CSV Import */}
           <button
             onClick={() => setShowImportModal(true)}
-            className="inline-flex items-center gap-2 px-3 py-2 border border-[#2E2E2E] rounded-xl text-sm text-[#A0A0A0] hover:text-gold hover:border-gold/30 transition-all"
+            className="inline-flex items-center gap-2 px-3 py-2 border border-ink-200 rounded-pill text-sm text-ink-500 hover:text-green-700 hover:border-green-300 transition-all"
             title="Importar CSV"
           >
             <Upload className="h-4 w-4" />
@@ -347,7 +347,7 @@ export default function AdminProductsPage() {
 
           <Link
             href="/produtos/novo"
-            className="inline-flex items-center gap-2 bg-gold text-[#0A0A0A] px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
+            className="inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-pill text-sm font-semibold hover:shadow-md transition-all"
           >
             <Plus className="h-4 w-4" />
             Novo Produto
@@ -397,7 +397,7 @@ export default function AdminProductsPage() {
             </select>
             <input
               type="number"
-              className="input-admin w-24"
+              className="input-admin w-28"
               placeholder="Min R$"
               value={minPrice}
               onChange={(e) => updateParams({ min_price: e.target.value, page: '1' })}
@@ -407,7 +407,7 @@ export default function AdminProductsPage() {
             />
             <input
               type="number"
-              className="input-admin w-24"
+              className="input-admin w-28"
               placeholder="Max R$"
               value={maxPrice}
               onChange={(e) => updateParams({ max_price: e.target.value, page: '1' })}
@@ -418,7 +418,7 @@ export default function AdminProductsPage() {
             {(categoryId || brandId || minPrice || maxPrice || status) && (
               <button
                 onClick={() => router.replace('/produtos', { scroll: false })}
-                className="text-xs text-[#A0A0A0] hover:text-gold transition-colors inline-flex items-center gap-1"
+                className="text-xs text-ink-500 hover:text-green-700 transition-colors inline-flex items-center gap-1"
                 title="Limpar filtros"
               >
                 <X className="h-3 w-3" /> Limpar
@@ -430,9 +430,9 @@ export default function AdminProductsPage() {
 
       {/* Bulk Actions Toolbar */}
       {selected.size > 0 && (
-        <div className="flex items-center gap-3 mb-4 px-4 py-2 bg-[#C9A84C]/5 border border-[#C9A84C]/20 rounded-xl">
-          <span className="text-sm text-gold font-medium">{selected.size} selecionado(s)</span>
-          <button onClick={toggleAll} className="text-xs text-[#A0A0A0] hover:text-[#F5F5F5] transition-colors flex items-center gap-1">
+        <div className="flex items-center gap-3 mb-4 px-4 py-2 bg-green-50 border border-green-200 rounded-xl">
+          <span className="text-sm text-green-700 font-medium">{selected.size} selecionado(s)</span>
+          <button onClick={toggleAll} className="text-xs text-ink-500 hover:text-ink-950 transition-colors flex items-center gap-1">
             <X className="h-3 w-3" /> Limpar
           </button>
           <div className="flex-1" />
@@ -440,7 +440,7 @@ export default function AdminProductsPage() {
             <button
               onClick={() => bulkStatusMutation.mutate({ ids: Array.from(selected), status: 'published' as ProductStatus })}
               disabled={bulkStatusMutation.isPending}
-              className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-lg text-xs font-semibold hover:bg-emerald-500/20 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 rounded-lg text-xs font-semibold hover:bg-green-100 transition-all disabled:opacity-50"
             >
               <CheckCircle2 className="h-3 w-3" /> Publicar
             </button>
@@ -449,7 +449,7 @@ export default function AdminProductsPage() {
             <button
               onClick={() => bulkStatusMutation.mutate({ ids: Array.from(selected), status: 'draft' as ProductStatus })}
               disabled={bulkStatusMutation.isPending}
-              className="inline-flex items-center gap-1 px-3 py-1.5 bg-orange-500/10 text-orange-400 border border-orange-500/20 rounded-lg text-xs font-semibold hover:bg-orange-500/20 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FFF4E5] text-[#A66A00] border border-[#E08A1E]/20 rounded-lg text-xs font-semibold hover:bg-[#FFE8C2] transition-all disabled:opacity-50"
             >
               Rascunho
             </button>
@@ -457,7 +457,7 @@ export default function AdminProductsPage() {
           <PermissionGate permission="manage_products">
             <button
               onClick={() => setShowPriceModal(true)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-lg text-xs font-semibold hover:bg-blue-500/20 transition-all"
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-ink-100 text-ink-700 border border-ink-200 rounded-lg text-xs font-semibold hover:bg-ink-200 transition-all"
             >
               <DollarSign className="h-3 w-3" /> Ajustar preço
             </button>
@@ -466,7 +466,7 @@ export default function AdminProductsPage() {
             <button
               onClick={() => bulkArchiveMutation.mutate(Array.from(selected))}
               disabled={bulkArchiveMutation.isPending}
-              className="inline-flex items-center gap-1 px-3 py-1.5 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded-lg text-xs font-semibold hover:bg-yellow-500/20 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FFF4E5] text-[#A66A00] border border-[#E08A1E]/20 rounded-lg text-xs font-semibold hover:bg-[#FFE8C2] transition-all disabled:opacity-50"
             >
               <Archive className="h-3 w-3" />
               Arquivar
@@ -480,7 +480,7 @@ export default function AdminProductsPage() {
                 }
               }}
               disabled={bulkDeleteMutation.isPending}
-              className="inline-flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-lg text-xs font-semibold hover:bg-red-500/20 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--danger-tint)] text-[var(--danger)] border border-[var(--danger)]/20 rounded-lg text-xs font-semibold hover:bg-[#FBD2D2] transition-all disabled:opacity-50"
             >
               <Trash2 className="h-3 w-3" />
               Excluir em massa
@@ -494,41 +494,41 @@ export default function AdminProductsPage() {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[#2E2E2E] text-left">
+              <tr className="border-b border-ink-200 text-left">
                 <th className="px-4 py-3 w-10">
-                  <button onClick={toggleAll} className="text-[#A0A0A0] hover:text-gold transition-colors">
+                  <button onClick={toggleAll} className="text-ink-500 hover:text-green-700 transition-colors">
                     <CheckSquare className="h-4 w-4" />
                   </button>
                 </th>
-                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">
-                  <button onClick={() => toggleSort('name')} className="flex items-center gap-1 hover:text-gold transition-colors">
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">
+                  <button onClick={() => toggleSort('name')} className="flex items-center gap-1 hover:text-green-700 transition-colors">
                     Produto <SortIcon field="name" />
                   </button>
                 </th>
-                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">
-                  <button onClick={() => toggleSort('status')} className="flex items-center gap-1 hover:text-gold transition-colors">
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">
+                  <button onClick={() => toggleSort('status')} className="flex items-center gap-1 hover:text-green-700 transition-colors">
                     Status <SortIcon field="status" />
                   </button>
                 </th>
-                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">
-                  <button onClick={() => toggleSort('price')} className="flex items-center gap-1 hover:text-gold transition-colors">
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">
+                  <button onClick={() => toggleSort('price')} className="flex items-center gap-1 hover:text-green-700 transition-colors">
                     Preco <SortIcon field="price" />
                   </button>
                 </th>
-                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">Estoque</th>
-                <th className="px-4 py-3 text-xs font-medium text-[#A0A0A0] uppercase">Acoes</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Estoque</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Acoes</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="border-b border-[#2E2E2E] animate-pulse">
-                    <td className="px-4 py-4"><div className="h-5 w-5 bg-surface rounded" /></td>
-                    <td className="px-4 py-4"><div className="h-5 bg-surface rounded w-48" /></td>
-                    <td className="px-4 py-4"><div className="h-5 bg-surface rounded w-20" /></td>
-                    <td className="px-4 py-4"><div className="h-5 bg-surface rounded w-20" /></td>
-                    <td className="px-4 py-4"><div className="h-5 bg-surface rounded w-16" /></td>
-                    <td className="px-4 py-4"><div className="h-5 bg-surface rounded w-16" /></td>
+                  <tr key={i} className="border-b border-ink-200 animate-pulse">
+                    <td className="px-4 py-4"><div className="h-5 w-5 bg-ink-100 rounded" /></td>
+                    <td className="px-4 py-4"><div className="h-5 bg-ink-100 rounded w-48" /></td>
+                    <td className="px-4 py-4"><div className="h-5 bg-ink-100 rounded w-20" /></td>
+                    <td className="px-4 py-4"><div className="h-5 bg-ink-100 rounded w-20" /></td>
+                    <td className="px-4 py-4"><div className="h-5 bg-ink-100 rounded w-16" /></td>
+                    <td className="px-4 py-4"><div className="h-5 bg-ink-100 rounded w-16" /></td>
                   </tr>
                 ))
               ) : products.length === 0 ? (
@@ -540,7 +540,7 @@ export default function AdminProductsPage() {
                       description={debouncedSearch || status ? 'Tente ajustar os filtros de busca' : 'Comece cadastrando seu primeiro produto'}
                       action={
                         !debouncedSearch && !status ? (
-                          <Link href="/produtos/novo" className="bg-gold text-[#0A0A0A] px-4 py-2 rounded-xl text-sm font-semibold">
+                          <Link href="/produtos/novo" className="bg-accent text-ink-950 px-4 py-2 rounded-pill text-sm font-semibold">
                             Novo Produto
                           </Link>
                         ) : undefined
@@ -554,22 +554,22 @@ export default function AdminProductsPage() {
                   return (
                     <tr
                       key={product.id}
-                      className={`border-b border-[#2E2E2E] hover:bg-surface/50 transition-all duration-150 ${
-                        isSel ? 'bg-[#C9A84C]/5' : ''
+                      className={`border-b border-ink-200 hover:bg-ink-50 transition-all duration-150 ${
+                        isSel ? 'bg-green-50' : ''
                       }`}
                     >
                       <td className="px-4 py-3">
                         <button
                           onClick={() => toggleSelect(product.id)}
-                          className={`transition-colors ${isSel ? 'text-gold' : 'text-[#A0A0A0] hover:text-gold'}`}
+                          className={`transition-colors ${isSel ? 'text-green-700' : 'text-ink-500 hover:text-green-700'}`}
                         >
                           <CheckSquare className="h-4 w-4" />
                         </button>
                       </td>
                       <td className="px-4 py-3">
                         <div>
-                          <p className="font-medium text-[#F5F5F5]">{product.name}</p>
-                          <p className="text-xs text-[#A0A0A0]">
+                          <p className="font-medium text-ink-950">{product.name}</p>
+                          <p className="text-xs text-ink-500">
                             {product.brand && `${product.brand.name} \u00B7 `}
                             {product.category && `${product.category.name}`}
                             {product.variant_count > 0 && ` \u00B7 ${product.variant_count} variantes`}
@@ -582,12 +582,12 @@ export default function AdminProductsPage() {
                         </StatusBadge>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-gold font-medium">
+                        <span className="text-green-700 font-medium">
                           R$ {product.min_price.toFixed(2)}
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={product.total_stock === 0 ? 'text-red-400' : 'text-[#F5F5F5]'}>
+                        <span className={product.total_stock === 0 ? 'text-[var(--danger)]' : 'text-ink-950'}>
                           {product.total_stock}
                         </span>
                       </td>
@@ -595,7 +595,7 @@ export default function AdminProductsPage() {
                         <div className="flex gap-1">
                           <PermissionGate permission="manage_products">
                             <button
-                              className="p-2 text-[#A0A0A0] hover:text-gold transition-colors"
+                              className="p-2 text-ink-500 hover:text-green-700 transition-colors"
                               title="Editar"
                               onClick={() => router.push(`/produtos/${product.id}`)}
                             >
@@ -604,7 +604,7 @@ export default function AdminProductsPage() {
                           </PermissionGate>
                           <PermissionGate permission="manage_products">
                             <button
-                              className="p-2 text-[#A0A0A0] hover:text-gold transition-colors disabled:opacity-30"
+                              className="p-2 text-ink-500 hover:text-green-700 transition-colors disabled:opacity-30"
                               title="Duplicar"
                               onClick={() => duplicateMutation.mutate(product.id)}
                               disabled={duplicateMutation.isPending}
@@ -614,7 +614,7 @@ export default function AdminProductsPage() {
                           </PermissionGate>
                           <PermissionGate permission="manage_products">
                             <button
-                              className="p-2 text-[#A0A0A0] hover:text-red-400 transition-colors"
+                              className="p-2 text-ink-500 hover:text-[var(--danger)] transition-colors"
                               title="Arquivar"
                               onClick={() => archiveMutation.mutate(product.id)}
                               disabled={product.status === 'archived'}
@@ -642,8 +642,8 @@ export default function AdminProductsPage() {
               onClick={() => updateParams({ page: String(p) })}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                 p === page
-                  ? 'bg-gold text-[#0A0A0A]'
-                  : 'bg-surface text-[#A0A0A0] hover:text-[#F5F5F5]'
+                  ? 'bg-accent text-ink-950'
+                  : 'bg-white text-ink-500 hover:text-ink-950'
               }`}
             >
               {p}
@@ -654,11 +654,11 @@ export default function AdminProductsPage() {
 
       {/* Import Modal */}
       {showImportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/28">
           <div className="card-admin w-full max-w-2xl max-h-[80vh] overflow-y-auto p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">Importar Produtos (CSV)</h2>
-              <button onClick={() => { setShowImportModal(false); setImportFile(null); setImportPreview(null); setImportErrors([]); }} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+              <button onClick={() => { setShowImportModal(false); setImportFile(null); setImportPreview(null); setImportErrors([]); }} className="text-ink-500 hover:text-ink-950">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -669,21 +669,21 @@ export default function AdminProductsPage() {
 
             {importPreview && (
               <>
-                <p className="text-sm text-[#A0A0A0] mb-2">
+                <p className="text-sm text-ink-500 mb-2">
                   {importPreview.rows.length} linhas encontradas. Colunas: {importPreview.headers.join(', ')}
                 </p>
-                <div className="max-h-40 overflow-y-auto mb-4 border border-[#2E2E2E] rounded-lg">
+                <div className="max-h-40 overflow-y-auto mb-4 border border-ink-200 rounded-lg">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="bg-surface text-left">
+                      <tr className="bg-white text-left">
                         {importPreview.headers.map((h) => (
-                          <th key={h} className="px-2 py-1 text-[#A0A0A0] font-medium">{h}</th>
+                          <th key={h} className="px-2 py-1 text-ink-500 font-medium">{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {importPreview.rows.slice(0, 5).map((row, i) => (
-                        <tr key={i} className="border-t border-[#2E2E2E]">
+                        <tr key={i} className="border-t border-ink-200">
                           {row.map((cell, j) => (
                             <td key={j} className="px-2 py-1">{cell}</td>
                           ))}
@@ -696,7 +696,7 @@ export default function AdminProductsPage() {
             )}
 
             {importErrors.length > 0 && (
-              <div className="mb-4 px-3 py-2 bg-red-500/10 border border-red-500/20 rounded-lg text-xs text-red-400">
+              <div className="mb-4 px-3 py-2 bg-[var(--danger-tint)] border border-[var(--danger)]/20 rounded-lg text-xs text-[var(--danger)]">
                 <ul className="list-disc list-inside space-y-1">
                   {importErrors.map((e, i) => <li key={i}>{e}</li>)}
                 </ul>
@@ -704,10 +704,10 @@ export default function AdminProductsPage() {
             )}
 
             <div className="flex justify-end gap-2">
-              <button onClick={handleDryRun} disabled={!importPreview} className="px-4 py-2 bg-surface text-[#A0A0A0] rounded-lg text-sm hover:text-[#F5F5F5] transition-colors disabled:opacity-50">
+              <button onClick={handleDryRun} disabled={!importPreview} className="px-4 py-2 bg-white text-ink-500 rounded-lg text-sm hover:text-ink-950 transition-colors disabled:opacity-50">
                 Validar
               </button>
-              <button onClick={handleImport} disabled={!importPreview || importing} className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50">
+              <button onClick={handleImport} disabled={!importPreview || importing} className="px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50">
                 {importing ? 'Importando...' : 'Importar'}
               </button>
             </div>
@@ -716,31 +716,31 @@ export default function AdminProductsPage() {
       )}
 
       {showPriceModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-ink-950/28 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="card-admin w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold">Ajustar preço em massa</h2>
-              <button onClick={() => setShowPriceModal(false)} className="text-[#A0A0A0] hover:text-[#F5F5F5]">
+              <button onClick={() => setShowPriceModal(false)} className="text-ink-500 hover:text-ink-950">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-sm text-[#A0A0A0] mb-4">{selected.size} produto(s) selecionado(s)</p>
+            <p className="text-sm text-ink-500 mb-4">{selected.size} produto(s) selecionado(s)</p>
             <div className="space-y-3 mb-4">
               <div className="flex gap-2">
                 <button
                   onClick={() => setPriceMode('pct')}
-                  className={`flex-1 px-3 py-2 rounded-lg text-sm font-semibold border transition-all ${priceMode === 'pct' ? 'bg-gold text-[#0A0A0A] border-gold' : 'bg-[#1A1A1A] text-[#A0A0A0] border-[#2E2E2E]'}`}
+                  className={`flex-1 px-3 py-2 rounded-lg text-sm font-semibold border transition-all ${priceMode === 'pct' ? 'bg-accent text-ink-950 border-accent' : 'bg-white text-ink-500 border-ink-200'}`}
                 >
                   Percentual
                 </button>
                 <button
                   onClick={() => setPriceMode('set')}
-                  className={`flex-1 px-3 py-2 rounded-lg text-sm font-semibold border transition-all ${priceMode === 'set' ? 'bg-gold text-[#0A0A0A] border-gold' : 'bg-[#1A1A1A] text-[#A0A0A0] border-[#2E2E2E]'}`}
+                  className={`flex-1 px-3 py-2 rounded-lg text-sm font-semibold border transition-all ${priceMode === 'set' ? 'bg-accent text-ink-950 border-accent' : 'bg-white text-ink-500 border-ink-200'}`}
                 >
                   Valor fixo
                 </button>
               </div>
-              <label className="block text-xs text-[#A0A0A0]">
+              <label className="block text-xs text-ink-500">
                 {priceMode === 'pct' ? 'Variação (%) — use - para desconto' : 'Novo preço (R$)'}
               </label>
               <input
@@ -749,11 +749,11 @@ export default function AdminProductsPage() {
                 value={priceValue}
                 onChange={(e) => setPriceValue(e.target.value)}
                 placeholder={priceMode === 'pct' ? 'ex: 10 para +10%, -15 para -15%' : 'ex: 99.90'}
-                className="w-full bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-3 py-2 text-sm focus:border-gold focus:outline-none"
+                className="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-sm focus:border-accent focus:outline-none"
               />
             </div>
             <div className="flex gap-2 justify-end">
-              <button onClick={() => setShowPriceModal(false)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-[#F5F5F5]">
+              <button onClick={() => setShowPriceModal(false)} className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950">
                 Cancelar
               </button>
               <button
@@ -763,7 +763,7 @@ export default function AdminProductsPage() {
                   bulkPriceMutation.mutate({ ids: Array.from(selected), mode: priceMode, value: v });
                 }}
                 disabled={bulkPriceMutation.isPending || !priceValue}
-                className="px-4 py-2 bg-gold text-[#0A0A0A] rounded-lg text-sm font-semibold hover:shadow-gold transition-all disabled:opacity-50"
+                className="px-4 py-2 bg-accent text-ink-950 rounded-lg text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
               >
                 {bulkPriceMutation.isPending ? 'Aplicando...' : 'Aplicar'}
               </button>

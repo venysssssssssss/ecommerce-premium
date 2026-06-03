@@ -121,7 +121,7 @@ export default function OnboardingPage() {
 
   const busy = saveStore.isPending || saveAppearance.isPending;
   const inputClass = 'input-admin w-full';
-  const labelClass = 'block text-sm text-premium-muted mb-1';
+  const labelClass = 'block text-sm text-ink-500 mb-1';
 
   const checklist = [
     { label: 'Loja configurada', done: Boolean(storeName) },
@@ -133,7 +133,7 @@ export default function OnboardingPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 py-6">
       <div>
-        <p className="text-xs uppercase tracking-[0.24em] text-gold">Bem-vindo</p>
+        <p className="text-xs uppercase tracking-[0.24em] text-green-700">Bem-vindo</p>
         <h1 className="text-2xl font-bold">Vamos configurar sua loja</h1>
       </div>
 
@@ -147,15 +147,15 @@ export default function OnboardingPage() {
             <li key={s.key} className="flex flex-1 items-center gap-2 last:flex-none">
               <span
                 className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border text-sm font-bold transition-colors ${
-                  current ? 'border-gold bg-gold text-surface-black'
-                    : done ? 'border-gold/40 bg-gold/10 text-gold'
-                    : 'border-border text-premium-muted'
+                  current ? 'border-accent bg-accent text-ink-950'
+                    : done ? 'border-accent/40 bg-green-50 text-green-700'
+                    : 'border-ink-200 text-ink-500'
                 }`}
               >
                 {done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
               </span>
-              <span className={`hidden text-xs sm:block ${current ? 'text-gold' : 'text-premium-muted'}`}>{s.label}</span>
-              {i < STEPS.length - 1 && <span className={`h-px flex-1 ${done ? 'bg-gold/40' : 'bg-border'}`} />}
+              <span className={`hidden text-xs sm:block ${current ? 'text-green-700' : 'text-ink-500'}`}>{s.label}</span>
+              {i < STEPS.length - 1 && <span className={`h-px flex-1 ${done ? 'bg-accent/40' : 'bg-border'}`} />}
             </li>
           );
         })}
@@ -179,7 +179,7 @@ export default function OnboardingPage() {
         {step === 'template' && (
           <div className="space-y-4">
             <h2 className="text-lg font-semibold">Escolha um template</h2>
-            <p className="text-sm text-premium-muted">Você pode personalizar depois.</p>
+            <p className="text-sm text-ink-500">Você pode personalizar depois.</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {STOREFRONT_PRESETS.map((preset) => {
                 const active = settings.theme.template === preset.template;
@@ -187,7 +187,7 @@ export default function OnboardingPage() {
                   <button
                     key={preset.template}
                     onClick={() => selectTemplate(preset.template)}
-                    className={`rounded-2xl border p-4 text-left transition-all ${active ? 'border-gold bg-gold/10 shadow-gold' : 'border-border hover:border-gold/60'}`}
+                    className={`rounded-2xl border p-4 text-left transition-all ${active ? 'border-accent bg-green-50 shadow-md' : 'border-ink-200 hover:border-accent/60'}`}
                   >
                     <div className="mb-3 flex gap-2">
                       {(['paper', 'ink', 'accent'] as const).map((k) => (
@@ -195,7 +195,7 @@ export default function OnboardingPage() {
                       ))}
                     </div>
                     <p className="text-sm font-semibold">{preset.label}</p>
-                    <p className="text-xs text-gold">{preset.vertical}</p>
+                    <p className="text-xs text-green-700">{preset.vertical}</p>
                   </button>
                 );
               })}
@@ -222,7 +222,7 @@ export default function OnboardingPage() {
                   <input
                     type="color"
                     aria-label="Cor de destaque"
-                    className="h-10 w-12 rounded border border-border bg-surface"
+                    className="h-10 w-12 rounded border border-ink-200 bg-white"
                     value={settings.theme.tokens.accent}
                     onChange={(e) => setSettings((c) => ({ ...c, theme: { ...c.theme, tokens: { ...c.theme.tokens, accent: e.target.value } } }))}
                   />
@@ -234,7 +234,7 @@ export default function OnboardingPage() {
                 </div>
               </div>
             </div>
-            <p className="text-xs text-premium-muted">Ajuste fino completo em Configurações → Aparência.</p>
+            <p className="text-xs text-ink-500">Ajuste fino completo em Configurações → Aparência.</p>
           </div>
         )}
 
@@ -251,23 +251,23 @@ export default function OnboardingPage() {
               <button
                 type="submit"
                 disabled={!pName || addProduct.isPending}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-sm font-semibold text-surface-black hover:shadow-gold disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink-950 hover:shadow-md disabled:opacity-50"
               >
                 {addProduct.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 Adicionar
               </button>
             </form>
-            <a href="/produtos" className="inline-flex items-center gap-2 text-sm text-gold hover:underline">
+            <a href="/produtos" className="inline-flex items-center gap-2 text-sm text-green-700 hover:underline">
               <Upload className="h-4 w-4" /> Importar via CSV
             </a>
             {addedProducts.length > 0 && (
               <ul className="space-y-1">
                 {addedProducts.map((n, i) => (
-                  <li key={i} className="flex items-center gap-2 text-sm"><Check className="h-4 w-4 text-gold" /> {n}</li>
+                  <li key={i} className="flex items-center gap-2 text-sm"><Check className="h-4 w-4 text-green-700" /> {n}</li>
                 ))}
               </ul>
             )}
-            <p className="text-xs text-premium-muted">{productCount} produto(s) na loja.</p>
+            <p className="text-xs text-ink-500">{productCount} produto(s) na loja.</p>
           </div>
         )}
 
@@ -277,18 +277,18 @@ export default function OnboardingPage() {
             <h2 className="text-lg font-semibold">Pronto para publicar?</h2>
             <ul className="space-y-2">
               {checklist.map((c) => (
-                <li key={c.label} className="flex items-center gap-3 rounded-xl border border-border p-3">
-                  <span className={`grid h-6 w-6 place-items-center rounded-full ${c.done ? 'bg-gold/20 text-gold' : 'bg-surface text-premium-muted'}`}>
+                <li key={c.label} className="flex items-center gap-3 rounded-xl border border-ink-200 p-3">
+                  <span className={`grid h-6 w-6 place-items-center rounded-full ${c.done ? 'bg-accent/20 text-green-700' : 'bg-white text-ink-500'}`}>
                     {c.done ? <Check className="h-4 w-4" /> : '!'}
                   </span>
-                  <span className={`text-sm ${c.done ? '' : 'text-premium-muted'}`}>{c.label}</span>
+                  <span className={`text-sm ${c.done ? '' : 'text-ink-500'}`}>{c.label}</span>
                   {!c.done && c.label.includes('Pagamento') && (
-                    <a href="/configuracoes?tab=payment" className="ml-auto text-xs text-gold hover:underline">Configurar</a>
+                    <a href="/configuracoes?tab=payment" className="ml-auto text-xs text-green-700 hover:underline">Configurar</a>
                   )}
                 </li>
               ))}
             </ul>
-            <button onClick={finish} className="inline-flex items-center gap-2 rounded-xl bg-gold px-5 py-2.5 text-sm font-semibold text-surface-black hover:shadow-gold">
+            <button onClick={finish} className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-ink-950 hover:shadow-md">
               <Rocket className="h-4 w-4" /> Publicar loja
             </button>
           </div>
@@ -301,16 +301,16 @@ export default function OnboardingPage() {
           <button
             onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
             disabled={stepIdx === 0}
-            className="rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-40"
+            className="rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold disabled:opacity-40"
           >
             Voltar
           </button>
           <div className="flex items-center gap-2">
-            <button onClick={skip} className="px-4 py-2 text-sm text-premium-muted hover:text-premium">Pular</button>
+            <button onClick={skip} className="px-4 py-2 text-sm text-ink-500 hover:text-green-700">Pular</button>
             <button
               onClick={next}
               disabled={busy}
-              className="inline-flex items-center gap-2 rounded-xl bg-gold px-5 py-2 text-sm font-semibold text-surface-black hover:shadow-gold disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2 text-sm font-semibold text-ink-950 hover:shadow-md disabled:opacity-50"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronRight className="h-4 w-4" />}
               Continuar

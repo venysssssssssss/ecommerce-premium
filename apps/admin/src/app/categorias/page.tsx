@@ -174,7 +174,7 @@ export default function CategoriasPage() {
       return (
         <div key={cat.id}>
           <div
-            className={`flex items-center gap-2 px-3 py-2.5 hover:bg-surface/50 transition-colors group border-b border-border/50`}
+            className={`flex items-center gap-2 px-3 py-2.5 hover:bg-ink-50 transition-colors group border-b border-ink-200/50`}
             style={{ paddingLeft: `${depth * 24 + 12}px` }}
           >
             {/* Reorder controls */}
@@ -182,7 +182,7 @@ export default function CategoriasPage() {
               <button
                 onClick={(e) => { e.stopPropagation(); moveCategoryInList(sortedNodes, cat.id, 'up'); }}
                 disabled={isFirst || reorderMutation.isPending}
-                className="p-0.5 text-premium-muted hover:text-gold disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                className="p-0.5 text-ink-500 hover:text-green-700 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                 title="Mover para cima"
                 aria-label={`Mover ${cat.name} para cima`}
               >
@@ -191,7 +191,7 @@ export default function CategoriasPage() {
               <button
                 onClick={(e) => { e.stopPropagation(); moveCategoryInList(sortedNodes, cat.id, 'down'); }}
                 disabled={isLast || reorderMutation.isPending}
-                className="p-0.5 text-premium-muted hover:text-gold disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                className="p-0.5 text-ink-500 hover:text-green-700 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                 title="Mover para baixo"
                 aria-label={`Mover ${cat.name} para baixo`}
               >
@@ -200,7 +200,7 @@ export default function CategoriasPage() {
             </div>
 
             {hasChildren ? (
-              <button onClick={() => toggleExpand(cat.id)} className="text-premium-muted hover:text-gold transition-colors">
+              <button onClick={() => toggleExpand(cat.id)} className="text-ink-500 hover:text-green-700 transition-colors">
                 {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
               </button>
             ) : (
@@ -209,26 +209,26 @@ export default function CategoriasPage() {
             <span className="flex-1 font-medium text-sm flex items-center gap-2">
               {cat.name}
               {cat.product_count != null && cat.product_count > 0 && (
-                <span className="text-xs bg-gold/10 text-gold px-1.5 py-0.5 rounded-full font-normal">
+                <span className="text-xs bg-green-50 text-green-700 px-1.5 py-0.5 rounded-full font-normal">
                   {cat.product_count} prod.
                 </span>
               )}
-              <span className="text-[10px] text-premium-muted/40 font-mono">#{cat.sort_order}</span>
+              <span className="text-[10px] text-ink-500/40 font-mono">#{cat.sort_order}</span>
             </span>
-            <span className="text-xs text-premium-muted">{cat.slug}</span>
-            <span className={`text-xs px-2 py-0.5 rounded-full ${cat.is_active ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+            <span className="text-xs text-ink-500">{cat.slug}</span>
+            <span className={`text-xs px-2 py-0.5 rounded-full ${cat.is_active ? 'bg-green-50 text-green-700' : 'bg-[var(--danger-tint)] text-[var(--danger)]'}`}>
               {cat.is_active ? 'Ativo' : 'Inativo'}
             </span>
             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <button
                 onClick={() => toggleActiveMutation.mutate({ id: cat.id, is_active: !cat.is_active })}
-                className="p-1 text-premium-muted hover:text-gold transition-colors"
+                className="p-1 text-ink-500 hover:text-green-700 transition-colors"
                 title={cat.is_active ? 'Desativar' : 'Ativar'}
               >
                 {cat.is_active ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
-              <button onClick={() => startEdit(cat)} className="p-1 text-premium-muted hover:text-gold transition-colors"><Pencil className="h-3.5 w-3.5" /></button>
-              <button onClick={() => deleteMutation.mutate(cat.id)} className="p-1 text-premium-muted hover:text-red-400 transition-colors"><Trash2 className="h-3.5 w-3.5" /></button>
+              <button onClick={() => startEdit(cat)} className="p-1 text-ink-500 hover:text-green-700 transition-colors"><Pencil className="h-3.5 w-3.5" /></button>
+              <button onClick={() => deleteMutation.mutate(cat.id)} className="p-1 text-ink-500 hover:text-[var(--danger)] transition-colors"><Trash2 className="h-3.5 w-3.5" /></button>
             </div>
           </div>
           {hasChildren && isExpanded && renderTree(cat.children, depth + 1)}
@@ -242,11 +242,11 @@ export default function CategoriasPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Categorias</h1>
-          <p className="text-premium-muted text-sm">Gerencie a árvore de categorias — use as setas para reordenar</p>
+          <p className="text-ink-500 text-sm">Gerencie a árvore de categorias — use as setas para reordenar</p>
         </div>
         <button
           onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
-          className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
+          className="inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-md transition-all"
         >
           <Plus className="h-4 w-4" /> Nova Categoria
         </button>
@@ -254,21 +254,21 @@ export default function CategoriasPage() {
 
       {/* Create/Edit Modal */}
       {(showCreate || editing) && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
           <div className="card-admin p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Categoria' : 'Nova Categoria'}</h2>
-            {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-lg mb-4">{error}</div>}
+            {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Nome *</label>
+                <label className="block text-sm text-ink-500 mb-1">Nome *</label>
                 <input className="input-admin w-full" value={form.name} onChange={e => setForm({ ...form, name: e.target.value, slug: e.target.value.toLowerCase().replace(/\s+/g, '-') })} required />
               </div>
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Slug</label>
+                <label className="block text-sm text-ink-500 mb-1">Slug</label>
                 <input className="input-admin w-full" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} />
               </div>
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Categoria Pai</label>
+                <label className="block text-sm text-ink-500 mb-1">Categoria Pai</label>
                 <select className="input-admin w-full" value={form.parent_id || ''} onChange={e => setForm({ ...form, parent_id: e.target.value || null })}>
                   <option value="">Nenhuma (raiz)</option>
                   {allCategories.filter(c => c.id !== editing?.id).map(c => (
@@ -278,25 +278,25 @@ export default function CategoriasPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Título SEO</label>
+                  <label className="block text-sm text-ink-500 mb-1">Título SEO</label>
                   <input className="input-admin w-full" value={form.seo_title} onChange={e => setForm({ ...form, seo_title: e.target.value })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-premium-muted mb-1">Ordem</label>
+                  <label className="block text-sm text-ink-500 mb-1">Ordem</label>
                   <input className="input-admin w-full" type="number" value={form.sort_order} onChange={e => setForm({ ...form, sort_order: parseInt(e.target.value) || 0 })} />
                 </div>
               </div>
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Descrição SEO</label>
+                <label className="block text-sm text-ink-500 mb-1">Descrição SEO</label>
                 <textarea className="input-admin w-full h-16" value={form.seo_description} onChange={e => setForm({ ...form, seo_description: e.target.value })} />
               </div>
               <div>
-                <label className="block text-sm text-premium-muted mb-1">URL da Imagem</label>
+                <label className="block text-sm text-ink-500 mb-1">URL da Imagem</label>
                 <input className="input-admin w-full" value={form.image_url} onChange={e => setForm({ ...form, image_url: e.target.value })} placeholder="https://..." />
               </div>
               <div className="flex gap-3 justify-end">
                 <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
-                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-gold px-4 py-2 rounded-lg text-sm">
+                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-primary px-4 py-2 rounded-lg text-sm">
                   {editing ? 'Salvar' : 'Criar'}
                 </button>
               </div>
@@ -307,12 +307,12 @@ export default function CategoriasPage() {
 
       {/* Delete blocked modal */}
       {deleteError && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setDeleteError(null)}>
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setDeleteError(null)}>
           <div className="card-admin p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-3">Não foi possível excluir</h2>
-            <p className="text-sm text-premium-muted mb-6">{deleteError}</p>
+            <p className="text-sm text-ink-500 mb-6">{deleteError}</p>
             <div className="flex justify-end">
-              <button onClick={() => setDeleteError(null)} className="btn-gold px-4 py-2 rounded-lg text-sm">Entendi</button>
+              <button onClick={() => setDeleteError(null)} className="btn-primary px-4 py-2 rounded-lg text-sm">Entendi</button>
             </div>
           </div>
         </div>
@@ -330,7 +330,7 @@ export default function CategoriasPage() {
             action={
               <button
                 onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
-                className="bg-gold text-[#0A0A0A] px-4 py-2 rounded-xl text-sm font-semibold"
+                className="bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold"
               >
                 Nova Categoria
               </button>
