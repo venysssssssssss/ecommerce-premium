@@ -14,8 +14,7 @@
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'nonce-{http.request.id}'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
-		X-CSP-Nonce "{http.request.id}"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
 		# Strip server fingerprint
 		-Server
 	}
@@ -59,12 +58,14 @@
 }
 
 # Localhost config for local dev/testing.
-http://localhost, http://127.0.0.1 {
+# Include *.fastshopping.localhost so named Caddy URLs do not fall through to
+# production on-demand TLS.
+http://localhost, http://127.0.0.1, http://*.fastshopping.localhost {
 	import app_routes
 }
 
 # Keep local HTTPS independent from the production on-demand TLS gate.
-https://localhost, https://127.0.0.1 {
+https://localhost, https://127.0.0.1, https://*.fastshopping.localhost {
 	tls internal
 	import app_routes
 }
