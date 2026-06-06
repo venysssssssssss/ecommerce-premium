@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import joinedload
 
 from apps.api.src.api.v1.dependencies.auth import require_auth
 from apps.api.src.api.v1.dependencies.tenant import get_effective_role, require_store_access

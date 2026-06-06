@@ -69,10 +69,11 @@ class StripeCheckoutProvider(PaymentProvider):
 
     def __init__(self, store: Any | None = None) -> None:
         self._base_url: str = "https://api.stripe.com/v1"
-        
+
         api_key = ""
         if store and store.settings:
             import json
+
             from apps.api.src.core.security import decrypt_value
             try:
                 s_data = json.loads(store.settings)
@@ -81,13 +82,13 @@ class StripeCheckoutProvider(PaymentProvider):
                     api_key = decrypt_value(api_key_enc)
             except Exception:
                 pass
-                
+
         if not api_key:
             api_key = settings.stripe_secret_key
-            
+
         if not api_key:
             raise RuntimeError("STRIPE_SECRET_KEY is not configured")
-            
+
         self._api_key = api_key
 
     def _stripe_headers(self) -> dict[str, str]:
@@ -242,7 +243,7 @@ class StripeCheckoutProvider(PaymentProvider):
     async def refund_payment(self, provider_id: str, amount: Decimal) -> bool:
         if not self._api_key:
             return True
-        
+
         target_id = provider_id
         if provider_id.startswith("cs_"):
             url = f"https://api.stripe.com/v1/checkout/sessions/{provider_id}"

@@ -251,7 +251,8 @@ class RateLimiterRedis:
             "/api/v1/auth/login": (5, 60.0),
             "/api/v1/auth/refresh": (10, 60.0),
             "/api/v1/auth/forgot-password": (3, 300.0),
-            "/api/v1/auth/register": (5, 60.0),
+            "/api/v1/auth/register": (3, 60.0),
+            "/admin/products/export": (2, 60.0),
             "/admin": (200, 60.0),
             "/cart": (60, 60.0),
             "/checkout": (20, 60.0),
@@ -324,17 +325,35 @@ async def rate_limit_middleware(request: Request):
 
     max_requests = 300
     window_seconds = 60.0
+    matched_prefix = ""
     for prefix, limit in rate_limiter._limits.items():
         if path.startswith(prefix):
             max_requests, window_seconds = limit
+            matched_prefix = prefix
             break
 
     if not await rate_limiter.is_allowed(
         f"rl:{client_ip}:{path}", max_requests=max_requests, window_seconds=window_seconds
     ):
+        # Map prefix to user-friendly PT-BR message
+        if "login" in matched_prefix:
+            msg = "Muitas tentativas de login. Aguarde 1 minuto."
+        elif "register" in matched_prefix:
+            msg = "Muitas tentativas de cadastro. Aguarde 1 minuto."
+        elif "forgot-password" in matched_prefix:
+            msg = "Muitas solicitações de recuperação. Aguarde 5 minutos."
+        elif "export" in matched_prefix:
+            msg = "Muitas exportações. Aguarde 1 minuto."
+        else:
+            msg = "Muitas requisições. Aguarde alguns instantes e tente novamente."
+
         return JSONResponse(
             status_code=429,
-            content={"detail": "Too many requests. Please try again later."},
+            content={
+                "error": "rate_limited",
+                "message": msg,
+                "details": {"retry_after": int(window_seconds)},
+            },
         )
     return None
 
@@ -387,6 +406,17 @@ ANONYMIZE_FIELDS = {
     "customer_name",
     "customer_email",
     "customer_phone",
+    "recipient_name",
+    "recipient_phone",
+    "street",
+    "number",
+    "complement",
+    "neighborhood",
+    "city",
+    "state",
+    "zip_code",
+    "user_name",
+    "user_email",
 }
 
 
@@ -430,6 +460,7 @@ def anonymize_personal_data(data: dict[str, Any]) -> dict[str, Any]:
 
 def _get_fernet() -> Any:
     import base64
+
     from cryptography.fernet import Fernet
     key = hashlib.sha256(settings.api_secret_key.encode()).digest()
     return Fernet(base64.urlsafe_b64encode(key))

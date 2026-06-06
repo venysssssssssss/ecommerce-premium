@@ -9,11 +9,10 @@ from __future__ import annotations
 import asyncio
 from datetime import UTC, datetime
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
 from apps.api.src.core.config import settings
 from apps.api.src.infrastructure.db.models import Subscription
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 
 async def expire_trials(session: AsyncSession) -> int:

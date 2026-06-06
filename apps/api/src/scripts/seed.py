@@ -25,7 +25,6 @@ from apps.api.src.infrastructure.db.models import (
     OrderItem,
     OrderPayment,
     OrderStatusHistory,
-    Plan,
     Product,
     ProductImage,
     ProductVariant,

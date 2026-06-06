@@ -1,15 +1,14 @@
 from __future__ import annotations
 
+from uuid import uuid4
+
+import bcrypt
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.src.core.security import verify_token
-from apps.api.src.infrastructure.db.models import User, Tenant, Store, TenantMember
+from apps.api.src.infrastructure.db.models import Store, Tenant, TenantMember, User
 from apps.api.src.main import app
-from uuid import uuid4
-import bcrypt
 
 
 @pytest.mark.asyncio
@@ -24,7 +23,7 @@ async def test_forgot_password_and_reset_password_flow(
     )
     # 1. Create a user
     user_id = uuid4()
-    hashed_password = bcrypt.hashpw("OriginalPassword123!".encode(), bcrypt.gensalt()).decode()
+    hashed_password = bcrypt.hashpw(b"OriginalPassword123!", bcrypt.gensalt()).decode()
     user = User(
         id=user_id,
         name="John Doe",
@@ -35,7 +34,7 @@ async def test_forgot_password_and_reset_password_flow(
         is_active=True,
     )
     db_session.add(user)
-    
+
     # 2. Create tenant & store & membership for user to verify resolving store works
     tenant = Tenant(
         id=uuid4(),
@@ -53,7 +52,7 @@ async def test_forgot_password_and_reset_password_flow(
         is_active=True,
     )
     db_session.add(store)
-    
+
     member = TenantMember(
         id=uuid4(),
         tenant_id=tenant.id,
@@ -61,7 +60,7 @@ async def test_forgot_password_and_reset_password_flow(
         role="manager",
     )
     db_session.add(member)
-    
+
     await db_session.commit()
 
     # 3. Call forgot-password endpoint
@@ -81,4 +80,4 @@ async def test_forgot_password_and_reset_password_flow(
         # 5. Check database has updated password
         # Re-fetch user from DB
         await db_session.refresh(user)
-        assert bcrypt.checkpw("NewSecretPassword123!".encode(), user.hashed_password.encode())
+        assert bcrypt.checkpw(b"NewSecretPassword123!", user.hashed_password.encode())

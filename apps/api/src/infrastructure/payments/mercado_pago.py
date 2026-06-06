@@ -46,10 +46,11 @@ class MercadoPagoProvider(PaymentProvider):
 
     def __init__(self, store: Any | None = None) -> None:
         self._base_url: str = "https://api.mercadopago.com"
-        
+
         token = ""
         if store and store.settings:
             import json
+
             from apps.api.src.core.security import decrypt_value
             try:
                 s_data = json.loads(store.settings)
@@ -58,13 +59,13 @@ class MercadoPagoProvider(PaymentProvider):
                     token = decrypt_value(token_enc)
             except Exception:
                 pass
-                
+
         if not token:
             token = settings.mercado_pago_access_token
-            
+
         if not token:
             raise RuntimeError("MERCADO_PAGO_ACCESS_TOKEN is not configured")
-            
+
         self._token = token
 
     def _get_headers(self) -> dict[str, str]:

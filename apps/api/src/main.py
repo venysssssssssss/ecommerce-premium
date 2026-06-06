@@ -1,20 +1,21 @@
 from __future__ import annotations
 
+import gzip
 import os as _os
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, Request, Depends
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from apps.api.src.core.database import get_db
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from apps.api.src.api.v1.router import api_router
 from apps.api.src.core.config import settings
+from apps.api.src.core.database import get_db
 from apps.api.src.core.exceptions import AppException
 from apps.api.src.core.logging import get_logger, setup_logging
 from apps.api.src.core.telemetry import setup_telemetry
@@ -68,6 +69,88 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# ── CSRF Protection Middleware ──────────────────────────────────────────
+# Require a custom header (X-Requested-With or X-CSRF-Token) for all
+# state-changing methods. Read-only methods (GET, HEAD, OPTIONS) are exempt.
+# This leverages the browser same-origin policy: cross-site requests cannot
+# set custom headers without CORS preflight approval.
+
+_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
+class CSRFTokenMiddleware(BaseHTTPMiddleware):
+    """Reject state-changing requests that lack a custom header.
+
+    Browsers enforce same-origin policy for custom headers: a cross-origin
+    form POST or XHR cannot set X-Requested-With without a matching CORS
+    Access-Control-Allow-Headers. This blocks CSRF attacks without cookies.
+    """
+
+    async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
+        if request.method.upper() not in _SAFE_METHODS:
+            has_csrf_header = (
+                request.headers.get("X-Requested-With") is not None
+                or request.headers.get("X-CSRF-Token") is not None
+            )
+            if not has_csrf_header:
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "error": "csrf.invalid",
+                        "message": "Requisição rejeitada: cabeçalho anti-CSRF ausente. "
+                        "Recarregue a página e tente novamente.",
+                        "details": {},
+                    },
+                )
+        return await call_next(request)
+
+
+# ── Response Compression Middleware ─────────────────────────────────────
+# GZip responses > 1KB to reduce bandwidth for JSON-heavy admin endpoints.
+
+_MIN_COMPRESS_SIZE = 1024  # 1KB
+
+
+class GZipResponseMiddleware(BaseHTTPMiddleware):
+    """Compress JSON responses larger than 1KB with gzip."""
+
+    async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
+        response = await call_next(request)
+
+        # Only compress JSON responses with Content-Type application/json
+        content_type = response.headers.get("content-type", "")
+        if "application/json" not in content_type:
+            return response
+
+        # Check Accept-Encoding for gzip support
+        accept_encoding = request.headers.get("accept-encoding", "")
+        if "gzip" not in accept_encoding.lower():
+            return response
+
+        # Read the body
+        body = b""
+        if hasattr(response, "body"):
+            body = response.body  # type: ignore[union-attr]
+        elif hasattr(response, "raw_headers"):
+            # StreamingResponse — do not compress
+            return response
+
+        if len(body) < _MIN_COMPRESS_SIZE:
+            return response
+
+        compressed = gzip.compress(body)
+        return Response(
+            content=compressed,
+            status_code=response.status_code,
+            headers={
+                **{k: v for k, v in response.headers.items() if k.lower() != "content-length"},
+                "Content-Encoding": "gzip",
+                "Content-Length": str(len(compressed)),
+                "Vary": "Accept-Encoding",
+            },
+        )
+
+
 # Rate limiting middleware
 @app.middleware("http")
 async def rate_limit(request: Request, call_next):  # type: ignore[no-untyped-def]
@@ -77,6 +160,13 @@ async def rate_limit(request: Request, call_next):  # type: ignore[no-untyped-de
     if blocked is not None:
         return blocked
     return await call_next(request)
+
+
+# Add CSRF protection middleware
+app.add_middleware(CSRFTokenMiddleware)
+
+# Add gzip compression middleware
+app.add_middleware(GZipResponseMiddleware)
 
 
 # CORS — added last so it is the OUTERMOST middleware and its headers are applied
@@ -93,6 +183,8 @@ app.add_middleware(
         "X-Tenant-Id",
         "Idempotency-Key",
         "X-Correlation-Id",
+        "X-Requested-With",
+        "X-CSRF-Token",
     ],
 )
 
@@ -198,7 +290,7 @@ async def check_domain(
     db: AsyncSession = Depends(get_db),
 ) -> JSONResponse:
     from sqlalchemy import select
-    from apps.api.src.core.database import get_db
+
     from apps.api.src.infrastructure.db.models import Store
 
     result = await db.execute(

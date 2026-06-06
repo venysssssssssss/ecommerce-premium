@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -11,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
+from apps.api.src.infrastructure.cache.admin_cache import admin_cache
 from apps.api.src.infrastructure.db.models import (
     InventoryLevel,
     Order,
@@ -30,6 +30,11 @@ async def get_dashboard(
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
+    # Try Redis cache first (30s TTL)
+    cached = await admin_cache.get_dashboard(str(store.id))
+    if cached is not None:
+        return cached
+
     thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
 
     async def kpi_queries() -> dict:
@@ -269,7 +274,7 @@ async def get_dashboard(
             "tone": "urgent",
         })
 
-    return {
+    result = {
         "data": {
             "kpis": {
                 "gross_revenue": round(kpis["gross_revenue"], 2),
@@ -291,3 +296,7 @@ async def get_dashboard(
             "insights": insights[:4],
         }
     }
+
+    # Cache for 30s (Redis) — non-blocking if Redis is down
+    await admin_cache.set_dashboard(str(store.id), result)
+    return result

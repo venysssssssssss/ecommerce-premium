@@ -62,6 +62,7 @@ class EmailChannel(NotificationChannelAdapter):
     ) -> bool:
         try:
             import json
+
             from apps.api.src.core.security import decrypt_value
 
             host = self.host

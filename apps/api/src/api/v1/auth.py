@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import bcrypt
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,12 +16,13 @@ from apps.api.src.api.v1.dependencies.tenant import get_tenant_member
 from apps.api.src.core import auth_store
 from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
+from apps.api.src.core.error_messages import error_response
 from apps.api.src.core.security import (
     create_access_token,
     create_refresh_token,
     is_staff_role,
-    verify_token,
     rate_limiter,
+    verify_token,
 )
 from apps.api.src.domain.customers.consent import upsert_whatsapp_consent
 from apps.api.src.domain.notifications.channels import EmailChannel
@@ -152,10 +153,7 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> Login
         max_requests=5,
         window_seconds=60.0
     ):
-        raise HTTPException(
-            status_code=429,
-            detail="Too many login attempts. Please try again later."
-        )
+        raise error_response("rate_limit.login", 429)
 
     result = await db.execute(
         select(User).where(User.email == body.email, User.is_active.is_(True))
@@ -163,15 +161,12 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> Login
     user = result.scalar_one_or_none()
 
     if not user or not verify_password(body.password, user.hashed_password):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+        raise error_response("auth.invalid_credentials", 401)
 
     effective_role = await _resolve_effective_role(user, db)
 
     if not user.is_admin and not is_staff_role(effective_role):
-        raise HTTPException(
-            status_code=403,
-            detail="Acesso restrito à equipe administrativa",
-        )
+        raise error_response("auth.access_denied", 403)
 
     access_token = create_access_token(
         subject=str(user.id),
@@ -195,17 +190,17 @@ async def refresh_token(
     try:
         claims = verify_token(body.refresh_token, expected_type="refresh")
     except Exception:
-        raise HTTPException(status_code=401, detail="Invalid refresh token") from None
+        raise error_response("auth.invalid_refresh_token", 401) from None
 
     jti = claims.get("jti", "")
     if await auth_store.is_revoked(jti):
-        raise HTTPException(status_code=401, detail="Refresh token revoked")
+        raise error_response("auth.token_invalid", 401)
 
     user_id = UUID(claims["sub"])
     result = await db.execute(select(User).where(User.id == user_id, User.is_active.is_(True)))
     user = result.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=401, detail="User not found")
+        raise error_response("auth.user_not_found", 401)
 
     effective_role = await _resolve_effective_role(user, db)
     access_token = create_access_token(
@@ -300,10 +295,7 @@ async def forgot_password(
         max_requests=3,
         window_seconds=300.0
     ):
-        raise HTTPException(
-            status_code=429,
-            detail="Too many request attempts. Please try again later."
-        )
+        raise error_response("rate_limit.forgot_password", 429)
 
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
@@ -361,13 +353,13 @@ async def reset_password(
 ) -> dict[str, str]:
     user_id_str = await auth_store.consume_reset_token(body.token)
     if not user_id_str:
-        raise HTTPException(status_code=400, detail="Token inválido ou expirado")
+        raise error_response("auth.token_invalid", 400)
 
     user_id = UUID(user_id_str)
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=400, detail="Usuário não encontrado")
+        raise error_response("auth.user_not_found", 400)
 
     user.hashed_password = hash_password(body.password)
     await db.commit()
@@ -392,7 +384,7 @@ async def register(
 ) -> LoginResponse:
     existing = (await db.execute(select(User).where(User.email == body.email))).scalar_one_or_none()
     if existing:
-        raise HTTPException(status_code=409, detail="Email already registered")
+        raise error_response("auth.email_exists", 409)
 
     user = User(
         id=uuid4(),

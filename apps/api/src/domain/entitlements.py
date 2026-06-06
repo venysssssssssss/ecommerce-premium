@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
-
-from datetime import UTC, datetime
 
 from apps.api.src.domain.plans import TRIAL_LIMITS
 from apps.api.src.infrastructure.db.models import Order, Product, Store, Subscription, TenantMember

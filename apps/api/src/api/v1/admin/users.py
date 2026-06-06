@@ -167,10 +167,10 @@ async def invite_user(
     await db.commit()
 
     invite_token = secrets.token_urlsafe(32)
-    
+
     # Send invite email using dynamic SMTP configurations from store settings
-    from apps.api.src.domain.notifications.channels import EmailChannel
     from apps.api.src.core.config import settings
+    from apps.api.src.domain.notifications.channels import EmailChannel
 
     email_channel = EmailChannel()
     invite_url = f"{settings.admin_app_url}/cadastro?invite={invite_token}"

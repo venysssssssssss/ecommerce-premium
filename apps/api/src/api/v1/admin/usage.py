@@ -8,11 +8,10 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_store
 from apps.api.src.core.database import get_db
-from sqlalchemy.orm import joinedload
-
 from apps.api.src.domain.plans import TRIAL_LIMITS
 from apps.api.src.infrastructure.db.models import Order, Product, Store, Subscription, Tenant
 

@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from arq.cron import cron
 from arq.connections import RedisSettings
+from arq.cron import cron
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 

@@ -1,4 +1,4 @@
-"""Bulk import/export endpoints for products."""
+"""Bulk import/export endpoints for products — Epic 8 optimized."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import io
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,11 +15,15 @@ from sqlalchemy.orm import selectinload
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
+from apps.api.src.core.error_messages import error_response
 from apps.api.src.infrastructure.db.models import Product, ProductVariant, Store
 
 router = APIRouter(
     dependencies=[Depends(require_auth), Depends(require_permission("manage_products"))]
 )
+
+# Batch size for bulk inserts (balance between memory and DB round-trips)
+_IMPORT_BATCH_SIZE = 100
 
 
 @router.get("/products/export")
@@ -73,69 +77,104 @@ async def import_products(
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
-    """Import products from CSV file."""
+    """Import products from CSV file with batch INSERT optimization."""
     if not file.filename or not file.filename.endswith(".csv"):
-        raise HTTPException(status_code=422, detail="Only CSV files are accepted")
+        raise error_response("validation.invalid_csv", 422)
 
     content = await file.read()
     try:
         text = content.decode("utf-8")
     except UnicodeDecodeError:
-        raise HTTPException(status_code=422, detail="File must be UTF-8 encoded") from None
+        raise error_response("validation.invalid_encoding", 422) from None
 
     reader = csv.DictReader(io.StringIO(text))
+    rows = list(reader)
+    total_rows = len(rows)
     created = 0
-    errors = []
+    errors: list[str] = []
 
-    for i, row in enumerate(reader):
+    # Pre-fetch all existing slugs in one query to avoid N+1
+    new_slugs: set[str] = set()
+    row_slugs: list[str] = []
+    for row in rows:
+        name = row.get("name", "").strip()
+        slug = row.get("slug", "").strip() or name.lower().replace(" ", "-")
+        row_slugs.append(slug)
+        new_slugs.add(slug)
+
+    existing_slugs: set[str] = set()
+    if new_slugs:
+        existing_result = await db.execute(
+            select(Product.slug).where(
+                Product.slug.in_(list(new_slugs)), Product.store_id == store.id
+            )
+        )
+        existing_slugs = {r[0] for r in existing_result.all()}
+
+    # Batch add products and variants (commit every BATCH_SIZE rows)
+    pending_products: list[Product] = []
+    pending_variants: list[ProductVariant] = []
+
+    for i, row in enumerate(rows):
+        name = row.get("name", "").strip()
+        if not name:
+            errors.append(f"Linha {i + 1}: nome obrigatorio")
+            continue
+
+        slug = row_slugs[i]
+
+        if slug in existing_slugs:
+            errors.append(f"Linha {i + 1}: slug '{slug}' ja existe")
+            continue
+
+        price_str = row.get("price", "0")
         try:
-            name = row.get("name", "").strip()
-            if not name:
-                errors.append(f"Row {i + 1}: name is required")
-                continue
+            price = float(price_str)
+        except ValueError:
+            price = 0
 
-            slug = row.get("slug", "").strip() or name.lower().replace(" ", "-")
+        product_id = uuid4()
+        product = Product(
+            id=product_id,
+            store_id=store.id,
+            name=name,
+            slug=slug,
+            status="draft",
+            short_description=row.get("description", ""),
+        )
+        pending_products.append(product)
 
-            # Check slug uniqueness
-            existing = (
-                await db.execute(
-                    select(Product).where(Product.slug == slug, Product.store_id == store.id)
-                )
-            ).scalar_one_or_none()
-            if existing:
-                errors.append(f"Row {i + 1}: slug '{slug}' already exists")
-                continue
+        variant = ProductVariant(
+            id=uuid4(),
+            product_id=product_id,
+            sku=row.get("sku", "") or slug.upper(),
+            name=name,
+            price=price,
+        )
+        pending_variants.append(variant)
 
-            price_str = row.get("price", "0")
-            try:
-                price = float(price_str)
-            except ValueError:
-                price = 0
+        # Batch commit when batch size reached
+        if len(pending_products) >= _IMPORT_BATCH_SIZE:
+            db.add_all(pending_products)
+            db.add_all(pending_variants)
+            await db.flush()
+            created += len(pending_products)
+            pending_products = []
+            pending_variants = []
 
-            product = Product(
-                id=uuid4(),
-                store_id=store.id,
-                name=name,
-                slug=slug,
-                status="draft",
-                short_description=row.get("description", ""),
-            )
-            db.add(product)
-
-            variant = ProductVariant(
-                id=uuid4(),
-                product_id=product.id,
-                sku=row.get("sku", "") or slug.upper(),
-                name=name,
-                price=price,
-            )
-            db.add(variant)
-            created += 1
-        except Exception as e:
-            errors.append(f"Row {i + 1}: {e}")
+    # Commit remaining items
+    if pending_products:
+        db.add_all(pending_products)
+        db.add_all(pending_variants)
+        await db.flush()
+        created += len(pending_products)
 
     await db.commit()
 
     return {
-        "data": {"created": created, "errors": errors},
+        "data": {
+            "created": created,
+            "total_rows": total_rows,
+            "errors": errors,
+        },
     }

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,7 +12,10 @@ from sqlalchemy.orm import joinedload
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
+from apps.api.src.core.error_messages import error_response
+from apps.api.src.core.idempotency import check_idempotency, store_idempotency
 from apps.api.src.infrastructure.db.models import (
+    AuditLog,
     Order,
     OrderAddress,
     OrderItem,
@@ -114,7 +118,7 @@ async def get_order(
     )
     order = result.unique().scalar_one_or_none()
     if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise error_response("not_found.order", 404)
 
     return {
         "data": {
@@ -200,7 +204,7 @@ async def update_order_status(
     )
     order = result.scalar_one_or_none()
     if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise error_response("not_found.order", 404)
 
     old_status = order.status
     order.status = body.status
@@ -261,7 +265,7 @@ async def add_note(
     )
     order = result.scalar_one_or_none()
     if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise error_response("not_found.order", 404)
 
     order.notes = order.notes + "\n" + body.content if order.notes else body.content
     await db.commit()
@@ -295,8 +299,15 @@ async def create_order(
     body: AdminOrderCreate,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
 ) -> dict[str, Any]:
     from apps.api.src.domain.entitlements import check_order_limit
+
+    # Idempotency check
+    if idempotency_key:
+        cached = await check_idempotency(db, idempotency_key)
+        if cached is not None:
+            return cached
 
     await check_order_limit(db, store)
 
@@ -320,7 +331,7 @@ async def create_order(
             )
         ).scalar_one_or_none()
         if not variant:
-            raise HTTPException(status_code=404, detail=f"Variant {item_body.variant_id} not found")
+            raise error_response("not_found.variant", 404)
 
         unit_price = float(variant.price)
         total_price = unit_price * item_body.quantity
@@ -391,9 +402,27 @@ async def create_order(
     )
     db.add(history)
 
+    # Audit log
+    db.add(
+        AuditLog(
+            store_id=store.id,
+            user_id=None,
+            action="order.created",
+            entity_type="order",
+            entity_id=str(order_id),
+            details={
+                "order_number": order_number,
+                "customer_name": body.customer_name,
+                "total": subtotal,
+                "status": "confirmed",
+            },
+            created_at=datetime.now(UTC),
+        )
+    )
+
     await db.commit()
 
-    return {
+    result = {
         "data": {
             "id": str(order_id),
             "order_number": order_number,
@@ -402,3 +431,10 @@ async def create_order(
             "item_count": len(items),
         }
     }
+
+    # Store idempotency response
+    if idempotency_key:
+        await store_idempotency(db, idempotency_key, result)
+        await db.commit()
+
+    return result
