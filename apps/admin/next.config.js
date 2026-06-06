@@ -11,10 +11,11 @@ const nextConfig = {
     outputFileTracingRoot: path.join(__dirname, '../../'),
   },
   async rewrites() {
+    const apiHost = process.env.API_URL || 'http://localhost:8000';
     return [
       {
         source: '/api/:path*',
-        destination: 'http://api:8000/api/:path*',
+        destination: `${apiHost}/api/:path*`,
       },
     ];
   },

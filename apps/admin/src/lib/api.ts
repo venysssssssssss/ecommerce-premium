@@ -124,6 +124,7 @@ async function apiRequest<T>(
   const storeSlug = getStoreSlug();
   const headers: Record<string, string> = {
     'X-Correlation-ID': createCorrelationId(),
+    'X-Requested-With': 'XMLHttpRequest',
     ...(optionHeaders as Record<string, string> | undefined),
   };
   if (token) {

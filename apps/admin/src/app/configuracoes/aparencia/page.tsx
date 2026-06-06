@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Loader2, RotateCcw, Save, Smartphone, Sparkles } from 'lucide-react';
+import {
+  Eye, Loader2, RotateCcw, Save, Smartphone, Sparkles,
+  Palette, Type, Monitor, Trash2, AlertTriangle
+} from 'lucide-react';
 import {
   api,
   getStoreSettings,
@@ -13,6 +16,7 @@ import {
 } from '@/lib/api';
 import { createStoreSettingsFromPreset, STOREFRONT_PRESETS } from '@/lib/storefront-presets';
 import { CustomDesignRequest } from '@/components/CustomDesignRequest';
+import { Badge } from '@/components/ui/Badge';
 
 interface CurrentStoreResponse {
   data: {
@@ -38,11 +42,27 @@ const FONT_OPTIONS = [
   'Geist',
   'Instrument Serif',
   'JetBrains Mono',
+  'Inter',
+  'Montserrat',
+  'Playfair Display',
 ];
 
 const PAYMENT_OPTIONS: PaymentMethod[] = ['pix', 'card', 'boleto'];
 
-// Full editable color palette (all string hex tokens in ThemeTokens).
+// Template screenshot color previews
+function TemplateSwatch({ colors, label }: { colors: string[]; label: string }) {
+  return (
+    <div className="flex gap-1 items-center">
+      <div className="flex -space-x-1">
+        {colors.map((c, i) => (
+          <div key={i} className="w-5 h-5 rounded-full border-2 border-white shadow-sm" style={{ backgroundColor: c }} />
+        ))}
+      </div>
+      <span className="text-[10px] text-ink-500 ml-1">{label}</span>
+    </div>
+  );
+}
+
 const colorTokens = [
   { key: 'paper', label: 'Fundo' },
   { key: 'paper_2', label: 'Fundo 2' },
@@ -59,26 +79,17 @@ const colorTokens = [
 type EditableToken = (typeof colorTokens)[number]['key'];
 
 function parseCategories(value: string): string[] {
-  return value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
+  return value.split(',').map((item) => item.trim()).filter(Boolean);
 }
 
 function normalizePaymentPriority(value: string): PaymentMethod[] {
-  const items = value
-    .split(',')
-    .map((item) => item.trim())
-    .filter((item): item is PaymentMethod => PAYMENT_OPTIONS.includes(item as PaymentMethod));
+  const items = value.split(',').map((item) => item.trim()).filter((item): item is PaymentMethod => PAYMENT_OPTIONS.includes(item as PaymentMethod));
   return Array.from(new Set(items.length ? items : PAYMENT_OPTIONS));
 }
 
 function getLuminance(hex: string): number {
   const cleanHex = hex.replace('#', '');
-  const fullHex = cleanHex.length === 3
-    ? cleanHex.split('').map(char => char + char).join('')
-    : cleanHex;
-
+  const fullHex = cleanHex.length === 3 ? cleanHex.split('').map(char => char + char).join('') : cleanHex;
   const rgb = fullHex.match(/.{2}/g)!.map((h) => {
     const v = parseInt(h, 16) / 255;
     return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
@@ -90,12 +101,43 @@ function getContrastRatio(c1: string, c2: string): number {
   try {
     const l1 = getLuminance(c1);
     const l2 = getLuminance(c2);
-    const lighter = Math.max(l1, l2);
-    const darker = Math.min(l1, l2);
-    return (lighter + 0.05) / (darker + 0.05);
-  } catch (e) {
-    return 1;
-  }
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  } catch { return 1; }
+}
+
+function contrastBadge(ratio: number): { label: string; variant: 'accent' | 'warning' | 'danger'; pass: boolean } {
+  if (ratio >= 7) return { label: `AAA ${ratio.toFixed(1)}:1`, variant: 'accent', pass: true };
+  if (ratio >= 4.5) return { label: `AA ${ratio.toFixed(1)}:1`, variant: 'accent', pass: true };
+  if (ratio >= 3) return { label: `Falha ${ratio.toFixed(1)}:1`, variant: 'warning', pass: false };
+  return { label: `Falha ${ratio.toFixed(1)}:1`, variant: 'danger', pass: false };
+}
+
+/** Font preview component that loads Google Font lazily */
+function FontPreview({ fontFamily, sample }: { fontFamily: string; sample: string }) {
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const linkId = `font-preview-${fontFamily.replace(/\s/g, '-')}`;
+    if (!document.getElementById(linkId)) {
+      const link = document.createElement('link');
+      link.id = linkId;
+      link.href = `https://fonts.googleapis.com/css2?family=${fontFamily.replace(/\s/g, '+')}:wght@400;700&display=swap`;
+      link.rel = 'stylesheet';
+      document.head.appendChild(link);
+      link.onload = () => setLoaded(true);
+    } else {
+      setLoaded(true);
+    }
+  }, [fontFamily]);
+
+  return (
+    <div className="border border-ink-200 rounded-lg p-3 bg-white">
+      <p className="text-[10px] text-ink-400 mb-1 uppercase tracking-wider">{fontFamily}</p>
+      <p style={{ fontFamily: loaded ? `'${fontFamily}', sans-serif` : undefined }} className="text-sm font-medium">
+        {sample}
+      </p>
+    </div>
+  );
 }
 
 export default function AparenciaPage() {
@@ -103,19 +145,19 @@ export default function AparenciaPage() {
   const [settings, setSettings] = useState<StoreSettingsPayload>(() => createStoreSettingsFromPreset('hangar'));
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
+  const [showDiff, setShowDiff] = useState(false);
+  const [originalSettings, setOriginalSettings] = useState<StoreSettingsPayload | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [fontHover, setFontHover] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       if (iframeRef.current?.contentWindow) {
-        iframeRef.current.contentWindow.postMessage(
-          {
-            type: 'theme-preview',
-            tokens: settings.theme.tokens,
-            fonts: settings.theme.fonts,
-          },
-          '*'
-        );
+        iframeRef.current.contentWindow.postMessage({
+          type: 'theme-preview',
+          tokens: settings.theme.tokens,
+          fonts: settings.theme.fonts,
+        }, '*');
       }
     }, 300);
     return () => clearTimeout(timer);
@@ -139,6 +181,7 @@ export default function AparenciaPage() {
     const loaded = appearanceQuery.data?.data.settings;
     if (loaded) {
       setSettings(loaded);
+      if (!originalSettings) setOriginalSettings(JSON.parse(JSON.stringify(loaded)));
     }
   }, [appearanceQuery.data]);
 
@@ -160,27 +203,29 @@ export default function AparenciaPage() {
     ) ?? allPresets[0];
   }, [allPresets, settings.theme.template, settings.theme.tokens.paper]);
 
+  const hasChanges = useMemo(() => {
+    if (!originalSettings) return false;
+    return JSON.stringify(originalSettings.theme.tokens) !== JSON.stringify(settings.theme.tokens) ||
+           JSON.stringify(originalSettings.theme.fonts) !== JSON.stringify(settings.theme.fonts) ||
+           JSON.stringify(originalSettings.merch) !== JSON.stringify(settings.merch);
+  }, [settings, originalSettings]);
+
   const saveCustomPreset = (name: string) => {
     const nextPreset = {
       template: 'custom',
       label: name,
       vertical: 'Personalizado',
-      description: 'Preset customizado salvo pelo usuário.',
+      description: 'Preset customizado salvo pelo usuario.',
       theme: { ...settings.theme, template: 'custom' },
       merch: settings.merch,
     };
-    const updated = [...customPresets, nextPreset];
-    setCustomPresets(updated);
-    localStorage.setItem('fs_custom_presets', JSON.stringify(updated));
+    setCustomPresets([...customPresets, nextPreset]);
+    localStorage.setItem('fs_custom_presets', JSON.stringify([...customPresets, nextPreset]));
     setToast({ type: 'success', message: `Preset "${name}" clonado com sucesso.` });
   };
 
   function exportPreset() {
-    const data = {
-      tokens: settings.theme.tokens,
-      fonts: settings.theme.fonts,
-      wordmark: settings.theme.wordmark,
-    };
+    const data = { tokens: settings.theme.tokens, fonts: settings.theme.fonts, wordmark: settings.theme.wordmark };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -198,16 +243,11 @@ export default function AparenciaPage() {
       if (data.tokens && data.fonts) {
         setSettings((current) => ({
           ...current,
-          theme: {
-            ...current.theme,
-            tokens: { ...current.theme.tokens, ...data.tokens },
-            fonts: { ...current.theme.fonts, ...data.fonts },
-            wordmark: data.wordmark || current.theme.wordmark,
-          },
+          theme: { ...current.theme, tokens: { ...current.theme.tokens, ...data.tokens }, fonts: { ...current.theme.fonts, ...data.fonts }, wordmark: data.wordmark || current.theme.wordmark },
         }));
         setToast({ type: 'success', message: 'Preset importado com sucesso.' });
       } else {
-        setToast({ type: 'error', message: 'JSON inválido: tokens ou fonts faltando.' });
+        setToast({ type: 'error', message: 'JSON invalido: tokens ou fonts faltando.' });
       }
     } catch (e: any) {
       setToast({ type: 'error', message: 'Erro ao ler arquivo: ' + e.message });
@@ -218,8 +258,10 @@ export default function AparenciaPage() {
     mutationFn: () => updateStoreSettings(storeId as string, settings),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['store-appearance-settings', storeId] });
-      setPreviewKey((k) => k + 1); // reload preview iframe with saved theme
-      setToast({ type: 'success', message: 'Aparência salva com sucesso.' });
+      setPreviewKey((k) => k + 1);
+      setOriginalSettings(JSON.parse(JSON.stringify(settings)));
+      setShowDiff(false);
+      setToast({ type: 'success', message: 'Aparencia salva com sucesso.' });
     },
     onError: (error: Error) => setToast({ type: 'error', message: error.message }),
   });
@@ -228,40 +270,30 @@ export default function AparenciaPage() {
     const next = createStoreSettingsFromPreset(template);
     setSettings((current) => ({
       ...next,
-      theme: {
-        ...next.theme,
-        wordmark: current.theme.wordmark || next.theme.wordmark,
-      },
-      merch: {
-        ...next.merch,
-        whatsapp: current.merch.whatsapp,
-      },
+      theme: { ...next.theme, wordmark: current.theme.wordmark || next.theme.wordmark },
+      merch: { ...next.merch, whatsapp: current.merch.whatsapp },
     }));
   }
 
   function updateToken(key: EditableToken, value: string) {
-    setSettings((current) => ({
-      ...current,
-      theme: {
-        ...current.theme,
-        tokens: { ...current.theme.tokens, [key]: value },
-      },
-    }));
+    setSettings((current) => ({ ...current, theme: { ...current.theme, tokens: { ...current.theme.tokens, [key]: value } } }));
   }
 
   function updateNumberToken(key: 'radius' | 'paper_chroma', value: number) {
-    setSettings((current) => ({
-      ...current,
-      theme: {
-        ...current.theme,
-        tokens: { ...current.theme.tokens, [key]: value },
-      },
-    }));
+    setSettings((current) => ({ ...current, theme: { ...current.theme, tokens: { ...current.theme.tokens, [key]: value } } }));
   }
 
   function resetToTemplate() {
     selectTemplate(settings.theme.template as StorefrontTemplate);
-    setToast({ type: 'success', message: 'Tokens restaurados para o padrão do template.' });
+    setToast({ type: 'success', message: 'Tokens restaurados para o padrao do template.' });
+  }
+
+  function discardChanges() {
+    if (originalSettings) {
+      setSettings(JSON.parse(JSON.stringify(originalSettings)));
+      setToast({ type: 'success', message: 'Alteracoes descartadas.' });
+      setShowDiff(false);
+    }
   }
 
   async function handleAssetUpload(file: File, field: 'logoUrl' | 'faviconUrl') {
@@ -269,12 +301,8 @@ export default function AparenciaPage() {
     formData.append('file', file);
     try {
       const res = await api.upload<{ url: string }>('/admin/media/upload', formData);
-      const url = res.url;
-      setSettings((current) => ({
-        ...current,
-        theme: { ...current.theme, [field]: url },
-      }));
-      setToast({ type: 'success', message: `${field === 'logoUrl' ? 'Logo' : 'Favicon'} enviado com sucesso.` });
+      setSettings((current) => ({ ...current, theme: { ...current.theme, [field]: res.url } }));
+      setToast({ type: 'success', message: `${field === 'logoUrl' ? 'Logo' : 'Favicon'} enviado.` });
     } catch (error: any) {
       setToast({ type: 'error', message: error.message || 'Erro ao enviar arquivo.' });
     }
@@ -283,8 +311,8 @@ export default function AparenciaPage() {
   if (currentStoreQuery.isLoading || appearanceQuery.isLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-56 animate-pulse rounded bg-gray-200" />
-        <div className="h-80 animate-pulse rounded-xl bg-gray-100" />
+        <div className="h-8 w-56 animate-pulse rounded bg-ink-100" />
+        <div className="h-80 animate-pulse rounded-xl bg-ink-50" />
       </div>
     );
   }
@@ -299,23 +327,39 @@ export default function AparenciaPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <p className="text-xs uppercase tracking-[0.24em] text-green-700">Storefront</p>
-          <h1 className="text-2xl font-bold">Aparência</h1>
+          <h1 className="text-2xl font-bold">Aparencia</h1>
           <p className="text-sm text-ink-500">
             Escolha um template raiz e ajuste tokens, merchandising e preview por tenant.
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {/* Discard button */}
+          {hasChanges && (
+            <button
+              onClick={discardChanges}
+              disabled={!storeId || saveMutation.isPending}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--danger)]/30 px-4 py-2 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger-tint)] transition-all disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" /> Descartar alteracoes
+            </button>
+          )}
           <button
             onClick={resetToTemplate}
             disabled={!storeId || saveMutation.isPending}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold transition-all hover:border-accent/60 disabled:opacity-50"
           >
-            <RotateCcw className="h-4 w-4" />
-            Resetar template
+            <RotateCcw className="h-4 w-4" /> Resetar template
+          </button>
+          <button
+            onClick={() => setShowDiff(true)}
+            disabled={!hasChanges}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold hover:border-accent/60 disabled:opacity-50 transition-all"
+          >
+            <Eye className="h-4 w-4" /> Ver diffs
           </button>
           <button
             onClick={() => saveMutation.mutate()}
-            disabled={!storeId || saveMutation.isPending}
+            disabled={!storeId || saveMutation.isPending || !hasChanges}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink-950 transition-all hover:shadow-md disabled:opacity-50"
           >
             {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -325,94 +369,126 @@ export default function AparenciaPage() {
       </div>
 
       {toast && (
-        <div
-          className={`rounded-md border p-3 text-sm ${
-            toast.type === 'success'
-              ? 'border-green-200 bg-green-50 text-green-700'
-              : 'border-red-200 bg-red-50 text-red-700'
-          }`}
-        >
+        <div className={`rounded-md border p-3 text-sm animate-fadeIn ${
+          toast.type === 'success' ? 'border-green-200 bg-green-50 text-green-700' : 'border-red-200 bg-red-50 text-red-700'
+        }`}>
           {toast.message}
         </div>
       )}
 
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-4">
-        {allPresets.map((preset) => {
-          const active = selectedPreset?.label === preset.label;
-          return (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => {
-                setSettings({
-                  theme: { ...preset.theme },
-                  merch: { ...preset.merch },
-                });
-              }}
-              className={`rounded-2xl border p-4 text-left transition-all ${
-                active ? 'border-accent bg-green-50 shadow-md' : 'border-ink-200 bg-white hover:border-accent/60'
-              }`}
-            >
-              <div className="mb-4 flex gap-2">
-                {(['paper', 'ink', 'accent'] as const).map((key) => (
-                  <span
-                    key={key}
-                    className="h-7 w-7 rounded-full border border-white/20"
-                    style={{ backgroundColor: preset.theme.tokens[key] }}
-                  />
-                ))}
+      {/* Visual Diff Modal */}
+      {showDiff && originalSettings && (
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4">
+          <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold">Diferencas antes de salvar</h3>
+              <div className="flex items-center gap-2">
+                <button onClick={discardChanges} className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--danger)]/30 text-[var(--danger)] hover:bg-[var(--danger-tint)]">
+                  Descartar
+                </button>
+                <button onClick={() => saveMutation.mutate()} className="px-4 py-1.5 text-xs font-bold rounded-lg bg-accent text-ink-950 hover:shadow-md">
+                  Confirmar e salvar
+                </button>
               </div>
-              <p className="text-sm font-semibold">{preset.label}</p>
-              <p className="text-xs text-green-700">{preset.vertical}</p>
-              <p className="mt-2 text-xs text-ink-500">{preset.description}</p>
-            </button>
-          );
-        })}
+            </div>
+            <div className="space-y-4">
+              {Object.entries(originalSettings.theme.tokens).map(([key, origVal]) => {
+                const newVal = (settings.theme.tokens as any)[key];
+                const changed = origVal !== newVal;
+                if (!changed) return null;
+                return (
+                  <div key={key} className="p-3 rounded-lg border border-ink-200">
+                    <p className="text-[10px] font-semibold uppercase text-ink-500 mb-2">{key}</p>
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded border border-ink-200" style={{ backgroundColor: String(origVal) }} />
+                        <code className="text-[var(--danger)]">{String(origVal)}</code>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded border border-accent" style={{ backgroundColor: String(newVal) }} />
+                        <code className="text-green-700">{String(newVal)}</code>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Template selector cards */}
+      <section>
+        <p className="eyebrow mb-3">Templates</p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {allPresets.map((preset) => {
+            const active = selectedPreset?.label === preset.label;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  setSettings({ theme: { ...preset.theme }, merch: { ...preset.merch } });
+                }}
+                className={`rounded-2xl border-2 p-4 text-left transition-all hover:shadow-md ${
+                  active ? 'border-accent bg-green-50/70 shadow-md ring-1 ring-accent/30' : 'border-ink-200 bg-white hover:border-accent/60'
+                }`}
+              >
+                {/* Template screenshot mockup */}
+                <div className="mb-3 rounded-lg overflow-hidden border border-ink-200/50" style={{ background: preset.theme.tokens.paper }}>
+                  <div className="h-20 flex flex-col gap-1 p-2">
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: preset.theme.tokens.accent }} />
+                      <div className="h-1.5 rounded w-1/3" style={{ backgroundColor: preset.theme.tokens.ink, opacity: 0.6 }} />
+                    </div>
+                    <div className="h-1.5 rounded w-2/3" style={{ backgroundColor: preset.theme.tokens.ink, opacity: 0.3 }} />
+                    <div className="h-1.5 rounded w-1/2" style={{ backgroundColor: preset.theme.tokens.ink, opacity: 0.2 }} />
+                    <div className="mt-1 flex gap-1">
+                      <div className="h-8 rounded flex-1" style={{ backgroundColor: preset.theme.tokens.card, border: `1px solid ${preset.theme.tokens.paper_2}` }} />
+                      <div className="h-8 rounded flex-1" style={{ backgroundColor: preset.theme.tokens.card, border: `1px solid ${preset.theme.tokens.paper_2}` }} />
+                    </div>
+                  </div>
+                </div>
+                <TemplateSwatch colors={[preset.theme.tokens.paper, preset.theme.tokens.accent, preset.theme.tokens.ink]} label="" />
+                <p className="mt-2 text-sm font-semibold">{preset.label}</p>
+                <p className="text-xs text-green-700">{preset.vertical}</p>
+                <p className="mt-1 text-[10px] text-ink-500 leading-tight">{preset.description}</p>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
+      {/* Presets toolbar */}
       <section className="card-admin p-4 flex flex-wrap gap-4 items-center justify-between">
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold">Presets customizados</p>
-          <span className="text-xs text-ink-500">Salve, exporte ou importe as configurações atuais.</span>
+          <span className="text-xs text-ink-500">Salve, exporte ou importe as configuracoes atuais.</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => {
-              const name = prompt('Nome do preset:');
-              if (name) saveCustomPreset(name);
-            }}
+            onClick={() => { const name = prompt('Nome do preset:'); if (name) saveCustomPreset(name); }}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2 text-sm font-semibold hover:border-accent/60"
           >
             Clonar tema atual
           </button>
-          <button
-            type="button"
-            onClick={exportPreset}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2 text-sm font-semibold hover:border-accent/60"
-          >
+          <button type="button" onClick={exportPreset} className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2 text-sm font-semibold hover:border-accent/60">
             Exportar JSON
           </button>
           <label className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2 text-sm font-semibold hover:border-accent/60 cursor-pointer">
             Importar JSON
-            <input
-              type="file"
-              accept=".json"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) importPreset(file);
-              }}
-              className="hidden"
-            />
+            <input type="file" accept=".json" onChange={(e) => { const f = e.target.files?.[0]; if (f) importPreset(f); }} className="hidden" />
           </label>
         </div>
       </section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-6">
+          {/* Color Editor with contrast badges */}
           <section className="card-admin p-6">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-green-700" /> Tokens e tipografia
+              <Palette className="h-4 w-4 text-green-700" /> Tokens e tipografia
             </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {colorTokens.map(({ key, label }) => (
@@ -422,7 +498,7 @@ export default function AparenciaPage() {
                     <input
                       aria-label={label}
                       type="color"
-                      className="h-10 w-12 rounded border border-ink-200 bg-white"
+                      className="h-10 w-12 rounded border border-ink-200 bg-white cursor-pointer"
                       value={settings.theme.tokens[key]}
                       onChange={(event) => updateToken(key, event.target.value)}
                     />
@@ -439,14 +515,9 @@ export default function AparenciaPage() {
                 <select
                   className={inputClass}
                   value={settings.theme.fonts.display}
+                  onMouseEnter={() => setFontHover(settings.theme.fonts.display)}
                   onChange={(event) =>
-                    setSettings((current) => ({
-                      ...current,
-                      theme: {
-                        ...current.theme,
-                        fonts: { ...current.theme.fonts, display: event.target.value },
-                      },
-                    }))
+                    setSettings((current) => ({ ...current, theme: { ...current.theme, fonts: { ...current.theme.fonts, display: event.target.value } } }))
                   }
                 >
                   {FONT_OPTIONS.map((font) => (
@@ -459,14 +530,9 @@ export default function AparenciaPage() {
                 <select
                   className={inputClass}
                   value={settings.theme.fonts.body}
+                  onMouseEnter={() => setFontHover(settings.theme.fonts.body)}
                   onChange={(event) =>
-                    setSettings((current) => ({
-                      ...current,
-                      theme: {
-                        ...current.theme,
-                        fonts: { ...current.theme.fonts, body: event.target.value },
-                      },
-                    }))
+                    setSettings((current) => ({ ...current, theme: { ...current.theme, fonts: { ...current.theme.fonts, body: event.target.value } } }))
                   }
                 >
                   {FONT_OPTIONS.map((font) => (
@@ -480,19 +546,26 @@ export default function AparenciaPage() {
                   className={inputClass}
                   rows={2}
                   value={settings.theme.wordmark}
-                  onChange={(event) =>
-                    setSettings((current) => ({
-                      ...current,
-                      theme: { ...current.theme, wordmark: event.target.value },
-                    }))
-                  }
+                  onChange={(event) => setSettings((current) => ({ ...current, theme: { ...current.theme, wordmark: event.target.value } }))}
                 />
               </div>
             </div>
 
+            {/* Font live preview */}
+            {fontHover && (
+              <div className="mt-4 border-t border-ink-200 pt-4">
+                <p className="text-[10px] uppercase tracking-wider text-ink-500 mb-2 font-semibold">Preview da fonte</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <FontPreview fontFamily={fontHover} sample="A rapida raposa marrom pula sobre o cao preguicoso." />
+                  <FontPreview fontFamily={fontHover} sample="1234567890 !@#$% &*()?+" />
+                </div>
+              </div>
+            )}
+
+            {/* Contrast checker with badges */}
             <div className="mt-6 border-t border-ink-200 pt-4">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-500 mb-3">
-                Verificador de Contraste WCAG AA
+                Verificador de Contraste WCAG
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {(() => {
@@ -501,55 +574,42 @@ export default function AparenciaPage() {
                   const accentInk = settings.theme.tokens.accent_ink;
                   const ink = settings.theme.tokens.ink;
 
-                  const ratioAccentPaper = getContrastRatio(accent, paper);
-                  const ratioAccentInk = getContrastRatio(accent, accentInk);
-                  const ratioInkPaper = getContrastRatio(ink, paper);
+                  const pairs = [
+                    { label: 'Acento vs Fundo', ratio: getContrastRatio(accent, paper) },
+                    { label: 'Acento vs Texto Acento', ratio: getContrastRatio(accent, accentInk) },
+                    { label: 'Texto vs Fundo', ratio: getContrastRatio(ink, paper) },
+                  ];
 
-                  const renderBadge = (ratio: number) => {
-                    const pass = ratio >= 4.5;
+                  return pairs.map(({ label, ratio }) => {
+                    const badge = contrastBadge(ratio);
                     return (
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${pass ? 'bg-green-950/40 text-green-700 border border-green-800/60' : 'bg-red-950/40 text-[var(--danger)] border border-red-800/60'}`}>
-                        {pass ? 'AA ✓' : 'Fail ✗'} ({ratio.toFixed(2)}:1)
-                      </span>
+                      <div key={label} className={`flex items-center justify-between p-3 rounded-lg border ${
+                        badge.pass ? 'bg-green-50/30 border-green-200' : 'bg-[var(--warning-tint)]/30 border-[var(--warning)]/20'
+                      }`}>
+                        <span className="text-xs text-ink-500">{label}</span>
+                        <Badge variant={badge.variant}>{badge.label}</Badge>
+                      </div>
                     );
-                  };
-
-                  return (
-                    <>
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-ink-50 border border-ink-200">
-                        <span className="text-xs text-ink-500">Acento vs Fundo</span>
-                        {renderBadge(ratioAccentPaper)}
-                      </div>
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-ink-50 border border-ink-200">
-                        <span className="text-xs text-ink-500">Acento vs Texto Acento</span>
-                        {renderBadge(ratioAccentInk)}
-                      </div>
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-ink-50 border border-ink-200">
-                        <span className="text-xs text-ink-500">Texto vs Fundo</span>
-                        {renderBadge(ratioInkPaper)}
-                      </div>
-                    </>
-                  );
+                  });
                 })()}
               </div>
             </div>
           </section>
 
+          {/* Layout & texture */}
           <section className="card-admin p-6">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-green-700" /> Layout e textura
+              <Monitor className="h-4 w-4 text-green-700" /> Layout e textura
             </h2>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
                 <label className={labelClass}>
-                  Border radius: <span className="text-green-700">{settings.theme.tokens.radius}px</span>
+                  Border radius: <span className="text-green-700 font-semibold">{settings.theme.tokens.radius}px</span>
                 </label>
                 <input
                   aria-label="Border radius"
                   type="range"
-                  min={0}
-                  max={28}
-                  step={1}
+                  min={0} max={28} step={1}
                   value={settings.theme.tokens.radius}
                   onChange={(event) => updateNumberToken('radius', Number(event.target.value))}
                   className="w-full accent-green-500"
@@ -557,14 +617,12 @@ export default function AparenciaPage() {
               </div>
               <div>
                 <label className={labelClass}>
-                  Intensidade da textura: <span className="text-green-700">{settings.theme.tokens.paper_chroma.toFixed(2)}</span>
+                  Intensidade da textura: <span className="text-green-700 font-semibold">{settings.theme.tokens.paper_chroma.toFixed(2)}</span>
                 </label>
                 <input
                   aria-label="Intensidade da textura"
                   type="range"
-                  min={0}
-                  max={0.12}
-                  step={0.01}
+                  min={0} max={0.12} step={0.01}
                   value={settings.theme.tokens.paper_chroma}
                   onChange={(event) => updateNumberToken('paper_chroma', Number(event.target.value))}
                   className="w-full accent-green-500"
@@ -573,6 +631,7 @@ export default function AparenciaPage() {
             </div>
           </section>
 
+          {/* Logo & Favicon */}
           <section className="card-admin p-6">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
               <Sparkles className="h-4 w-4 text-green-700" /> Identidade visual
@@ -581,12 +640,8 @@ export default function AparenciaPage() {
               <div>
                 <label className={labelClass}>Upload do Logo</label>
                 <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleAssetUpload(file, 'logoUrl');
-                  }}
+                  type="file" accept="image/*"
+                  onChange={(e) => { const file = e.target.files?.[0]; if (file) handleAssetUpload(file, 'logoUrl'); }}
                   className="mb-2 text-xs"
                 />
                 {settings.theme.logoUrl && (
@@ -598,23 +653,20 @@ export default function AparenciaPage() {
               <div>
                 <label className={labelClass}>Upload do Favicon</label>
                 <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleAssetUpload(file, 'faviconUrl');
-                  }}
+                  type="file" accept="image/*"
+                  onChange={(e) => { const file = e.target.files?.[0]; if (file) handleAssetUpload(file, 'faviconUrl'); }}
                   className="mb-2 text-xs"
                 />
                 {settings.theme.faviconUrl && (
-                  <div className="mt-2 border border-ink-200 rounded p-2 bg-ink-50 max-w-[60px]">
-                    <img src={settings.theme.faviconUrl} alt="Favicon" className="max-h-[30px] object-contain animate-pulse" />
+                  <div className="mt-2 border border-ink-200 rounded p-2 bg-ink-50 w-12 h-12 flex items-center justify-center">
+                    <img src={settings.theme.faviconUrl} alt="Favicon" className="max-h-[24px] object-contain" />
                   </div>
                 )}
               </div>
             </div>
           </section>
 
+          {/* Merchandising */}
           <section className="card-admin p-6">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
               <Smartphone className="h-4 w-4 text-green-700" /> Merchandising
@@ -625,27 +677,14 @@ export default function AparenciaPage() {
                 <input
                   className={inputClass}
                   value={settings.merch.featured_categories.join(', ')}
-                  onChange={(event) =>
-                    setSettings((current) => ({
-                      ...current,
-                      merch: { ...current.merch, featured_categories: parseCategories(event.target.value) },
-                    }))
-                  }
+                  onChange={(event) => setSettings((current) => ({ ...current, merch: { ...current.merch, featured_categories: parseCategories(event.target.value) } }))}
                   placeholder="celulares, ofertas"
                 />
               </div>
               <div>
                 <label className={labelClass}>Proof module</label>
-                <select
-                  className={inputClass}
-                  value={settings.merch.proof_module}
-                  onChange={(event) =>
-                    setSettings((current) => ({
-                      ...current,
-                      merch: { ...current.merch, proof_module: event.target.value as StoreSettingsPayload['merch']['proof_module'] },
-                    }))
-                  }
-                >
+                <select className={inputClass} value={settings.merch.proof_module}
+                  onChange={(event) => setSettings((current) => ({ ...current, merch: { ...current.merch, proof_module: event.target.value as StoreSettingsPayload['merch']['proof_module'] } }))}>
                   <option value="battery">battery</option>
                   <option value="material">material</option>
                   <option value="ingredient">ingredient</option>
@@ -653,16 +692,8 @@ export default function AparenciaPage() {
               </div>
               <div>
                 <label className={labelClass}>Urgency rule</label>
-                <select
-                  className={inputClass}
-                  value={settings.merch.urgency_rule}
-                  onChange={(event) =>
-                    setSettings((current) => ({
-                      ...current,
-                      merch: { ...current.merch, urgency_rule: event.target.value as StoreSettingsPayload['merch']['urgency_rule'] },
-                    }))
-                  }
-                >
+                <select className={inputClass} value={settings.merch.urgency_rule}
+                  onChange={(event) => setSettings((current) => ({ ...current, merch: { ...current.merch, urgency_rule: event.target.value as StoreSettingsPayload['merch']['urgency_rule'] } }))}>
                   <option value="stock">stock</option>
                   <option value="pickup">pickup</option>
                   <option value="edition">edition</option>
@@ -673,12 +704,7 @@ export default function AparenciaPage() {
                 <input
                   className={inputClass}
                   value={settings.merch.payment_priority.join(', ')}
-                  onChange={(event) =>
-                    setSettings((current) => ({
-                      ...current,
-                      merch: { ...current.merch, payment_priority: normalizePaymentPriority(event.target.value) },
-                    }))
-                  }
+                  onChange={(event) => setSettings((current) => ({ ...current, merch: { ...current.merch, payment_priority: normalizePaymentPriority(event.target.value) } }))}
                 />
                 <p className="mt-1 text-[10px] text-ink-500">Use: pix, card, boleto.</p>
               </div>
@@ -690,31 +716,15 @@ export default function AparenciaPage() {
                 <input
                   type="checkbox"
                   checked={settings.merch.whatsapp.enabled}
-                  onChange={(event) =>
-                    setSettings((current) => ({
-                      ...current,
-                      merch: {
-                        ...current.merch,
-                        whatsapp: { ...current.merch.whatsapp, enabled: event.target.checked },
-                      },
-                    }))
-                  }
+                  onChange={(event) => setSettings((current) => ({ ...current, merch: { ...current.merch, whatsapp: { ...current.merch.whatsapp, enabled: event.target.checked } } }))}
                 />
               </div>
               <div>
-                <label className={labelClass}>Número WhatsApp</label>
+                <label className={labelClass}>Numero WhatsApp</label>
                 <input
                   className={inputClass}
                   value={settings.merch.whatsapp.number}
-                  onChange={(event) =>
-                    setSettings((current) => ({
-                      ...current,
-                      merch: {
-                        ...current.merch,
-                        whatsapp: { ...current.merch.whatsapp, number: event.target.value },
-                      },
-                    }))
-                  }
+                  onChange={(event) => setSettings((current) => ({ ...current, merch: { ...current.merch, whatsapp: { ...current.merch.whatsapp, number: event.target.value } } }))}
                   placeholder="+5511999999999"
                 />
               </div>
@@ -724,11 +734,12 @@ export default function AparenciaPage() {
           <CustomDesignRequest />
         </div>
 
-        <aside className="card-admin overflow-hidden">
+        {/* Live preview iframe */}
+        <aside className="card-admin overflow-hidden sticky top-20 self-start">
           <div className="flex items-center justify-between border-b border-ink-200 p-4">
             <div>
-              <p className="text-sm font-semibold">Preview</p>
-              <p className="text-xs text-ink-500">{selectedPreset?.label ?? 'Template'} · {storeSlug}</p>
+              <p className="text-sm font-semibold">Preview ao vivo</p>
+              <p className="text-xs text-ink-500">{selectedPreset?.label ?? 'Template'} &middot; {storeSlug}</p>
             </div>
             <Eye className="h-4 w-4 text-green-700" />
           </div>

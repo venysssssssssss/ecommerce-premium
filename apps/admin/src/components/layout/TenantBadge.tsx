@@ -24,7 +24,7 @@ export function TenantBadge({ collapsed = false }: TenantBadgeProps) {
   const plan = data?.data?.plan || 'Starter';
   const status = data?.data?.subscription_status;
   const statusColor =
-    status === 'past_due' ? 'text-[var(--danger)]' : status === 'trialing' ? 'text-[#A66A00]' : 'text-green-700';
+    status === 'past_due' ? 'text-[var(--danger)]' : status === 'trialing' ? 'text-[var(--warning)]' : 'text-green-700';
 
   if (collapsed) {
     return (
