@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { ArrowLeft, Loader2, Mail, CheckCircle } from 'lucide-react';
+import { FastShoppingBrand } from '@fastshopping/ui';
+import { Logo } from '@/components/brand/Logo';
 import { z } from 'zod';
 
 const forgotSchema = z.object({
@@ -11,10 +13,27 @@ const forgotSchema = z.object({
 });
 
 export default function ForgotPasswordPage() {
+  const emailRef = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [showCheck, setShowCheck] = useState(false);
+
+  // ── Auto-focus email ──
+  useEffect(() => {
+    emailRef.current?.focus();
+  }, []);
+
+  // ── Trigger check animation after sent state ──
+  useEffect(() => {
+    if (sent) {
+      const t = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setShowCheck(true));
+      });
+      return () => cancelAnimationFrame(t);
+    }
+  }, [sent]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -28,117 +47,156 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     try {
       await api.post('/auth/forgot-password', { email: email.trim() });
-      setSent(true);
-    } catch (err) {
+    } catch {
       // Always show success to avoid email enumeration
-      setSent(true);
     } finally {
       setLoading(false);
+      setSent(true);
     }
   }
 
+  // ── Sent state ──
   if (sent) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-4">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.15),transparent_70%)]" />
-        <div className="relative w-full max-w-md">
-          <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8 text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4">
-              <CheckCircle className="w-8 h-8 text-green-700" />
+      <div className="min-h-screen bg-white text-ink-950">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-10%,rgba(0,229,153,0.16),transparent_42%),linear-gradient(180deg,var(--white)_0%,var(--ink-50)_100%)]" />
+
+        <main className="relative flex min-h-screen items-center justify-center px-4 py-10">
+          <div className="w-full max-w-[456px]">
+            {/* Logo */}
+            <div className="mb-8 text-center">
+              <div className="mb-5 inline-flex rounded-[28px] border border-ink-200 bg-white px-5 py-4 shadow-md">
+                <Logo size="lg" />
+              </div>
             </div>
-            <h1 className="text-xl font-bold text-white mb-2">Email Enviado!</h1>
-            <p className="text-gray-400 text-sm mb-6">
-              Se o email <span className="text-white font-medium">{email}</span> estiver cadastrado,
-              você receberá um link para redefinir sua senha. Verifique sua caixa de entrada e spam.
+
+            {/* Success card */}
+            <section className="card-admin p-8 text-center">
+              <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-50">
+                <CheckCircle
+                  className={`h-10 w-10 text-green-700 transition-all duration-500 ${
+                    showCheck ? 'animate-checkPop' : 'scale-0 opacity-0'
+                  }`}
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                />
+              </div>
+
+              <h1 className="mb-2 font-display text-2xl font-bold text-ink-950">Email enviado!</h1>
+              <p className="mb-8 text-sm text-ink-500 leading-relaxed">
+                Se o email{' '}
+                <span className="font-medium text-ink-700">{email}</span>{' '}
+                estiver cadastrado, você receberá um link para redefinir sua senha.
+                Verifique sua caixa de entrada e a pasta de spam.
+              </p>
+
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-5 py-2.5 text-sm font-semibold text-ink-700 transition-all hover:border-ink-950 hover:text-ink-950"
+              >
+                <ArrowLeft className="h-4 w-4" strokeWidth={1.6} />
+                Voltar ao login
+              </Link>
+            </section>
+
+            <p className="mt-6 text-center text-xs text-ink-400">
+              {FastShoppingBrand.name} &copy; 2026 — Plataforma de e-commerce
             </p>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 text-sm text-ink-700 hover:text-blue-300 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Voltar ao login
-            </Link>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
 
+  // ── Form state ──
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-4">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.15),transparent_70%)]" />
+    <div className="min-h-screen bg-white text-ink-950">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-10%,rgba(0,229,153,0.16),transparent_42%),linear-gradient(180deg,var(--white)_0%,var(--ink-50)_100%)]" />
 
-      <div className="relative w-full max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600/20 shadow-lg mb-4">
-            <Mail className="w-8 h-8 text-ink-700" />
+      <main className="relative flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="w-full max-w-[456px]">
+          {/* Logo */}
+          <div className="mb-8 text-center">
+            <div className="mb-5 inline-flex rounded-[28px] border border-ink-200 bg-white px-5 py-4 shadow-md">
+              <Logo size="lg" />
+            </div>
           </div>
-          <h1 className="text-2xl font-bold text-white">Esqueceu sua senha?</h1>
-          <p className="text-gray-400 text-sm mt-1">
-            Informe seu email para receber o link de redefinição
+
+          {/* Header */}
+          <div className="mb-6 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-green-50">
+              <Mail className="h-8 w-8 text-green-700" strokeWidth={1.6} aria-hidden="true" />
+            </div>
+            <h1 className="font-display text-2xl font-bold text-ink-950">Esqueceu sua senha?</h1>
+            <p className="mt-1 text-sm text-ink-500">
+              Informe seu email para receber o link de redefinição
+            </p>
+          </div>
+
+          {/* Form card */}
+          <section className="card-admin p-7 sm:p-8" aria-label="Recuperação de senha">
+            {error && (
+              <div
+                className="mb-6 rounded-lg border border-[var(--danger)]/20 bg-[var(--danger-tint)] p-4 text-sm text-[var(--danger)] animate-slideUp"
+                role="alert"
+              >
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+              <div>
+                <label htmlFor="forgot-email" className="label-field">
+                  Email
+                </label>
+                <input
+                  ref={emailRef}
+                  id="forgot-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                  autoComplete="email"
+                  className="input-admin w-full"
+                  placeholder="admin@fastshopping.com.br"
+                  disabled={loading}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || !email.trim()}
+                className="btn-primary flex w-full items-center justify-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.6} />
+                    Enviando...
+                  </>
+                ) : (
+                  <>
+                    <Mail className="h-4 w-4" strokeWidth={1.6} />
+                    Enviar link de redefinição
+                  </>
+                )}
+              </button>
+            </form>
+
+            <div className="mt-6 border-t border-ink-100 pt-4 text-center">
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 text-sm font-medium text-ink-500 transition-colors hover:text-green-700"
+              >
+                <ArrowLeft className="h-4 w-4" strokeWidth={1.6} />
+                Voltar ao login
+              </Link>
+            </div>
+          </section>
+
+          <p className="mt-6 text-center text-xs text-ink-400">
+            {FastShoppingBrand.name} &copy; 2026 — Plataforma de e-commerce
           </p>
         </div>
-
-        {/* Card */}
-        <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8">
-          {error && (
-            <div
-              className="mb-6 p-4 bg-[var(--danger-tint)] border border-[var(--danger)]/20 rounded-xl text-[var(--danger)] text-sm"
-              role="alert"
-            >
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-            <div>
-              <label htmlFor="forgot-email" className="block text-sm font-medium text-gray-300 mb-1.5">
-                Email
-              </label>
-              <input
-                id="forgot-email"
-                type="email"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); setError(''); }}
-                autoComplete="email"
-                autoFocus
-                className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
-                placeholder="admin@fastshopping.com.br"
-                disabled={loading}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading || !email.trim()}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white rounded-xl font-medium transition-all hover:shadow-lg hover:shadow-blue-600/20 active:scale-[0.98]"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Enviando...
-                </>
-              ) : (
-                <>
-                  <Mail className="w-4 h-4" />
-                  Enviar link de redefinição
-                </>
-              )}
-            </button>
-          </form>
-
-          <div className="mt-6 pt-4 border-t border-white/5 text-center">
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-ink-950 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Voltar ao login
-            </Link>
-          </div>
-        </div>
-      </div>
+      </main>
     </div>
   );
 }
