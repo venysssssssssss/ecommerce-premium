@@ -1,4 +1,5 @@
-import type { ComponentType, ReactNode } from 'react';
+import { type ComponentType, type ReactNode } from 'react';
+import { useCountUp } from '@/hooks/useCountUp';
 
 type Trend = {
   value: number | null;
@@ -13,12 +14,16 @@ interface MetricCardProps {
   iconTone?: 'accent' | 'ink' | 'warning' | 'danger';
   trend?: Trend;
   status?: 'active' | 'warning' | 'error';
+  /** When true, numeric values animate with count-up effect */
+  animate?: boolean;
+  /** The raw numeric value for animation (used when value is a formatted string) */
+  rawValue?: number;
 }
 
 const ICON_TONES = {
   accent: 'bg-green-50 text-green-700',
   ink: 'bg-ink-100 text-ink-700',
-  warning: 'bg-[#FFF4E5] text-[#A66A00]',
+  warning: 'bg-[var(--warning-tint)] text-[var(--warning)]',
   danger: 'bg-[var(--danger-tint)] text-[var(--danger)]',
 } as const;
 
@@ -36,8 +41,15 @@ export function MetricCard({
   iconTone = 'accent',
   trend,
   status,
+  animate = false,
+  rawValue,
 }: MetricCardProps) {
   const hasTrend = trend?.value != null && trend.value !== 0;
+  const numForAnim = rawValue ?? (typeof value === 'number' ? value : null);
+  const animated = useCountUp(animate ? numForAnim : null);
+  const displayValue = animate && numForAnim != null
+    ? animated.toLocaleString('pt-BR')
+    : value;
 
   return (
     <article className="card-admin p-5">
@@ -50,7 +62,7 @@ export function MetricCard({
         )}
       </div>
       <div className="flex items-center gap-2">
-        <p className="font-display text-[34px] font-bold tracking-[-0.04em] text-ink-950">{value}</p>
+        <p className="font-display text-[34px] font-bold tracking-[-0.04em] text-ink-950">{displayValue}</p>
         {status && <span className={`status-dot ${STATUS_DOTS[status]}`} />}
         {hasTrend && (
           <span
