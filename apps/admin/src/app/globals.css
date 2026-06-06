@@ -2,6 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
+@import '../styles/animations.css';
+
 /* ============================================================
    FastShopping Admin — Brand Book v1.0 design tokens
    Light-mode, monochrome (white + Ink), Signal Green accent.
@@ -42,6 +44,8 @@
   --accent-text:   var(--green-700);
   --danger:        #C0392B;
   --danger-tint:   #FEE9E9;
+  --warning:       #E08A1E;
+  --warning-tint:  #FFF4E5;
 
   --font-display: var(--font-bricolage), 'Bricolage Grotesque', system-ui, sans-serif;
   --font-sans:    var(--font-hanken), 'Hanken Grotesk', system-ui, sans-serif;
@@ -80,6 +84,13 @@ body {
 }
 .font-display { font-family: var(--font-display); }
 .font-mono    { font-family: var(--font-mono); }
+
+.label-field {
+  font-weight: 500;
+  color: var(--ink-700);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
 
 /* ── Surfaces ─────────────────────────────────────────────── */
 .card-admin {
@@ -190,10 +201,6 @@ body {
 .status-warning { background: #E08A1E; }
 
 /* ── Skeleton / shimmer ───────────────────────────────────── */
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
 .skeleton {
   background: linear-gradient(90deg, var(--ink-100) 25%, var(--ink-200) 50%, var(--ink-100) 75%);
   background-size: 200% 100%;
@@ -237,21 +244,6 @@ body {
   border-radius: 2px;
   transition: width .3s ease;
 }
-
-/* ── Animations ───────────────────────────────────────────── */
-@keyframes slideIn {
-  from { opacity: 0; transform: translateY(-12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes paletteIn {
-  from { opacity: 0; transform: translateY(-16px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes countdownPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
-}
-.countdown-pulse { animation: countdownPulse 1s ease-in-out infinite; }
 
 
 /* ── Icon audit ───────────────────────────────────────────── */

@@ -16,13 +16,6 @@ export const tokens = {
     dangerTint: '#FEE9E9',
     warning: '#E08A1E',
     warningTint: '#FFF4E5',
-    // Legacy aliases kept for compatibility; values now map to FastShopping brand.
-    gold: '#00E599',
-    goldLight: '#4CE5A0',
-    goldDark: '#00875C',
-    black: '#0A0A0B',
-    dark: '#FFFFFF',
-    elevated: '#FFFFFF',
     surface: '#F8F8FA',
     border: '#E5E5EA',
     text: '#0A0A0B',

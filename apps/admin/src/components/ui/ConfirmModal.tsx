@@ -22,11 +22,11 @@ export interface ConfirmModalProps {
 const VARIANT_MAP = {
   danger: {
     icon: 'text-[var(--danger)]',
-    btn: 'bg-red-500 hover:bg-red-600 text-white',
+    btn: 'bg-[var(--danger)] hover:brightness-90 text-white',
   },
   warning: {
-    icon: 'text-[#A66A00]',
-    btn: 'bg-yellow-500 hover:bg-yellow-600 text-ink-950',
+    icon: 'text-[var(--warning)]',
+    btn: 'bg-[var(--warning)] hover:brightness-90 text-white',
   },
   default: {
     icon: 'text-green-700',
@@ -71,7 +71,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50"
+      className="fixed inset-0 bg-ink-950/28 backdrop-blur-sm flex items-center justify-center z-50"
       onClick={onCancel}
       onKeyDown={handleKeyDown}
       role="dialog"
@@ -80,7 +80,7 @@ export function ConfirmModal({
       data-testid="confirm-modal"
     >
       <div
-        className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md animate-[slideIn_0.2s_ease-out]"
+        className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md animate-[scaleIn_0.2s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3 mb-4">
