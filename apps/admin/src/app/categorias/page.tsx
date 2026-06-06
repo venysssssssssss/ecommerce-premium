@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, FolderTree, Pencil, Trash2, ChevronRight, ChevronDown, Eye, EyeOff, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
+import { Plus, FolderTree, X, Upload, Info, Eye } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { SkeletonForm } from '@/components/ui/Skeletons';
 import { AdminEmptyState } from '@/components/ui/AdminEmptyState';
+import { CategoryTree } from '@/components/categories/CategoryTree';
 
 interface Category {
   id: string;
@@ -29,12 +30,13 @@ export default function CategoriasPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<{ message: string; affectedProducts?: string[]; subcategories?: string[] } | null>(null);
   const [form, setForm] = useState({
     name: '', slug: '', description: '', parent_id: '' as string | null,
     seo_title: '', seo_description: '', image_url: '', sort_order: 0,
   });
   const [error, setError] = useState('');
+  const [slugPreview, setSlugPreview] = useState('');
 
   const { data: treeData, isLoading } = useQuery({
     queryKey: ['admin-categories-tree'],
@@ -76,13 +78,15 @@ export default function CategoriasPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-categories'] });
       setDeleteError(null);
-      toast.success('Categoria excluída');
+      toast.success('Categoria excluida');
     },
     onError: (err: any) => {
-      if (err?.status === 409 || err?.message?.includes('409') || err?.message?.includes('possui')) {
-        setDeleteError(err.message || 'Esta categoria possui produtos vinculados. Remova ou mova os produtos antes de excluir.');
+      const msg = err.message || '';
+      if (err?.status === 409 || msg.includes('409') || msg.includes('possui') || msg.includes('subcategor')) {
+        // Try to parse detail
+        setDeleteError({ message: msg || 'Esta categoria possui itens vinculados.' });
       } else {
-        setDeleteError(err.message || 'Erro ao excluir categoria.');
+        setDeleteError({ message: msg || 'Erro ao excluir categoria.' });
       }
     },
   });
@@ -107,16 +111,18 @@ export default function CategoriasPage() {
   function resetForm() {
     setForm({ name: '', slug: '', description: '', parent_id: null, seo_title: '', seo_description: '', image_url: '', sort_order: 0 });
     setError('');
+    setSlugPreview('');
   }
 
   function startEdit(cat: Category) {
     setEditing(cat);
     setForm({
-      name: cat.name, slug: cat.slug, description: cat.description,
+      name: cat.name, slug: cat.slug, description: cat.description || '',
       parent_id: cat.parent_id, seo_title: cat.seo_title || '',
       seo_description: cat.seo_description || '', image_url: cat.image_url || '',
       sort_order: cat.sort_order,
     });
+    setSlugPreview(cat.slug);
   }
 
   function toggleExpand(id: string) {
@@ -127,10 +133,21 @@ export default function CategoriasPage() {
     });
   }
 
+  function handleNameChange(name: string) {
+    const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    setForm({ ...form, name, slug });
+    setSlugPreview(slug);
+  }
+
+  function handleSlugChange(slug: string) {
+    setForm({ ...form, slug });
+    setSlugPreview(slug);
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.name.trim()) return;
-    const payload = { ...form, parent_id: form.parent_id || null };
+    const payload = { ...form, parent_id: form.parent_id || null, slug: form.slug || form.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') };
     if (editing) {
       updateMutation.mutate({ id: editing.id, ...payload });
     } else {
@@ -138,103 +155,81 @@ export default function CategoriasPage() {
     }
   }
 
-  function moveCategoryInList(nodes: Category[], catId: string, direction: 'up' | 'down') {
-    const idx = nodes.findIndex(n => n.id === catId);
+  function handleMove(catId: string, direction: 'up' | 'down') {
+    const findSiblings = (nodes: Category[], target: string): Category[] | null => {
+      for (const node of nodes) {
+        if (node.id === target) return nodes;
+        if (node.children) {
+          const found = findSiblings(node.children, target);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+
+    const siblings = findSiblings(categories, catId);
+    if (!siblings) return;
+
+    const sortedNodes = [...siblings].sort((a, b) => a.sort_order - b.sort_order);
+    const idx = sortedNodes.findIndex(n => n.id === catId);
     if (idx < 0) return;
     const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
-    if (swapIdx < 0 || swapIdx >= nodes.length) return;
+    if (swapIdx < 0 || swapIdx >= sortedNodes.length) return;
 
-    const currentOrder = nodes[idx].sort_order;
-    const swapOrder = nodes[swapIdx].sort_order;
-
-    // Swap sort_order values
-    reorderMutation.mutate({ id: nodes[idx].id, sort_order: swapOrder });
-    reorderMutation.mutate({ id: nodes[swapIdx].id, sort_order: currentOrder });
-    toast.info('Ordem atualizada');
+    const currentOrder = sortedNodes[idx].sort_order;
+    const swapOrder = sortedNodes[swapIdx].sort_order;
+    reorderMutation.mutate({ id: sortedNodes[idx].id, sort_order: swapOrder });
+    reorderMutation.mutate({ id: sortedNodes[swapIdx].id, sort_order: currentOrder });
   }
 
-  function getSiblings(catId: string, tree: Category[]): Category[] {
-    for (const node of tree) {
-      if (node.children.some(c => c.id === catId)) return node.children;
-      const found = getSiblings(catId, node.children);
-      if (found.length > 0) return found;
-    }
-    // Check if it's a root category
-    if (tree.some(c => c.id === catId)) return tree;
-    return [];
-  }
+  function handleReorder(catId: string, newIndex: number) {
+    const findSiblings = (nodes: Category[], target: string): Category[] | null => {
+      for (const node of nodes) {
+        if (node.id === target) return nodes;
+        if (node.children) {
+          const found = findSiblings(node.children, target);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
 
-  function renderTree(nodes: Category[], depth: number = 0): React.ReactNode {
-    const sortedNodes = [...nodes].sort((a, b) => a.sort_order - b.sort_order);
-    return sortedNodes.map((cat, idx) => {
-      const hasChildren = cat.children && cat.children.length > 0;
-      const isExpanded = expanded.has(cat.id);
-      const isFirst = idx === 0;
-      const isLast = idx === sortedNodes.length - 1;
-      return (
-        <div key={cat.id}>
-          <div
-            className={`flex items-center gap-2 px-3 py-2.5 hover:bg-ink-50 transition-colors group border-b border-ink-200/50`}
-            style={{ paddingLeft: `${depth * 24 + 12}px` }}
-          >
-            {/* Reorder controls */}
-            <div className="flex flex-col gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button
-                onClick={(e) => { e.stopPropagation(); moveCategoryInList(sortedNodes, cat.id, 'up'); }}
-                disabled={isFirst || reorderMutation.isPending}
-                className="p-0.5 text-ink-500 hover:text-green-700 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
-                title="Mover para cima"
-                aria-label={`Mover ${cat.name} para cima`}
-              >
-                <ArrowUp className="h-3 w-3" />
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); moveCategoryInList(sortedNodes, cat.id, 'down'); }}
-                disabled={isLast || reorderMutation.isPending}
-                className="p-0.5 text-ink-500 hover:text-green-700 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
-                title="Mover para baixo"
-                aria-label={`Mover ${cat.name} para baixo`}
-              >
-                <ArrowDown className="h-3 w-3" />
-              </button>
-            </div>
+    const siblings = findSiblings(categories, catId);
+    if (!siblings) return;
 
-            {hasChildren ? (
-              <button onClick={() => toggleExpand(cat.id)} className="text-ink-500 hover:text-green-700 transition-colors">
-                {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-              </button>
-            ) : (
-              <span className="w-4" />
-            )}
-            <span className="flex-1 font-medium text-sm flex items-center gap-2">
-              {cat.name}
-              {cat.product_count != null && cat.product_count > 0 && (
-                <span className="text-xs bg-green-50 text-green-700 px-1.5 py-0.5 rounded-full font-normal">
-                  {cat.product_count} prod.
-                </span>
-              )}
-              <span className="text-[10px] text-ink-500/40 font-mono">#{cat.sort_order}</span>
-            </span>
-            <span className="text-xs text-ink-500">{cat.slug}</span>
-            <span className={`text-xs px-2 py-0.5 rounded-full ${cat.is_active ? 'bg-green-50 text-green-700' : 'bg-[var(--danger-tint)] text-[var(--danger)]'}`}>
-              {cat.is_active ? 'Ativo' : 'Inativo'}
-            </span>
-            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button
-                onClick={() => toggleActiveMutation.mutate({ id: cat.id, is_active: !cat.is_active })}
-                className="p-1 text-ink-500 hover:text-green-700 transition-colors"
-                title={cat.is_active ? 'Desativar' : 'Ativar'}
-              >
-                {cat.is_active ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </button>
-              <button onClick={() => startEdit(cat)} className="p-1 text-ink-500 hover:text-green-700 transition-colors"><Pencil className="h-3.5 w-3.5" /></button>
-              <button onClick={() => deleteMutation.mutate(cat.id)} className="p-1 text-ink-500 hover:text-[var(--danger)] transition-colors"><Trash2 className="h-3.5 w-3.5" /></button>
-            </div>
-          </div>
-          {hasChildren && isExpanded && renderTree(cat.children, depth + 1)}
-        </div>
-      );
+    const sortedNodes = [...siblings].sort((a, b) => a.sort_order - b.sort_order);
+    const draggedIdx = sortedNodes.findIndex(n => n.id === catId);
+    if (draggedIdx < 0 || draggedIdx === newIndex) return;
+
+    const dragged = sortedNodes[draggedIdx];
+    sortedNodes.splice(draggedIdx, 1);
+    sortedNodes.splice(newIndex, 0, dragged);
+
+    sortedNodes.forEach((node, i) => {
+      reorderMutation.mutate({ id: node.id, sort_order: i });
     });
+  }
+
+  async function handleDelete(catId: string) {
+    const cat = allCategories.find(c => c.id === catId);
+    if (!cat) {
+      deleteMutation.mutate(catId);
+      return;
+    }
+
+    const hasChildren = cat.children && cat.children.length > 0;
+    const hasProducts = (cat.product_count ?? 0) > 0;
+
+    if (hasChildren || hasProducts) {
+      setDeleteError({
+        message: `Nao foi possivel excluir "${cat.name}".`,
+        subcategories: hasChildren ? cat.children.map(c => c.name) : undefined,
+        affectedProducts: hasProducts ? [`${cat.product_count} produto(s) vinculado(s)`] : undefined,
+      });
+      return;
+    }
+
+    deleteMutation.mutate(catId);
   }
 
   return (
@@ -242,7 +237,7 @@ export default function CategoriasPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Categorias</h1>
-          <p className="text-ink-500 text-sm">Gerencie a árvore de categorias — use as setas para reordenar</p>
+          <p className="text-ink-500 text-sm">Gerencie a arvore de categorias — arraste para reordenar</p>
         </div>
         <button
           onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
@@ -261,11 +256,18 @@ export default function CategoriasPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm text-ink-500 mb-1">Nome *</label>
-                <input className="input-admin w-full" value={form.name} onChange={e => setForm({ ...form, name: e.target.value, slug: e.target.value.toLowerCase().replace(/\s+/g, '-') })} required />
+                <input className="input-admin w-full" value={form.name} onChange={e => handleNameChange(e.target.value)} required />
               </div>
               <div>
-                <label className="block text-sm text-ink-500 mb-1">Slug</label>
-                <input className="input-admin w-full" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} />
+                <label className="block text-sm text-ink-500 mb-1">
+                  Slug
+                  {slugPreview && (
+                    <span className="ml-2 text-xs text-ink-400">
+                      Preview: <span className="font-mono text-green-700">{slugPreview}</span>
+                    </span>
+                  )}
+                </label>
+                <input className="input-admin w-full" value={form.slug} onChange={e => handleSlugChange(e.target.value)} />
               </div>
               <div>
                 <label className="block text-sm text-ink-500 mb-1">Categoria Pai</label>
@@ -276,9 +278,13 @@ export default function CategoriasPage() {
                   ))}
                 </select>
               </div>
+              <div>
+                <label className="block text-sm text-ink-500 mb-1">Descricao</label>
+                <textarea className="input-admin w-full h-16" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-ink-500 mb-1">Título SEO</label>
+                  <label className="block text-sm text-ink-500 mb-1">Titulo SEO</label>
                   <input className="input-admin w-full" value={form.seo_title} onChange={e => setForm({ ...form, seo_title: e.target.value })} />
                 </div>
                 <div>
@@ -287,12 +293,19 @@ export default function CategoriasPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm text-ink-500 mb-1">Descrição SEO</label>
+                <label className="block text-sm text-ink-500 mb-1">Descricao SEO</label>
                 <textarea className="input-admin w-full h-16" value={form.seo_description} onChange={e => setForm({ ...form, seo_description: e.target.value })} />
               </div>
               <div>
                 <label className="block text-sm text-ink-500 mb-1">URL da Imagem</label>
-                <input className="input-admin w-full" value={form.image_url} onChange={e => setForm({ ...form, image_url: e.target.value })} placeholder="https://..." />
+                <div className="flex items-center gap-2">
+                  <input className="input-admin w-full" value={form.image_url} onChange={e => setForm({ ...form, image_url: e.target.value })} placeholder="https://..." />
+                  {form.image_url && (
+                    <div className="w-10 h-10 rounded-lg border border-ink-200 overflow-hidden shrink-0 bg-ink-50">
+                      <img src={form.image_url} alt="Preview" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="flex gap-3 justify-end">
                 <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
@@ -305,12 +318,45 @@ export default function CategoriasPage() {
         </div>
       )}
 
-      {/* Delete blocked modal */}
+      {/* Delete blocked modal - cascading warning */}
       {deleteError && (
         <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setDeleteError(null)}>
           <div className="card-admin p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-bold mb-3">Não foi possível excluir</h2>
-            <p className="text-sm text-ink-500 mb-6">{deleteError}</p>
+            <div className="flex items-center gap-2 mb-3">
+              <div className="p-2 rounded-full bg-[var(--warning-tint)]">
+                <Info className="h-5 w-5 text-[var(--warning)]" />
+              </div>
+              <h2 className="text-lg font-bold">Nao foi possivel excluir</h2>
+            </div>
+            <p className="text-sm text-ink-500 mb-4">{deleteError.message}</p>
+
+            {deleteError.subcategories && deleteError.subcategories.length > 0 && (
+              <div className="mb-4">
+                <p className="text-xs text-ink-500 font-semibold mb-2">
+                  Subcategorias afetadas ({deleteError.subcategories.length}):
+                </p>
+                <div className="bg-ink-50 rounded-lg p-3 max-h-32 overflow-y-auto">
+                  {deleteError.subcategories.map((name, i) => (
+                    <p key={i} className="text-xs text-ink-700 py-0.5">{name}</p>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {deleteError.affectedProducts && deleteError.affectedProducts.length > 0 && (
+              <div className="mb-4">
+                <p className="text-xs text-ink-500 font-semibold mb-2">Produtos afetados:</p>
+                <div className="bg-ink-50 rounded-lg p-3">
+                  {deleteError.affectedProducts.map((name, i) => (
+                    <p key={i} className="text-xs text-ink-700 py-0.5">{name}</p>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <p className="text-xs text-ink-500 mb-4">
+              Remova os vinculos antes de excluir esta categoria.
+            </p>
             <div className="flex justify-end">
               <button onClick={() => setDeleteError(null)} className="btn-primary px-4 py-2 rounded-lg text-sm">Entendi</button>
             </div>
@@ -337,7 +383,17 @@ export default function CategoriasPage() {
             }
           />
         ) : (
-          renderTree(categories)
+          <CategoryTree
+            nodes={categories}
+            expanded={expanded}
+            onToggleExpand={toggleExpand}
+            onEdit={startEdit}
+            onDelete={handleDelete}
+            onToggleActive={(id, active) => toggleActiveMutation.mutate({ id, is_active: active })}
+            onMove={handleMove}
+            onReorder={handleReorder}
+            isReorderingPending={reorderMutation.isPending}
+          />
         )}
       </div>
     </div>

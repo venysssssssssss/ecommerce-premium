@@ -1,15 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Tag, Pencil, Trash2, Search, Eye, ChevronLeft, ChevronRight, Zap } from 'lucide-react';
+import { Plus, Tag, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Zap, Eye, Clock, Copy, ExternalLink } from 'lucide-react';
 import { api } from '@/lib/api';
+import { PromotionCard, PromotionGrid } from '@/components/promotions/PromotionCard';
 
 interface Promotion {
   id: string;
   name: string;
   description: string;
-  type: string;
+  type: 'percentage_discount' | 'fixed_discount' | 'free_shipping' | 'buy_x_get_y';
   discount_value: number;
   coupon_code: string;
   is_active: boolean;
@@ -26,13 +27,6 @@ interface Promotion {
   eligible_brand_ids?: string[];
 }
 
-const typeLabels: Record<string, string> = {
-  percentage_discount: 'Desconto %',
-  fixed_discount: 'Valor Fixo',
-  free_shipping: 'Frete Grátis',
-  buy_x_get_y: 'Compre X Leve Y',
-};
-
 export default function PromocoesPage() {
   const qc = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
@@ -44,16 +38,17 @@ export default function PromocoesPage() {
   const [page, setPage] = useState(1);
   const [preview, setPreview] = useState<{ subtotal: number; discount: number; final: number; label: string } | null>(null);
   const [previewSubtotal, setPreviewSubtotal] = useState(200);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
   const [flashForm, setFlashForm] = useState({
-    name: 'Pix Relâmpago',
+    name: 'Pix Relampago',
     product_ids: [] as string[],
     discount_percent: 10,
     duration_hours: 6,
   });
 
   const [form, setForm] = useState({
-    name: '', description: '', type: 'percentage_discount',
+    name: '', description: '', type: 'percentage_discount' as Promotion['type'],
     discount_value: 0, coupon_code: '', starts_at: '', ends_at: '',
     is_active: true, priority: 0, stackable: false,
     usage_limit_total: 0, usage_limit_per_customer: 0,
@@ -72,7 +67,6 @@ export default function PromocoesPage() {
   const total = data?.meta?.total || 0;
   const pages = Math.ceil(total / 20);
 
-  // Data for eligibility selects
   const { data: productsData } = useQuery({
     queryKey: ['admin-products-select'],
     queryFn: () => api.get<{ data: { id: string; name: string }[] }>('/admin/products', { per_page: 200 }),
@@ -116,8 +110,14 @@ export default function PromocoesPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/promotions/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-promotions'] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-promotions'] }); toastSuccess('Promocao excluida.'); },
   });
+
+  function toastSuccess(msg: string) {
+    // Simple inline toast since useToast hook usage varies
+    setError('');
+    alert(msg);
+  }
 
   function resetForm() {
     setForm({ name: '', description: '', type: 'percentage_discount', discount_value: 0, coupon_code: '', starts_at: '', ends_at: '', is_active: true, priority: 0, stackable: false, usage_limit_total: 0, usage_limit_per_customer: 0, min_cart_total: 0, eligible_product_ids: [], eligible_category_ids: [], eligible_brand_ids: [] });
@@ -146,7 +146,6 @@ export default function PromocoesPage() {
       ...form,
       starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : '',
       ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : '',
-      // API expects comma-separated id strings, not arrays.
       eligible_product_ids: form.eligible_product_ids.join(','),
       eligible_category_ids: form.eligible_category_ids.join(','),
       eligible_brand_ids: form.eligible_brand_ids.join(','),
@@ -163,7 +162,7 @@ export default function PromocoesPage() {
   }
 
   function calculatePreview(promo?: Promotion) {
-    const p = promo || (editing || { ...form });
+    const p = promo || (editing || { ...form } as any);
     const subtotal = previewSubtotal;
     let discount = 0;
     if (p.type === 'percentage_discount') {
@@ -171,36 +170,59 @@ export default function PromocoesPage() {
     } else if (p.type === 'fixed_discount') {
       discount = Math.min(p.discount_value || form.discount_value, subtotal);
     } else if (p.type === 'free_shipping') {
-      discount = 0; // shipping discount would show separately
+      discount = 0;
     }
     const minCart = p.min_cart_total || form.min_cart_total;
     if (minCart > 0 && subtotal < minCart) {
-      setPreview({ subtotal, discount: 0, final: subtotal, label: `Carrinho abaixo do mínimo (R$ ${minCart.toFixed(2)})` });
+      setPreview({ subtotal, discount: 0, final: subtotal, label: `Carrinho abaixo do minimo (R$ ${minCart.toFixed(2)})` });
       return;
     }
     const final = Math.max(0, subtotal - discount);
     setPreview({ subtotal, discount, final, label: '' });
   }
 
+  // Countdown for Flash Pix
+  const [countdown, setCountdown] = useState('');
+  useEffect(() => {
+    if (!flashResult?.ends_at) return;
+    function tick() {
+      const diff = new Date(flashResult.ends_at).getTime() - Date.now();
+      if (diff <= 0) { setCountdown('Expirado'); return; }
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      setCountdown(`${h}h ${m}m ${s}s`);
+    }
+    tick();
+    const iv = setInterval(tick, 1000);
+    return () => clearInterval(iv);
+  }, [flashResult]);
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold">Promoções</h1>
-          <p className="text-ink-500 text-sm">{total} promoções</p>
+          <h1 className="text-2xl font-bold">Promocoes</h1>
+          <p className="text-ink-500 text-sm">{total} promocoes</p>
         </div>
         <div className="flex gap-2">
+          <button
+            onClick={() => { setViewMode(viewMode === 'cards' ? 'table' : 'cards'); }}
+            className="inline-flex items-center gap-2 border border-ink-200 text-ink-500 px-4 py-2 rounded-xl text-sm font-medium hover:text-ink-950 transition-all"
+          >
+            {viewMode === 'cards' ? 'Tabela' : 'Cards'}
+          </button>
           <button
             onClick={() => { setShowFlashPix(true); setFlashResult(null); setError(''); }}
             className="inline-flex items-center gap-2 border border-accent/40 text-green-700 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-green-50 transition-all"
           >
-            <Zap className="h-4 w-4" /> Pix Relâmpago
+            <Zap className="h-4 w-4" /> Pix Relampago
           </button>
           <button
             onClick={() => { setShowCreate(true); setEditing(null); resetForm(); }}
             className="inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-md transition-all"
           >
-            <Plus className="h-4 w-4" /> Nova Promoção
+            <Plus className="h-4 w-4" /> Nova Promocao
           </button>
         </div>
       </div>
@@ -209,7 +231,7 @@ export default function PromocoesPage() {
       <div className="relative max-w-xs mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
         <input
-          placeholder="Buscar promoções..."
+          placeholder="Buscar promocoes..."
           className="input-admin pl-10 w-full"
           value={search}
           onChange={e => { setSearch(e.target.value); setPage(1); }}
@@ -220,57 +242,96 @@ export default function PromocoesPage() {
       {showFlashPix && (
         <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setShowFlashPix(false)}>
           <div className="card-admin p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-bold mb-2 flex items-center gap-2"><Zap className="h-5 w-5 text-green-700" /> Campanha Pix Relâmpago</h2>
-            <p className="text-sm text-ink-500 mb-4">Escolha produtos, desconto e duração. A campanha gera link e mensagem WhatsApp.</p>
+            <h2 className="text-lg font-bold mb-2 flex items-center gap-2"><Zap className="h-5 w-5 text-green-700" /> Campanha Pix Relampago</h2>
+            <p className="text-sm text-ink-500 mb-4">Escolha produtos, desconto e duracao. A campanha gera link e mensagem WhatsApp.</p>
             {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
-            <form
-              onSubmit={(e) => { e.preventDefault(); setError(''); setFlashResult(null); flashPixMutation.mutate(flashForm); }}
-              className="space-y-4"
-            >
-              <div>
-                <label className="block text-sm text-ink-500 mb-1">Nome</label>
-                <input className="input-admin w-full" value={flashForm.name} onChange={e => setFlashForm({ ...flashForm, name: e.target.value })} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+
+            {!flashResult ? (
+              <form
+                onSubmit={(e) => { e.preventDefault(); setError(''); flashPixMutation.mutate(flashForm); }}
+                className="space-y-4"
+              >
                 <div>
-                  <label className="block text-sm text-ink-500 mb-1">Desconto Pix (%)</label>
-                  <input className="input-admin w-full" type="number" min={1} max={90} value={flashForm.discount_percent} onChange={e => setFlashForm({ ...flashForm, discount_percent: Number(e.target.value) })} />
+                  <label className="block text-sm text-ink-500 mb-1">Nome</label>
+                  <input className="input-admin w-full" value={flashForm.name} onChange={e => setFlashForm({ ...flashForm, name: e.target.value })} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm text-ink-500 mb-1">Desconto Pix (%)</label>
+                    <input className="input-admin w-full" type="number" min={1} max={90} value={flashForm.discount_percent} onChange={e => setFlashForm({ ...flashForm, discount_percent: Number(e.target.value) })} />
+                  </div>
+                  <div>
+                    <label className="block text-sm text-ink-500 mb-1">Duracao (horas)</label>
+                    <input className="input-admin w-full" type="number" min={1} max={168} value={flashForm.duration_hours} onChange={e => setFlashForm({ ...flashForm, duration_hours: Number(e.target.value) })} />
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-sm text-ink-500 mb-1">Duração (horas)</label>
-                  <input className="input-admin w-full" type="number" min={1} max={168} value={flashForm.duration_hours} onChange={e => setFlashForm({ ...flashForm, duration_hours: Number(e.target.value) })} />
+                  <label className="block text-sm text-ink-500 mb-1">Produtos ({flashForm.product_ids.length})</label>
+                  <div className="max-h-48 overflow-y-auto border border-ink-200 rounded-lg p-2 space-y-1 bg-white">
+                    {products.slice(0, 80).map(p => (
+                      <label key={p.id} className="flex items-center gap-2 text-sm p-1 hover:bg-background rounded cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={flashForm.product_ids.includes(p.id)}
+                          onChange={() => setFlashForm({ ...flashForm, product_ids: toggleArrayItem(flashForm.product_ids, p.id) })}
+                        />
+                        {p.name}
+                      </label>
+                    ))}
+                    {products.length === 0 && <p className="text-sm text-ink-500 p-2">Carregando produtos...</p>}
+                  </div>
                 </div>
-              </div>
-              <div>
-                <label className="block text-sm text-ink-500 mb-1">Produtos ({flashForm.product_ids.length})</label>
-                <div className="max-h-48 overflow-y-auto border border-ink-200 rounded-lg p-2 space-y-1 bg-white">
-                  {products.slice(0, 80).map(p => (
-                    <label key={p.id} className="flex items-center gap-2 text-sm p-1 hover:bg-background rounded cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={flashForm.product_ids.includes(p.id)}
-                        onChange={() => setFlashForm({ ...flashForm, product_ids: toggleArrayItem(flashForm.product_ids, p.id) })}
-                      />
-                      {p.name}
-                    </label>
-                  ))}
-                  {products.length === 0 && <p className="text-sm text-ink-500 p-2">Carregando produtos...</p>}
+                <div className="flex justify-end gap-3 pt-2">
+                  <button type="button" onClick={() => setShowFlashPix(false)} className="btn-outline px-4 py-2 rounded-lg text-sm">Fechar</button>
+                  <button type="submit" disabled={flashPixMutation.isPending || flashForm.product_ids.length === 0} className="bg-accent text-ink-950 px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50">
+                    {flashPixMutation.isPending ? 'Criando...' : 'Criar campanha'}
+                  </button>
                 </div>
-              </div>
-              {flashResult && (
+              </form>
+            ) : (
+              <div className="space-y-4">
+                {/* Countdown timer */}
+                {flashResult.ends_at && (
+                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 text-center">
+                    <p className="text-xs text-green-700 font-medium mb-1">Tempo restante</p>
+                    <p className="text-3xl font-bold font-mono text-green-700 countdown-pulse">{countdown}</p>
+                  </div>
+                )}
                 <div className="bg-green-50 border border-green-200 rounded-lg p-3 space-y-2">
-                  <p className="text-sm text-green-700 font-semibold">Campanha criada.</p>
+                  <p className="text-sm text-green-700 font-semibold">Campanha criada com sucesso!</p>
                   <input className="input-admin w-full text-xs" readOnly value={flashResult.campaign_link} />
-                  <textarea className="input-admin w-full h-24 text-xs" readOnly value={flashResult.whatsapp_message} />
+                  {flashResult.whatsapp_message && (
+                    <>
+                      <p className="text-xs font-medium text-ink-500 mt-2">Preview WhatsApp:</p>
+                      <div className="bg-[#DCF8C6] border border-[#C8E6C0] rounded-lg p-3 text-sm text-ink-950">
+                        {flashResult.whatsapp_message}
+                      </div>
+                    </>
+                  )}
+                  <div className="flex gap-2 mt-3">
+                    <button
+                      onClick={() => { navigator.clipboard.writeText(flashResult.whatsapp_message || ''); }}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 text-xs border border-green-300 text-green-700 px-3 py-2 rounded-lg hover:bg-green-100 transition-colors"
+                    >
+                      <Copy className="h-3 w-3" /> Copiar WhatsApp
+                    </button>
+                    {flashResult.whatsapp_url && (
+                      <a
+                        href={flashResult.whatsapp_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 text-xs bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition-colors"
+                      >
+                        <ExternalLink className="h-3 w-3" /> Abrir WhatsApp
+                      </a>
+                    )}
+                  </div>
                 </div>
-              )}
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setShowFlashPix(false)} className="btn-outline px-4 py-2 rounded-lg text-sm">Fechar</button>
-                <button type="submit" disabled={flashPixMutation.isPending || flashForm.product_ids.length === 0} className="bg-accent text-ink-950 px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50">
-                  {flashPixMutation.isPending ? 'Criando...' : 'Criar campanha'}
+                <button onClick={() => { setShowFlashPix(false); setFlashResult(null); }} className="btn-outline w-full text-sm">
+                  Fechar
                 </button>
               </div>
-            </form>
+            )}
           </div>
         </div>
       )}
@@ -279,7 +340,7 @@ export default function PromocoesPage() {
       {(showCreate || editing) && (
         <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
           <div className="card-admin p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Promoção' : 'Nova Promoção'}</h2>
+            <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Promocao' : 'Nova Promocao'}</h2>
             {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
@@ -291,10 +352,10 @@ export default function PromocoesPage() {
                 <div>
                   <label className="block text-sm text-ink-500 mb-1">Tipo</label>
                   <select className="input-admin w-full" value={form.type}
-                    onChange={e => setForm({ ...form, type: e.target.value })}>
+                    onChange={e => setForm({ ...form, type: e.target.value as Promotion['type'] })}>
                     <option value="percentage_discount">Desconto Percentual</option>
                     <option value="fixed_discount">Valor Fixo</option>
-                    <option value="free_shipping">Frete Grátis</option>
+                    <option value="free_shipping">Frete Gratis</option>
                     <option value="buy_x_get_y">Compre X Leve Y</option>
                   </select>
                 </div>
@@ -304,12 +365,12 @@ export default function PromocoesPage() {
                     onChange={e => setForm({ ...form, discount_value: Number(e.target.value) })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-ink-500 mb-1">Cupom (código)</label>
+                  <label className="block text-sm text-ink-500 mb-1">Cupom (codigo)</label>
                   <input className="input-admin w-full" value={form.coupon_code}
                     onChange={e => setForm({ ...form, coupon_code: e.target.value.toUpperCase() })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-ink-500 mb-1">Início</label>
+                  <label className="block text-sm text-ink-500 mb-1">Inicio</label>
                   <input className="input-admin w-full" type="datetime-local" value={form.starts_at}
                     onChange={e => setForm({ ...form, starts_at: e.target.value })} />
                 </div>
@@ -319,7 +380,7 @@ export default function PromocoesPage() {
                     onChange={e => setForm({ ...form, ends_at: e.target.value })} />
                 </div>
                 <div>
-                  <label className="block text-sm text-ink-500 mb-1">Valor Mínimo do Carrinho</label>
+                  <label className="block text-sm text-ink-500 mb-1">Valor Minimo do Carrinho</label>
                   <input className="input-admin w-full" type="number" step="0.01" value={form.min_cart_total}
                     onChange={e => setForm({ ...form, min_cart_total: Number(e.target.value) })} />
                 </div>
@@ -338,80 +399,55 @@ export default function PromocoesPage() {
               {/* Eligibility multi-selects */}
               <div className="space-y-3 pt-2 border-t border-ink-200">
                 <p className="text-sm font-medium">Elegibilidade</p>
-
                 <div>
-                  <label className="block text-xs text-ink-500 mb-1">Produtos Elegíveis ({form.eligible_product_ids.length} selecionados)</label>
+                  <label className="block text-xs text-ink-500 mb-1">Produtos Elegiveis ({form.eligible_product_ids.length})</label>
                   <div className="max-h-32 overflow-y-auto border border-ink-200 rounded-lg p-2 space-y-1 bg-white">
                     {products.slice(0, 50).map(p => (
                       <label key={p.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-ink-950 py-0.5">
-                        <input
-                          type="checkbox"
-                          className="accent-green-500 rounded"
+                        <input type="checkbox" className="accent-green-500 rounded"
                           checked={form.eligible_product_ids.includes(p.id)}
-                          onChange={() => setForm({ ...form, eligible_product_ids: toggleArrayItem(form.eligible_product_ids, p.id) })}
-                        />
+                          onChange={() => setForm({ ...form, eligible_product_ids: toggleArrayItem(form.eligible_product_ids, p.id) })} />
                         {p.name}
                       </label>
                     ))}
-                    {products.length === 0 && <p className="text-xs text-ink-500 p-2">Carregando...</p>}
                   </div>
                 </div>
-
                 <div>
-                  <label className="block text-xs text-ink-500 mb-1">Categorias Elegíveis ({form.eligible_category_ids.length} selecionadas)</label>
+                  <label className="block text-xs text-ink-500 mb-1">Categorias Elegiveis ({form.eligible_category_ids.length})</label>
                   <div className="max-h-24 overflow-y-auto border border-ink-200 rounded-lg p-2 space-y-1 bg-white">
                     {categories.map(c => (
                       <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-ink-950 py-0.5">
-                        <input
-                          type="checkbox"
-                          className="accent-green-500 rounded"
+                        <input type="checkbox" className="accent-green-500 rounded"
                           checked={form.eligible_category_ids.includes(c.id)}
-                          onChange={() => setForm({ ...form, eligible_category_ids: toggleArrayItem(form.eligible_category_ids, c.id) })}
-                        />
+                          onChange={() => setForm({ ...form, eligible_category_ids: toggleArrayItem(form.eligible_category_ids, c.id) })} />
                         {c.name}
                       </label>
                     ))}
-                    {categories.length === 0 && <p className="text-xs text-ink-500 p-2">Carregando...</p>}
                   </div>
                 </div>
-
                 <div>
-                  <label className="block text-xs text-ink-500 mb-1">Marcas Elegíveis ({form.eligible_brand_ids.length} selecionadas)</label>
+                  <label className="block text-xs text-ink-500 mb-1">Marcas Elegiveis ({form.eligible_brand_ids.length})</label>
                   <div className="max-h-24 overflow-y-auto border border-ink-200 rounded-lg p-2 space-y-1 bg-white">
                     {brands.map(b => (
                       <label key={b.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-ink-950 py-0.5">
-                        <input
-                          type="checkbox"
-                          className="accent-green-500 rounded"
+                        <input type="checkbox" className="accent-green-500 rounded"
                           checked={form.eligible_brand_ids.includes(b.id)}
-                          onChange={() => setForm({ ...form, eligible_brand_ids: toggleArrayItem(form.eligible_brand_ids, b.id) })}
-                        />
+                          onChange={() => setForm({ ...form, eligible_brand_ids: toggleArrayItem(form.eligible_brand_ids, b.id) })} />
                         {b.name}
                       </label>
                     ))}
-                    {brands.length === 0 && <p className="text-xs text-ink-500 p-2">Carregando...</p>}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-6">
-                <label className="flex items-center gap-2 text-sm text-ink-500">
-                  <input type="checkbox" className="accent-green-500" checked={form.is_active}
-                    onChange={e => setForm({ ...form, is_active: e.target.checked })} /> Ativo
-                </label>
-                <label className="flex items-center gap-2 text-sm text-ink-500">
-                  <input type="checkbox" className="accent-green-500" checked={form.stackable}
-                    onChange={e => setForm({ ...form, stackable: e.target.checked })} /> Acumulável
-                </label>
-                <button type="button" onClick={() => calculatePreview()} className="text-sm text-green-700 hover:underline flex items-center gap-1">
-                  <Eye className="h-3.5 w-3.5" /> Preview
-                </button>
+                <label className="flex items-center gap-2 text-sm text-ink-500"><input type="checkbox" className="accent-green-500" checked={form.is_active} onChange={e => setForm({ ...form, is_active: e.target.checked })} /> Ativo</label>
+                <label className="flex items-center gap-2 text-sm text-ink-500"><input type="checkbox" className="accent-green-500" checked={form.stackable} onChange={e => setForm({ ...form, stackable: e.target.checked })} /> Acumulavel</label>
+                <button type="button" onClick={() => calculatePreview()} className="text-sm text-green-700 hover:underline flex items-center gap-1"><Eye className="h-3.5 w-3.5" /> Preview</button>
               </div>
               <div className="flex gap-3 justify-end">
                 <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
-                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-primary px-4 py-2 rounded-lg text-sm">
-                  {editing ? 'Salvar' : 'Criar'}
-                </button>
+                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-primary px-4 py-2 rounded-lg text-sm">{editing ? 'Salvar' : 'Criar'}</button>
               </div>
             </form>
           </div>
@@ -422,7 +458,7 @@ export default function PromocoesPage() {
       {preview && (
         <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setPreview(null)}>
           <div className="card-admin p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-bold mb-4">Simulação de Desconto</h2>
+            <h2 className="text-lg font-bold mb-4">Simulacao de Desconto</h2>
             <div className="space-y-2 mb-4">
               <label className="block text-sm text-ink-500">Valor do Carrinho (R$)</label>
               <input type="number" value={previewSubtotal} onChange={e => setPreviewSubtotal(Number(e.target.value))} className="input-admin w-full" />
@@ -439,89 +475,81 @@ export default function PromocoesPage() {
         </div>
       )}
 
-      {/* Table */}
-      <div className="card-admin overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-ink-200 text-left">
-                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Nome</th>
-                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Tipo</th>
-                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Cupom</th>
-                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Desconto</th>
-                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Usos</th>
-                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Status</th>
-                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <tr key={i} className="border-b border-ink-200 animate-pulse">
-                    {Array.from({ length: 7 }).map((_, j) => (
-                      <td key={j} className="px-4 py-4"><div className="h-4 bg-white rounded w-16" /></td>
-                    ))}
-                  </tr>
-                ))
-              ) : promotions.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-ink-500">
-                    <Tag className="h-8 w-8 mx-auto mb-2 opacity-50" /> Nenhuma promoção cadastrada
-                  </td>
+      {/* Content: Cards or Table */}
+      {viewMode === 'cards' ? (
+        isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="card-admin p-5 animate-pulse">
+                <div className="h-4 bg-ink-100 rounded w-32 mb-3" />
+                <div className="h-8 bg-ink-100 rounded w-24 mb-2" />
+                <div className="h-3 bg-ink-100 rounded w-full mb-2" />
+                <div className="h-3 bg-ink-100 rounded w-20" />
+              </div>
+            ))}
+          </div>
+        ) : promotions.length === 0 ? (
+          <div className="card-admin p-12 text-center">
+            <Tag className="h-10 w-10 mx-auto mb-3 text-ink-300" />
+            <p className="text-ink-500">Nenhuma promocao cadastrada</p>
+          </div>
+        ) : (
+          <PromotionGrid
+            promotions={promotions}
+            onEdit={startEdit}
+            onDelete={(id) => { if (confirm('Excluir promocao?')) deleteMutation.mutate(id); }}
+            onPreview={(p) => { setEditing(p); calculatePreview(p); }}
+          />
+        )
+      ) : (
+        /* Table view fallback */
+        <div className="card-admin overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-ink-200 text-left">
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Nome</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Tipo</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Cupom</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Desconto</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Usos</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Status</th>
+                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Acoes</th>
                 </tr>
-              ) : (
-                promotions.map(p => (
+              </thead>
+              <tbody>
+                {promotions.map(p => (
                   <tr key={p.id} className="border-b border-ink-200 hover:bg-ink-50 transition-colors">
-                    <td className="px-4 py-3">
-                      <p className="font-medium">{p.name}</p>
-                      <p className="text-xs text-ink-500">{p.description}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">
-                        {typeLabels[p.type] || p.type}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <code className="text-sm font-mono text-green-700">{p.coupon_code || '-'}</code>
-                    </td>
-                    <td className="px-4 py-3 text-sm">
-                      {p.type === 'percentage_discount' ? `${p.discount_value}%` : `R$ ${p.discount_value.toFixed(2)}`}
-                    </td>
-                    <td className="px-4 py-3 text-sm">
-                      {p.usage_count}{p.usage_limit_total > 0 ? ` / ${p.usage_limit_total}` : ''}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${p.is_active ? 'bg-green-50 text-green-700' : 'bg-[var(--danger-tint)] text-[var(--danger)]'}`}>
-                        {p.is_active ? 'Ativo' : 'Inativo'}
-                      </span>
-                    </td>
+                    <td className="px-4 py-3"><p className="font-medium">{p.name}</p><p className="text-xs text-ink-500">{p.description}</p></td>
+                    <td className="px-4 py-3"><span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">{p.type}</span></td>
+                    <td className="px-4 py-3"><code className="text-sm font-mono text-green-700">{p.coupon_code || '-'}</code></td>
+                    <td className="px-4 py-3 text-sm">{p.type === 'percentage_discount' ? `${p.discount_value}%` : `R$ ${p.discount_value.toFixed(2)}`}</td>
+                    <td className="px-4 py-3 text-sm">{p.usage_count}{p.usage_limit_total > 0 ? ` / ${p.usage_limit_total}` : ''}</td>
+                    <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full ${p.is_active ? 'bg-green-50 text-green-700' : 'bg-[var(--danger-tint)] text-[var(--danger)]'}`}>{p.is_active ? 'Ativo' : 'Inativo'}</span></td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
-                        <button onClick={() => startEdit(p)} className="p-1.5 text-ink-500 hover:text-green-700" title="Editar"><Pencil className="h-4 w-4" /></button>
-                        <button onClick={() => { if (confirm('Excluir promoção?')) deleteMutation.mutate(p.id); }} className="p-1.5 text-ink-500 hover:text-[var(--danger)]" title="Excluir"><Trash2 className="h-4 w-4" /></button>
-                        <button onClick={() => { calculatePreview(p); }} className="p-1.5 text-ink-500 hover:text-green-700" title="Preview"><Eye className="h-4 w-4" /></button>
+                        <button onClick={() => startEdit(p)} className="p-1.5 text-ink-500 hover:text-green-700"><Pencil className="h-4 w-4" /></button>
+                        <button onClick={() => { if (confirm('Excluir promocao?')) deleteMutation.mutate(p.id); }} className="p-1.5 text-ink-500 hover:text-[var(--danger)]"><Trash2 className="h-4 w-4" /></button>
+                        <button onClick={() => { setEditing(p); calculatePreview(p); }} className="p-1.5 text-ink-500 hover:text-green-700"><Eye className="h-4 w-4" /></button>
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        {pages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-ink-200">
-            <span className="text-xs text-ink-500">Página {page} de {pages}</span>
-            <div className="flex gap-1">
-              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30">
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30">
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {pages > 1 && (
+        <div className="flex items-center justify-between mt-4">
+          <span className="text-xs text-ink-500">Pagina {page} de {pages}</span>
+          <div className="flex gap-1">
+            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
+            <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

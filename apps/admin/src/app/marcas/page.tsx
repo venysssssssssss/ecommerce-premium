@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Tag, Pencil, Trash2, Search, Upload, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Tag, Pencil, Trash2, Search, Upload, ChevronLeft, ChevronRight, Check, X, Camera } from 'lucide-react';
 import { api } from '@/lib/api';
 import { SkeletonCards } from '@/components/ui/Skeletons';
 import { AdminEmptyState } from '@/components/ui/AdminEmptyState';
@@ -27,6 +27,7 @@ interface BrandMeta {
 
 export default function MarcasPage() {
   const qc = useQueryClient();
+  const toast = useToast();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
@@ -34,6 +35,9 @@ export default function MarcasPage() {
   const [editing, setEditing] = useState<Brand | null>(null);
   const [form, setForm] = useState({ name: '', slug: '', description: '' });
   const [error, setError] = useState('');
+  const [slugUniquenessError, setSlugUniquenessError] = useState<string | null>(null);
+  const [uploadingLogoFor, setUploadingLogoFor] = useState<string | null>(null);
+  const slugCheckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const perPage = 12;
 
@@ -53,39 +57,92 @@ export default function MarcasPage() {
 
   const createMutation = useMutation({
     mutationFn: (body: any) => api.post('/admin/brands', body),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-brands'] }); setShowCreate(false); resetForm(); },
-    onError: (err: Error) => setError(err.message),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-brands'] }); setShowCreate(false); resetForm(); toast.success('Marca criada!'); },
+    onError: (err: any) => {
+      if (err.message?.includes('slug') || err.message?.includes('unique') || err.message?.includes('exist')) {
+        setSlugUniquenessError('Este slug ja esta em uso. Tente outro.');
+      }
+      setError(err.message);
+    },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, ...body }: any) => api.patch(`/admin/brands/${id}`, body),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-brands'] }); setEditing(null); resetForm(); },
-    onError: (err: Error) => setError(err.message),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-brands'] }); setEditing(null); resetForm(); toast.success('Marca atualizada!'); },
+    onError: (err: any) => {
+      if (err.message?.includes('slug') || err.message?.includes('unique') || err.message?.includes('exist')) {
+        setSlugUniquenessError('Este slug ja esta em uso. Tente outro.');
+      }
+      setError(err.message);
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/brands/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-brands'] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-brands'] }); toast.success('Marca excluida'); },
     onError: (err: Error) => setError(err.message),
   });
 
-  function resetForm() { setForm({ name: '', slug: '', description: '' }); setError(''); }
-  function startEdit(brand: Brand) { setEditing(brand); setForm({ name: brand.name, slug: brand.slug, description: brand.description }); }
+  const logoUploadMutation = useMutation({
+    mutationFn: async ({ brandId, file }: { brandId: string; file: File }) => {
+      const fd = new FormData();
+      fd.append('file', file);
+      return api.upload(`/admin/brands/${brandId}/logo`, fd);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-brands'] });
+      setUploadingLogoFor(null);
+      toast.success('Logo atualizado');
+    },
+    onError: (err: Error) => {
+      setUploadingLogoFor(null);
+      toast.error('Erro no upload: ' + err.message);
+    },
+  });
+
+  function resetForm() { setForm({ name: '', slug: '', description: '' }); setError(''); setSlugUniquenessError(null); }
+  function startEdit(brand: Brand) { setEditing(brand); setForm({ name: brand.name, slug: brand.slug, description: brand.description || '' }); }
+
+  function handleNameChange(name: string) {
+    const autoSlug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    setForm({ ...form, name, slug: autoSlug });
+    setSlugUniquenessError(null);
+  }
+
+  function handleSlugChange(slug: string) {
+    setForm({ ...form, slug });
+    setSlugUniquenessError(null);
+
+    // Debounced uniqueness check
+    if (slugCheckTimerRef.current) clearTimeout(slugCheckTimerRef.current);
+    slugCheckTimerRef.current = setTimeout(async () => {
+      if (!slug || slug === editing?.slug) return;
+      try {
+        const res = await api.get<{ data: Brand[] }>('/admin/brands', { search: slug, per_page: 1 });
+        const exists = res?.data?.some(b => b.slug === slug && b.id !== editing?.id);
+        if (exists) {
+          setSlugUniquenessError('Este slug ja esta em uso. Tente outro.');
+        } else {
+          setSlugUniquenessError(null);
+        }
+      } catch { /* ignore */ }
+    }, 500);
+  }
 
   async function handleLogoUpload(brandId: string, file: File) {
-    const fd = new FormData();
-    fd.append('file', file);
-    await api.upload(`/admin/brands/${brandId}/logo`, fd);
-    qc.invalidateQueries({ queryKey: ['admin-brands'] });
+    setUploadingLogoFor(brandId);
+    logoUploadMutation.mutate({ brandId, file });
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.name.trim()) return;
+    if (slugUniquenessError) return;
+    const payload = { ...form, slug: form.slug || form.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') };
     if (editing) {
-      updateMutation.mutate({ id: editing.id, ...form });
+      updateMutation.mutate({ id: editing.id, ...payload });
     } else {
-      createMutation.mutate(form);
+      createMutation.mutate(payload);
     }
   }
 
@@ -113,19 +170,34 @@ export default function MarcasPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm text-ink-500 mb-1">Nome *</label>
-                <input className="input-admin w-full" value={form.name} onChange={e => setForm({ ...form, name: e.target.value, slug: e.target.value.toLowerCase().replace(/\s+/g, '-') })} required />
+                <input className="input-admin w-full" value={form.name} onChange={e => handleNameChange(e.target.value)} required />
               </div>
               <div>
-                <label className="block text-sm text-ink-500 mb-1">Slug</label>
-                <input className="input-admin w-full" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} />
+                <label className="block text-sm text-ink-500 mb-1">
+                  Slug
+                  {!editing && form.slug && (
+                    <span className="ml-2 text-xs text-ink-400">auto-gerado do nome</span>
+                  )}
+                </label>
+                <input
+                  className={`input-admin w-full ${slugUniquenessError ? 'border-[var(--danger)]' : ''}`}
+                  value={form.slug}
+                  onChange={e => handleSlugChange(e.target.value)}
+                />
+                {slugUniquenessError && (
+                  <p className="text-[var(--danger)] text-xs mt-1 flex items-center gap-1">
+                    <X className="h-3 w-3" /> {slugUniquenessError}
+                  </p>
+                )}
               </div>
               <div>
-                <label className="block text-sm text-ink-500 mb-1">Descrição</label>
+                <label className="block text-sm text-ink-500 mb-1">Descricao</label>
                 <textarea className="input-admin w-full h-20" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+                <p className="text-[10px] text-ink-400 text-right mt-0.5">{form.description.length}/500</p>
               </div>
               <div className="flex gap-3 justify-end">
                 <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
-                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-primary px-4 py-2 rounded-lg text-sm">
+                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending || !!slugUniquenessError} className="btn-primary px-4 py-2 rounded-lg text-sm disabled:opacity-50">
                   {editing ? 'Salvar' : 'Criar'}
                 </button>
               </div>
@@ -177,16 +249,41 @@ export default function MarcasPage() {
           </div>
         ) : (
           brands.map(brand => (
-            <div key={brand.id} className="card-admin p-5 hover:border-green-300 transition-all group">
+            <div
+              key={brand.id}
+              className="card-admin p-5 hover:border-green-300 hover:shadow-md transition-all duration-200 group cursor-pointer"
+              onClick={() => startEdit(brand)}
+            >
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
-                  {brand.logo_url ? (
-                    <img src={brand.logo_url} alt={brand.name} className="w-12 h-12 rounded-lg object-cover bg-white" />
-                  ) : (
-                    <div className="w-12 h-12 rounded-lg bg-white flex items-center justify-center">
-                      <Tag className="h-5 w-5 text-ink-500" />
-                    </div>
-                  )}
+                  {/* Circular logo */}
+                  <div className="relative w-12 h-12 shrink-0">
+                    {brand.logo_url ? (
+                      <img src={brand.logo_url} alt={brand.name} className="w-12 h-12 rounded-full object-cover border-2 border-ink-100 bg-white" />
+                    ) : (
+                      <div className="w-12 h-12 rounded-full bg-accent flex items-center justify-center font-bold text-ink-950 text-lg">
+                        {brand.name.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    {/* Quick logo upload overlay */}
+                    <label
+                      className="absolute inset-0 rounded-full bg-ink-950/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={`Alterar logo de ${brand.name}`}
+                    >
+                      {uploadingLogoFor === brand.id ? (
+                        <span className="text-white text-[10px]">carregando...</span>
+                      ) : (
+                        <Camera className="h-4 w-4 text-white" />
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={e => { const f = e.target.files?.[0]; if (f) handleLogoUpload(brand.id, f); }}
+                      />
+                    </label>
+                  </div>
                   <div>
                     <h3 className="font-semibold text-ink-950 flex items-center gap-2">
                       {brand.name}
@@ -196,15 +293,24 @@ export default function MarcasPage() {
                         </span>
                       )}
                     </h3>
-                    <p className="text-xs text-ink-500">{brand.slug}</p>
+                    <p className="text-xs text-ink-500 font-mono">{brand.slug}</p>
                   </div>
                 </div>
-                <span className={`text-xs px-2 py-0.5 rounded-full ${brand.is_active ? 'bg-green-50 text-green-700' : 'bg-[var(--danger-tint)] text-[var(--danger)]'}`}>
+                <span
+                  className={`text-xs px-2 py-0.5 rounded-full font-medium border min-w-[52px] text-center`}
+                  style={{
+                    backgroundColor: brand.is_active ? 'var(--green-50)' : 'var(--danger-tint)',
+                    color: brand.is_active ? 'var(--green-700)' : 'var(--danger)',
+                    borderColor: brand.is_active ? 'var(--green-200)' : 'transparent',
+                  }}
+                >
                   {brand.is_active ? 'Ativo' : 'Inativo'}
                 </span>
               </div>
-              {brand.description && <p className="text-sm text-ink-500 mb-3 line-clamp-2">{brand.description}</p>}
-              <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              {brand.description && (
+                <p className="text-sm text-ink-500 mb-3 line-clamp-2">{brand.description}</p>
+              )}
+              <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
                 <button onClick={() => startEdit(brand)} className="p-1.5 text-ink-500 hover:text-green-700 transition-colors" title="Editar"><Pencil className="h-4 w-4" /></button>
                 <label className="p-1.5 text-ink-500 hover:text-green-700 transition-colors cursor-pointer" title="Upload logo">
                   <Upload className="h-4 w-4" />
@@ -228,7 +334,7 @@ export default function MarcasPage() {
             <ChevronLeft className="h-4 w-4" />
           </button>
           <span className="text-sm text-ink-500">
-            Página {page} de {totalPages}
+            Pagina {page} de {totalPages}
           </span>
           <button
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}

@@ -12,10 +12,16 @@ import {
   Search,
   ShoppingBag,
   Users,
+  Star,
+  TrendingUp,
+  Clock,
+  UserCheck,
+  Heart,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
+import { CustomerAvatar } from '@/components/customers/CustomerProfile';
 
 interface CustomerData {
   customer_email: string;
@@ -41,20 +47,21 @@ interface CustomerCategorySegment {
   href: string;
 }
 
+const SEGMENT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  all: Users,
+  vip: Star,
+  recurring: TrendingUp,
+  new: Clock,
+  inactive: UserCheck,
+  category: Heart,
+};
+
 function formatCurrency(v: number) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 }
 
 function exportCustomersCsv(customers: CustomerData[], filename: string) {
-  const headers = [
-    'Nome',
-    'Email',
-    'Telefone',
-    'Pedidos totais',
-    'LTV',
-    'Primeiro pedido',
-    'Último pedido',
-  ];
+  const headers = ['Nome', 'Email', 'Telefone', 'Pedidos totais', 'LTV', 'Primeiro pedido', 'Ultimo pedido'];
   const rows = customers.map((customer) => [
     customer.customer_name,
     customer.customer_email,
@@ -121,6 +128,7 @@ function ClientesPageContent() {
   const pages = Math.ceil(total / perPage);
   const segments = segmentsData?.data?.segments || [];
   const categories = segmentsData?.data?.categories || [];
+  const vipMinSpent = segmentsData?.data?.vip_min_spent || 1000;
   const activeSegmentLabel = useMemo(() => {
     if (!segment) return 'Todos os clientes';
     if (segment === 'category') {
@@ -166,16 +174,47 @@ function ClientesPageContent() {
         </div>
       </div>
 
+      {/* Segment sidebar as horizontal cards */}
       {segments.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-          {segments.slice(0, 8).map((item) => (
+        <div className="flex gap-3 mb-6 overflow-x-auto pb-1">
+          <button
+            key="all"
+            onClick={() => applySegment('')}
+            className={`card-admin p-3 text-left border shrink-0 min-w-[140px] transition-all ${
+              !segment ? 'border-green-300 bg-green-50/50' : 'border-ink-200 hover:border-ink-300'
+            }`}
+          >
+            <Users className={`h-4 w-4 mb-1 ${!segment ? 'text-green-700' : 'text-ink-400'}`} />
+            <p className="text-xs text-ink-500">Todos</p>
+            <p className="text-xl font-bold">{total}</p>
+          </button>
+          {segments.slice(0, 8).map((item) => {
+            const Icon = SEGMENT_ICONS[item.key] || Users;
+            return (
+              <button
+                key={item.key}
+                onClick={() => applySegment(item.key)}
+                className={`card-admin p-3 text-left border shrink-0 min-w-[140px] transition-all ${
+                  segment === item.key ? 'border-green-300 bg-green-50/50' : 'border-ink-200 hover:border-ink-300'
+                }`}
+              >
+                <Icon className={`h-4 w-4 mb-1 ${segment === item.key ? 'text-green-700' : 'text-ink-400'}`} />
+                <p className="text-xs text-ink-500">{item.label}</p>
+                <p className="text-xl font-bold">{item.count}</p>
+              </button>
+            );
+          })}
+          {categories.slice(0, 4).map((cat) => (
             <button
-              key={item.key}
-              className={`card-admin p-3 text-left border ${segment === item.key ? 'border-accent/60' : 'border-white/10'}`}
-              onClick={() => applySegment(item.key)}
+              key={cat.id}
+              onClick={() => applySegment(`category:${cat.id}`)}
+              className={`card-admin p-3 text-left border shrink-0 min-w-[140px] transition-all ${
+                segment === 'category' && categoryId === cat.id ? 'border-green-300 bg-green-50/50' : 'border-ink-200 hover:border-ink-300'
+              }`}
             >
-              <p className="text-xs text-ink-500">{item.label}</p>
-              <p className="text-xl font-bold text-white">{item.count}</p>
+              <Heart className={`h-4 w-4 mb-1 ${segment === 'category' && categoryId === cat.id ? 'text-green-700' : 'text-ink-400'}`} />
+              <p className="text-xs text-ink-500 truncate">{cat.name}</p>
+              <p className="text-xl font-bold">{cat.count}</p>
             </button>
           ))}
         </div>
@@ -188,10 +227,7 @@ function ClientesPageContent() {
             placeholder="Buscar por nome, email ou telefone..."
             className="input-admin pl-10 w-full"
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
         </div>
         <div className="relative max-w-xs w-full">
@@ -203,9 +239,7 @@ function ClientesPageContent() {
           >
             <option value="">Todos os segmentos</option>
             {segments.map((item) => (
-              <option key={item.key} value={item.key}>
-                {item.label} ({item.count})
-              </option>
+              <option key={item.key} value={item.key}>{item.label} ({item.count})</option>
             ))}
             {categories.map((category) => (
               <option key={category.id} value={`category:${category.id}`}>
@@ -225,7 +259,7 @@ function ClientesPageContent() {
                 <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Contato</th>
                 <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Pedidos</th>
                 <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">LTV</th>
-                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Último Pedido</th>
+                <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Ultimo Pedido</th>
                 <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase"></th>
               </tr>
             </thead>
@@ -249,12 +283,16 @@ function ClientesPageContent() {
                   <tr key={c.customer_email} className="border-b border-ink-200 hover:bg-ink-50 text-sm">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-green-50 flex items-center justify-center">
-                          <span className="font-bold text-green-700 text-sm">
-                            {(c.customer_name || c.customer_email).charAt(0).toUpperCase()}
-                          </span>
+                        <CustomerAvatar name={c.customer_name || c.customer_email} size={36} />
+                        <div>
+                          <p className="font-medium">{c.customer_name || 'Cliente sem nome'}</p>
+                          {c.total_spent >= vipMinSpent && c.total_orders >= 3 && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-yellow-50 text-yellow-700 border border-yellow-200 font-medium">VIP</span>
+                          )}
+                          {c.total_orders >= 2 && c.total_spent < vipMinSpent && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200 font-medium">Recorrente</span>
+                          )}
                         </div>
-                        <p className="font-medium">{c.customer_name || 'Cliente sem nome'}</p>
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -293,20 +331,12 @@ function ClientesPageContent() {
         </div>
         {pages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-ink-200">
-            <span className="text-xs text-ink-500">Página {page} de {pages}</span>
+            <span className="text-xs text-ink-500">Pagina {page} de {pages}</span>
             <div className="flex gap-1">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30"
-              >
+              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30">
                 <ChevronRight className="h-4 w-4 rotate-180" />
               </button>
-              <button
-                onClick={() => setPage((p) => Math.min(pages, p + 1))}
-                disabled={page === pages}
-                className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30"
-              >
+              <button onClick={() => setPage((p) => Math.min(pages, p + 1))} disabled={page === pages} className="p-1.5 rounded text-ink-500 hover:text-ink-950 disabled:opacity-30">
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>

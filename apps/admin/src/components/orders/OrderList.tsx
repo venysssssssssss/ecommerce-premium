@@ -3,6 +3,7 @@
 import { ShoppingBag, X, Printer } from 'lucide-react';
 import { AdminEmptyState } from '@/components/ui/AdminEmptyState';
 import { SkeletonTable } from '@/components/ui/Skeletons';
+import { StatusBadge } from '@fastshopping/ui';
 
 interface OrderItem {
   id: string;
@@ -15,28 +16,62 @@ interface OrderItem {
   [key: string]: any;
 }
 
+function statusToVariant(status: string): 'success' | 'warning' | 'danger' | 'info' | 'neutral' {
+  if (['delivered', 'paid', 'confirmed'].includes(status)) return 'success';
+  if (['pending_payment', 'payment_under_review'].includes(status)) return 'warning';
+  if (['canceled', 'refunded', 'failed'].includes(status)) return 'danger';
+  if (['shipped', 'out_for_delivery', 'picking', 'ready_for_pickup'].includes(status)) return 'info';
+  return 'neutral';
+}
+
 interface OrderListProps {
   orders: OrderItem[];
   isLoading: boolean;
   statusLabels: Record<string, string>;
-  statusColors: Record<string, string>;
   selectedIds: Set<string>;
   onToggleSelect: (id: string) => void;
   onToggleAll: () => void;
   onSelectOrder: (order: OrderItem) => void;
   formatCurrency: (v: number) => string;
+  searchHighlight?: string;
+}
+
+function highlightText(text: string, query: string): React.ReactNode {
+  if (!query || query.length < 2) return text;
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return text;
+  const before = text.slice(0, idx);
+  const match = text.slice(idx, idx + query.length);
+  const after = text.slice(idx + query.length);
+  return (
+    <>
+      {before}
+      <mark className="bg-green-200 text-green-900 rounded px-0.5">{match}</mark>
+      {after}
+    </>
+  );
+}
+
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `ha ${mins}min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `ha ${hours}h`;
+  const days = Math.floor(hours / 24);
+  return `ha ${days}d`;
 }
 
 export function OrderList({
   orders,
   isLoading,
   statusLabels,
-  statusColors,
   selectedIds,
   onToggleSelect,
   onToggleAll,
   onSelectOrder,
   formatCurrency,
+  searchHighlight,
 }: OrderListProps) {
   if (isLoading) {
     return <SkeletonTable rows={5} columns={7} />;
@@ -72,7 +107,7 @@ export function OrderList({
               <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Status</th>
               <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Total</th>
               <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Data</th>
-              <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Ações</th>
+              <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Acoes</th>
             </tr>
           </thead>
           <tbody>
@@ -91,20 +126,30 @@ export function OrderList({
                   className="px-4 py-3 font-mono text-green-700 cursor-pointer"
                   onClick={() => onSelectOrder(order)}
                 >
-                  {order.order_number}
+                  {searchHighlight
+                    ? highlightText(order.order_number, searchHighlight)
+                    : order.order_number}
                 </td>
                 <td className="px-4 py-3">
-                  <div>{order.customer_name}</div>
-                  <div className="text-xs text-ink-500">{order.customer_email}</div>
+                  <div>
+                    {searchHighlight
+                      ? highlightText(order.customer_name, searchHighlight)
+                      : order.customer_name}
+                  </div>
+                  <div className="text-xs text-ink-500">
+                    {searchHighlight
+                      ? highlightText(order.customer_email, searchHighlight)
+                      : order.customer_email}
+                  </div>
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[order.status] || ''}`}>
+                  <StatusBadge variant={statusToVariant(order.status)} showDot>
                     {statusLabels[order.status] || order.status}
-                  </span>
+                  </StatusBadge>
                 </td>
                 <td className="px-4 py-3 font-semibold">{formatCurrency(order.total)}</td>
                 <td className="px-4 py-3 text-xs text-ink-500">
-                  {new Date(order.created_at).toLocaleDateString('pt-BR')}
+                  {timeAgo(order.created_at)}
                 </td>
                 <td className="px-4 py-3">
                   <button
@@ -154,7 +199,7 @@ export function OrderBulkToolbar({
       <button
         onClick={onClear}
         className="text-xs text-ink-500 hover:text-ink-950 flex items-center gap-1"
-        aria-label="Limpar seleção"
+        aria-label="Limpar selecao"
       >
         <X className="h-3 w-3" /> Limpar
       </button>
@@ -165,7 +210,7 @@ export function OrderBulkToolbar({
         className="bg-white border border-ink-200 rounded-lg px-2 py-1.5 text-xs"
         aria-label="Status para aplicar em massa"
       >
-        <option value="">Mudar status para…</option>
+        <option value="">Mudar status para...</option>
         {Object.entries(statusLabels).map(([k, v]) => (
           <option key={k} value={k}>{v}</option>
         ))}

@@ -1,9 +1,11 @@
 'use client';
 
-import { Package, Pencil, Copy, Archive, CheckSquare, ArrowUp, ArrowDown } from 'lucide-react';
+import { useState } from 'react';
+import { Package, Pencil, Copy, Archive, CheckSquare, ArrowUp, ArrowDown, ImageIcon, Check, X } from 'lucide-react';
 import { PermissionGate } from '@/hooks/usePermission';
 import { SkeletonTable } from '@/components/ui/Skeletons';
 import { AdminEmptyState } from '@/components/ui/AdminEmptyState';
+import { Badge, type BadgeVariant } from '@/components/ui/Badge';
 import Link from 'next/link';
 
 interface Product {
@@ -15,6 +17,7 @@ interface Product {
   variant_count: number;
   category?: { name: string };
   brand?: { name: string };
+  primary_image_url?: string;
   [key: string]: any;
 }
 
@@ -29,12 +32,14 @@ interface ProductTableProps {
   onArchive: (id: string) => void;
   isDuplicatePending: boolean;
   statusLabelMap: Record<string, string>;
-  statusVariantMap: Record<string, string>;
+  statusVariantMap: Record<string, BadgeVariant>;
   sortBy: string;
   sortOrder: string;
   onSort: (field: string) => void;
   searchQuery?: string;
   statusFilter?: string;
+  onInlinePriceSave?: (productId: string, newPrice: number) => void;
+  isPriceSaving?: string | null;
 }
 
 export function ProductTable({
@@ -54,12 +59,41 @@ export function ProductTable({
   onSort,
   searchQuery,
   statusFilter,
+  onInlinePriceSave,
+  isPriceSaving,
 }: ProductTableProps) {
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  const [editPriceValue, setEditPriceValue] = useState('');
 
   function SortIcon({ field }: { field: string }) {
-    if (sortBy !== field) return <ArrowUp className="h-3 w-3 text-[#3E3E3E]" />;
+    if (sortBy !== field) return <ArrowUp className="h-3 w-3 text-ink-300" />;
     if (sortOrder === 'asc') return <ArrowUp className="h-3 w-3 text-green-700" />;
     return <ArrowDown className="h-3 w-3 text-green-700" />;
+  }
+
+  function handlePriceClick(product: Product) {
+    setEditingPriceId(product.id);
+    setEditPriceValue(product.min_price.toFixed(2));
+  }
+
+  function handlePriceSave() {
+    if (editingPriceId && onInlinePriceSave) {
+      const val = parseFloat(editPriceValue);
+      if (!isNaN(val) && val >= 0) {
+        onInlinePriceSave(editingPriceId, val);
+      }
+    }
+    setEditingPriceId(null);
+    setEditPriceValue('');
+  }
+
+  function handlePriceKeyDown(e: React.KeyboardEvent) {
+    if (e.key === 'Enter') {
+      handlePriceSave();
+    } else if (e.key === 'Escape') {
+      setEditingPriceId(null);
+      setEditPriceValue('');
+    }
   }
 
   if (isLoading) {
@@ -98,6 +132,7 @@ export function ProductTable({
                   <CheckSquare className="h-4 w-4" />
                 </button>
               </th>
+              <th className="px-4 py-3 w-12"></th>
               <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">
                 <button onClick={() => onSort('name')} className="flex items-center gap-1 hover:text-green-700 transition-colors">
                   Produto <SortIcon field="name" />
@@ -110,22 +145,21 @@ export function ProductTable({
               </th>
               <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">
                 <button onClick={() => onSort('price')} className="flex items-center gap-1 hover:text-green-700 transition-colors">
-                  Preço <SortIcon field="price" />
+                  Preco <SortIcon field="price" />
                 </button>
               </th>
               <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Estoque</th>
-              <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Ações</th>
+              <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Acoes</th>
             </tr>
           </thead>
           <tbody>
             {products.map((product) => {
               const isSel = selected.has(product.id);
-              const statusClass = statusVariantMap[product.status] || '';
               return (
                 <tr
                   key={product.id}
                   className={`border-b border-ink-200 hover:bg-ink-50 transition-all duration-150 ${
-                    isSel ? 'bg-[#00E599]/5' : ''
+                    isSel ? 'bg-green-50' : ''
                   }`}
                 >
                   <td className="px-4 py-3">
@@ -137,35 +171,76 @@ export function ProductTable({
                       <CheckSquare className="h-4 w-4" />
                     </button>
                   </td>
+
+                  {/* Thumbnail */}
+                  <td className="px-2 py-3">
+                    {product.primary_image_url ? (
+                      <img
+                        src={product.primary_image_url}
+                        alt={product.name}
+                        className="w-10 h-10 rounded-lg object-cover bg-ink-50 border border-ink-200"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-lg bg-ink-50 border border-ink-200 flex items-center justify-center">
+                        <ImageIcon className="h-4 w-4 text-ink-400" />
+                      </div>
+                    )}
+                  </td>
+
                   <td className="px-4 py-3">
                     <div>
                       <p className="font-medium text-ink-950">{product.name}</p>
                       <p className="text-xs text-ink-500">
-                        {product.brand && `${product.brand.name} · `}
+                        {product.brand && `${product.brand.name} \u00B7 `}
                         {product.category && `${product.category.name}`}
-                        {product.variant_count > 0 && ` · ${product.variant_count} variantes`}
+                        {product.variant_count > 0 && ` \u00B7 ${product.variant_count} variantes`}
                       </p>
                     </div>
                   </td>
+
                   <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full border ${
-                      product.status === 'published' ? 'bg-green-50 text-green-700 border-green-200' :
-                      product.status === 'draft' ? 'bg-[#FFF4E5] text-[#A66A00] border-[#E08A1E]/20' :
-                      'bg-[var(--danger-tint)] text-[var(--danger)] border-[var(--danger)]/20'
-                    }`}>
+                    <Badge variant={statusVariantMap[product.status] || 'neutral'}>
                       {statusLabelMap[product.status] || product.status}
-                    </span>
+                    </Badge>
                   </td>
+
+                  {/* Inline price edit */}
                   <td className="px-4 py-3">
-                    <span className="text-green-700 font-medium">
-                      R$ {product.min_price.toFixed(2)}
-                    </span>
+                    {editingPriceId === product.id ? (
+                      <div className="flex items-center gap-1">
+                        <span className="text-ink-500 text-sm">R$</span>
+                        <input
+                          type="text"
+                          value={editPriceValue}
+                          onChange={(e) => setEditPriceValue(e.target.value)}
+                          onKeyDown={handlePriceKeyDown}
+                          onBlur={handlePriceSave}
+                          className="w-20 border border-green-300 rounded-md px-2 py-1 text-sm text-ink-950 focus:outline-none focus:border-green-500"
+                          autoFocus
+                          aria-label={`Editar preco de ${product.name}`}
+                        />
+                        {isPriceSaving === product.id ? (
+                          <span className="text-xs text-ink-500">salvando...</span>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => handlePriceClick(product)}
+                        className="text-green-700 font-medium hover:underline cursor-pointer text-left"
+                        title="Clique para editar o preco"
+                      >
+                        R$ {product.min_price.toFixed(2)}
+                      </button>
+                    )}
                   </td>
+
                   <td className="px-4 py-3">
                     <span className={product.total_stock === 0 ? 'text-[var(--danger)]' : 'text-ink-950'}>
                       {product.total_stock}
                     </span>
                   </td>
+
                   <td className="px-4 py-3">
                     <div className="flex gap-1">
                       <PermissionGate permission="manage_products">

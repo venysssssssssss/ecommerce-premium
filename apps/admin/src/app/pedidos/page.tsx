@@ -3,13 +3,18 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Search, ShoppingBag, ArrowRight, X, ChevronLeft, ChevronRight, Download, Mail, RotateCcw, Truck, FileText, Printer, Save, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { OrderKanban } from '@/components/orders/OrderKanban';
+import { OrderList, OrderBulkToolbar } from '@/components/orders/OrderList';
+import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
+
 
 const statusLabels: Record<string, string> = {
   pending_payment: 'Ag. Pagamento',
-  payment_under_review: 'Pag. em Revisão',
+  payment_under_review: 'Pag. em Revisao',
   paid: 'Pago',
   confirmed: 'Confirmado',
   picking: 'Separando',
@@ -19,37 +24,20 @@ const statusLabels: Record<string, string> = {
   delivered: 'Entregue',
   canceled: 'Cancelado',
   refunded: 'Reembolsado',
-  return_requested: 'Devolução Solicitada',
+  return_requested: 'Devolucao Solicitada',
   returned: 'Devolvido',
   failed: 'Falhou',
 };
 
-const statusColors: Record<string, string> = {
-  pending_payment: 'bg-[#FFF4E5] text-[#A66A00] border-[#E08A1E]/20',
-  payment_under_review: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-  paid: 'bg-ink-100 text-ink-700 border-ink-200',
-  confirmed: 'bg-green-50 text-green-700 border-green-200',
-  picking: 'bg-ink-100 text-ink-700 border-ink-200',
-  ready_for_pickup: 'bg-teal-500/10 text-teal-400 border-teal-500/20',
-  shipped: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-  out_for_delivery: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
-  delivered: 'bg-green-50 text-green-700 border-green-200',
-  canceled: 'bg-[var(--danger-tint)] text-[var(--danger)] border-[var(--danger)]/20',
-  refunded: 'bg-gray-500/10 text-gray-400 border-gray-500/20',
-  return_requested: 'bg-pink-500/10 text-pink-400 border-pink-500/20',
-  returned: 'bg-slate-500/10 text-slate-400 border-slate-500/20',
-  failed: 'bg-red-700/10 text-red-500 border-red-700/20',
-};
-
 const kanbanColumns = [
-  { key: 'pending_payment', label: 'Ag. Pagamento', icon: '⏳' },
-  { key: 'paid', label: 'Pago', icon: '💰' },
-  { key: 'confirmed', label: 'Confirmado', icon: '✅' },
-  { key: 'picking', label: 'Separando', icon: '📦' },
-  { key: 'shipped', label: 'Enviado', icon: '🚚' },
-  { key: 'out_for_delivery', label: 'Em Rota', icon: '🛵' },
-  { key: 'delivered', label: 'Entregue', icon: '🏠' },
-  { key: 'canceled', label: 'Cancelado', icon: '❌' },
+  { key: 'pending_payment', label: 'Ag. Pagamento', icon: '\u23F3' },
+  { key: 'paid', label: 'Pago', icon: '\uD83D\uDCB0' },
+  { key: 'confirmed', label: 'Confirmado', icon: '\u2705' },
+  { key: 'picking', label: 'Separando', icon: '\uD83D\uDCE6' },
+  { key: 'shipped', label: 'Enviado', icon: '\uD83D\uDE9A' },
+  { key: 'out_for_delivery', label: 'Em Rota', icon: '\uD83D\uDEE5' },
+  { key: 'delivered', label: 'Entregue', icon: '\uD83C\uDFE0' },
+  { key: 'canceled', label: 'Cancelado', icon: '\u274C' },
 ];
 
 const nextStatus: Record<string, string[]> = {
@@ -62,6 +50,15 @@ const nextStatus: Record<string, string[]> = {
   shipped: ['out_for_delivery'],
   out_for_delivery: ['delivered'],
 };
+
+// Preset date filters
+const datePresets = [
+  { key: '', label: 'Todas as datas' },
+  { key: 'today', label: 'Hoje' },
+  { key: '7d', label: 'Ultimos 7 dias' },
+  { key: '30d', label: 'Ultimos 30 dias' },
+  { key: 'custom', label: 'Personalizado' },
+];
 
 interface OrderItem {
   id: string;
@@ -88,16 +85,37 @@ interface OrderItem {
   nfe_key?: string;
 }
 
+function getDateRange(preset: string): { from: string; to: string } {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString().slice(0, 10);
+  if (preset === 'today') return { from: today, to: today };
+  if (preset === '7d') {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 7);
+    return { from: d.toISOString().slice(0, 10), to: today };
+  }
+  if (preset === '30d') {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 30);
+    return { from: d.toISOString().slice(0, 10), to: today };
+  }
+  return { from: '', to: '' };
+}
+
 export default function AdminOrdersPage() {
   const qc = useQueryClient();
   const toast = useToast();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
+  const [datePreset, setDatePreset] = useState(searchParams.get('datePreset') || '');
+  const [dateFrom, setDateFrom] = useState(searchParams.get('dateFrom') || '');
+  const [dateTo, setDateTo] = useState(searchParams.get('dateTo') || '');
+  const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || '');
   const [refunding, setRefunding] = useState<{ order: OrderItem; amount: number; reason: string } | null>(null);
   const [trackingInput, setTrackingInput] = useState('');
   const [editingTracking, setEditingTracking] = useState(false);
@@ -105,6 +123,17 @@ export default function AdminOrdersPage() {
   const [bulkStatus, setBulkStatus] = useState('');
 
   const perPage = 50;
+
+  // URL sync
+  function updateUrl(updates: Record<string, string>) {
+    const params = new URLSearchParams(window.location.search);
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v) params.set(k, v);
+      else params.delete(k);
+    });
+    const newUrl = `${window.location.pathname}?${params.toString()}`;
+    router.replace(newUrl, { scroll: false });
+  }
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-orders', search, page, dateFrom, dateTo, statusFilter],
@@ -145,6 +174,13 @@ export default function AdminOrdersPage() {
   const resendEmailMutation = useMutation({
     mutationFn: (id: string) => api.post(`/admin/orders/${id}/resend-email`, {}),
     onSuccess: () => toast.success('E-mail reenviado com sucesso.'),
+    onError: (err: Error) => toast.error('Erro: ' + err.message),
+  });
+
+  const noteMutation = useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string }) =>
+      api.patch(`/admin/orders/${id}`, { notes: note }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-orders'] }); toast.success('Nota salva.'); },
     onError: (err: Error) => toast.error('Erro: ' + err.message),
   });
 
@@ -201,18 +237,15 @@ export default function AdminOrdersPage() {
       api.patch(`/admin/orders/${id}`, { tracking_code }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-orders'] });
-      toast.success('Código de rastreio atualizado');
+      toast.success('Codigo de rastreio atualizado');
       setEditingTracking(false);
-      if (selectedOrder) {
-        setSelectedOrder({ ...selectedOrder, tracking_code: trackingInput });
-      }
     },
     onError: (err: Error) => toast.error('Erro: ' + err.message),
   });
 
   const formatCurrency = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
-  // Group orders by status for kanban (kanban shows all from current fetch)
+  // Group orders by status for kanban
   const ordersByStatus: Record<string, OrderItem[]> = {};
   kanbanColumns.forEach(col => ordersByStatus[col.key] = []);
   orders.forEach(o => {
@@ -223,28 +256,57 @@ export default function AdminOrdersPage() {
     return nextStatus[status] || [];
   }
 
-  function toggleStatusFilter(status: string) {
-    setStatusFilter(prev => prev === status ? '' : status);
+  function applyDatePreset(preset: string) {
+    setDatePreset(preset);
     setPage(1);
+    if (preset === 'custom') return;
+    const { from, to } = getDateRange(preset);
+    setDateFrom(from);
+    setDateTo(to);
+    updateUrl({ datePreset: preset, dateFrom: from, dateTo: to, page: '1' });
+  }
+
+  function toggleStatusFilter(status: string) {
+    const newVal = statusFilter === status ? '' : status;
+    setStatusFilter(newVal);
+    setPage(1);
+    updateUrl({ status: newVal, page: '1' });
   }
 
   function exportCSV() {
-    const headers = ['Pedido', 'Cliente', 'Email', 'Status', 'Total', 'Data'];
+    const headers = ['N Pedido', 'Cliente', 'Email', 'Telefone', 'Status', 'Subtotal', 'Desconto', 'Frete', 'Total', 'Itens', 'Cupom', 'Envio', 'Rastreio', 'Data', 'NF-e'];
     const rows = orders.map(o => [
       o.order_number,
       o.customer_name,
       o.customer_email,
+      o.customer_phone,
       statusLabels[o.status] || o.status,
+      o.subtotal.toString(),
+      o.discount.toString(),
+      o.shipping_cost.toString(),
       o.total.toString(),
+      String(o.items_count),
+      o.coupon_code || '',
+      o.shipping_method || '',
+      o.tracking_code || '',
       new Date(o.created_at).toLocaleDateString('pt-BR'),
+      o.nfe_number || '',
     ]);
-    const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+    const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = `pedidos-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     URL.revokeObjectURL(url);
   }
+
+  // Compute status counts for filter chips
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    Object.keys(statusLabels).forEach(k => counts[k] = 0);
+    orders.forEach(o => counts[o.status] = (counts[o.status] || 0) + 1);
+    return counts;
+  }, [orders]);
 
   return (
     <div>
@@ -275,220 +337,133 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {/* Toolbar: Search + Date Filters + Status Filter */}
-      <div className="flex flex-wrap gap-3 mb-6 items-center">
-        <div className="relative max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
-          <input placeholder="Buscar cliente, email, pedido..." className="input-admin pl-10 w-full"
-            value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+      {/* Toolbar: Search + Date Presets + Status Chips */}
+      <div className="space-y-3 mb-6">
+        {/* Search + Date */}
+        <div className="flex flex-wrap gap-3 items-center">
+          <div className="relative max-w-xs">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
+            <input placeholder="Buscar cliente, email, pedido..." className="input-admin pl-10 w-full"
+              value={search} onChange={e => { setSearch(e.target.value); setPage(1); updateUrl({ search: e.target.value, page: '1' }); }} />
+          </div>
+
+          {/* Date presets */}
+          <div className="flex gap-1 flex-wrap">
+            {datePresets.map(p => (
+              <button
+                key={p.key}
+                onClick={() => applyDatePreset(p.key)}
+                className={`text-xs px-3 py-1.5 rounded-lg transition-colors ${
+                  datePreset === p.key
+                    ? 'bg-green-50 text-green-700 border border-green-200'
+                    : 'bg-white text-ink-500 border border-ink-200 hover:text-ink-950'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          {datePreset === 'custom' && (
+            <>
+              <input
+                type="date"
+                className="input-admin text-sm"
+                value={dateFrom}
+                onChange={e => { setDateFrom(e.target.value); setPage(1); updateUrl({ dateFrom: e.target.value, page: '1' }); }}
+                title="Data inicio"
+              />
+              <span className="text-ink-500 text-sm">ate</span>
+              <input
+                type="date"
+                className="input-admin text-sm"
+                value={dateTo}
+                onChange={e => { setDateTo(e.target.value); setPage(1); updateUrl({ dateTo: e.target.value, page: '1' }); }}
+                title="Data fim"
+              />
+            </>
+          )}
         </div>
-        <input
-          type="date"
-          className="input-admin text-sm"
-          value={dateFrom}
-          onChange={e => { setDateFrom(e.target.value); setPage(1); }}
-          title="Data início"
-        />
-        <span className="text-ink-500 text-sm">até</span>
-        <input
-          type="date"
-          className="input-admin text-sm"
-          value={dateTo}
-          onChange={e => { setDateTo(e.target.value); setPage(1); }}
-          title="Data fim"
-        />
-        <select
-          className="input-admin text-sm"
-          value={statusFilter}
-          onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
-        >
-          <option value="">Todos os status</option>
-          {Object.entries(statusLabels).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
+
+        {/* Status filter chips with counts */}
+        <div className="flex gap-1.5 flex-wrap">
+          <button
+            onClick={() => toggleStatusFilter('')}
+            className={`text-xs px-3 py-1.5 rounded-full transition-colors ${
+              !statusFilter ? 'bg-green-50 text-green-700 border border-green-200 font-medium' : 'bg-white text-ink-500 border border-ink-200 hover:text-ink-950'
+            }`}
+          >
+            Todos ({orders.length})
+          </button>
+          {Object.entries(statusLabels).slice(0, 10).map(([k, v]) => (
+            <button
+              key={k}
+              onClick={() => toggleStatusFilter(k)}
+              className={`text-xs px-3 py-1.5 rounded-full transition-colors ${
+                statusFilter === k ? 'bg-green-50 text-green-700 border border-green-200 font-medium' : 'bg-white text-ink-500 border border-ink-200 hover:text-ink-950'
+              }`}
+            >
+              {v} ({statusCounts[k] || 0})
+            </button>
           ))}
-        </select>
+        </div>
       </div>
 
       {/* Kanban View */}
       {viewMode === 'kanban' && (
-        <div className="overflow-x-auto pb-4">
-          <div className="flex gap-4" style={{ minWidth: 'max-content' }}>
-            {kanbanColumns.map(col => (
-              <div key={col.key} className="w-72 flex-shrink-0">
-                <div className="flex items-center justify-between mb-3 px-1">
-                  <h3 className="text-sm font-semibold flex items-center gap-2">
-                    {col.icon} {col.label}
-                  </h3>
-                  <span className="text-xs bg-white px-2 py-0.5 rounded-full text-ink-500">
-                    {ordersByStatus[col.key]?.length || 0}
-                  </span>
-                </div>
-                <div className="space-y-3">
-                  {ordersByStatus[col.key]?.map(order => (
-                    <div
-                      key={order.id}
-                      className="card-admin p-4 cursor-pointer hover:border-green-300 transition-all"
-                      onClick={() => setSelectedOrder(order)}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-mono text-xs text-green-700">{order.order_number}</span>
-                        <span className="text-xs text-ink-500">{new Date(order.created_at).toLocaleDateString('pt-BR')}</span>
-                      </div>
-                      <p className="text-sm font-medium truncate">{order.customer_name}</p>
-                      <p className="text-xs text-ink-500 mb-2">{order.customer_email}</p>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-semibold text-green-700">{formatCurrency(order.total)}</span>
-                        <span className="text-xs text-ink-500">{order.items_count} itens</span>
-                      </div>
-                      {getNextStatuses(order.status).length > 0 && (
-                        <div className="flex gap-1 mt-3 pt-3 border-t border-ink-200">
-                          {getNextStatuses(order.status).map(next => (
-                            <button
-                              key={next}
-                              onClick={e => {
-                                e.stopPropagation();
-                                statusMutation.mutate({ id: order.id, status: next, note: 'Kanban update' });
-                              }}
-                              className="text-xs px-2 py-1 rounded bg-white hover:bg-green-50 hover:text-green-700 transition-colors flex items-center gap-1"
-                            >
-                              <ArrowRight className="h-3 w-3" /> {statusLabels[next] || next}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <OrderKanban
+          columns={kanbanColumns}
+          ordersByStatus={ordersByStatus}
+          statusLabels={statusLabels}
+          onSelectOrder={(order: any) => setSelectedOrder(order as OrderItem)}
+          onStatusChange={(id, status) => statusMutation.mutate({ id, status, note: 'Kanban update' })}
+          getNextStatuses={getNextStatuses}
+          formatCurrency={formatCurrency}
+        />
       )}
 
       {/* Bulk Toolbar */}
-      {viewMode === 'list' && selectedIds.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 mb-4 px-4 py-2 bg-[#00E599]/5 border border-[#00E599]/20 rounded-xl">
-          <span className="text-sm text-green-700 font-medium">{selectedIds.size} selecionado(s)</span>
-          <button onClick={() => setSelectedIds(new Set())} className="text-xs text-ink-500 hover:text-ink-950 flex items-center gap-1">
-            <X className="h-3 w-3" /> Limpar
-          </button>
-          <div className="flex-1" />
-          <select
-            value={bulkStatus}
-            onChange={(e) => setBulkStatus(e.target.value)}
-            className="bg-white border border-ink-200 rounded-lg px-2 py-1.5 text-xs"
-          >
-            <option value="">Mudar status para…</option>
-            {Object.entries(statusLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-          <button
-            onClick={() => bulkStatus && bulkStatusMutation.mutate({ ids: Array.from(selectedIds), status: bulkStatus })}
-            disabled={!bulkStatus || bulkStatusMutation.isPending}
-            className="inline-flex items-center gap-1 px-3 py-1.5 bg-ink-100 text-ink-700 border border-ink-200 rounded-lg text-xs font-semibold hover:bg-blue-500/20 transition-all disabled:opacity-50"
-          >
-            Aplicar
-          </button>
-          <button
-            onClick={bulkPrintLabels}
-            className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 rounded-lg text-xs font-semibold hover:bg-emerald-500/20 transition-all"
-          >
-            <Printer className="h-3 w-3" /> Imprimir etiquetas
-          </button>
-        </div>
+      {viewMode === 'list' && (
+        <OrderBulkToolbar
+          selectedCount={selectedIds.size}
+          onClear={() => setSelectedIds(new Set())}
+          statusLabels={statusLabels}
+          bulkStatus={bulkStatus}
+          onBulkStatusChange={setBulkStatus}
+          onApplyBulkStatus={() => bulkStatus && bulkStatusMutation.mutate({ ids: Array.from(selectedIds), status: bulkStatus })}
+          onBulkPrint={bulkPrintLabels}
+          isBulkPending={bulkStatusMutation.isPending}
+        />
       )}
 
       {/* List View */}
       {viewMode === 'list' && (
-        <div className="card-admin overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-ink-200 text-left">
-                  <th className="px-3 py-3 w-10">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.size > 0 && selectedIds.size === orders.length}
-                      onChange={toggleAllOrders}
-                      className="rounded"
-                    />
-                  </th>
-                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Pedido</th>
-                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Cliente</th>
-                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Status</th>
-                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Total</th>
-                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Data</th>
-                  <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isLoading ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i} className="border-b border-ink-200 animate-pulse">
-                      {Array.from({ length: 6 }).map((_, j) => (
-                        <td key={j} className="px-4 py-4"><div className="h-4 bg-white rounded w-16" /></td>
-                      ))}
-                    </tr>
-                  ))
-                ) : orders.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center text-ink-500">
-                      <ShoppingBag className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                      Nenhum pedido encontrado
-                    </td>
-                  </tr>
-                ) : (
-                  orders.map(order => (
-                    <tr key={order.id} className="border-b border-ink-200 hover:bg-ink-50 text-sm">
-                      <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.has(order.id)}
-                          onChange={() => toggleOrderSelect(order.id)}
-                          className="rounded"
-                        />
-                      </td>
-                      <td className="px-4 py-3 font-mono text-green-700 cursor-pointer" onClick={() => setSelectedOrder(order)}>{order.order_number}</td>
-                      <td className="px-4 py-3">
-                        <div>{order.customer_name}</div>
-                        <div className="text-xs text-ink-500">{order.customer_email}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[order.status] || ''}`}>
-                          {statusLabels[order.status] || order.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-semibold">{formatCurrency(order.total)}</td>
-                      <td className="px-4 py-3 text-xs text-ink-500">{new Date(order.created_at).toLocaleDateString('pt-BR')}</td>
-                      <td className="px-4 py-3">
-                        <button
-                          onClick={e => { e.stopPropagation(); setSelectedOrder(order); }}
-                          className="text-xs text-green-700 hover:underline"
-                        >
-                          Detalhes
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <OrderList
+          orders={orders}
+          isLoading={isLoading}
+          statusLabels={statusLabels}
+          selectedIds={selectedIds}
+          onToggleSelect={toggleOrderSelect}
+          onToggleAll={toggleAllOrders}
+          onSelectOrder={(order: any) => setSelectedOrder(order as OrderItem)}
+          formatCurrency={formatCurrency}
+          searchHighlight={search}
+        />
       )}
 
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-3 mt-6">
           <button
-            onClick={() => setPage(p => Math.max(1, p - 1))}
+            onClick={() => { setPage(p => Math.max(1, p - 1)); updateUrl({ page: String(Math.max(1, page - 1)) }); }}
             disabled={page <= 1}
             className="p-2 rounded-lg bg-white text-ink-500 hover:text-green-700 disabled:opacity-30 transition-colors"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-sm text-ink-500">Página {page} de {totalPages}</span>
+          <span className="text-sm text-ink-500">Pagina {page} de {totalPages}</span>
           <button
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            onClick={() => { setPage(p => Math.min(totalPages, p + 1)); updateUrl({ page: String(Math.min(totalPages, page + 1)) }); }}
             disabled={page >= totalPages}
             className="p-2 rounded-lg bg-white text-ink-500 hover:text-green-700 disabled:opacity-30 transition-colors"
           >
@@ -497,242 +472,22 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
-      {/* Order Detail Modal */}
+      {/* Order Detail Drawer */}
       {selectedOrder && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setSelectedOrder(null)}>
-          <div className="card-admin p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="text-xl font-bold">{selectedOrder.order_number}</h2>
-                <p className="text-xs text-ink-500">{new Date(selectedOrder.created_at).toLocaleString('pt-BR')}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[selectedOrder.status] || ''}`}>
-                  {statusLabels[selectedOrder.status] || selectedOrder.status}
-                </span>
-                <button onClick={() => setSelectedOrder(null)} className="p-1 text-ink-500 hover:text-ink-950">
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              {/* Customer Info */}
-              <div>
-                <p className="text-xs text-ink-500 mb-1 uppercase font-medium">Cliente</p>
-                <p className="text-sm font-semibold">{selectedOrder.customer_name}</p>
-                <p className="text-sm text-ink-500">{selectedOrder.customer_email}</p>
-                {selectedOrder.customer_phone && <p className="text-sm text-ink-500">{selectedOrder.customer_phone}</p>}
-              </div>
-              {/* Financial */}
-              <div>
-                <p className="text-xs text-ink-500 mb-1 uppercase font-medium">Financeiro</p>
-                <div className="space-y-1 text-sm">
-                  <div className="flex justify-between"><span className="text-ink-500">Subtotal</span><span>{formatCurrency(selectedOrder.subtotal)}</span></div>
-                  {selectedOrder.discount > 0 && (
-                    <div className="flex justify-between"><span className="text-ink-500">Desconto</span><span className="text-[var(--danger)]">-{formatCurrency(selectedOrder.discount)}</span></div>
-                  )}
-                  <div className="flex justify-between"><span className="text-ink-500">Frete</span><span>{formatCurrency(selectedOrder.shipping_cost)}</span></div>
-                  <div className="flex justify-between font-bold text-green-700 pt-1 border-t border-ink-200"><span>Total</span><span>{formatCurrency(selectedOrder.total)}</span></div>
-                </div>
-              </div>
-            </div>
-
-            {/* Items */}
-            <div className="mb-6">
-              <p className="text-xs text-ink-500 mb-2 uppercase font-medium">Itens ({selectedOrder.items_count})</p>
-              <div className="space-y-2">
-                {selectedOrder.items?.map((item: any) => (
-                  <div key={item.id} className="flex items-center justify-between bg-ink-50 p-3 rounded-lg">
-                    <div className="flex items-center gap-3">
-                      {item.image_url && <img src={item.image_url} alt="" className="w-10 h-10 rounded object-cover bg-white" />}
-                      <div>
-                        <p className="text-sm">{item.product_name}</p>
-                        {item.variant_name && <p className="text-xs text-ink-500">{item.variant_name} — SKU: {item.sku}</p>}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-sm font-mono text-ink-500">{item.quantity}x {formatCurrency(item.unit_price)}</span>
-                      <p className="text-sm font-semibold">{formatCurrency(item.total_price)}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Status Timeline */}
-            {selectedOrder.status_history && selectedOrder.status_history.length > 0 && (
-              <div className="mb-6">
-                <p className="text-xs text-ink-500 mb-3 uppercase font-medium">Linha do Tempo</p>
-                <div className="relative pl-6">
-                  <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-border" />
-                  <div className="space-y-4">
-                    {[...selectedOrder.status_history].reverse().map((h: any, i: number) => (
-                      <div key={h.id || i} className="relative">
-                        <div className={`absolute left-[-18px] top-1.5 w-3 h-3 rounded-full border-2 ${
-                          i === 0 ? 'bg-blue-400 border-blue-400' : 'bg-white border-premium-muted'
-                        }`} />
-                        <div>
-                          <div className="flex items-center gap-2 mb-0.5">
-                            <span className={`text-xs px-1.5 py-0.5 rounded-full border ${statusColors[h.new_status] || ''}`}>
-                              {statusLabels[h.new_status] || h.new_status}
-                            </span>
-                            <span className="text-xs text-ink-500">
-                              {new Date(h.created_at).toLocaleString('pt-BR')}
-                            </span>
-                          </div>
-                          {h.note && <p className="text-xs text-ink-500 mt-1">{h.note}</p>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Payments */}
-            {selectedOrder.payments && selectedOrder.payments.length > 0 && (
-              <div className="mb-6">
-                <p className="text-xs text-ink-500 mb-2 uppercase font-medium">Pagamentos</p>
-                {selectedOrder.payments.map((p: any) => (
-                  <div key={p.id} className="flex items-center justify-between bg-ink-50 p-2 rounded-lg mb-1 text-sm">
-                    <span className="capitalize">{p.method}</span>
-                    <div className="flex items-center gap-3">
-                      <span>{formatCurrency(p.amount)}</span>
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-white text-ink-500">{p.status}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Address */}
-            {selectedOrder.addresses && selectedOrder.addresses.length > 0 && (
-              <div className="mb-6">
-                <p className="text-xs text-ink-500 mb-2 uppercase font-medium">Endereço de Entrega</p>
-                {selectedOrder.addresses.map((a: any) => (
-                  <div key={a.id} className="text-sm bg-ink-50 p-3 rounded-lg">
-                    <p className="font-medium">{a.recipient_name}</p>
-                    <p className="text-ink-500">{a.street}, {a.number} — {a.neighborhood}</p>
-                    <p className="text-ink-500">{a.city}/{a.state} — {a.zip_code}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Tracking Code */}
-            <div className="mb-6">
-              <p className="text-xs text-ink-500 mb-2 uppercase font-medium flex items-center gap-2">
-                <Truck className="h-3.5 w-3.5" /> Rastreio e Envio
-              </p>
-              <div className="bg-ink-50 p-4 rounded-lg space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-ink-500">Método de Envio:</span>
-                  <span className="text-sm font-medium">{selectedOrder.shipping_method || 'Não informado'}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm text-ink-500 whitespace-nowrap">Código de Rastreio:</span>
-                  {editingTracking ? (
-                    <div className="flex items-center gap-2 flex-1">
-                      <input
-                        className="input-admin flex-1 text-sm py-1.5"
-                        placeholder="BR123456789XX"
-                        value={trackingInput}
-                        onChange={e => setTrackingInput(e.target.value.toUpperCase())}
-                        autoFocus
-                      />
-                      <button
-                        onClick={() => trackingMutation.mutate({ id: selectedOrder.id, tracking_code: trackingInput })}
-                        disabled={trackingMutation.isPending}
-                        className="p-1.5 text-green-700 hover:bg-green-50 rounded transition-colors"
-                      >
-                        {trackingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                      </button>
-                      <button onClick={() => setEditingTracking(false)} className="p-1.5 text-ink-500 hover:text-ink-950">
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 flex-1">
-                      <span className={`text-sm font-mono ${selectedOrder.tracking_code ? 'text-green-700' : 'text-ink-500'}`}>
-                        {selectedOrder.tracking_code || '—'}
-                      </span>
-                      <button
-                        onClick={() => { setTrackingInput(selectedOrder.tracking_code || ''); setEditingTracking(true); }}
-                        className="text-xs text-green-700 hover:underline"
-                      >
-                        {selectedOrder.tracking_code ? 'Editar' : 'Adicionar'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Documentos Fiscais (NF-e Stub) */}
-            <div className="mb-6">
-              <p className="text-xs text-ink-500 mb-2 uppercase font-medium flex items-center gap-2">
-                <FileText className="h-3.5 w-3.5" /> Documentos Fiscais
-              </p>
-              <div className="bg-ink-50 p-4 rounded-lg">
-                {selectedOrder.nfe_number ? (
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-ink-500">NF-e:</span>
-                      <span className="font-mono text-green-700">{selectedOrder.nfe_number}</span>
-                    </div>
-                    {selectedOrder.nfe_key && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-ink-500">Chave:</span>
-                        <span className="font-mono text-xs text-ink-500">{selectedOrder.nfe_key}</span>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="text-center py-3">
-                    <FileText className="h-6 w-6 mx-auto mb-1 text-ink-500/30" />
-                    <p className="text-xs text-ink-500">NF-e ainda não emitida para este pedido</p>
-                    <p className="text-[10px] text-ink-400 mt-1">A emissão de NF-e será integrada em breve</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-wrap gap-2 pt-4 border-t border-ink-200">
-              {getNextStatuses(selectedOrder.status).map(next => (
-                <button
-                  key={next}
-                  onClick={() => statusMutation.mutate({ id: selectedOrder.id, status: next, note: 'Manual transition' })}
-                  className="btn-primary px-4 py-2 rounded-lg text-sm flex items-center gap-2"
-                >
-                  <ArrowRight className="h-4 w-4" /> {statusLabels[next]}
-                </button>
-              ))}
-              {['paid', 'confirmed'].includes(selectedOrder.status) && (
-                <button
-                  onClick={() => setRefunding({ order: selectedOrder, amount: selectedOrder.total, reason: '' })}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-[var(--danger-tint)] text-[var(--danger)] border border-[var(--danger)]/20 hover:bg-red-500/20 transition-colors"
-                >
-                  <RotateCcw className="h-4 w-4" /> Reembolso
-                </button>
-              )}
-              <button
-                onClick={() => resendEmailMutation.mutate(selectedOrder.id)}
-                disabled={resendEmailMutation.isPending}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white text-ink-500 border border-ink-200 hover:text-ink-950 transition-colors"
-              >
-                <Mail className="h-4 w-4" /> Reenviar E-mail
-              </button>
-              <button
-                onClick={() => window.print()}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white text-ink-500 border border-ink-200 hover:text-ink-950 transition-colors"
-              >
-              <Printer className="h-4 w-4" /> Imprimir
-              </button>
-            </div>
-          </div>
-        </div>
+        <OrderDetailModal
+          order={selectedOrder}
+          onClose={() => setSelectedOrder(null)}
+          statusLabels={statusLabels}
+          getNextStatuses={getNextStatuses}
+          onStatusChange={(id, status, note) => statusMutation.mutate({ id, status, note })}
+          onRefund={(order) => setRefunding({ order, amount: order.total, reason: '' })}
+          onResendEmail={(id) => resendEmailMutation.mutate(id)}
+          onTrackingUpdate={(id, code) => trackingMutation.mutate({ id, tracking_code: code })}
+          onNoteAdd={(id, note) => noteMutation.mutate({ id, note })}
+          isTrackingPending={trackingMutation.isPending}
+          isResendPending={resendEmailMutation.isPending}
+          formatCurrency={formatCurrency}
+        />
       )}
 
       {/* Refund Modal */}

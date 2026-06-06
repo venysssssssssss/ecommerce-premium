@@ -1,7 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { X, ArrowRight, RotateCcw, Mail, Printer, Truck, FileText, Save, Loader2, AlertTriangle } from 'lucide-react';
+import { X, ArrowRight, RotateCcw, Mail, Printer, Truck, FileText, Save, Loader2, AlertTriangle, CheckCircle2, XCircle, Clock, MapPin, Copy, MessageSquare, User } from 'lucide-react';
+import { Drawer } from '@/components/ui/Drawer';
+import { StatusBadge } from '@fastshopping/ui';
+import Link from 'next/link';
 
 function NfePendingProvider({ orderId }: { orderId: string }) {
   const [showAlert, setShowAlert] = useState(false);
@@ -9,7 +12,7 @@ function NfePendingProvider({ orderId }: { orderId: string }) {
   return (
     <div className="text-center py-3">
       <FileText className="h-6 w-6 mx-auto mb-1 text-ink-500/30" />
-      <p className="text-xs text-ink-500 mb-2">NF-e ainda não emitida para este pedido</p>
+      <p className="text-xs text-ink-500 mb-2">NF-e ainda nao emitida para este pedido</p>
       <button
         onClick={() => setShowAlert(true)}
         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-green-300 bg-green-50/60 text-green-700 hover:bg-green-50 transition-colors"
@@ -22,9 +25,9 @@ function NfePendingProvider({ orderId }: { orderId: string }) {
         <div className="mt-3 flex items-start gap-2 p-3 bg-[#FFF4E5] border border-[#E08A1E]/20 rounded-lg text-left" role="alert">
           <AlertTriangle className="h-4 w-4 text-[#A66A00] shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-xs text-yellow-300 font-medium">Provedor fiscal não configurado</p>
+            <p className="text-xs text-yellow-300 font-medium">Provedor fiscal nao configurado</p>
             <p className="text-[10px] text-[#A66A00]/70 mt-0.5">
-              Configure um provedor de NF-e (ex: Focus NFe, Bling, eNotas) nas configurações para habilitar a emissão automática.
+              Configure um provedor de NF-e (ex: Focus NFe, Bling, eNotas) nas configuracoes para habilitar a emissao automatica.
             </p>
           </div>
           <button
@@ -40,6 +43,53 @@ function NfePendingProvider({ orderId }: { orderId: string }) {
   );
 }
 
+function paymentStatusVariant(status: string): 'success' | 'warning' | 'danger' | 'neutral' {
+  switch(status) {
+    case 'paid': case 'approved': return 'success';
+    case 'pending': case 'in_process': return 'warning';
+    case 'rejected': case 'cancelled': case 'refunded': return 'danger';
+    default: return 'neutral';
+  }
+}
+
+function statusVariant(s: string): 'success' | 'warning' | 'danger' | 'info' | 'neutral' {
+  if (['delivered', 'paid', 'confirmed'].includes(s)) return 'success';
+  if (['pending_payment', 'payment_under_review'].includes(s)) return 'warning';
+  if (['canceled', 'refunded', 'failed'].includes(s)) return 'danger';
+  if (['shipped', 'out_for_delivery', 'picking', 'ready_for_pickup'].includes(s)) return 'info';
+  return 'neutral';
+}
+
+function timeSince(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins}min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return `${days}d`;
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch { /* noop */ }
+  }
+  return (
+    <button
+      onClick={handleCopy}
+      className="p-1 text-ink-400 hover:text-green-700 transition-colors"
+      title="Copiar"
+      aria-label="Copiar"
+    >
+      {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-green-700" /> : <Copy className="h-3.5 w-3.5" />}
+    </button>
+  );
+}
 
 interface OrderItem {
   id: string;
@@ -70,12 +120,12 @@ interface OrderDetailModalProps {
   order: OrderItem;
   onClose: () => void;
   statusLabels: Record<string, string>;
-  statusColors: Record<string, string>;
   getNextStatuses: (status: string) => string[];
   onStatusChange: (orderId: string, status: string, note: string) => void;
   onRefund: (order: OrderItem) => void;
   onResendEmail: (orderId: string) => void;
   onTrackingUpdate: (orderId: string, code: string) => void;
+  onNoteAdd?: (orderId: string, note: string) => void;
   isTrackingPending?: boolean;
   isResendPending?: boolean;
   formatCurrency: (v: number) => string;
@@ -85,55 +135,49 @@ export function OrderDetailModal({
   order,
   onClose,
   statusLabels,
-  statusColors,
   getNextStatuses,
   onStatusChange,
   onRefund,
   onResendEmail,
   onTrackingUpdate,
+  onNoteAdd,
   isTrackingPending,
   isResendPending,
   formatCurrency,
 }: OrderDetailModalProps) {
   const [editingTracking, setEditingTracking] = useState(false);
   const [trackingInput, setTrackingInput] = useState(order.tracking_code || '');
+  const [newNote, setNewNote] = useState('');
+
+  const address = order.addresses?.[0];
+
+  function buildMapsUrl(addr: any): string {
+    const query = encodeURIComponent(`${addr.street}, ${addr.number}, ${addr.neighborhood}, ${addr.city}, ${addr.state}, ${addr.zip_code}`);
+    return `https://www.google.com/maps/search/?api=1&query=${query}`;
+  }
 
   return (
-    <div
-      className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Detalhes do pedido ${order.order_number}`}
+    <Drawer
+      open={true}
+      onClose={onClose}
+      title={`Pedido ${order.order_number}`}
+      width="500px"
     >
-      <div
-        className="card-admin p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-xl font-bold">{order.order_number}</h2>
+      <div className="space-y-6">
+        {/* Header + Status */}
+        <div>
+          <div className="flex items-center justify-between mb-1">
             <p className="text-xs text-ink-500">
               {new Date(order.created_at).toLocaleString('pt-BR')}
             </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[order.status] || ''}`}>
+            <StatusBadge variant={statusVariant(order.status)} showDot>
               {statusLabels[order.status] || order.status}
-            </span>
-            <button
-              onClick={onClose}
-              className="p-1 text-ink-500 hover:text-ink-950"
-              aria-label="Fechar detalhes"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            </StatusBadge>
           </div>
         </div>
 
         {/* Customer + Financial */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <div className="grid grid-cols-2 gap-4">
           <div>
             <p className="text-xs text-ink-500 mb-1 uppercase font-medium">Cliente</p>
             <p className="text-sm font-semibold">{order.customer_name}</p>
@@ -165,32 +209,42 @@ export function OrderDetailModal({
           </div>
         </div>
 
-        {/* Items */}
-        <div className="mb-6">
+        {/* Items with thumbnails and product links */}
+        <div>
           <p className="text-xs text-ink-500 mb-2 uppercase font-medium">
             Itens ({order.items_count})
           </p>
           <div className="space-y-2">
             {order.items?.map((item: any) => (
               <div key={item.id} className="flex items-center justify-between bg-ink-50 p-3 rounded-lg">
-                <div className="flex items-center gap-3">
-                  {item.image_url && (
+                <div className="flex items-center gap-3 min-w-0">
+                  {item.image_url ? (
                     <img
                       src={item.image_url}
                       alt={item.product_name || ''}
-                      className="w-10 h-10 rounded object-cover bg-white"
+                      className="w-10 h-10 rounded object-cover bg-white shrink-0"
                     />
+                  ) : (
+                    <div className="w-10 h-10 rounded bg-white flex items-center justify-center shrink-0">
+                      <FileText className="h-4 w-4 text-ink-300" />
+                    </div>
                   )}
-                  <div>
-                    <p className="text-sm">{item.product_name}</p>
+                  <div className="min-w-0">
+                    {item.product_id ? (
+                      <Link href={`/produtos/${item.product_id}`} className="text-sm text-green-700 hover:underline block truncate">
+                        {item.product_name}
+                      </Link>
+                    ) : (
+                      <p className="text-sm truncate">{item.product_name}</p>
+                    )}
                     {item.variant_name && (
-                      <p className="text-xs text-ink-500">
+                      <p className="text-xs text-ink-500 truncate">
                         {item.variant_name} — SKU: {item.sku}
                       </p>
                     )}
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right shrink-0 ml-2">
                   <span className="text-sm font-mono text-ink-500">
                     {item.quantity}x {formatCurrency(item.unit_price)}
                   </span>
@@ -201,25 +255,33 @@ export function OrderDetailModal({
           </div>
         </div>
 
-        {/* Status Timeline */}
+        {/* Status Timeline — vertical with icons */}
         {order.status_history?.length > 0 && (
-          <div className="mb-6">
+          <div>
             <p className="text-xs text-ink-500 mb-3 uppercase font-medium">Linha do Tempo</p>
-            <div className="relative pl-6">
-              <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-border" />
+            <div className="relative pl-8">
+              <div className="absolute left-[15px] top-2 bottom-2 w-0.5 bg-ink-200" />
               <div className="space-y-4">
                 {[...order.status_history].reverse().map((h: any, i: number) => (
                   <div key={h.id || i} className="relative">
                     <div
-                      className={`absolute left-[-18px] top-1.5 w-3 h-3 rounded-full border-2 ${
-                        i === 0 ? 'bg-blue-400 border-blue-400' : 'bg-white border-premium-muted'
+                      className={`absolute left-[-26px] top-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                        i === 0
+                          ? 'bg-green-500 border-green-500'
+                          : 'bg-white border-ink-300'
                       }`}
-                    />
+                    >
+                      {i === 0 ? (
+                        <CheckCircle2 className="h-3 w-3 text-white" />
+                      ) : (
+                        <Clock className="h-3 w-3 text-ink-400" />
+                      )}
+                    </div>
                     <div>
                       <div className="flex items-center gap-2 mb-0.5">
-                        <span className={`text-xs px-1.5 py-0.5 rounded-full border ${statusColors[h.new_status] || ''}`}>
+                        <StatusBadge variant={statusVariant(h.new_status)} showDot>
                           {statusLabels[h.new_status] || h.new_status}
-                        </span>
+                        </StatusBadge>
                         <span className="text-xs text-ink-500">
                           {new Date(h.created_at).toLocaleString('pt-BR')}
                         </span>
@@ -233,48 +295,69 @@ export function OrderDetailModal({
           </div>
         )}
 
-        {/* Payments */}
+        {/* Payments — visual status */}
         {order.payments?.length > 0 && (
-          <div className="mb-6">
+          <div>
             <p className="text-xs text-ink-500 mb-2 uppercase font-medium">Pagamentos</p>
             {order.payments.map((p: any) => (
-              <div key={p.id} className="flex items-center justify-between bg-ink-50 p-2 rounded-lg mb-1 text-sm">
-                <span className="capitalize">{p.method}</span>
+              <div key={p.id} className="flex items-center justify-between bg-ink-50 p-3 rounded-lg mb-1">
+                <div className="flex items-center gap-2">
+                  <span className="capitalize text-sm">{p.method === 'pix' ? 'PIX' : p.method}</span>
+                  <StatusBadge variant={paymentStatusVariant(p.status)} showDot>
+                    {p.status}
+                  </StatusBadge>
+                </div>
                 <div className="flex items-center gap-3">
-                  <span>{formatCurrency(p.amount)}</span>
-                  <span className="text-xs px-1.5 py-0.5 rounded bg-white text-ink-500">{p.status}</span>
+                  <span className="font-semibold text-sm">{formatCurrency(p.amount)}</span>
                 </div>
               </div>
             ))}
           </div>
         )}
 
-        {/* Address */}
-        {order.addresses?.length > 0 && (
-          <div className="mb-6">
-            <p className="text-xs text-ink-500 mb-2 uppercase font-medium">Endereço de Entrega</p>
-            {order.addresses.map((a: any) => (
-              <div key={a.id} className="text-sm bg-ink-50 p-3 rounded-lg">
-                <p className="font-medium">{a.recipient_name}</p>
-                <p className="text-ink-500">{a.street}, {a.number} — {a.neighborhood}</p>
-                <p className="text-ink-500">{a.city}/{a.state} — {a.zip_code}</p>
+        {/* Address — Brazilian format + maps link */}
+        {address && (
+          <div>
+            <p className="text-xs text-ink-500 mb-2 uppercase font-medium flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5" /> Endereco de Entrega
+            </p>
+            <div className="text-sm bg-ink-50 p-3 rounded-lg">
+              <p className="font-medium">{address.recipient_name}</p>
+              <p className="text-ink-500">
+                {address.street}, {address.number}
+                {address.complement && ` — ${address.complement}`}
+              </p>
+              <p className="text-ink-500">
+                {address.neighborhood} — {address.city}/{address.state}
+              </p>
+              <div className="flex items-center gap-1 text-ink-500 mt-1">
+                <span>CEP {address.zip_code}</span>
+                <CopyButton text={address.zip_code} />
               </div>
-            ))}
+              <a
+                href={buildMapsUrl(address)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-green-700 hover:underline mt-2"
+              >
+                <MapPin className="h-3 w-3" /> Ver no Google Maps
+              </a>
+            </div>
           </div>
         )}
 
         {/* Tracking */}
-        <div className="mb-6">
+        <div>
           <p className="text-xs text-ink-500 mb-2 uppercase font-medium flex items-center gap-2">
             <Truck className="h-3.5 w-3.5" /> Rastreio e Envio
           </p>
           <div className="bg-ink-50 p-4 rounded-lg space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-ink-500">Método de Envio:</span>
-              <span className="text-sm font-medium">{order.shipping_method || 'Não informado'}</span>
+              <span className="text-sm text-ink-500">Metodo de Envio:</span>
+              <span className="text-sm font-medium">{order.shipping_method || 'Nao informado'}</span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-sm text-ink-500 whitespace-nowrap">Código de Rastreio:</span>
+              <span className="text-sm text-ink-500 whitespace-nowrap">Codigo de Rastreio:</span>
               {editingTracking ? (
                 <div className="flex items-center gap-2 flex-1">
                   <input
@@ -283,7 +366,7 @@ export function OrderDetailModal({
                     value={trackingInput}
                     onChange={(e) => setTrackingInput(e.target.value.toUpperCase())}
                     autoFocus
-                    aria-label="Código de rastreio"
+                    aria-label="Codigo de rastreio"
                   />
                   <button
                     onClick={() => {
@@ -299,7 +382,7 @@ export function OrderDetailModal({
                   <button
                     onClick={() => setEditingTracking(false)}
                     className="p-1.5 text-ink-500 hover:text-ink-950"
-                    aria-label="Cancelar edição de rastreio"
+                    aria-label="Cancelar edicao de rastreio"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -322,7 +405,7 @@ export function OrderDetailModal({
         </div>
 
         {/* NF-e */}
-        <div className="mb-6">
+        <div>
           <p className="text-xs text-ink-500 mb-2 uppercase font-medium flex items-center gap-2">
             <FileText className="h-3.5 w-3.5" /> Documentos Fiscais
           </p>
@@ -342,13 +425,54 @@ export function OrderDetailModal({
               </div>
             ) : (
               <NfePendingProvider orderId={order.id} />
-            
             )}
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex flex-wrap gap-2 pt-4 border-t border-ink-200">
+        {/* Internal notes with avatar + timestamp */}
+        <div>
+          <p className="text-xs text-ink-500 mb-2 uppercase font-medium flex items-center gap-2">
+            <MessageSquare className="h-3.5 w-3.5" /> Notas Internas
+          </p>
+          <div className="space-y-2">
+            {order.notes && (
+              <div className="bg-ink-50 p-3 rounded-lg">
+                <div className="flex items-center gap-2 mb-1">
+                  <User className="h-3.5 w-3.5 text-green-700" />
+                  <span className="text-xs text-green-700 font-medium">Equipe</span>
+                  <span className="text-[10px] text-ink-400">
+                    {timeSince(order.created_at)}
+                  </span>
+                </div>
+                <p className="text-sm text-ink-600 whitespace-pre-wrap">{order.notes}</p>
+              </div>
+            )}
+            <div className="flex gap-2">
+              <textarea
+                className="input-admin flex-1 text-sm h-16 resize-none"
+                placeholder="Adicionar nota interna..."
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+              />
+              <button
+                onClick={() => {
+                  if (newNote.trim() && onNoteAdd) {
+                    onNoteAdd(order.id, newNote.trim());
+                    setNewNote('');
+                  }
+                }}
+                disabled={!newNote.trim()}
+                className="btn-primary px-3 py-2 self-end text-xs"
+                aria-label="Adicionar nota"
+              >
+                <Save className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Contextual Actions */}
+        <div className="flex flex-wrap gap-2 pt-4 border-t border-ink-200 sticky bottom-0 bg-white pb-2">
           {getNextStatuses(order.status).map((next) => (
             <button
               key={next}
@@ -385,6 +509,6 @@ export function OrderDetailModal({
           </button>
         </div>
       </div>
-    </div>
+    </Drawer>
   );
 }
