@@ -18,6 +18,7 @@ interface User {
   role: string;
   is_admin: boolean;
   is_active: boolean;
+  email_verified_at?: string | null;
   stores?: StoreInfo[];
 }
 
@@ -123,6 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           role: data.role,
           is_admin: data.is_admin,
           is_active: data.is_active,
+          email_verified_at: data.email_verified_at,
           stores,
         };
         setToken(storedToken);

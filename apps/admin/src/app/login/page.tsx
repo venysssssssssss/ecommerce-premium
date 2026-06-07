@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
-import { loginFormSchema } from '@/lib/validations';
+import { loginFormSchema, registerFormSchema } from '@/lib/validations';
 import {
   AuthShell, AuthField, PasswordField, PasswordStrength,
   SegToggle, SocialButtons, ThemeToggle, SubmitButton, FormBanner, CollapseField,
@@ -18,7 +18,7 @@ const LOCKOUT_DURATION = 30_000; // 30 seconds
 const MAX_FAILS = 5;
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
-const SIGNUP_ENABLED = process.env.NEXT_PUBLIC_ADMIN_SIGNUP_ENABLED === 'true';
+const SIGNUP_ENABLED = process.env.NEXT_PUBLIC_ADMIN_SIGNUP_ENABLED !== 'false';
 const OAUTH_ENABLED = process.env.NEXT_PUBLIC_OAUTH_ENABLED === 'true';
 const MAGIC_ENABLED = process.env.NEXT_PUBLIC_MAGIC_LINK_ENABLED !== 'false';
 
@@ -34,6 +34,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [storeName, setStoreName] = useState('');
+  const [storeSlug, setStoreSlug] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const [status, setStatus] = useState<SubmitStatus>('idle');
   const [banner, setBanner] = useState('');
@@ -130,18 +133,23 @@ export default function LoginPage() {
 
   // ── Validation (inline) ──
   const errors = {
-    name: isReg && touched.name && name.trim().length < 2 ? 'Informe seu nome' : '',
+    name: isReg && touched.name && name.trim().length < 3 ? 'Nome deve ter no mínimo 3 caracteres' : '',
     email: touched.email && email && !EMAIL_RE.test(email) ? 'Email inválido'
       : touched.email && !email ? 'Informe seu email' : '',
     password: touched.password && !password ? 'Informe a senha'
+      : isReg && touched.password && password.length < 8 ? 'Senha deve ter no mínimo 8 caracteres'
       : isReg && touched.password && scorePassword(password) < 2 ? 'Senha muito fraca' : '',
     confirm: isReg && touched.confirm && confirm !== password ? 'As senhas não conferem' : '',
+    store_name: isReg && touched.store_name && storeName.trim().length < 3 ? 'Nome da loja deve ter no mínimo 3 caracteres' : '',
+    termsAccepted: isReg && touched.termsAccepted && !termsAccepted ? 'Você deve aceitar os termos de uso' : '',
   };
   const valid = {
-    name: isReg && name.trim().length > 1,
+    name: isReg && name.trim().length >= 3,
     email: EMAIL_RE.test(email),
-    password: isReg ? scorePassword(password) >= 2 : password.length > 0,
+    password: isReg ? (password.length >= 8 && scorePassword(password) >= 2) : password.length > 0,
     confirm: isReg && confirm.length > 0 && confirm === password,
+    store_name: isReg && storeName.trim().length >= 3,
+    termsAccepted: isReg && termsAccepted,
   };
 
   const onProvider = (p: SocialProvider) => {
@@ -168,14 +176,25 @@ export default function LoginPage() {
   }
 
   async function registerAccount() {
-    const res = await fetch(`${API_BASE}/auth/register`, {
+    const res = await fetch(`${API_BASE}/auth/register-admin`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+      body: JSON.stringify({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        store_name: storeName.trim(),
+        store_slug: storeSlug.trim() || null,
+      }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || err.message || 'Não foi possível criar a conta');
+      const detail = err.detail;
+      const msg =
+        (typeof detail === 'string' ? detail : (detail as { message?: string })?.message) ||
+        err.message ||
+        'Não foi possível criar a conta';
+      throw new Error(msg);
     }
   }
 
@@ -192,15 +211,23 @@ export default function LoginPage() {
       return;
     }
 
-    const fields = isReg ? ['name', 'email', 'password', 'confirm'] : ['email', 'password'];
+    const fields = isReg
+      ? ['name', 'email', 'password', 'confirm', 'store_name', 'termsAccepted']
+      : ['email', 'password'];
     setTouched(Object.fromEntries(fields.map((f) => [f, true])));
 
     if (isReg) {
-      const ok = name.trim().length > 1 && EMAIL_RE.test(email)
-        && scorePassword(password) >= 2 && confirm === password;
-      if (!ok) {
+      const parsed = registerFormSchema.safeParse({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        store_name: storeName.trim(),
+        store_slug: storeSlug.trim() || undefined,
+        termsAccepted,
+      });
+      if (!parsed.success) {
         triggerShake();
-        setBanner('Revise os campos destacados para continuar.');
+        setBanner(parsed.error.errors[0]?.message ?? 'Revise os campos destacados para continuar.');
         return;
       }
     } else {
@@ -226,7 +253,7 @@ export default function LoginPage() {
       setFailCount(0);
       trackAuthEvent('auth_success', { surface: 'admin', mode });
       setStatus('success');
-      setTimeout(() => router.push('/'), 600);
+      setTimeout(() => router.push(isReg ? '/onboarding' : '/'), 600);
     } catch (err) {
       setStatus('idle');
       trackAuthEvent('auth_error', { surface: 'admin', mode });
@@ -309,10 +336,22 @@ export default function LoginPage() {
         <div className={`fields reveal ${shake ? 'shake' : ''}`} style={{ transitionDelay: '0.32s' }}>
           {SIGNUP_ENABLED && (
             <CollapseField open={isReg} innerStyle={{ paddingBottom: 16 }}>
-              <AuthField id="name" label="Nome completo" value={name}
-                onChange={(e) => setName(e.target.value)} onBlur={mark('name')}
-                placeholder="Ana Souza" autoComplete="name" tabIndex={1}
-                error={errors.name} valid={valid.name} disabled={submitDisabled} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <AuthField id="name" label="Nome completo" value={name}
+                  onChange={(e) => setName(e.target.value)} onBlur={mark('name')}
+                  placeholder="Ana Souza" autoComplete="name" tabIndex={1}
+                  error={errors.name} valid={valid.name} disabled={submitDisabled} />
+
+                <AuthField id="storeName" label="Nome da loja" value={storeName}
+                  onChange={(e) => setStoreName(e.target.value)} onBlur={mark('store_name')}
+                  placeholder="Minha Loja" tabIndex={1.5}
+                  error={errors.store_name} valid={valid.store_name} disabled={submitDisabled} />
+
+                <AuthField id="storeSlug" label="URL da loja (opcional)" value={storeSlug}
+                  onChange={(e) => setStoreSlug(e.target.value)}
+                  placeholder="minha-loja" tabIndex={1.6}
+                  disabled={submitDisabled} />
+              </div>
             </CollapseField>
           )}
 
@@ -351,6 +390,19 @@ export default function LoginPage() {
               <span className="link" style={{ color: '#A66A00' }}>{MAX_FAILS - failCount} tentativa(s)</span>
             ) : (
               <Link className="link" href="/login/forgot" tabIndex={6}>Esqueceu a senha?</Link>
+            )}
+          </div>
+        )}
+
+        {isReg && (
+          <div style={{ paddingTop: 16 }}>
+            <label className="checkbox">
+              <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} onBlur={mark('termsAccepted')} tabIndex={5} />
+              <span className="box"><AuthIcons.check /></span>
+              <span className="lbl">Li e aceito os <Link className="link" href="/termos" target="_blank" onClick={(e) => e.stopPropagation()}>Termos de Uso</Link></span>
+            </label>
+            {touched.termsAccepted && errors.termsAccepted && (
+              <span style={{ color: 'var(--danger)', fontSize: '12px', marginTop: '4px', display: 'block' }}>{errors.termsAccepted}</span>
             )}
           </div>
         )}

@@ -1,14 +1,18 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import random
+import re
 import secrets
+from copy import deepcopy
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import bcrypt
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,10 +24,12 @@ from apps.api.src.core.database import get_db
 from apps.api.src.core.error_messages import error_response
 from apps.api.src.core.security import (
     create_access_token,
+    create_email_verification_token,
     create_magic_token,
     create_refresh_token,
     is_staff_role,
     rate_limiter,
+    verify_email_verification_token,
     verify_magic_token,
     verify_token,
 )
@@ -34,6 +40,7 @@ from apps.api.src.infrastructure.db.models import (
     InviteToken,
     OAuthAccount,
     Store,
+    Tenant,
     TenantMember,
     User,
 )
@@ -43,7 +50,6 @@ router = APIRouter()
 
 class LoginRequest(BaseModel):
     email: str
-    password: str
     # "admin" (default) enforces the staff-only gate; "storefront" allows any
     # active user (customers shop). The issued token role is always the user's
     # effective role, so this grants no extra privilege — it only stops blocking
@@ -58,6 +64,7 @@ class UserResponse(BaseModel):
     role: str
     is_admin: bool
     is_active: bool
+    email_verified_at: datetime | None = None
 
 
 class LoginResponse(BaseModel):
@@ -86,6 +93,7 @@ class MeResponse(BaseModel):
     tenant_role: str | None = None
     is_admin: bool
     is_active: bool
+    email_verified_at: datetime | None = None
     stores: list[MeStoreResponse] = []
 
 
@@ -121,6 +129,7 @@ def _user_to_response(user: User, role: str | None = None) -> UserResponse:
         role=role or user.role,
         is_admin=user.is_admin,
         is_active=user.is_active,
+        email_verified_at=user.email_verified_at,
     )
 
 
@@ -294,6 +303,7 @@ async def me(
         tenant_role=tenant_role,
         is_admin=current_user.is_admin,
         is_active=current_user.is_active,
+        email_verified_at=current_user.email_verified_at,
         stores=stores,
     )
 
@@ -489,7 +499,9 @@ async def _login_or_link_oauth(
         )
     ).scalar_one_or_none()
     if linked:
-        user = (await db.execute(select(User).where(User.id == linked.user_id))).scalar_one_or_none()
+        user = (
+            await db.execute(select(User).where(User.id == linked.user_id))
+        ).scalar_one_or_none()
         if user and user.is_active:
             return user
 
@@ -674,9 +686,38 @@ async def onboarding_status(
 async def onboarding_complete(
     current_user: User = Depends(require_auth),
     db: AsyncSession = Depends(get_db),
+    store: Store | None = Depends(get_current_store),
 ) -> OnboardingStatusResponse:
+    changed = False
     if current_user.onboarding_completed_at is None:
         current_user.onboarding_completed_at = datetime.now(UTC)
+        changed = True
+
+    target_store = store
+    if target_store is None:
+        tenant_id = (
+            await db.execute(
+                select(TenantMember.tenant_id)
+                .where(TenantMember.user_id == current_user.id)
+                .order_by(TenantMember.created_at.asc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if tenant_id is not None:
+            target_store = (
+                await db.execute(
+                    select(Store)
+                    .where(Store.tenant_id == tenant_id)
+                    .order_by(Store.created_at.asc())
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+
+    if target_store is not None and not target_store.is_active:
+        target_store.is_active = True
+        changed = True
+
+    if changed:
         await db.commit()
     return OnboardingStatusResponse(completed=True)
 
@@ -824,4 +865,252 @@ async def accept_invite(
             },
         }
     }
+
+
+# ============================================================
+# Admin Self-Registration & Verification
+# ============================================================
+
+
+class AdminRegisterRequest(BaseModel):
+    name: str = Field(min_length=3, max_length=100)
+    email: str = Field(pattern=r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+    password: str
+    store_name: str = Field(min_length=3, max_length=60)
+    store_slug: str | None = None
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_strength(cls, value: str) -> str:
+        if len(value) < 8:
+            raise ValueError("A senha deve ter pelo menos 8 caracteres.")
+        if not re.search(r"[a-z]", value):
+            raise ValueError("A senha deve conter pelo menos uma letra minúscula.")
+        if not re.search(r"[A-Z]", value):
+            raise ValueError("A senha deve conter pelo menos uma letra maiúscula.")
+        if not re.search(r"[0-9]", value):
+            raise ValueError("A senha deve conter pelo menos um número.")
+        if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", value):
+            raise ValueError("A senha deve conter pelo menos um caractere especial.")
+        return value
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str
+
+
+class ResendVerificationRequest(BaseModel):
+    email: str
+
+
+def _slugify(name: str) -> str:
+    return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
+
+
+async def _unique_slug_both(base_slug: str, db: AsyncSession) -> str:
+    async def check_exists(slug: str) -> bool:
+        t_exists = (
+            await db.execute(select(Tenant.id).where(Tenant.slug == slug).limit(1))
+        ).scalar_one_or_none()
+        if t_exists is not None:
+            return True
+        s_exists = (
+            await db.execute(select(Store.id).where(Store.slug == slug).limit(1))
+        ).scalar_one_or_none()
+        if s_exists is not None:
+            return True
+        return False
+
+    if not await check_exists(base_slug):
+        return base_slug
+    for _ in range(20):
+        candidate = f"{base_slug}-{random.randint(1000, 9999)}"
+        if not await check_exists(candidate):
+            return candidate
+    raise HTTPException(status_code=409, detail="Não foi possível gerar um slug único")
+
+
+@router.post("/register-admin", response_model=LoginResponse)
+async def register_admin(
+    body: AdminRegisterRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> LoginResponse:
+    existing = (await db.execute(select(User).where(User.email == body.email))).scalar_one_or_none()
+    if existing:
+        raise error_response("auth.email_exists", 409)
+
+    slug_base = body.store_slug.strip() if body.store_slug else _slugify(body.store_name)
+    slug = await _unique_slug_both(slug_base, db)
+
+    user = User(
+        id=uuid4(),
+        name=body.name,
+        email=body.email,
+        hashed_password=hash_password(body.password),
+        role="owner",
+        is_admin=True,
+        is_active=True,
+        email_verified_at=None,
+    )
+    db.add(user)
+    await db.flush()
+
+    tenant = Tenant(
+        id=uuid4(),
+        name=body.store_name,
+        slug=slug,
+        is_active=True,
+    )
+    db.add(tenant)
+    await db.flush()
+
+    from apps.api.src.domain.stores.schemas import DEFAULT_STORE_SETTINGS
+    store_settings = deepcopy(DEFAULT_STORE_SETTINGS.model_dump(mode="json"))
+    store_settings["theme"]["wordmark"] = body.store_name
+
+    store = Store(
+        id=uuid4(),
+        tenant_id=tenant.id,
+        name=body.store_name,
+        slug=slug,
+        settings=json.dumps(store_settings, ensure_ascii=False),
+        is_active=True,
+    )
+    db.add(store)
+    await db.flush()
+
+    member = TenantMember(
+        id=uuid4(),
+        tenant_id=tenant.id,
+        user_id=user.id,
+        role="owner",
+    )
+    db.add(member)
+
+    from apps.api.src.domain.plans import ensure_trial_subscription
+    await ensure_trial_subscription(db, tenant.id)
+
+    db.add(AuditLog(
+        id=uuid4(),
+        store_id=None,
+        user_id=user.id,
+        action="tenant.created",
+        entity_type="tenant",
+        entity_id=str(tenant.id),
+        changes=json.dumps({"name": tenant.name, "slug": tenant.slug}),
+        ip_address=request.client.host if request.client else "",
+    ))
+    db.add(AuditLog(
+        id=uuid4(),
+        store_id=store.id,
+        user_id=user.id,
+        action="store.created",
+        entity_type="store",
+        entity_id=str(store.id),
+        changes=json.dumps({"name": store.name, "slug": store.slug}),
+        ip_address=request.client.host if request.client else "",
+    ))
+
+    await db.commit()
+
+    token = create_email_verification_token(body.email)
+    verify_url = f"{settings.admin_app_url}/auth/verify-email?token={token}"
+
+    email_channel = EmailChannel()
+    email_body = (
+        f"Olá, {user.name}!\n\n"
+        f"Bem-vindo à FastShopping! Sua loja '{body.store_name}' foi criada com sucesso "
+        "no plano de testes.\n"
+        "Confirme seu endereço de e-mail clicando no link abaixo ou copiando-o no "
+        "seu navegador para ativar todos os recursos:\n\n"
+        f"{verify_url}\n\n"
+        "Este link é válido por 24 horas.\n"
+        "Bons negócios!"
+    )
+    await email_channel.send(
+        to=body.email,
+        subject="Bem-vindo à FastShopping - Confirme seu e-mail",
+        body=email_body
+    )
+
+    print(f"[DEV] Email verification token for {body.email}: {token}")
+
+    access_token = create_access_token(
+        subject=str(user.id),
+        extra_claims={"email": user.email, "is_admin": user.is_admin, "role": "owner"},
+    )
+    refresh_token = create_refresh_token(subject=str(user.id))
+
+    return LoginResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        user=_user_to_response(user, "owner"),
+    )
+
+
+@router.post("/verify-email")
+async def verify_email(
+    body: VerifyEmailRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    try:
+        email = verify_email_verification_token(body.token)
+    except Exception:
+        raise error_response("auth.token_invalid", 400) from None
+
+    result = await db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise error_response("auth.user_not_found", 400)
+
+    user.email_verified_at = datetime.now(UTC)
+    await db.commit()
+    return {"message": "E-mail verificado com sucesso"}
+
+
+@router.post("/resend-verification")
+async def resend_verification(
+    body: ResendVerificationRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    email = body.email.lower().strip()
+    email_hash = hashlib.sha256(email.encode()).hexdigest()[:16]
+    if not await rate_limiter.is_allowed(
+        f"rl:acct:{email_hash}:/api/v1/auth/resend-verification",
+        max_requests=1,
+        window_seconds=60.0
+    ):
+        raise error_response("rate_limit.resend_verification", 429)
+
+    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if user:
+        if user.email_verified_at is not None:
+            return {"message": "E-mail já verificado"}
+
+        token = create_email_verification_token(email)
+        verify_url = f"{settings.admin_app_url}/auth/verify-email?token={token}"
+
+        email_channel = EmailChannel()
+        email_body = (
+            f"Olá, {user.name}!\n\n"
+            "Confirme seu endereço de e-mail para ativar sua conta na FastShopping.\n"
+            f"Clique no link abaixo ou copie-o no seu navegador:\n\n"
+            f"{verify_url}\n\n"
+            "Este link é válido por 24 horas.\n"
+            "Se você não se cadastrou na nossa plataforma, por favor ignore este e-mail."
+        )
+
+        await email_channel.send(
+            to=email,
+            subject="Verifique seu e-mail",
+            body=email_body
+        )
+
+        print(f"[DEV] Email verification token for {email}: {token}")
+
+    return {
+        "message": "Se o e-mail não estiver verificado, um novo link de confirmação foi enviado."
+    }
+
 

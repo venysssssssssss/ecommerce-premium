@@ -63,10 +63,12 @@ _ERRORS: dict[str, str] = {
     "validation.invalid_price": "Preço inválido.",
     "validation.invalid_email": "Formato de e-mail inválido.",
     "validation.password_weak": "A senha deve ter no mínimo 8 caracteres.",
+    "auth.password_too_weak": "A senha é muito fraca. Deve ter pelo menos 8 caracteres, uma letra maiúscula, uma minúscula, um número e um caractere especial.",
 
     # Rate limiting
     "rate_limit.login": "Muitas tentativas de login. Aguarde 1 minuto.",
     "rate_limit.register": "Muitas tentativas de cadastro. Aguarde 1 minuto.",
+    "rate_limit.resend_verification": "Muitas tentativas de reenvio de e-mail. Aguarde 1 minuto.",
     "rate_limit.forgot_password": "Muitas solicitações de recuperação. Aguarde 5 minutos.",
     "rate_limit.export": "Muitas exportações. Aguarde 1 minuto.",
     "rate_limit.generic": "Muitas requisições. Aguarde alguns instantes.",
