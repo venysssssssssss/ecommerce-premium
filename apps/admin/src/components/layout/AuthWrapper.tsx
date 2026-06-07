@@ -5,23 +5,23 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Sidebar } from './Sidebar';
 import { MobileSidebar } from './MobileSidebar';
-import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
 import { RouteGuard } from './RouteGuard';
 import { getNavItemsForRole } from '@/lib/nav';
 import { Topbar } from './Topbar';
+import { EmailVerificationBanner } from './EmailVerificationBanner';
 
 export function AuthWrapper({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading, user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
-  const isLoginPage = pathname === '/login' || pathname.startsWith('/login/');
+  const isBypassPage = pathname === '/login' || pathname.startsWith('/login/') || pathname.startsWith('/auth/');
 
   useEffect(() => {
-    if (!loading && !isAuthenticated && !isLoginPage) {
+    if (!loading && !isAuthenticated && !isBypassPage) {
       router.push('/login');
     }
-  }, [loading, isAuthenticated, isLoginPage, router]);
+  }, [loading, isAuthenticated, isBypassPage, router]);
 
   if (loading) {
     return (
@@ -31,7 +31,7 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isLoginPage) {
+  if (isBypassPage) {
     return <>{children}</>;
   }
 
@@ -48,13 +48,12 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
         <MobileSidebar items={visibleItems} />
 
         <main id="main-content" className="flex-1 overflow-auto" role="main" aria-live="polite">
+          <EmailVerificationBanner />
           <Topbar />
           <div className="p-4 md:p-6">
             {children}
           </div>
         </main>
-
-        <OnboardingWizard />
       </div>
     </RouteGuard>
   );

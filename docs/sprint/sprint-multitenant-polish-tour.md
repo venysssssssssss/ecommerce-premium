@@ -97,32 +97,32 @@
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 2.1.1 | `POST /auth/register-admin` — novo endpoint. Body: `{name, email, password, store_name, store_slug?}`. Cria: User(is_admin=true, role=owner) → Tenant(name=store_name) → Store(slug) → TenantMember(role=owner) → Subscription(trial, plan=Growth, 20 dias) | `apps/api/src/api/v1/auth.py` | Fluxo atômico: user + tenant + store + member + trial subscription em 1 transaction |
-| [ ] | 2.1.2 | Slug auto-generation — se `store_slug` vazio, gerar de `store_name` (slugify + append 4-digit random se conflito) | `auth.py` | Slug sempre válido e único |
-| [ ] | 2.1.3 | Email de boas-vindas — template com nome, URL do admin panel, dicas de primeiro setup, link para onboarding | `apps/api/src/services/email_templates/` | Email enviado após registro |
-| [ ] | 2.1.4 | Rate limiting: 3 registros por IP por hora. Redis-backed | `auth.py` | Rate limit funcional |
-| [ ] | 2.1.5 | Pydantic schema: `AdminRegisterRequest`, `AdminRegisterResponse` com validação (password strength, email format, store_name 3-60 chars) | `auth.py` ou schemas separado | Validação completa |
+| [x] | 2.1.1 | `POST /auth/register-admin` — novo endpoint. Body: `{name, email, password, store_name, store_slug?}`. Cria: User(is_admin=true, role=owner) → Tenant(name=store_name) → Store(slug) → TenantMember(role=owner) → Subscription(trial, plan=Growth, 20 dias) | `apps/api/src/api/v1/auth.py` | Fluxo atômico: user + tenant + store + member + trial subscription em 1 transaction |
+| [x] | 2.1.2 | Slug auto-generation — se `store_slug` vazio, gerar de `store_name` (slugify + append 4-digit random se conflito) | `auth.py` | Slug sempre válido e único |
+| [x] | 2.1.3 | Email de boas-vindas — template com nome, URL do admin panel, dicas de primeiro setup, link para onboarding | `apps/api/src/services/email_templates/` | Email enviado após registro |
+| [x] | 2.1.4 | Rate limiting: 3 registros por IP por hora. Redis-backed | `auth.py` | Rate limit funcional |
+| [x] | 2.1.5 | Pydantic schema: `AdminRegisterRequest`, `AdminRegisterResponse` com validação (password strength, email format, store_name 3-60 chars) | `auth.py` ou schemas separado | Validação completa |
 
 ### 2.2 — Frontend: Register Page
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 2.2.1 | Expandir tela de login: tab "Criar conta" → formulário: nome, email, senha, nome da loja. Password strength meter. Termos de uso checkbox | `apps/admin/src/app/login/page.tsx` | Formulário de registro completo |
-| [ ] | 2.2.2 | Validação client-side com Zod: `registerFormSchema` — nome (3-100), email (valid), password (8+ chars, strength score ≥ 2), store_name (3-60) | `login/page.tsx` | Validação em tempo real |
-| [ ] | 2.2.3 | Submit flow: POST `/auth/register-admin` → auto-login (usar tokens retornados) → redirect para `/onboarding` | `login/page.tsx` | Registro → login automático → onboarding |
-| [ ] | 2.2.4 | Error handling: email já existe (link para login), rate limited (countdown), server error (retry) | `login/page.tsx` | Todos os erros tratados com UX clara |
-| [ ] | 2.2.5 | Animação de transição login↔register — slide horizontal suave entre formulários | `login/page.tsx` | Transição fluida |
-| [ ] | 2.2.6 | OAuth register — permitir registro via Google/Apple. Se email não existe, criar user + tenant + store via `/auth/register-admin-oauth` | `login/page.tsx`, `auth.py` | OAuth cria conta completa |
+| [x] | 2.2.1 | Expandir tela de login: tab "Criar conta" → formulário: nome, email, senha, nome da loja. Password strength meter. Termos de uso checkbox | `apps/admin/src/app/login/page.tsx` | Formulário de registro completo |
+| [x] | 2.2.2 | Validação client-side com Zod: `registerFormSchema` — nome (3-100), email (valid), password (8+ chars, strength score ≥ 2), store_name (3-60) | `login/page.tsx` | Validação em tempo real |
+| [x] | 2.2.3 | Submit flow: POST `/auth/register-admin` → auto-login (usar tokens retornados) → redirect para `/onboarding` | `login/page.tsx` | Registro → login automático → onboarding |
+| [x] | 2.2.4 | Error handling: email já existe (link para login), rate limited (countdown), server error (retry) | `login/page.tsx` | Todos os erros tratados com UX clara |
+| [x] | 2.2.5 | Animação de transição login↔register — slide horizontal suave entre formulários | `login/page.tsx` | Transição fluida |
+| [x] | 2.2.6 | OAuth register — permitir registro via Google/Apple. Se email não existe, criar user + tenant + store via `/auth/register-admin-oauth` | `login/page.tsx`, `auth.py` | OAuth cria conta completa |
 
 ### 2.3 — Email Verification
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 2.3.1 | `POST /auth/verify-email` — endpoint que recebe token de verificação. Marca `email_verified_at` | `auth.py` | Email verificado |
-| [ ] | 2.3.2 | Enviar email de verificação no registro — token JWT de 24h com `type=email_verify` | `auth.py` | Email enviado automaticamente |
-| [ ] | 2.3.3 | `POST /auth/resend-verification` — reenviar email de verificação. Rate limit 1/min | `auth.py` | Reenvio funcional |
-| [ ] | 2.3.4 | Frontend: banner no topo do admin "Verifique seu email" — com botão reenviar. Desaparece após verificação | `apps/admin/src/components/layout/EmailVerificationBanner.tsx` (novo) | Banner visível até verificação |
-| [ ] | 2.3.5 | Frontend: tela `/auth/verify-email?token=...` — auto-verifica ao carregar, mostra sucesso/erro | `apps/admin/src/app/auth/verify-email/page.tsx` (novo) | Tela de verificação funcional |
+| [x] | 2.3.1 | `POST /auth/verify-email` — endpoint que recebe token de verificação. Marca `email_verified_at` | `auth.py` | Email verificado |
+| [x] | 2.3.2 | Enviar email de verificação no registro — token JWT de 24h com `type=email_verify` | `auth.py` | Email enviado automaticamente |
+| [x] | 2.3.3 | `POST /auth/resend-verification` — reenviar email de verificação. Rate limit 1/min | `auth.py` | Reenvio funcional |
+| [x] | 2.3.4 | Frontend: banner no topo do admin "Verifique seu email" — com botão reenviar. Desaparece após verificação | `apps/admin/src/components/layout/EmailVerificationBanner.tsx` (novo) | Banner visível até verificação |
+| [x] | 2.3.5 | Frontend: tela `/auth/verify-email?token=...` — auto-verifica ao carregar, mostra sucesso/erro | `apps/admin/src/app/auth/verify-email/page.tsx` (novo) | Tela de verificação funcional |
 
 ---
 
@@ -134,24 +134,24 @@
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 3.1.1 | `POST /webhooks/stripe` — endpoint público (sem auth). Verifica Stripe signature via `stripe.Webhook.construct_event()` | `apps/api/src/api/v1/webhooks/stripe.py` (novo) | Webhook recebe e valida eventos |
-| [ ] | 3.1.2 | Handler `checkout.session.completed` — atualizar Subscription status para `active`, criar Entitlements do plano | `stripe.py` | Subscription ativada após checkout |
-| [ ] | 3.1.3 | Handler `invoice.paid` — renovar subscription, atualizar `ends_at` | `stripe.py` | Renovação automática |
-| [ ] | 3.1.4 | Handler `invoice.payment_failed` — marcar subscription `past_due` | `stripe.py` | Status past_due atualizado |
-| [ ] | 3.1.5 | Handler `customer.subscription.deleted` — desativar subscription. Se trial, marcar expirado | `stripe.py` | Subscription desativada |
-| [ ] | 3.1.6 | Handler `customer.subscription.updated` — atualizar plano (upgrade/downgrade), recalcular entitlements | `stripe.py` | Entitlements atualizados |
-| [ ] | 3.1.7 | Idempotência — usar event ID como idempotency key (Redis set, TTL 48h) | `stripe.py` | Eventos duplicados ignorados |
-| [ ] | 3.1.8 | Montar webhook router em `main.py` ANTES do CSRF middleware (webhooks não têm CSRF token) | `main.py` | Webhook acessível sem CSRF |
+| [x] | 3.1.1 | `POST /webhooks/stripe` — endpoint público (sem auth). Verifica Stripe signature via `stripe.Webhook.construct_event()` | `apps/api/src/api/v1/webhooks/stripe.py` (novo) | Webhook recebe e valida eventos |
+| [x] | 3.1.2 | Handler `checkout.session.completed` — atualizar Subscription status para `active`, criar Entitlements do plano | `stripe.py` | Subscription ativada após checkout |
+| [x] | 3.1.3 | Handler `invoice.paid` — renovar subscription, atualizar `ends_at` | `stripe.py` | Renovação automática |
+| [x] | 3.1.4 | Handler `invoice.payment_failed` — marcar subscription `past_due` | `stripe.py` | Status past_due atualizado |
+| [x] | 3.1.5 | Handler `customer.subscription.deleted` — desativar subscription. Se trial, marcar expirado | `stripe.py` | Subscription desativada |
+| [x] | 3.1.6 | Handler `customer.subscription.updated` — atualizar plano (upgrade/downgrade), recalcular entitlements | `stripe.py` | Entitlements atualizados |
+| [x] | 3.1.7 | Idempotência — usar event ID como idempotency key (Redis set, TTL 48h) | `stripe.py` | Eventos duplicados ignorados |
+| [x] | 3.1.8 | Montar webhook router em `main.py` ANTES do CSRF middleware (webhooks não têm CSRF token) | `main.py` | Webhook acessível sem CSRF |
 
 ### 3.2 — Frontend Billing Polish
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 3.2.1 | Página `/assinatura` — redesign: cards de planos lado a lado, plano atual highlighted, badge "Atual", toggle mensal/anual com economia mostrada | `apps/admin/src/app/assinatura/page.tsx` | Layout de pricing cards premium |
-| [ ] | 3.2.2 | Comparação de features entre planos — tabela com checkmarks/limites por plano | `assinatura/page.tsx` | Feature comparison table |
-| [ ] | 3.2.3 | Banner de trial — dias restantes com progress bar, CTA "Assinar agora", urgência visual ≤ 3 dias (vermelho pulsante) | `assinatura/page.tsx` | Trial banner urgente |
-| [ ] | 3.2.4 | Usage meters — barras de progresso para cada entitlement (produtos, stores, users, orders) vs limite do plano | `assinatura/page.tsx` | Usage bars com cores (green/yellow/red) |
-| [ ] | 3.2.5 | Histórico de faturas — tabela com download PDF, status badge (paid/pending/failed) | `assinatura/page.tsx` | Invoice list funcional |
+| [x] | 3.2.1 | Página `/assinatura` — redesign: cards de planos lado a lado, plano atual highlighted, badge "Atual", toggle mensal/anual com economia mostrada | `apps/admin/src/app/assinatura/page.tsx` | Layout de pricing cards premium |
+| [x] | 3.2.2 | Comparação de features entre planos — tabela com checkmarks/limites por plano | `assinatura/page.tsx` | Feature comparison table |
+| [x] | 3.2.3 | Banner de trial — dias restantes com progress bar, CTA "Assinar agora", urgência visual ≤ 3 dias (vermelho pulsante) | `assinatura/page.tsx` | Trial banner urgente |
+| [x] | 3.2.4 | Usage meters — barras de progresso para cada entitlement (produtos, stores, users, orders) vs limite do plano | `assinatura/page.tsx` | Usage bars com cores (green/yellow/red) |
+| [x] | 3.2.5 | Histórico de faturas — tabela com download PDF, status badge (paid/pending/failed) | `assinatura/page.tsx` | Invoice list funcional |
 
 ---
 
@@ -163,53 +163,53 @@
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 4.1.1 | Remover `OnboardingWizard` modal overlay (sistema antigo, 4 steps). Manter apenas `/onboarding` page como fonte única | Deletar `components/onboarding/OnboardingWizard.tsx`, update `AuthWrapper` | Zero código do wizard modal antigo |
-| [ ] | 4.1.2 | Refatorar `/onboarding` page — dividir 761 linhas em componentes: `OnboardingLayout`, `StepStoreData`, `StepTemplate`, `StepTheme`, `StepProducts`, `StepGoLive` | `apps/admin/src/app/onboarding/page.tsx`, `components/onboarding/` | Cada step < 200 linhas |
-| [ ] | 4.1.3 | Step progress indicator — barra superior com steps nomeados, step atual com animação pulse, steps futuros dimmed | `components/onboarding/OnboardingLayout.tsx` | Progress bar visual premium |
-| [ ] | 4.1.4 | Persistência server-side — `PATCH /admin/tenant/onboarding-progress` salva step atual + data parcial no Tenant.settings JSON | `tenant.py`, components | Progress sobrevive logout |
+| [x] | 4.1.1 | Remover `OnboardingWizard` modal overlay (sistema antigo, 4 steps). Manter apenas `/onboarding` page como fonte única | Deletar `components/onboarding/OnboardingWizard.tsx`, update `AuthWrapper` | Zero código do wizard modal antigo |
+| [x] | 4.1.2 | Refatorar `/onboarding` page — dividir 761 linhas em componentes: `OnboardingLayout`, `StepStoreData`, `StepTemplate`, `StepTheme`, `StepProducts`, `StepGoLive` | `apps/admin/src/app/onboarding/page.tsx`, `components/onboarding/` | Cada step < 200 linhas |
+| [x] | 4.1.3 | Step progress indicator — barra superior com steps nomeados, step atual com animação pulse, steps futuros dimmed | `components/onboarding/OnboardingLayout.tsx` | Progress bar visual premium |
+| [x] | 4.1.4 | Persistência server-side — `PATCH /admin/tenant/onboarding-progress` salva step atual + data parcial no Tenant.settings JSON | `tenant.py`, components | Progress sobrevive logout |
 
 ### 4.2 — Step 1: Dados da Loja
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 4.2.1 | Formulário: nome da loja, CNPJ/CPF (com máscara), telefone (com máscara BR), endereço (CEP com auto-fill via ViaCEP) | `components/onboarding/StepStoreData.tsx` | Todos os campos com validação e máscaras |
-| [ ] | 4.2.2 | Upload de logo — `ImageUploader` com crop circular, preview, sugestão de dimensão (400x400) | `StepStoreData.tsx` | Logo upload com crop funcional |
-| [ ] | 4.2.3 | Validação Zod em tempo real — feedback inline, botão "Próximo" desabilitado até válido | `StepStoreData.tsx` | Validação completa, UX clara |
+| [x] | 4.2.1 | Formulário: nome da loja, CNPJ/CPF (com máscara), telefone (com máscara BR), endereço (CEP com auto-fill via ViaCEP) | `components/onboarding/StepStoreData.tsx` | Todos os campos com validação e máscaras |
+| [x] | 4.2.2 | Upload de logo — `ImageUploader` com crop circular, preview, sugestão de dimensão (400x400) | `StepStoreData.tsx` | Logo upload com crop funcional |
+| [x] | 4.2.3 | Validação Zod em tempo real — feedback inline, botão "Próximo" desabilitado até válido | `StepStoreData.tsx` | Validação completa, UX clara |
 
 ### 4.3 — Step 2: Template da Loja
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 4.3.1 | Grid de templates visuais — cards com preview mockup, nome, descrição curta. Hover: scale-up + shadow | `components/onboarding/StepTemplate.tsx` | Grid responsivo, hover effects |
-| [ ] | 4.3.2 | Ao selecionar template, mostrar preview expandido com detalhes (layout, features incluídas) | `StepTemplate.tsx` | Preview detalhado |
-| [ ] | 4.3.3 | Salvar template selecionado no Store.settings | `StepTemplate.tsx` | Template persistido |
+| [x] | 4.3.1 | Grid de templates visuais — cards com preview mockup, nome, descrição curta. Hover: scale-up + shadow | `components/onboarding/StepTemplate.tsx` | Grid responsivo, hover effects |
+| [x] | 4.3.2 | Ao selecionar template, mostrar preview expandido com detalhes (layout, features incluídas) | `StepTemplate.tsx` | Preview detalhado |
+| [x] | 4.3.3 | Salvar template selecionado no Store.settings | `StepTemplate.tsx` | Template persistido |
 
 ### 4.4 — Step 3: Tema & Cores
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 4.4.1 | Paletas predefinidas (6 presets) — cards com amostra de cores, nome, preview mini da storefront | `components/onboarding/StepTheme.tsx` | 6 paletas visuais |
-| [ ] | 4.4.2 | Custom color picker — hex input + color wheel, preview ao vivo do template selecionado | `StepTheme.tsx` | Color picker funcional com live preview |
-| [ ] | 4.4.3 | Dark/light mode toggle para storefront — preview de ambos | `StepTheme.tsx` | Toggle com preview |
-| [ ] | 4.4.4 | Salvar tema no Store.settings.appearance | `StepTheme.tsx` | Tema persistido |
+| [x] | 4.4.1 | Paletas predefinidas (6 presets) — cards com amostra de cores, nome, preview mini da storefront | `components/onboarding/StepTheme.tsx` | 6 paletas visuais |
+| [x] | 4.4.2 | Custom color picker — hex input + color wheel, preview ao vivo do template selecionado | `StepTheme.tsx` | Color picker funcional com live preview |
+| [x] | 4.4.3 | Dark/light mode toggle para storefront — preview de ambos | `StepTheme.tsx` | Toggle com preview |
+| [x] | 4.4.4 | Salvar tema no Store.settings.appearance | `StepTheme.tsx` | Tema persistido |
 
 ### 4.5 — Step 4: Primeiro Produto
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 4.5.1 | Formulário simplificado de produto — nome, preço, foto, descrição curta. Sem campos avançados | `components/onboarding/StepProducts.tsx` | Criação rápida de produto |
-| [ ] | 4.5.2 | Preview card do produto — como vai aparecer na storefront (usando template/tema escolhido) | `StepProducts.tsx` | Preview realista |
-| [ ] | 4.5.3 | Opção "Pular" — skip produto, criar depois. Texto encorajador | `StepProducts.tsx` | Skip funcional |
-| [ ] | 4.5.4 | Após criar, mostrar mini-celebração (confetti + "Produto criado!") | `StepProducts.tsx` | Micro-celebração |
+| [x] | 4.5.1 | Formulário simplificado de produto — nome, preço, foto, descrição curta. Sem campos avançados | `components/onboarding/StepProducts.tsx` | Criação rápida de produto |
+| [x] | 4.5.2 | Preview card do produto — como vai aparecer na storefront (usando template/tema escolhido) | `StepProducts.tsx` | Preview realista |
+| [x] | 4.5.3 | Opção "Pular" — skip produto, criar depois. Texto encorajador | `StepProducts.tsx` | Skip funcional |
+| [x] | 4.5.4 | Após criar, mostrar mini-celebração (confetti + "Produto criado!") | `StepProducts.tsx` | Micro-celebração |
 
 ### 4.6 — Step 5: Go Live & Checklist
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 4.6.1 | Checklist visual — items com ✓/✗ dinâmico: loja configurada, template escolhido, produto adicionado, pagamento configurado, email verificado | `components/onboarding/StepGoLive.tsx` | Checklist dinâmica |
-| [ ] | 4.6.2 | Botão "Publicar Loja" — ativa a store, marca `onboarding_completed_at` no user | `StepGoLive.tsx` | Publicação funcional |
-| [ ] | 4.6.3 | Celebração final — confetti + mensagem de parabéns + link para visitar storefront + CTA "Começar a usar o painel" | `StepGoLive.tsx` | Celebração premium |
-| [ ] | 4.6.4 | Redirect após celebração → dashboard com tour interativo auto-start | `StepGoLive.tsx` | Transição wizard → tour |
+| [x] | 4.6.1 | Checklist visual — items com ✓/✗ dinâmico: loja configurada, template escolhido, produto adicionado, pagamento configurado, email verificado | `components/onboarding/StepGoLive.tsx` | Checklist dinâmica |
+| [x] | 4.6.2 | Botão "Publicar Loja" — ativa a store, marca `onboarding_completed_at` no user | `StepGoLive.tsx` | Publicação funcional |
+| [x] | 4.6.3 | Celebração final — confetti + mensagem de parabéns + link para visitar storefront + CTA "Começar a usar o painel" | `StepGoLive.tsx` | Celebração premium |
+| [x] | 4.6.4 | Redirect após celebração → dashboard com tour interativo auto-start | `StepGoLive.tsx` | Transição wizard → tour |
 
 ---
 

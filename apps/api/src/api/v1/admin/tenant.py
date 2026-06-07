@@ -212,6 +212,60 @@ async def get_tenant_info(
     }
 
 
+# ── Onboarding progress (server-side persistence) ─────────────
+
+
+class OnboardingProgressUpdate(BaseModel):
+    step: int | None = None
+    data: dict[str, Any] | None = None
+    completed: bool | None = None
+
+
+def _read_tenant_settings(tenant: Tenant) -> dict[str, Any]:
+    try:
+        return json.loads(tenant.settings) if tenant.settings else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+def _default_onboarding() -> dict[str, Any]:
+    return {"step": 0, "data": {}, "completed": False, "updated_at": None}
+
+
+@router.get("/tenant/onboarding-progress")
+async def get_onboarding_progress(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store_access),
+) -> dict[str, Any]:
+    tenant = (await db.execute(select(Tenant).where(Tenant.id == store.tenant_id))).scalar_one()
+    settings = _read_tenant_settings(tenant)
+    return {"data": settings.get("onboarding", _default_onboarding())}
+
+
+@router.patch("/tenant/onboarding-progress")
+async def update_onboarding_progress(
+    body: OnboardingProgressUpdate,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store_access),
+) -> dict[str, Any]:
+    tenant = (await db.execute(select(Tenant).where(Tenant.id == store.tenant_id))).scalar_one()
+    settings = _read_tenant_settings(tenant)
+    progress = settings.get("onboarding", _default_onboarding())
+
+    if body.step is not None:
+        progress["step"] = body.step
+    if body.data is not None:
+        progress["data"] = {**progress.get("data", {}), **body.data}
+    if body.completed is not None:
+        progress["completed"] = body.completed
+    progress["updated_at"] = datetime.now(UTC).isoformat()
+
+    settings["onboarding"] = progress
+    tenant.settings = json.dumps(settings)
+    await db.commit()
+    return {"data": progress}
+
+
 # ── POST /tenants ─────────────────────────────────────────────
 
 @router.post("/tenants", status_code=201)
