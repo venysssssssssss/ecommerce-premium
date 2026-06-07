@@ -335,6 +335,7 @@ async def create_product(
     )
 
     # Audit log
+    import json
     db.add(
         AuditLog(
             store_id=store.id,
@@ -342,7 +343,7 @@ async def create_product(
             action="product.created",
             entity_type="product",
             entity_id=str(product_id),
-            details={"name": product.name, "slug": slug, "status": product.status},
+            changes=json.dumps({"name": product.name, "slug": slug, "status": product.status}),
             created_at=datetime.now(UTC),
         )
     )
