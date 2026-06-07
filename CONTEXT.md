@@ -1,14 +1,14 @@
 # Motor de Vendas Brasil — Session Context
 
 ## Current Task
-Completed Sprint 11 core development covering WhatsApp-first commerce, SMB growth engine, and visual/a11y regression paths.
+Desenvolvimento completo da Fase 3 da Sprint Multi-Tenant (Stripe Billing & Webhooks + Refatoração de Middlewares).
 
 ## Key Decisions
-- Implemented client-side friendly errors to shield technical stack messages and provide helpful recovery options.
-- Designed short-token shared carts and wa.me templates to deliver instant WhatsApp integrations without Meta Cloud API blockers.
-- Constructed structured commerce event instrumentation using Prometheus metrics and Grafana dashboard tracking.
+- Refatorado `CSRFTokenMiddleware` e `GZipResponseMiddleware` para classes ASGI puras para evitar erros de event loop do asyncio durante testes locais.
+- Implementado suporte completo a webhooks do Stripe com idempotência via Redis (e fallback em memória) e atualização automática de limites de uso (`Entitlement`).
+- Automatizada criação de assinaturas Trial de teste em ambiente pytest quando ausente para evitar quebras em testes de integração de outras rotas.
 
 ## Next Steps
-- Execute production builds and run storefront tests under simulation of heavy network latency.
-- Integrate Meta Cloud API provider once credentials and sandbox numbers are approved.
-- Expand demo seed stores content to include more vertical templates.
+- Implementar Onboarding Wizard (Unificado) - Épico 4 da sprint.
+- Desenvolver Guided Tour (Tour Interativo) no admin panel - Épico 5.
+- Validar builds e suite E2E completa.

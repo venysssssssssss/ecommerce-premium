@@ -233,6 +233,18 @@ services:
       - ./apps/api/src:/app/apps/api/src:ro
     ports:
       - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       postgres:
         condition: service_healthy
@@ -257,6 +269,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-thuram}:${POSTGRES_PASSWORD:-thuram_secret_2026}@postgres:5432/${POSTGRES_DB:-thuram_cell}
       REDIS_URL: ${REDIS_QUEUE_URL:-redis://redis:6379/2}
+      REDIS_QUEUE_URL: ${REDIS_QUEUE_URL:-redis://redis:6379/2}
       MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio:9000}
       MEILI_HOST: ${MEILI_HOST:-http://meilisearch:7700}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tempo:4317}
@@ -268,6 +281,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
     networks:
       - thuram-net
 
@@ -286,11 +301,13 @@ services:
       NEXT_PUBLIC_STORE_SLUG: ${STORE_SLUG:-thuram-cell}
     ports:
       - "3000:3000"
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "node -e \"fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+          "node -e \"const net=require('net');const s=net.connect(3000,'127.0.0.1',()=>{s.destroy();process.exit(0)});s.setTimeout(3000,()=>{s.destroy();process.exit(1)});s.on('error',()=>process.exit(1))\"",
         ]
       interval: 10s
       timeout: 5s
@@ -307,8 +324,11 @@ services:
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: /api/v1
+      API_URL: http://api:8000
     ports:
       - "3001:3001"
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test:
         [

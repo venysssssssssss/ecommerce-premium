@@ -16,8 +16,8 @@
     "allowJs": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@thuram/types": ["./src/vendor/thuram-types/index.ts"],
-      "@thuram/ui": ["./src/vendor/thuram-ui/index.ts"]
+      "@fastshopping/types": ["./src/vendor/thuram-types/index.ts"],
+      "@fastshopping/ui": ["./src/vendor/thuram-ui/index.ts"]
     },
     "plugins": [{ "name": "next" }]
   },

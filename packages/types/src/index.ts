@@ -316,6 +316,7 @@ export interface AdminProductListItem {
   min_price: number;
   total_stock: number;
   variant_count: number;
+  primary_image_url?: string | null;
   created_at: string;
 }
 

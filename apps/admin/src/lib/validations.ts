@@ -202,6 +202,19 @@ export const loginFormSchema = z.object({
 
 export type LoginFormValues = z.infer<typeof loginFormSchema>;
 
+export const registerFormSchema = z.object({
+  name: z.string().min(3, 'Nome deve ter no mínimo 3 caracteres').max(100),
+  email: z.string().email('Email inválido'),
+  password: z.string().min(8, 'Senha deve ter no mínimo 8 caracteres'),
+  store_name: z.string().min(3, 'Nome da loja deve ter no mínimo 3 caracteres').max(60),
+  store_slug: z.string().max(60).optional().default(''),
+  termsAccepted: z.literal(true, {
+    errorMap: () => ({ message: 'Você deve aceitar os termos de uso' }),
+  }),
+});
+
+export type RegisterFormValues = z.infer<typeof registerFormSchema>;
+
 // ── Review Moderation Schemas ────────────────────────────────
 
 export const reviewModerationSchema = z.object({

@@ -58,3 +58,22 @@ async def get_effective_role(
     if member:
         return member.role
     return user.role
+
+
+async def require_tenant_owner(
+    current_user: User = Depends(require_auth),
+    current_store: Store | None = Depends(get_current_store),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """Require that current user is owner of the tenant."""
+    if current_store is None:
+        raise HTTPException(status_code=400, detail="X-Store-Slug header is required")
+
+    if current_user.is_admin:
+        return current_user
+
+    member = await get_tenant_member(current_user, current_store.tenant_id, db)
+    if member is None or member.role != "owner":
+        raise HTTPException(status_code=403, detail="Owner role required")
+
+    return current_user

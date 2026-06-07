@@ -56,6 +56,7 @@ class ThemeConfig(BaseModel):
     fonts: ThemeFonts
     wordmark: str = Field(min_length=1, max_length=120)
     voice: Literal["comercial", "industrial", "editorial"]
+    mode: Literal["light", "dark"] = "light"
 
 
 class WhatsAppConfig(BaseModel):

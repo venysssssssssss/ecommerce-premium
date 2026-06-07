@@ -18,8 +18,8 @@ import {
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { formatPrice } from '@/lib/format';
-import { OrderStatus } from '@thuram/types';
-import type { ApiResponse, Order } from '@thuram/types';
+import { OrderStatus } from '@fastshopping/types';
+import type { ApiResponse, Order } from '@fastshopping/types';
 
 const statusConfig: Record<
   string,

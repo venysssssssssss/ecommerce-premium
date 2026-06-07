@@ -1,4 +1,4 @@
-"""Seed data for Thuram Cell — Realistic data for development and testing."""
+"""Seed data for FastShopping — realistic data for development and testing."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from typing import Any
 from uuid import uuid4
 
 from apps.api.src.core.config import settings
+from apps.api.src.domain.plans import ensure_default_plans
 from apps.api.src.domain.stores.schemas import DEFAULT_STORE_SETTINGS
 from apps.api.src.infrastructure.db.models import (
     Brand,
@@ -24,7 +25,6 @@ from apps.api.src.infrastructure.db.models import (
     OrderItem,
     OrderPayment,
     OrderStatusHistory,
-    Plan,
     Product,
     ProductImage,
     ProductVariant,
@@ -1093,45 +1093,14 @@ async def seed() -> None:
         await seed_demo_stores(session, admin)
 
         # --- Plans ---
-        plans_data = [
-            {
-                "name": "Starter",
-                "slug": "starter",
-                "price_monthly": 97,
-                "price_yearly": 970,
-                "description": "Até 1.000 produtos, 1 loja, suporte por email",
-                "features": '{"max_products": 1000, "max_stores": 1, "max_users": 3, "analytics": false, "custom_domain": false}',
-            },
-            {
-                "name": "Pro",
-                "slug": "pro",
-                "price_monthly": 297,
-                "price_yearly": 2970,
-                "description": "Até 10.000 produtos, 3 lojas, suporte prioritário, analytics",
-                "features": '{"max_products": 10000, "max_stores": 3, "max_users": 10, "analytics": true, "custom_domain": true}',
-            },
-            {
-                "name": "Enterprise",
-                "slug": "enterprise",
-                "price_monthly": 997,
-                "price_yearly": 9970,
-                "description": "Produtos ilimitados, lojas ilimitadas, suporte 24/7, white-label",
-                "features": '{"max_products": -1, "max_stores": -1, "max_users": -1, "analytics": true, "custom_domain": true, "white_label": true}',
-            },
-        ]
-        plans = {}
-        for pdata in plans_data:
-            plan = Plan(**pdata)
-            session.add(plan)
-            plans[pdata["slug"]] = plan
-        print(f"  ✅ {len(plans_data)} plans")
-        await session.flush()  # ensure plan rows exist for FK references
+        plans = await ensure_default_plans(session)
+        print(f"  ✅ {len(plans)} plans")
 
-        # --- Subscription: Thuram Cell on Pro plan ---
+        # --- Subscription: demo tenant on Growth plan ---
         sub = Subscription(
             id=uuid4(),
             tenant_id=thuram_tenant.id,
-            plan_id=plans["pro"].id,
+            plan_id=plans["growth"].id,
             status="active",
             starts_at=datetime.now(UTC),
             ends_at=None,
@@ -1142,10 +1111,12 @@ async def seed() -> None:
 
         # --- Entitlements ---
         entitlements_data = [
-            {"feature_key": "max_products", "max_value": 10000, "current_value": 0},
+            {"feature_key": "max_products", "max_value": 3000, "current_value": 0},
             {"feature_key": "max_stores", "max_value": 3, "current_value": 1},
             {"feature_key": "max_users", "max_value": 10, "current_value": 1},
-            {"feature_key": "max_orders_per_month", "max_value": 5000, "current_value": 0},
+            {"feature_key": "max_orders_month", "max_value": 5000, "current_value": 0},
+            {"feature_key": "data_cohort", "max_value": 1, "current_value": 0},
+            {"feature_key": "abc_curve", "max_value": 1, "current_value": 0},
         ]
         for edata in entitlements_data:
             entitlement = Entitlement(
@@ -1154,7 +1125,7 @@ async def seed() -> None:
                 **edata,
             )
             session.add(entitlement)
-        print("  ✅ Subscription: Pro plan (active, auto-renew)")
+        print("  ✅ Subscription: Growth plan (active, auto-renew)")
         print(f"  ✅ {len(entitlements_data)} entitlements")
 
         # --- Feature Flags ---

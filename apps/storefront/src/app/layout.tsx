@@ -13,14 +13,16 @@ import {
   JetBrains_Mono,
 } from 'next/font/google';
 import './globals.css';
+import '@fastshopping/ui/src/auth/auth.css';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Providers } from '@/components/layout/Providers';
 import { CookieConsent } from '@/components/layout/CookieConsent';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { resolveStoreConfig } from '@/lib/theme';
-import { themeToCSS, isDarkTheme } from '@thuram/ui';
-import type { StoreConfig } from '@thuram/ui';
+import { themeToCSS, isDarkTheme } from '@fastshopping/ui';
+import type { StoreConfig } from '@fastshopping/ui';
+import { ThemePreviewListener } from '@/components/ThemePreviewListener';
 
 // ─── Static font imports (all templates) ───
 // Only the active template's fonts will be referenced via CSS vars.
@@ -79,6 +81,17 @@ function buildThemeStyle(config: StoreConfig): React.CSSProperties {
     '--font-body':    resolveFontVar(config.theme.fonts.body, 'sans-serif'),
     '--font-mono':    resolveFontVar(config.theme.fonts.mono, 'monospace'),
   } as React.CSSProperties;
+}
+
+
+function TrialWatermark({ config }: { config: StoreConfig }) {
+  if (config.store.subscription_status !== 'trialing') return null;
+
+  return (
+    <div className="pointer-events-none fixed bottom-20 left-4 z-50 rounded-full border border-hair-strong bg-paper/90 px-3 py-1.5 text-[11px] font-semibold text-ink shadow-sm backdrop-blur md:bottom-4">
+      Loja em trial · FastShopping
+    </div>
+  );
 }
 
 // ─── Dynamic metadata ───
@@ -164,6 +177,8 @@ export default async function RootLayout({
           <Footer />
           <CookieConsent />
           <MobileBottomNav />
+          <TrialWatermark config={config} />
+          <ThemePreviewListener />
         </Providers>
       </body>
     </html>

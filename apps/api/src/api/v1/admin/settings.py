@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,7 +18,7 @@ router = APIRouter(
 )
 
 
-from apps.api.src.core.security import encrypt_value, decrypt_value
+from apps.api.src.core.security import decrypt_value, encrypt_value
 
 router = APIRouter(
     dependencies=[Depends(require_auth), Depends(require_permission("manage_settings"))]
@@ -36,7 +36,7 @@ class SettingsUpdate(BaseModel):
     contact_phone: str | None = None
     contact_address: str | None = None
     cnpj: str | None = None
-    
+
     # Payment settings
     pix_key_type: str | None = None
     pix_key: str | None = None
@@ -48,12 +48,12 @@ class SettingsUpdate(BaseModel):
     mercado_pago_enabled: bool | None = None
     mercado_pago_access_token: str | None = None
     mercado_pago_public_key: str | None = None
-    
+
     # Shipping settings
     default_shipping_cost: float | None = None
     free_shipping_min_total: float | None = None
     shipping_zones: str | None = None
-    
+
     # SMTP settings
     smtp_host: str | None = None
     smtp_port: int | None = None
@@ -61,11 +61,11 @@ class SettingsUpdate(BaseModel):
     smtp_password: str | None = None
     smtp_from_email: str | None = None
     smtp_from_name: str | None = None
-    
+
     # WhatsApp specific settings
     whatsapp_enabled: bool | None = None
     whatsapp_number: str | None = None
-    
+
     # Marketing / Analytics integrations
     meta_pixel_id: str | None = None
     meta_pixel_enabled: bool | None = None

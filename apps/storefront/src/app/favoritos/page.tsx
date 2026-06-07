@@ -6,7 +6,7 @@ import { useWishlistStore } from '@/lib/wishlist-store';
 import { Button } from '@/components/ui/button';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { formatPrice } from '@/lib/format';
-import { EmptyState } from '@thuram/ui';
+import { EmptyState } from '@fastshopping/ui';
 
 export default function WishlistPage() {
   const items = useWishlistStore((s) => s.items);

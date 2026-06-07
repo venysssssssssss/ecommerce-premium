@@ -6,4 +6,6 @@ export { ErrorState } from './error-state';
 export { StatusBadge } from './status-badge';
 export { DataToolbar } from './data-toolbar';
 export { useDebounce } from './use-debounce';
+export { FastShoppingBrand } from './brand/fastshopping';
 export * from './themes/presets';
+export * from './auth';

@@ -5,6 +5,8 @@ Selects provider based on PAYMENT_PROVIDER environment variable.
 
 from __future__ import annotations
 
+from typing import Any
+
 from apps.api.src.core.config import settings
 from apps.api.src.core.production_checks import ProductionError
 from apps.api.src.infrastructure.payments.base import PaymentProvider

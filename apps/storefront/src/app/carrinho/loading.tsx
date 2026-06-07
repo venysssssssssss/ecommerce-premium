@@ -1,4 +1,4 @@
-import { Skeleton } from '@thuram/ui';
+import { Skeleton } from '@fastshopping/ui';
 
 export default function CartLoading() {
   return (

@@ -30,7 +30,7 @@ import type {
   ApiResponse,
   Cart,
   CheckoutCompleteResponse,
-} from '@thuram/types';
+} from '@fastshopping/types';
 
 // ---- CPF/CNPJ Validation Helpers ----
 

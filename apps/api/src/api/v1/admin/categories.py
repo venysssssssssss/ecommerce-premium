@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Category, Store
+from apps.api.src.core.error_messages import error_response
+from apps.api.src.infrastructure.cache.admin_cache import admin_cache
+from apps.api.src.infrastructure.db.models import AuditLog, Category, Store
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 
@@ -44,6 +47,11 @@ async def list_categories(
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
 ) -> dict[str, Any]:
+    # Try Redis cache first (300s TTL for tree rendering)
+    cached = await admin_cache.get_category_tree(str(store.id))
+    if cached is not None:
+        return cached
+
     result = await db.execute(
         select(Category).where(Category.store_id == store.id).order_by(Category.sort_order)
     )
@@ -106,7 +114,10 @@ async def category_tree(
         else:
             tree.append(entry)
 
-    return {"data": tree}
+    # Cache the tree view (300s TTL)
+    tree_result = {"data": tree}
+    await admin_cache.set_category_tree(str(store.id), tree_result)
+    return tree_result
 
 
 @router.post("", dependencies=[Depends(require_permission("manage_categories"))])
@@ -121,7 +132,7 @@ async def create_category(
         select(Category).where(Category.slug == slug, Category.store_id == store.id)
     )
     if existing.scalar_one_or_none():
-        raise HTTPException(status_code=409, detail=f"Category slug '{slug}' already exists")
+        raise error_response("conflict.slug_exists", 409)
 
     parent_id = UUID(body.parent_id) if body.parent_id else None
     if parent_id:
@@ -129,7 +140,7 @@ async def create_category(
             select(Category).where(Category.id == parent_id, Category.store_id == store.id)
         )
         if not parent.scalar_one_or_none():
-            raise HTTPException(status_code=404, detail="Parent category not found")
+            raise error_response("not_found.category", 404)
 
     cat = Category(
         id=uuid4(),
@@ -145,8 +156,25 @@ async def create_category(
         is_active=body.is_active,
     )
     db.add(cat)
+
+    # Audit log
+    db.add(
+        AuditLog(
+            store_id=store.id,
+            user_id=None,  # Will be set by auth user when available
+            action="category.created",
+            entity_type="category",
+            entity_id=str(cat.id),
+            details={"name": cat.name, "slug": cat.slug},
+            created_at=datetime.now(UTC),
+        )
+    )
+
     await db.commit()
     await db.refresh(cat)
+
+    # Invalidate category tree cache
+    await admin_cache.invalidate_category_tree(str(store.id))
 
     return {
         "data": {
@@ -175,7 +203,7 @@ async def get_category(
     )
     cat = result.scalar_one_or_none()
     if not cat:
-        raise HTTPException(status_code=404, detail="Category not found")
+        raise error_response("not_found.category", 404)
     return {
         "data": {
             "id": str(cat.id),
@@ -204,7 +232,7 @@ async def update_category(
     )
     cat = result.scalar_one_or_none()
     if not cat:
-        raise HTTPException(status_code=404, detail="Category not found")
+        raise error_response("not_found.category", 404)
 
     update_data = body.model_dump(exclude_unset=True)
     if "parent_id" in update_data:
@@ -215,8 +243,24 @@ async def update_category(
         if value is not None:
             setattr(cat, key, value)
 
+    db.add(
+        AuditLog(
+            store_id=store.id,
+            user_id=None,
+            action="category.updated",
+            entity_type="category",
+            entity_id=str(cat.id),
+            details={"changes": list(update_data.keys())},
+            created_at=datetime.now(UTC),
+        )
+    )
+
     await db.commit()
     await db.refresh(cat)
+
+    # Invalidate category tree cache
+    await admin_cache.invalidate_category_tree(str(store.id))
+
     return {"data": {"id": str(cat.id), "updated": True}}
 
 
@@ -231,7 +275,7 @@ async def delete_category(
     )
     cat = result.scalar_one_or_none()
     if not cat:
-        raise HTTPException(status_code=404, detail="Category not found")
+        raise error_response("not_found.category", 404)
 
     # Check for subcategories (scoped to same store)
     child_count = await db.execute(
@@ -243,10 +287,7 @@ async def delete_category(
         )
     )
     if (child_count.scalar() or 0) > 0:
-        raise HTTPException(
-            status_code=400,
-            detail="Cannot delete category with subcategories. Delete children first.",
-        )
+        raise error_response("conflict.category_has_children", 400)
 
     # Check for products
     from apps.api.src.infrastructure.db.models import Product
@@ -260,11 +301,24 @@ async def delete_category(
         )
     )
     if (prod_count.scalar() or 0) > 0:
-        raise HTTPException(
-            status_code=400,
-            detail="Cannot delete category with associated products. Reassign products first.",
-        )
+        raise error_response("conflict.category_has_products", 400)
 
     await db.delete(cat)
+    db.add(
+        AuditLog(
+            store_id=store.id,
+            user_id=None,
+            action="category.deleted",
+            entity_type="category",
+            entity_id=category_id,
+            details={"name": cat.name, "slug": cat.slug},
+            created_at=datetime.now(UTC),
+        )
+    )
+
     await db.commit()
+
+    # Invalidate category tree cache
+    await admin_cache.invalidate_category_tree(str(store.id))
+
     return {"data": {"id": category_id, "deleted": True}}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useCallback, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DollarSign,
@@ -16,11 +16,31 @@ import {
   Lightbulb,
   CheckCircle2,
   EyeOff,
+  Brain,
+  Sparkles,
+  RefreshCw,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
-import { Skeleton, ErrorState } from '@thuram/ui';
-import { OrderTimeDistribution, ConversionRateWidget } from '@/components/dashboard/AdvancedWidgets';
+import { ErrorState } from '@fastshopping/ui';
+import {
+  OrderTimeDistribution,
+  ConversionRateWidget,
+  RevenueByCategory,
+} from '@/components/dashboard/AdvancedWidgets';
 import { ReportModal } from '@/components/dashboard/ReportModal';
+import { FunnelChart } from '@/components/dashboard/FunnelChart';
+import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton';
+import { MetricCard } from '@/components/data/MetricCard';
+import { DataTable, type DataTableColumn } from '@/components/data/DataTable';
+import { Sparkline } from '@/components/data/Sparkline';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Badge } from '@/components/ui/Badge';
+import { CHART_COLORS, chartAxisTick, chartTooltipStyle } from '@/lib/chartTheme';
+import { useAutoRefresh, formatAutoRefresh } from '@/hooks/useAutoRefresh';
 import {
   ResponsiveContainer,
   BarChart,
@@ -29,35 +49,13 @@ import {
   YAxis,
   Tooltip,
   CartesianGrid,
+  Line,
+  ComposedChart,
+  ReferenceLine,
+  Legend,
 } from 'recharts';
 
-const PERIOD_OPTIONS = [
-  { label: '7 dias', value: '7' },
-  { label: '30 dias', value: '30' },
-  { label: '90 dias', value: '90' },
-  { label: 'Personalizado', value: 'custom' },
-] as const;
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
-}
-
-function exportCSV(rows: any[], filename: string) {
-  if (rows.length === 0) return;
-  const headers = Object.keys(rows[0]);
-  const csv = [headers.join(','), ...rows.map((r) => headers.map((h) => JSON.stringify(r[h] ?? '')).join(','))].join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+// ── Types ────────────────────────────────────────────────────
 
 interface GrowthAction {
   id: string;
@@ -69,10 +67,35 @@ interface GrowthAction {
   cta: { label: string; href: string };
 }
 
-const ACTION_SEVERITY_STYLES: Record<GrowthAction['severity'], string> = {
-  urgent: 'border-red-500/40 bg-red-500/5 text-red-300',
-  opportunity: 'border-gold/40 bg-gold/5 text-gold',
-  info: 'border-blue-500/40 bg-blue-500/5 text-blue-300',
+// ── Constants ────────────────────────────────────────────────
+
+const PERIOD_OPTIONS = [
+  { label: 'Hoje', value: '1' },
+  { label: '7 dias', value: '7' },
+  { label: '30 dias', value: '30' },
+  { label: '90 dias', value: '90' },
+  { label: 'Personalizado', value: 'custom' },
+] as const;
+
+const ACTION_SEVERITY_STYLES: Record<GrowthAction['severity'], { border: string; bg: string; text: string; icon: string }> = {
+  urgent: {
+    border: 'border-l-[var(--danger)]',
+    bg: 'bg-[var(--danger-tint)]/50',
+    text: 'text-[var(--danger)]',
+    icon: 'text-[var(--danger)]',
+  },
+  opportunity: {
+    border: 'border-l-green-700',
+    bg: 'bg-green-50/50',
+    text: 'text-green-700',
+    icon: 'text-green-700',
+  },
+  info: {
+    border: 'border-l-blue-600',
+    bg: 'bg-blue-50/50',
+    text: 'text-blue-700',
+    icon: 'text-blue-700',
+  },
 };
 
 const ACTION_SEVERITY_LABELS: Record<GrowthAction['severity'], string> = {
@@ -81,20 +104,326 @@ const ACTION_SEVERITY_LABELS: Record<GrowthAction['severity'], string> = {
   info: 'Info',
 };
 
+// ── Helpers ──────────────────────────────────────────────────
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+}
+
+function formatFullDate(iso: string) {
+  return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function getTodayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function daysAgoStr(days: number) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
+function exportCSV(rows: Record<string, unknown>[], filename: string) {
+  if (rows.length === 0) return;
+  const headers = Object.keys(rows[0]);
+  const csv = [
+    '\uFEFF' + headers.join(','),
+    ...rows.map((r) =>
+      headers.map((h) => JSON.stringify(r[h] ?? '')).join(','),
+    ),
+  ].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Custom Tooltip ───────────────────────────────────────────
+
+function RevenueTooltip({
+  active,
+  payload,
+  label,
+  compareData,
+}: {
+  active?: boolean;
+  payload?: Array<{ name: string; value: number; color: string }>;
+  label?: string;
+  compareData?: Array<{ date: string; revenue: number }>;
+}) {
+  if (!active || !payload || payload.length === 0 || !label) return null;
+
+  const current = payload.find((p) => p.name === 'revenue')?.value ?? 0;
+  const prev = payload.find((p) => p.name === 'prevRevenue')?.value;
+
+  const compareEntry = compareData?.find((d) => d.date === label);
+  const prevRevenue = prev ?? compareEntry?.revenue;
+  const changePct =
+    prevRevenue != null && prevRevenue > 0
+      ? ((current - prevRevenue) / prevRevenue) * 100
+      : null;
+
+  return (
+    <div
+      style={{
+        ...chartTooltipStyle,
+        padding: '10px 14px',
+        fontSize: '12px',
+      }}
+    >
+      <p style={{ fontWeight: 600, margin: '0 0 4px', color: 'var(--ink-950)' }}>
+        {new Date(label + 'T00:00:00').toLocaleDateString('pt-BR', {
+          day: '2-digit',
+          month: 'long',
+        })}
+      </p>
+      <p style={{ margin: '0 0 2px', color: 'var(--green-700)' }}>
+        Receita: {formatCurrency(current)}
+      </p>
+      {prevRevenue != null && (
+        <p style={{ margin: '0 0 2px', color: 'var(--ink-400)', fontSize: '11px' }}>
+          Periodo anterior: {formatCurrency(prevRevenue)}
+        </p>
+      )}
+      {changePct != null && (
+        <p
+          style={{
+            margin: 0,
+            fontWeight: 600,
+            fontSize: '11px',
+            color: changePct >= 0 ? 'var(--green-700)' : 'var(--danger)',
+          }}
+        >
+          {changePct >= 0 ? '+' : ''}
+          {changePct.toFixed(1)}% vs anterior
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ── Mini Calendar ────────────────────────────────────────────
+
+function MiniCalendar({
+  value,
+  onChange,
+  onClose,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onClose: () => void;
+}) {
+  const [viewDate, setViewDate] = useState(() => {
+    if (value) return new Date(value + 'T12:00:00');
+    return new Date();
+  });
+
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const selected = value;
+
+  function prevMonth() {
+    setViewDate(new Date(year, month - 1, 1));
+  }
+  function nextMonth() {
+    setViewDate(new Date(year, month + 1, 1));
+  }
+
+  const today = getTodayStr();
+
+  return (
+    <div className="absolute z-20 top-full mt-1 bg-white border border-ink-200 rounded-xl shadow-lg p-3 w-[260px] animate-[scaleIn_0.15s_ease-out]">
+      <div className="flex items-center justify-between mb-2">
+        <button
+          onClick={prevMonth}
+          className="p-1 rounded-lg hover:bg-ink-100 text-ink-500"
+          aria-label="Mes anterior"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+        </button>
+        <span className="text-xs font-semibold text-ink-700">
+          {viewDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
+        </span>
+        <button
+          onClick={nextMonth}
+          className="p-1 rounded-lg hover:bg-ink-100 text-ink-500"
+          aria-label="Proximo mes"
+        >
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-7 mb-1">
+        {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d) => (
+          <div key={d} className="text-center text-[9px] text-ink-400 font-medium py-1">
+            {d}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-0.5">
+        {Array.from({ length: firstDay }).map((_, i) => (
+          <div key={`empty-${i}`} />
+        ))}
+        {Array.from({ length: daysInMonth }).map((_, i) => {
+          const day = i + 1;
+          const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const isSelected = dateStr === selected;
+          const isToday = dateStr === today;
+
+          return (
+            <button
+              key={day}
+              onClick={() => {
+                onChange(dateStr);
+                onClose();
+              }}
+              className={`text-center text-xs py-1.5 rounded-lg transition-colors ${
+                isSelected
+                  ? 'bg-accent text-ink-950 font-bold'
+                  : isToday
+                    ? 'border border-accent text-ink-950 font-semibold'
+                    : 'hover:bg-ink-100 text-ink-600'
+              }`}
+            >
+              {day}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Period Selector ──────────────────────────────────────────
+
+function PeriodSelector({
+  period,
+  customStart,
+  customEnd,
+  onPeriodChange,
+  onCustomStartChange,
+  onCustomEndChange,
+}: {
+  period: string;
+  customStart: string;
+  customEnd: string;
+  onPeriodChange: (v: string) => void;
+  onCustomStartChange: (v: string) => void;
+  onCustomEndChange: (v: string) => void;
+}) {
+  const [calendarOpen, setCalendarOpen] = useState<'start' | 'end' | null>(null);
+  const hoistedRef = useState(false);
+
+  return (
+    <div className="flex items-center flex-wrap gap-1.5 bg-white rounded-xl p-1 border border-ink-200">
+      {PERIOD_OPTIONS.map((opt) => (
+        <button
+          key={opt.value}
+          onClick={() => {
+            onPeriodChange(opt.value);
+            if (opt.value !== 'custom') {
+              setCalendarOpen(null);
+            }
+          }}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            period === opt.value
+              ? 'bg-accent text-ink-950'
+              : 'text-ink-500 hover:text-ink-950'
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+      {period === 'custom' && (
+        <>
+          <div className="relative">
+            <button
+              onClick={() =>
+                setCalendarOpen((v) => (v === 'start' ? null : 'start'))
+              }
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-ink-600 border border-ink-200 hover:border-accent transition-colors"
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              {customStart
+                ? new Date(customStart + 'T12:00:00').toLocaleDateString('pt-BR')
+                : 'Inicio'}
+            </button>
+            {calendarOpen === 'start' && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setCalendarOpen(null)} />
+                <MiniCalendar
+                  value={customStart}
+                  onChange={onCustomStartChange}
+                  onClose={() => setCalendarOpen(null)}
+                />
+              </>
+            )}
+          </div>
+          <span className="text-xs text-ink-400">ate</span>
+          <div className="relative">
+            <button
+              onClick={() =>
+                setCalendarOpen((v) => (v === 'end' ? null : 'end'))
+              }
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-ink-600 border border-ink-200 hover:border-accent transition-colors"
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              {customEnd
+                ? new Date(customEnd + 'T12:00:00').toLocaleDateString('pt-BR')
+                : 'Fim'}
+            </button>
+            {calendarOpen === 'end' && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setCalendarOpen(null)} />
+                <MiniCalendar
+                  value={customEnd}
+                  onChange={onCustomEndChange}
+                  onClose={() => setCalendarOpen(null)}
+                />
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ── Main Dashboard Content ───────────────────────────────────
+
 function DashboardContent() {
   const queryClient = useQueryClient();
   const [period, setPeriod] = useState('30');
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
+  const [customStart, setCustomStart] = useState(daysAgoStr(30));
+  const [customEnd, setCustomEnd] = useState(getTodayStr());
   const [showReport, setShowReport] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
+  const { seconds, tick } = useAutoRefresh();
 
   const params: Record<string, string> = { period };
   if (period === 'custom' && customStart && customEnd) {
     params.start_date = customStart;
     params.end_date = customEnd;
   }
+  if (period === '1') {
+    params.start_date = getTodayStr();
+    params.end_date = getTodayStr();
+  }
 
-  const { data, isLoading, error, refetch } = useQuery<{ data: any }>({
+  const { data, isLoading, error, refetch } = useQuery<{ data: Record<string, unknown> }>({
     queryKey: ['admin-dashboard', period, customStart, customEnd],
     queryFn: () => api.get('/admin/dashboard', params),
     refetchInterval: 30_000,
@@ -102,386 +431,742 @@ function DashboardContent() {
     gcTime: 5 * 60_000,
   });
 
-  const { data: growthActionsData, isLoading: growthActionsLoading } = useQuery<{ data: GrowthAction[] }>({
+  const { data: growthActionsData, isLoading: growthActionsLoading } = useQuery<{
+    data: GrowthAction[];
+  }>({
     queryKey: ['admin-growth-actions'],
     queryFn: () => api.get('/admin/growth/actions'),
     staleTime: 60_000,
   });
 
   const dismissGrowthAction = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: 'dismissed' | 'completed' }) =>
-      api.patch(`/admin/growth/actions/${id}/dismiss`, { status }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-growth-actions'] }),
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: 'dismissed' | 'completed';
+    }) => api.patch(`/admin/growth/actions/${id}/dismiss`, { status }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['admin-growth-actions'] }),
   });
+
+  const handleRefresh = useCallback(() => {
+    refetch();
+    tick();
+  }, [refetch, tick]);
 
   if (error) {
     return (
       <ErrorState
         title="Erro ao carregar dashboard"
-        message={(error as Error).message || 'Falha na conexao com o servidor'}
+        message={
+          (error as Error).message || 'Falha na conexao com o servidor'
+        }
         onRetry={() => refetch()}
       />
     );
   }
 
-  const stats = data?.data?.kpis;
-  const revenueByDay = data?.data?.revenue_by_day || [];
-  const funnel = data?.data?.funnel || [];
-  const topProducts = data?.data?.top_products || [];
-  const recentOrders = data?.data?.recent_orders || [];
-  const alerts = data?.data?.alerts || { low_stock: 0, pending_orders: 0, pending_reviews: 0 };
-  const ordersByHour = data?.data?.orders_by_hour || [];
-  const conversionData = data?.data?.conversion || { visits: 0, orders: 0, paid: 0 };
+  // ── Data extraction ────────────────────────────────────
+
+  const stats = data?.data?.kpis as Record<string, number> | undefined;
+  const revenueByDay = (data?.data?.revenue_by_day || []) as Array<{
+    date: string;
+    revenue: number;
+  }>;
+  const prevRevenueByDay = (data?.data?.prev_revenue_by_day || []) as Array<{
+    date: string;
+    revenue: number;
+  }>;
+  const funnel = (data?.data?.funnel || []) as Array<{
+    stage: string;
+    label: string;
+    count: number;
+  }>;
+  const topProducts = (data?.data?.top_products || []) as Array<{
+    name: string;
+    revenue: number;
+    quantity: number;
+    image_url?: string;
+    sparkline?: number[];
+  }>;
+  const recentOrders = (data?.data?.recent_orders || []) as Array<{
+    id: string;
+    order_number: string;
+    customer_name: string;
+    status: string;
+    total: number;
+    created_at: string;
+  }>;
+  const alerts = (data?.data?.alerts || {
+    low_stock: 0,
+    pending_orders: 0,
+    pending_reviews: 0,
+  }) as { low_stock: number; pending_orders: number; pending_reviews: number };
+  const ordersByHour = (data?.data?.orders_by_hour || []) as Array<{
+    hour: number;
+    count: number;
+  }>;
+  const conversionData = (data?.data?.conversion || {
+    visits: 0,
+    orders: 0,
+    paid: 0,
+  }) as { visits: number; orders: number; paid: number };
   const growthActions = growthActionsData?.data || [];
+  const insights = (data?.data?.insights || []) as Array<{
+    id: string;
+    title: string;
+    body: string;
+    tone: 'urgent' | 'opportunity' | 'info';
+  }>;
+  const categoryRevenue = (data?.data?.category_revenue || []) as Array<{
+    name: string;
+    revenue: number;
+  }>;
+
+  // ── KPI definitions ────────────────────────────────────
 
   const kpis = [
-    { label: 'Faturamento Bruto', value: stats?.gross_revenue != null ? formatCurrency(stats.gross_revenue) : '\u2014', sub: `${stats?.paid_orders ?? 0} pedidos pagos`, icon: DollarSign, color: 'text-green-400', bg: 'bg-green-500/10', dot: 'status-active', trendPct: stats?.gross_revenue_trend_pct ?? null },
-    { label: 'Pedidos Totais', value: stats?.total_orders ?? '\u2014', sub: `${stats?.pending_orders ?? 0} pendentes`, icon: ShoppingBag, color: 'text-gold', bg: 'bg-gold/10', dot: 'status-active', trendPct: stats?.total_orders_trend_pct ?? null },
-    { label: 'Ticket Medio', value: stats?.average_ticket ? formatCurrency(stats.average_ticket) : '\u2014', sub: `${stats?.canceled_orders ?? 0} cancelados`, icon: TrendingUp, color: 'text-purple-400', bg: 'bg-purple-500/10', dot: stats?.average_ticket > 0 ? 'status-active' : 'status-warning', trendPct: stats?.average_ticket_trend_pct ?? null },
-    { label: 'Produtos', value: stats?.total_products ?? '\u2014', sub: `${stats?.low_stock_products ?? 0} com estoque baixo`, icon: Package, color: 'text-blue-400', bg: 'bg-blue-500/10', dot: 'status-active', trendPct: null },
-    { label: 'Promocoes Ativas', value: stats?.active_promotions ?? '\u2014', sub: 'ativas no momento', icon: Tag, color: 'text-orange-400', bg: 'bg-orange-500/10', dot: (stats?.active_promotions ?? 0) > 0 ? 'status-active' : 'status-warning', trendPct: null },
-    { label: 'Estoque Baixo', value: stats?.low_stock_products ?? '\u2014', sub: 'precisam reposicao', icon: AlertTriangle, color: 'text-red-400', bg: 'bg-red-500/10', dot: (stats?.low_stock_products ?? 0) > 0 ? 'status-error' : 'status-active', trendPct: null },
+    {
+      label: 'Faturamento Bruto',
+      rawValue: stats?.gross_revenue ?? 0,
+      value: formatCurrency(stats?.gross_revenue || 0),
+      sub: `${stats?.paid_orders ?? 0} pedidos pagos`,
+      icon: DollarSign,
+      iconTone: 'accent' as const,
+      status: 'active' as const,
+      trendPct: stats?.gross_revenue_trend_pct ?? null,
+    },
+    {
+      label: 'Pedidos Totais',
+      rawValue: stats?.total_orders ?? 0,
+      value: stats?.total_orders ?? 0,
+      sub: `${stats?.pending_orders ?? 0} pendentes`,
+      icon: ShoppingBag,
+      iconTone: 'accent' as const,
+      status: 'active' as const,
+      trendPct: stats?.total_orders_trend_pct ?? null,
+    },
+    {
+      label: 'Ticket Medio',
+      rawValue: stats?.average_ticket ?? 0,
+      value: formatCurrency(stats?.average_ticket || 0),
+      sub: `${stats?.canceled_orders ?? 0} cancelados`,
+      icon: TrendingUp,
+      iconTone: 'ink' as const,
+      status: (stats?.average_ticket ?? 0) > 0 ? ('active' as const) : ('warning' as const),
+      trendPct: stats?.average_ticket_trend_pct ?? null,
+    },
+    {
+      label: 'Produtos',
+      rawValue: stats?.total_products ?? 0,
+      value: stats?.total_products ?? 0,
+      sub: `${stats?.low_stock_products ?? 0} com estoque baixo`,
+      icon: Package,
+      iconTone: 'ink' as const,
+      status: 'active' as const,
+      trendPct: null,
+    },
+    {
+      label: 'Promocoes Ativas',
+      rawValue: stats?.active_promotions ?? 0,
+      value: stats?.active_promotions ?? 0,
+      sub: 'ativas no momento',
+      icon: Tag,
+      iconTone: 'warning' as const,
+      status:
+        (stats?.active_promotions ?? 0) > 0 ? ('active' as const) : ('warning' as const),
+      trendPct: null,
+    },
+    {
+      label: 'Estoque Baixo',
+      rawValue: stats?.low_stock_products ?? 0,
+      value: stats?.low_stock_products ?? 0,
+      sub: 'precisam reposicao',
+      icon: AlertTriangle,
+      iconTone: 'danger' as const,
+      status:
+        (stats?.low_stock_products ?? 0) > 0 ? ('error' as const) : ('active' as const),
+      trendPct: null,
+    },
   ];
 
-  if (isLoading) {
-    return (
-      <div>
-        <div className="skeleton h-8 w-48 mb-2" />
-        <div className="skeleton h-4 w-64 mb-8" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="card-admin p-5">
-              <div className="skeleton h-4 w-24 mb-3" />
-              <div className="skeleton h-8 w-32 mb-1" />
-              <div className="skeleton h-3 w-20" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <DashboardSkeleton />;
 
-  const chartData = revenueByDay.map((d: any) => ({
+  // ── Chart data ─────────────────────────────────────────
+
+  const chartData = revenueByDay.map((d) => ({
     date: formatDate(d.date),
+    fullDate: d.date,
     revenue: d.revenue,
+    prevRevenue: prevRevenueByDay.find(
+      (p) => p.date === d.date,
+    )?.revenue,
   }));
-
-  const statusColors: Record<string, string> = {
-    pending_payment: 'bg-yellow-500',
-    paid: 'bg-blue-500',
-    confirmed: 'bg-green-500',
-    picking: 'bg-purple-500',
-    shipped: 'bg-indigo-500',
-    delivered: 'bg-emerald-500',
-    canceled: 'bg-red-500',
-  };
-
-  const funnelGradients: Record<string, string> = {
-    pending_payment: 'linear-gradient(90deg, #ca8a04, #eab308)',
-    paid: 'linear-gradient(90deg, #3b82f6, #60a5fa)',
-    confirmed: 'linear-gradient(90deg, #16a34a, #22c55e)',
-    picking: 'linear-gradient(90deg, #7c3aed, #a855f7)',
-    shipped: 'linear-gradient(90deg, #6366f1, #818cf8)',
-    delivered: 'linear-gradient(90deg, #059669, #10b981)',
-    canceled: 'linear-gradient(90deg, #dc2626, #ef4444)',
-  };
 
   return (
     <div>
+      {/* ── Header ──────────────────────────────────────────── */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
-          <p className="text-[#A0A0A0] text-sm mt-1">Visao geral do negocio</p>
+          <h1 className="font-display text-3xl font-bold tracking-[-0.04em] text-ink-950">
+            Dashboard
+          </h1>
+          <p className="text-ink-500 text-sm mt-1">Visao geral do negocio</p>
         </div>
 
-        {/* Date Range Picker */}
-        <div className="flex items-center gap-1 bg-surface rounded-xl p-1 border border-[#2E2E2E]">
-          {PERIOD_OPTIONS.map((opt) => (
+        <div className="flex items-center gap-3">
+          {/* Auto-refresh indicator */}
+          <div className="flex items-center gap-1.5 text-xs text-ink-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-[countdownPulse_2s_ease-in-out_infinite]" />
+            <span>Atualizado ha {formatAutoRefresh(seconds)}</span>
             <button
-              key={opt.value}
-              onClick={() => setPeriod(opt.value)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                period === opt.value
-                  ? 'bg-gold text-[#0A0A0A]'
-                  : 'text-[#A0A0A0] hover:text-[#F5F5F5]'
-              }`}
+              onClick={handleRefresh}
+              className="p-1 rounded-lg hover:bg-ink-100 text-ink-400 hover:text-ink-600 transition-colors"
+              aria-label="Atualizar dados"
             >
-              {opt.label}
+              <RefreshCw className="h-3.5 w-3.5" />
             </button>
-          ))}
+          </div>
+
+          {/* Period selector */}
+          <PeriodSelector
+            period={period}
+            customStart={customStart}
+            customEnd={customEnd}
+            onPeriodChange={setPeriod}
+            onCustomStartChange={setCustomStart}
+            onCustomEndChange={setCustomEnd}
+          />
         </div>
       </div>
 
-      {/* Custom Date Range */}
-      {period === 'custom' && (
-        <div className="flex items-center gap-3 mb-4 px-4 py-3 bg-surface rounded-xl border border-[#2E2E2E]">
-          <label className="text-xs text-[#A0A0A0]">De:</label>
-          <input type="date" className="input-admin text-sm" value={customStart} onChange={(e) => setCustomStart(e.target.value)} />
-          <label className="text-xs text-[#A0A0A0]">Ate:</label>
-          <input type="date" className="input-admin text-sm" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} />
-        </div>
-      )}
-
-      {/* Command Center */}
+      {/* ── Growth Actions ──────────────────────────────────── */}
       {(growthActionsLoading || growthActions.length > 0) && (
         <div className="card-admin p-5 mb-6">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div>
               <h2 className="text-lg font-semibold flex items-center gap-2">
-                <Lightbulb className="h-5 w-5 text-gold" /> O que fazer hoje
+                <Lightbulb className="h-5 w-5 text-green-700" /> O que fazer hoje
               </h2>
-              <p className="text-xs text-premium-muted mt-1">
-                Ações práticas calculadas pelos dados da loja.
+              <p className="eyebrow mt-1">
+                Acoes praticas calculadas pelos dados da loja.
               </p>
             </div>
             {growthActions.length > 0 && (
-              <span className="text-xs text-premium-muted font-mono">{growthActions.length}/7 ações</span>
+              <span className="eyebrow font-mono">
+                {growthActions.length}/7 acoes
+              </span>
             )}
           </div>
 
           {growthActionsLoading ? (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="border border-border rounded-xl p-4 animate-pulse">
-                  <div className="h-4 bg-surface rounded w-24 mb-3" />
-                  <div className="h-5 bg-surface rounded w-4/5 mb-2" />
-                  <div className="h-3 bg-surface rounded w-full" />
+                <div
+                  key={i}
+                  className="border border-ink-200 rounded-xl p-4 animate-pulse"
+                >
+                  <div className="h-4 bg-ink-100 rounded w-24 mb-3" />
+                  <div className="h-5 bg-ink-100 rounded w-4/5 mb-2" />
+                  <div className="h-3 bg-ink-100 rounded w-full" />
                 </div>
               ))}
             </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {growthActions.map((action) => (
-                <div
-                  key={action.id}
-                  className={`rounded-xl border p-4 ${ACTION_SEVERITY_STYLES[action.severity]}`}
-                >
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <span className="text-[10px] uppercase tracking-wider font-semibold">
-                      {ACTION_SEVERITY_LABELS[action.severity]}
-                    </span>
-                    <span className="text-xs font-mono opacity-80">{action.count}</span>
-                  </div>
-                  <h3 className="font-semibold text-sm text-white mb-2">{action.title}</h3>
-                  <p className="text-xs text-premium-muted mb-2">{action.impact}</p>
-                  <p className="text-[11px] text-premium-muted/80 mb-4">Por que apareceu: {action.reason}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <a
-                      href={action.cta.href}
-                      className="inline-flex items-center rounded-lg bg-gold px-3 py-1.5 text-xs font-semibold text-surface-black hover:shadow-gold transition-all"
-                    >
-                      {action.cta.label}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => dismissGrowthAction.mutate({ id: action.id, status: 'completed' })}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs text-premium-muted hover:text-white"
-                      disabled={dismissGrowthAction.isPending}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Concluir
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => dismissGrowthAction.mutate({ id: action.id, status: 'dismissed' })}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs text-premium-muted hover:text-white"
-                      disabled={dismissGrowthAction.isPending}
-                    >
-                      <EyeOff className="h-3.5 w-3.5" /> Ocultar
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-        {kpis.map(({ label, value, sub, icon: Icon, color, bg, dot, trendPct }) => (
-          <div key={label} className="card-admin p-5">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-[#A0A0A0]">{label}</span>
-              <div className={`p-2 rounded-xl ${bg}`}>
-                <Icon className={`h-5 w-5 ${color}`} />
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <p className="text-2xl font-bold">{value}</p>
-              {dot && <span className={`status-dot ${dot}`} />}
-              {trendPct != null && trendPct !== 0 && (
-                <span className={`inline-flex items-center gap-0.5 text-xs font-semibold px-1.5 py-0.5 rounded-full ${
-                  trendPct > 0
-                    ? 'bg-green-500/10 text-green-400'
-                    : 'bg-red-500/10 text-red-400'
-                }`}
-                  title={`${trendPct > 0 ? '+' : ''}${trendPct.toFixed(1)}% vs per\u00edodo anterior`}
-                >
-                  {trendPct > 0 ? '\u25B2' : '\u25BC'}
-                  {Math.abs(trendPct).toFixed(1)}%
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-[#A0A0A0] mt-1">{sub}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Alerts Card */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        {[
-          { label: 'Estoque Baixo', count: alerts.low_stock ?? stats?.low_stock_products ?? 0, icon: AlertTriangle },
-          { label: 'Pedidos Pendentes >24h', count: alerts.pending_orders ?? 0, icon: Bell },
-          { label: 'Reviews Pendentes', count: alerts.pending_reviews ?? 0, icon: Bell },
-        ].map(({ label, count, icon: Icon }) => (
-          <div
-            key={label}
-            className={`card-admin p-4 flex items-center gap-3 border-l-4 ${
-              count > 0 ? 'border-l-red-500' : 'border-l-green-500'
-            }`}
-          >
-            <div className={`p-2 rounded-xl ${count > 0 ? 'bg-red-500/10' : 'bg-green-500/10'}`}>
-              <Icon className={`h-5 w-5 ${count > 0 ? 'text-red-400' : 'text-green-400'}`} />
-            </div>
-            <div>
-              <p className="text-xs text-[#A0A0A0]">{label}</p>
-              <p className={`text-lg font-bold ${count > 0 ? 'text-red-400' : 'text-green-400'}`}>{count}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        {/* Revenue Chart with Recharts */}
-        <div className="card-admin p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-gold" /> Receita ({period} dias)
-            </h3>
-            <button
-              onClick={() => exportCSV(chartData, `receita-${period}d.csv`)}
-              className="p-1.5 text-[#A0A0A0] hover:text-gold transition-colors"
-              title="Exportar CSV"
-            >
-              <Download className="h-4 w-4" />
-            </button>
-          </div>
-          {revenueByDay.length === 0 ? (
-            <p className="text-[#A0A0A0] text-sm text-center py-8">Sem dados</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2E2E2E" />
-                <XAxis dataKey="date" tick={{ fill: '#A0A0A0', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#A0A0A0', fontSize: 11 }} />
-                <Tooltip
-                  contentStyle={{
-                    background: '#1A1A1A',
-                    border: '1px solid #2E2E2E',
-                    borderRadius: '8px',
-                    color: '#F5F5F5',
-                  }}
-                  formatter={(value: number) => [formatCurrency(value), 'Receita']}
-                />
-                <Bar dataKey="revenue" fill="#C9A84C" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-
-        {/* Order Funnel */}
-        <div className="card-admin p-6">
-          <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-            <ShoppingBag className="h-4 w-4 text-gold" /> Funil de Pedidos
-          </h3>
-          {funnel.length === 0 ? (
-            <p className="text-[#A0A0A0] text-sm text-center py-8">Sem dados</p>
-          ) : (
-            <div className="space-y-3">
-              {funnel.map((f: any) => {
-                const maxCount = Math.max(...funnel.map((x: any) => x.count), 1);
+              {growthActions.map((action) => {
+                const styles = ACTION_SEVERITY_STYLES[action.severity];
                 return (
-                  <div key={f.stage} className="flex items-center gap-3">
-                    <div className={`w-2.5 h-2.5 rounded-full ${statusColors[f.stage] || 'bg-gray-500'}`} />
-                    <span className="text-sm text-[#A0A0A0] w-28">{f.label}</span>
-                    <div className="flex-1 h-6 bg-surface rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: `${(f.count / maxCount) * 100}%`,
-                          background: funnelGradients[f.stage] || '#6b7280',
-                          opacity: 0.8,
-                        }}
-                      />
+                  <div
+                    key={action.id}
+                    className={`rounded-xl border border-ink-200 p-4 border-l-4 bg-white ${styles.border}`}
+                    style={{
+                      background: styles.bg
+                        ? `linear-gradient(135deg, ${styles.bg === 'bg-[var(--danger-tint)]/50' ? 'var(--danger-tint)' : styles.bg === 'bg-green-50/50' ? 'var(--green-50)' : '#EFF6FF'}, white)`
+                        : 'white',
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <span
+                        className={`text-[10px] uppercase tracking-wider font-semibold ${styles.text}`}
+                      >
+                        {ACTION_SEVERITY_LABELS[action.severity]}
+                      </span>
+                      <Badge variant="neutral" size="sm">
+                        {action.count}
+                      </Badge>
                     </div>
-                    <span className="text-sm font-semibold w-8 text-right">{f.count}</span>
+                    <h3 className="font-semibold text-sm text-ink-950 mb-2">
+                      {action.title}
+                    </h3>
+                    <p className="eyebrow mb-2">{action.impact}</p>
+                    <p className="text-[11px] text-ink-500 mb-4">
+                      Por que apareceu: {action.reason}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        href={action.cta.href}
+                        className="inline-flex items-center rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-ink-950 hover:shadow-md transition-all"
+                      >
+                        {action.cta.label}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          dismissGrowthAction.mutate({
+                            id: action.id,
+                            status: 'completed',
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-ink-200 px-2.5 py-1.5 eyebrow hover:text-ink-950 transition-colors"
+                        disabled={dismissGrowthAction.isPending}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Concluir
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          dismissGrowthAction.mutate({
+                            id: action.id,
+                            status: 'dismissed',
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-ink-200 px-2.5 py-1.5 eyebrow hover:text-ink-950 transition-colors"
+                        disabled={dismissGrowthAction.isPending}
+                      >
+                        <EyeOff className="h-3.5 w-3.5" /> Ocultar
+                      </button>
+                    </div>
                   </div>
                 );
               })}
             </div>
           )}
         </div>
+      )}
+
+      {/* ── AI Insights (Premium block) ──────────────────────── */}
+      {insights.length > 0 && (
+        <div className="card-admin p-5 mb-6 border-l-4 border-l-accent bg-gradient-to-r from-green-50/40 via-white to-white relative overflow-hidden">
+          {/* Subtle sparkle accent */}
+          <div className="absolute top-3 right-3 opacity-10">
+            <Sparkles className="h-12 w-12 text-accent" />
+          </div>
+          <div className="mb-4 flex items-center justify-between gap-3 relative z-10">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold">
+                <Brain className="h-5 w-5 text-green-700" />
+                <span className="bg-gradient-to-r from-green-700 to-accent bg-clip-text text-transparent">
+                  Insights automaticos
+                </span>
+                <Sparkles className="h-4 w-4 text-accent animate-[countdownPulse_2s_ease-in-out_infinite]" />
+              </h2>
+              <p className="eyebrow mt-1">
+                Sinais calculados do funil, ABC, estoque e pedidos.
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 relative z-10">
+            {insights.map((insight) => (
+              <div
+                key={insight.id}
+                className={`rounded-xl border p-4 transition-colors ${
+                  insight.tone === 'urgent'
+                    ? 'border-[var(--danger)]/25 bg-[var(--danger-tint)]/60'
+                    : insight.tone === 'opportunity'
+                      ? 'border-green-200 bg-green-50/60'
+                      : 'border-ink-200 bg-white'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 mb-2">
+                  <Badge
+                    variant={
+                      insight.tone === 'urgent'
+                        ? 'danger'
+                        : insight.tone === 'opportunity'
+                          ? 'accent'
+                          : 'info'
+                    }
+                    size="sm"
+                  >
+                    {insight.tone === 'urgent'
+                      ? 'Urgente'
+                      : insight.tone === 'opportunity'
+                        ? 'Oportunidade'
+                        : 'Info'}
+                  </Badge>
+                </div>
+                <h3 className="text-sm font-semibold text-ink-950">
+                  {insight.title}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-ink-500">
+                  {insight.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── KPIs ─────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        {kpis.map(
+          ({ label, value, rawValue, sub, icon, iconTone, status, trendPct }) => (
+            <MetricCard
+              key={label}
+              label={label}
+              value={value}
+              rawValue={rawValue}
+              sub={sub}
+              icon={icon}
+              iconTone={iconTone}
+              status={status}
+              animate
+              trend={
+                trendPct == null
+                  ? undefined
+                  : {
+                      value: trendPct,
+                      label: `${trendPct > 0 ? '+' : ''}${trendPct.toFixed(1)}% vs periodo anterior`,
+                    }
+              }
+            />
+          ),
+        )}
       </div>
 
-      {/* Top Products */}
+      {/* ── Alerts ───────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        {[
+          {
+            label: 'Estoque Baixo',
+            count: alerts.low_stock ?? stats?.low_stock_products ?? 0,
+            icon: AlertTriangle,
+          },
+          {
+            label: 'Pedidos Pendentes >24h',
+            count: alerts.pending_orders ?? 0,
+            icon: Bell,
+          },
+          {
+            label: 'Reviews Pendentes',
+            count: alerts.pending_reviews ?? 0,
+            icon: Bell,
+          },
+        ].map(({ label, count, icon: IconComp }) => (
+          <div
+            key={label}
+            className={`card-admin p-4 flex items-center gap-3 border-l-4 ${
+              count > 0 ? 'border-l-[var(--danger)]' : 'border-l-accent'
+            }`}
+          >
+            <div
+              className={`p-2 rounded-xl ${
+                count > 0 ? 'bg-[var(--danger-tint)]' : 'bg-green-50'
+              }`}
+            >
+              <IconComp
+                className={`h-5 w-5 ${
+                  count > 0 ? 'text-[var(--danger)]' : 'text-green-700'
+                }`}
+              />
+            </div>
+            <div>
+              <p className="eyebrow">{label}</p>
+              <p
+                className={`text-lg font-bold ${
+                  count > 0 ? 'text-[var(--danger)]' : 'text-green-700'
+                }`}
+              >
+                {count}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ── Charts Grid ──────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        {/* Revenue Chart */}
+        <div className="card-admin p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="flex items-center gap-2 font-display text-base font-bold text-ink-950">
+              <TrendingUp className="h-4 w-4 text-green-700" /> Receita ({period === '1' ? 'hoje' : `${period} dias`})
+            </h3>
+            <div className="flex items-center gap-2">
+              {/* Compare toggle */}
+              <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                <span className="text-[10px] text-ink-400">Comparar</span>
+                <button
+                  onClick={() => setCompareMode((v) => !v)}
+                  className={`relative w-8 h-4 rounded-full transition-colors ${
+                    compareMode ? 'bg-accent' : 'bg-ink-300'
+                  }`}
+                  aria-label="Comparar com periodo anterior"
+                >
+                  <span
+                    className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform ${
+                      compareMode ? 'left-4.5' : 'left-0.5'
+                    }`}
+                    style={{
+                      transform: compareMode
+                        ? 'translateX(16px)'
+                        : 'translateX(0)',
+                    }}
+                  />
+                </button>
+              </label>
+              <button
+                onClick={() =>
+                  exportCSV(
+                    chartData.map((d) => ({
+                      Data: d.fullDate,
+                      Receita: d.revenue,
+                      ...(d.prevRevenue != null
+                        ? { 'Periodo Anterior': d.prevRevenue }
+                        : {}),
+                    })),
+                    `receita-${period}d.csv`,
+                  )
+                }
+                className="p-1.5 text-ink-500 hover:text-green-700 transition-colors"
+                title="Exportar CSV"
+              >
+                <Download className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+          {revenueByDay.length === 0 ? (
+            <p className="py-8 text-center text-sm text-ink-500">Sem dados</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              {compareMode ? (
+                <ComposedChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
+                  <XAxis dataKey="date" tick={chartAxisTick} />
+                  <YAxis tick={chartAxisTick} />
+                  <Tooltip
+                    content={
+                      <RevenueTooltip compareData={prevRevenueByDay} />
+                    }
+                  />
+                  <Bar
+                    dataKey="revenue"
+                    fill={CHART_COLORS.primary}
+                    radius={[4, 4, 0, 0]}
+                    name="Receita"
+                  />
+                  {prevRevenueByDay.length > 0 && (
+                    <Line
+                      type="monotone"
+                      dataKey="prevRevenue"
+                      stroke={CHART_COLORS.danger}
+                      strokeDasharray="5 5"
+                      strokeWidth={2}
+                      dot={false}
+                      name="Periodo anterior"
+                    />
+                  )}
+                </ComposedChart>
+              ) : (
+                <BarChart data={chartData}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke={CHART_COLORS.grid}
+                  />
+                  <XAxis dataKey="date" tick={chartAxisTick} />
+                  <YAxis tick={chartAxisTick} />
+                  <Tooltip
+                    content={
+                      <RevenueTooltip compareData={prevRevenueByDay} />
+                    }
+                  />
+                  <ReferenceLine
+                    y={
+                      chartData.reduce((s, d) => s + d.revenue, 0) /
+                      Math.max(chartData.length, 1)
+                    }
+                    stroke={CHART_COLORS.danger}
+                    strokeDasharray="4 4"
+                    strokeWidth={1}
+                  />
+                  <Bar
+                    dataKey="revenue"
+                    fill={CHART_COLORS.primary}
+                    radius={[4, 4, 0, 0]}
+                    name="Receita"
+                  />
+                </BarChart>
+              )}
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        {/* Sales Funnel (SVG) */}
+        <FunnelChart data={funnel} />
+      </div>
+
+      {/* ── Top Products ─────────────────────────────────────── */}
       <div className="card-admin p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold flex items-center gap-2">
-            <Package className="h-4 w-4 text-gold" /> Top Produtos ({period} dias)
+          <h3 className="flex items-center gap-2 font-display text-base font-bold text-ink-950">
+            <Package className="h-4 w-4 text-green-700" /> Top Produtos ({period === '1' ? 'hoje' : `${period} dias`})
           </h3>
           <button
-            onClick={() => exportCSV(topProducts, `top-produtos-${period}d.csv`)}
-            className="p-1.5 text-[#A0A0A0] hover:text-gold transition-colors"
+            onClick={() =>
+              exportCSV(
+                topProducts.map((p) => ({
+                  Produto: p.name,
+                  Receita: p.revenue,
+                  Unidades: p.quantity,
+                })),
+                `top-produtos-${period}d.csv`,
+              )
+            }
+            className="p-1.5 text-ink-500 hover:text-green-700 transition-colors"
             title="Exportar CSV"
           >
             <Download className="h-4 w-4" />
           </button>
         </div>
         {topProducts.length === 0 ? (
-          <p className="text-[#A0A0A0] text-sm text-center py-8">Sem vendas no período</p>
+          <p className="py-8 text-center text-sm text-ink-500">
+            Sem vendas no periodo
+          </p>
         ) : (
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={topProducts} layout="vertical" margin={{ left: 80 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#2E2E2E" />
-              <XAxis type="number" tick={{ fill: '#A0A0A0', fontSize: 11 }} />
-              <YAxis dataKey="name" type="category" tick={{ fill: '#A0A0A0', fontSize: 11 }} width={140} />
-              <Tooltip
-                contentStyle={{ background: '#1A1A1A', border: '1px solid #2E2E2E', borderRadius: '8px', color: '#F5F5F5' }}
-                formatter={(value: number, key: string) => key === 'revenue' ? [formatCurrency(value), 'Receita'] : [value, 'Unidades']}
+          <ResponsiveContainer width="100%" height={320}>
+            <BarChart
+              data={topProducts}
+              layout="vertical"
+              margin={{ left: 100, right: 20 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
+              <XAxis type="number" tick={chartAxisTick} />
+              <YAxis
+                dataKey="name"
+                type="category"
+                tick={(props: { x: number; y: number; payload: { value: string }; index: number }) => {
+                  const product = topProducts[props.index];
+                  return (
+                    <g transform={`translate(${props.x - 90},${props.y - 8})`}>
+                      {/* Thumbnail placeholder or image */}
+                      {product?.image_url ? (
+                        <image
+                          href={product.image_url}
+                          width={16}
+                          height={16}
+                          rx={4}
+                          style={{ clipPath: 'inset(0 round 4px)' }}
+                        />
+                      ) : (
+                        <rect
+                          width={16}
+                          height={16}
+                          rx={4}
+                          fill="var(--ink-200)"
+                        />
+                      )}
+                      <text
+                        x={22}
+                        y={12}
+                        fontSize={11}
+                        fill="var(--ink-600)"
+                        fontFamily="var(--font-sans)"
+                      >
+                        {props.payload.value}
+                      </text>
+                      {/* Sparkline */}
+                      {product?.sparkline && product.sparkline.length > 0 && (
+                        <g transform={`translate(${props.x + 80}, 0)`}>
+                          <foreignObject width={70} height={16}>
+                            <Sparkline
+                              data={product.sparkline}
+                              width={70}
+                              height={16}
+                              color="var(--green-600)"
+                              strokeWidth={1.2}
+                            />
+                          </foreignObject>
+                        </g>
+                      )}
+                    </g>
+                  );
+                }}
+                width={100}
               />
-              <Bar dataKey="revenue" fill="#C9A84C" radius={[0, 4, 4, 0]} />
+              <Tooltip
+                contentStyle={chartTooltipStyle}
+                formatter={(value: number, key: string) =>
+                  key === 'revenue'
+                    ? [formatCurrency(value), 'Receita']
+                    : [value, 'Unidades']
+                }
+              />
+              <Bar
+                dataKey="revenue"
+                fill={CHART_COLORS.primary}
+                radius={[0, 4, 4, 0]}
+              />
+              <Bar
+                dataKey="quantity"
+                fill={CHART_COLORS.secondary}
+                radius={[0, 4, 4, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         )}
       </div>
 
-      {/* Advanced Widgets */}
+      {/* ── Advanced Widgets ─────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <OrderTimeDistribution data={ordersByHour} />
         <ConversionRateWidget
-          visitCount={conversionData.visits || stats?.total_orders * 12 || 0}
-          orderCount={conversionData.orders || stats?.total_orders || 0}
-          paidCount={conversionData.paid || stats?.paid_orders || 0}
+          visitCount={
+            (conversionData as { visits: number }).visits ||
+            (stats?.total_orders ?? 0) * 12 ||
+            0
+          }
+          orderCount={
+            (conversionData as { orders: number }).orders ||
+            stats?.total_orders ||
+            0
+          }
+          paidCount={
+            (conversionData as { paid: number }).paid ||
+            stats?.paid_orders ||
+            0
+          }
         />
       </div>
 
-      {/* Report Button */}
+      {/* ── Revenue by Category ──────────────────────────────── */}
+      <div className="mb-8">
+        <RevenueByCategory data={categoryRevenue} />
+      </div>
+
+      {/* ── Report Button ────────────────────────────────────── */}
       <div className="flex justify-end mb-6">
         <button
           onClick={() => setShowReport(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-gold text-[#0A0A0A] rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
-          aria-label="Gerar relatório gerencial"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-accent text-ink-950 rounded-xl text-sm font-semibold hover:shadow-md transition-all"
+          aria-label="Gerar relatorio gerencial"
         >
-          <FileText className="h-4 w-4" /> Gerar Relatório
+          <FileText className="h-4 w-4" /> Gerar Relatorio
         </button>
       </div>
 
-      {/* Report Modal */}
+      {/* ── Report Modal ─────────────────────────────────────── */}
       {showReport && stats && (
         <ReportModal
           data={{
-            period: period === 'custom' ? `${customStart} - ${customEnd}` : `Últimos ${period} dias`,
+            period:
+              period === 'custom'
+                ? `${customStart} - ${customEnd}`
+                : period === '1'
+                  ? 'Hoje'
+                  : `Ultimos ${period} dias`,
             kpis: {
               gross_revenue: stats.gross_revenue || 0,
               total_orders: stats.total_orders || 0,
@@ -498,70 +1183,83 @@ function DashboardContent() {
         />
       )}
 
-      {/* Recent Orders */}
+      {/* ── Recent Orders ────────────────────────────────────── */}
       <div className="card-admin p-6">
-        <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-          <ArrowUpRight className="h-4 w-4 text-gold" /> Pedidos Recentes
+        <h3 className="mb-4 flex items-center gap-2 font-display text-base font-bold text-ink-950">
+          <ArrowUpRight className="h-4 w-4 text-green-700" /> Pedidos Recentes
         </h3>
         {recentOrders.length === 0 ? (
-          <p className="text-[#A0A0A0] text-sm text-center py-8">Nenhum pedido</p>
+          <p className="py-8 text-center text-sm text-ink-500">Nenhum pedido</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border text-left">
-                  <th className="px-4 py-2 text-xs text-[#A0A0A0]">Pedido</th>
-                  <th className="px-4 py-2 text-xs text-[#A0A0A0]">Cliente</th>
-                  <th className="px-4 py-2 text-xs text-[#A0A0A0]">Status</th>
-                  <th className="px-4 py-2 text-xs text-[#A0A0A0]">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentOrders.map((o: any) => (
-                  <tr key={o.id} className="border-b border-border/50 hover:bg-surface/50 text-sm">
-                    <td className="px-4 py-3 font-mono">
-                      <a href={`/pedidos?id=${o.id}`} className="text-gold hover:underline">
-                        {o.order_number}
-                      </a>
-                    </td>
-                    <td className="px-4 py-3">{o.customer_name}</td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${
-                        o.status === 'delivered' ? 'bg-green-500/10 text-green-400' :
-                        o.status === 'canceled' ? 'bg-red-500/10 text-red-400' :
-                        'bg-blue-500/10 text-blue-400'
-                      }`}>{o.status}</span>
-                    </td>
-                    <td className="px-4 py-3 font-semibold">{formatCurrency(o.total)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            rows={recentOrders}
+            getRowKey={(order) => order.id}
+            columns={
+              [
+                {
+                  key: 'order',
+                  header: 'Pedido',
+                  className: 'font-mono',
+                  render: (order) => (
+                    <Link
+                      href={`/pedidos/${order.id}`}
+                      className="text-green-700 hover:underline font-medium"
+                    >
+                      {order.order_number}
+                    </Link>
+                  ),
+                },
+                {
+                  key: 'customer',
+                  header: 'Cliente',
+                  render: (order) => order.customer_name || '—',
+                },
+                {
+                  key: 'status',
+                  header: 'Status',
+                  render: (order) => (
+                    <StatusBadge
+                      status={order.status}
+                      variant={
+                        order.status === 'delivered'
+                          ? 'success'
+                          : order.status === 'canceled'
+                            ? 'danger'
+                            : order.status === 'pending_payment'
+                              ? 'warning'
+                              : 'neutral'
+                      }
+                    />
+                  ),
+                },
+                {
+                  key: 'date',
+                  header: 'Data',
+                  render: (order) => formatFullDate(order.created_at),
+                  align: 'right',
+                  className: 'text-ink-500',
+                },
+                {
+                  key: 'total',
+                  header: 'Total',
+                  align: 'right',
+                  className: 'font-mono font-semibold',
+                  render: (order) => formatCurrency(order.total),
+                },
+              ] satisfies DataTableColumn<typeof recentOrders[number]>[]
+            }
+          />
         )}
       </div>
     </div>
   );
 }
 
+// ── Page Export ───────────────────────────────────────────────
+
 export default function AdminDashboard() {
   return (
-    <Suspense
-      fallback={
-        <div>
-          <div className="skeleton h-8 w-48 mb-2" />
-          <div className="skeleton h-4 w-64 mb-8" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="card-admin p-5">
-                <div className="skeleton h-4 w-24 mb-3" />
-                <div className="skeleton h-8 w-32" />
-              </div>
-            ))}
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<DashboardSkeleton />}>
       <DashboardContent />
     </Suspense>
   );

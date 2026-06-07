@@ -1,6 +1,6 @@
 'use client';
 
-import type { Product } from '@thuram/types';
+import type { Product } from '@fastshopping/types';
 
 interface JsonLdProductProps {
   product: Product;

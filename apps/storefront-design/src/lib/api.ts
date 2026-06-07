@@ -1,4 +1,4 @@
-import { PaymentMethod, type ListResponse, type Product } from '@thuram/types';
+import { PaymentMethod, type ListResponse, type Product } from '@fastshopping/types';
 import { getCategories, getProductBySlug, listProducts } from '@/mocks/catalog';
 import {
   addCartItem,

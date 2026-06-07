@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,10 +12,14 @@ from sqlalchemy.orm import selectinload
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
+from apps.api.src.core.error_messages import error_response
+from apps.api.src.core.idempotency import check_idempotency, store_idempotency
 from apps.api.src.domain.commerce_events import emit_commerce_event
 from apps.api.src.domain.inventory.service import get_stock_for_variants
+from apps.api.src.infrastructure.cache.admin_cache import admin_cache
 from apps.api.src.infrastructure.cache.catalog import catalog_cache
 from apps.api.src.infrastructure.db.models import (
+    AuditLog,
     InventoryLevel,
     Order,
     Product,
@@ -245,8 +250,15 @@ async def create_product(
     body: ProductCreate,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
 ) -> dict[str, Any]:
     from apps.api.src.domain.entitlements import check_product_limit
+
+    # Idempotency check — short-circuit if already processed
+    if idempotency_key:
+        cached = await check_idempotency(db, idempotency_key)
+        if cached is not None:
+            return cached
 
     await check_product_limit(db, store)
     slug = body.slug or body.name.lower().replace(" ", "-")
@@ -257,7 +269,7 @@ async def create_product(
         await db.execute(select(Product).where(Product.slug == slug, Product.store_id == store.id))
     ).scalar_one_or_none()
     if existing_slug:
-        raise HTTPException(status_code=409, detail=f"Product with slug '{slug}' already exists")
+        raise error_response("conflict.slug_exists", 409)
 
     product = Product(
         id=product_id,
@@ -321,10 +333,35 @@ async def create_product(
         aggregate_id=product_id,
         payload={"slug": slug, "status": product.status},
     )
+
+    # Audit log
+    import json
+    db.add(
+        AuditLog(
+            store_id=store.id,
+            user_id=None,
+            action="product.created",
+            entity_type="product",
+            entity_id=str(product_id),
+            changes=json.dumps({"name": product.name, "slug": slug, "status": product.status}),
+            created_at=datetime.now(UTC),
+        )
+    )
+
+    from apps.api.src.domain.entitlements import increment_usage
+    await increment_usage(db, store.tenant_id, "max_products")
+
     await db.commit()
     await catalog_cache.invalidate(store.slug)
 
-    return {"data": {"id": str(product_id), "slug": slug}}
+    result = {"data": {"id": str(product_id), "slug": slug}}
+
+    # Store response for idempotency (24h TTL)
+    if idempotency_key:
+        await store_idempotency(db, idempotency_key, result)
+        await db.commit()
+
+    return result
 
 
 @router.get("/{product_id}", dependencies=[Depends(require_permission("manage_products"))])
@@ -345,7 +382,7 @@ async def get_product(
     )
     product = result.unique().scalar_one_or_none()
     if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise error_response("not_found.product", 404)
 
     return {
         "data": {
@@ -426,7 +463,7 @@ async def update_product(
     )
     product = result.scalar_one_or_none()
     if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise error_response("not_found.product", 404)
 
     update_data = body.model_dump(exclude_unset=True)
     images_data = update_data.pop("images", None)
@@ -515,8 +552,25 @@ async def update_product(
                 )
                 db.add(new_var)
 
+    # Audit log
+    db.add(
+        AuditLog(
+            store_id=store.id,
+            user_id=None,
+            action="product.updated",
+            entity_type="product",
+            entity_id=str(product.id),
+            details={"changes": list(update_data.keys())},
+            created_at=datetime.now(UTC),
+        )
+    )
+
     await db.commit()
     await catalog_cache.invalidate(store.slug)
+
+    # Invalidate dashboard cache (product status change may affect KPIs)
+    await admin_cache.invalidate_dashboard(str(store.id))
+
     return {"data": {"id": str(product.id), "updated": True}}
 
 
@@ -575,11 +629,28 @@ async def delete_product(
     )
     product = result.scalar_one_or_none()
     if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise error_response("not_found.product", 404)
 
     await db.delete(product)
+
+    # Audit log
+    db.add(
+        AuditLog(
+            store_id=store.id,
+            user_id=None,
+            action="product.deleted",
+            entity_type="product",
+            entity_id=product_id,
+            details={"name": product.name, "slug": product.slug},
+            created_at=datetime.now(UTC),
+        )
+    )
+
     await db.commit()
     await catalog_cache.invalidate(store.slug)
+
+    # Invalidate dashboard cache
+    await admin_cache.invalidate_dashboard(str(store.id))
 
     return {"data": {"id": product_id, "deleted": True}}
 
@@ -603,7 +674,7 @@ async def duplicate_product(
     )
     source = result.scalar_one_or_none()
     if not source:
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise error_response("not_found.product", 404)
 
     new_id = uuid4()
     base_slug = f"{source.slug}-copia"
@@ -756,7 +827,7 @@ async def add_variant(
     )
     product = result.scalar_one_or_none()
     if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise error_response("not_found.product", 404)
 
     variant_id = uuid4()
     variant = ProductVariant(

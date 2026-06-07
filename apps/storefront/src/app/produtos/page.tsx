@@ -4,13 +4,13 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Package, SlidersHorizontal, LayoutGrid, List, X } from 'lucide-react';
-import { useDebounce } from '@thuram/ui';
+import { useDebounce } from '@fastshopping/ui';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { ProductCard } from '@/components/products/ProductCard';
 import { formatPrice } from '@/lib/format';
-import type { ListResponse, Product, Category, Brand } from '@thuram/types';
+import type { ListResponse, Product, Category, Brand } from '@fastshopping/types';
 
 const SORT_OPTIONS = [
   { value: '', label: 'Relevância' },

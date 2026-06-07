@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { User, LogOut, Package, ShoppingBag } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth-store';
 import { api } from '@/lib/api';
-import type { Order } from '@thuram/types';
+import type { Order } from '@fastshopping/types';
 
 export default function MinhaContaPage() {
   const router = useRouter();

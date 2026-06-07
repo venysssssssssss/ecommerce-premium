@@ -32,7 +32,7 @@ export const useAuthStore = create<AuthState>()(
       login: async (email, password) => {
         const res = await api.post<{ access_token: string; token_type: string; user: User }>(
           '/auth/login',
-          { email, password }
+          { email, password, scope: 'storefront' }
         );
         set({
           token: res.access_token,

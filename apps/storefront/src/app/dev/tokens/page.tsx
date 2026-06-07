@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter } from 'next/navigation';
 import { notFound } from 'next/navigation';
-import { PRESETS, themeToCSS, type ThemePreset } from '@thuram/ui';
+import { PRESETS, themeToCSS, type ThemePreset } from '@fastshopping/ui';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { SectionHeader } from '@/components/ui/SectionHeader';

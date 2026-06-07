@@ -6,7 +6,7 @@ import {
   type CheckoutCompleteResponse,
   type Order,
   type Review,
-} from '@thuram/types';
+} from '@fastshopping/types';
 import {
   buildCheckoutResponse,
   getInitialReviews,

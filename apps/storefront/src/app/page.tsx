@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ProductCard } from '@/components/products/ProductCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { resolveStoreConfig } from '@/lib/theme';
-import type { ListResponse, Category, Product } from '@thuram/types';
+import type { ListResponse, Category, Product } from '@fastshopping/types';
 
 export const revalidate = 3600;
 

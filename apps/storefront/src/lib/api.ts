@@ -69,6 +69,7 @@ async function apiRequest<T>(endpoint: string, options: RequestOptions = {}): Pr
     ...fetchOptions,
     headers: {
       'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
       'X-Store-Slug': STORE_SLUG,
       'X-Correlation-ID': createCorrelationId(),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),

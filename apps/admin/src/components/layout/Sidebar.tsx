@@ -9,6 +9,8 @@ import { NotificationBell } from './NotificationBell';
 import { StoreSwitcher } from './StoreSwitcher';
 import { useAuth } from '@/lib/auth';
 import { getNavItemsForRole } from '@/lib/nav';
+import { FastShoppingBrand } from '@fastshopping/ui';
+import { Logo } from '@/components/brand/Logo';
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -17,16 +19,12 @@ export function Sidebar() {
 
   return (
     <aside
-      className="hidden md:flex w-64 bg-[#121212] border-r border-[#2E2E2E] flex-col shrink-0"
+      className="hidden md:flex w-[248px] bg-white border-r border-ink-200 flex-col shrink-0"
       role="navigation"
       aria-label="Menu principal"
     >
-      <div className="h-0.5 bg-gradient-to-r from-[#A8892E] via-[#C9A84C] to-[#D4B96A]" />
-      <div className="h-16 flex items-center justify-between px-6 border-b border-[#2E2E2E]">
-        <span className="text-lg font-bold">
-          <span className="text-gold">THURAM</span>
-          <span className="text-[#F5F5F5]"> Admin</span>
-        </span>
+      <div className="h-16 flex items-center justify-between px-5 border-b border-ink-200">
+        <Logo size="md" />
         <div className="flex items-center gap-2">
           <NotificationBell />
           <TenantBadge />
@@ -37,32 +35,39 @@ export function Sidebar() {
 
       <button
         onClick={() => window.dispatchEvent(new CustomEvent('toggle-command-palette'))}
-        className="mx-4 mt-3 flex items-center gap-2 px-3 py-2 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-xs text-[#707070] hover:text-[#A0A0A0] hover:border-[#3E3E3E] transition-all"
+        className="mx-4 mt-3 flex items-center gap-2 px-3 py-2 rounded-pill bg-ink-50 border border-ink-200 text-xs text-ink-400 hover:text-ink-700 hover:border-ink-300 transition-all"
         aria-label="Abrir busca rápida (Ctrl+K)"
       >
         <Command className="h-3.5 w-3.5" />
         <span className="flex-1 text-left">Busca rápida…</span>
-        <kbd className="bg-[#242424] px-1.5 py-0.5 rounded text-[10px] font-mono border border-[#2E2E2E]">⌘K</kbd>
+        <kbd className="bg-white px-1.5 py-0.5 rounded text-[10px] font-mono border border-ink-200 text-ink-500">
+          ⌘K
+        </kbd>
       </button>
 
-      <nav className="flex-1 py-3 overflow-y-auto" aria-label="Navegação admin">
+      <nav className="flex-1 px-3 py-3 overflow-y-auto" aria-label="Navegação admin">
         {visibleItems.map(({ label, href, icon: Icon, shortcut }) => {
           const isActive = pathname === href || (href !== '/' && pathname.startsWith(href));
           return (
             <Link
               key={href}
               href={href}
-              className={`flex items-center gap-3 px-6 py-3 text-sm transition-all duration-200 group ${
+              className={`flex items-center gap-3 px-3 py-2.5 my-0.5 rounded-md text-[14.5px] font-medium transition-all duration-150 group ${
                 isActive
-                  ? 'bg-[#C9A84C]/10 text-gold border-r-2 border-gold'
-                  : 'text-[#A0A0A0] hover:text-[#F5F5F5] hover:bg-[#242424] border-r-2 border-transparent'
+                  ? 'bg-white shadow-sm text-ink-950'
+                  : 'text-ink-500 hover:text-ink-950 hover:bg-ink-50'
               }`}
               aria-current={isActive ? 'page' : undefined}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
+              <Icon
+                className="h-[18px] w-[18px]"
+                strokeWidth={1.6}
+                aria-hidden="true"
+                style={isActive ? { color: 'var(--accent)' } : undefined}
+              />
               <span className="flex-1">{label}</span>
               {shortcut && (
-                <kbd className="hidden group-hover:inline text-[10px] bg-[#242424] px-1 py-0.5 rounded font-mono text-[#707070] border border-[#2E2E2E]">
+                <kbd className="hidden group-hover:inline text-[10px] bg-ink-100 px-1 py-0.5 rounded font-mono text-ink-400 border border-ink-200">
                   {shortcut}
                 </kbd>
               )}
@@ -73,24 +78,24 @@ export function Sidebar() {
 
       <UsageBar />
 
-      <div className="p-4 border-t border-[#2E2E2E] space-y-2">
+      <div className="p-4 border-t border-ink-200 space-y-2">
         <button
           onClick={logout}
-          className="flex items-center gap-2 text-sm text-[#A0A0A0] hover:text-red-400 transition-colors"
+          className="flex items-center gap-2 text-sm text-ink-500 hover:text-[#C0392B] transition-colors"
           aria-label="Sair do painel"
         >
-          <LogOut className="h-4 w-4" aria-hidden="true" />
+          <LogOut className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
           Sair
         </button>
         <div className="flex items-center justify-between">
-          <div className="text-xs text-[#A0A0A0]">Thuram Cell v1.0.0</div>
+          <div className="text-xs text-ink-400">{FastShoppingBrand.name} v1.0.0</div>
           <button
             onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}
-            className="text-[10px] text-[#707070] hover:text-[#A0A0A0] transition-colors"
+            className="text-[10px] text-ink-400 hover:text-ink-700 transition-colors"
             aria-label="Ver atalhos de teclado"
             title="Atalhos de teclado (?)"
           >
-            ⌨️ Atalhos
+            ⌨ Atalhos
           </button>
         </div>
       </div>

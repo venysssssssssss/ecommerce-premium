@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from '@thuram/ui';
+import { cn } from '@fastshopping/ui';
 import { type ButtonHTMLAttributes, forwardRef } from 'react';
 
 const variants = {

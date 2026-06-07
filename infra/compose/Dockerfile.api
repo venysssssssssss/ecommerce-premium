@@ -1,32 +1,49 @@
+FROM python:3.12-slim AS deps
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir --root-user-action=ignore --prefix=/install \
+    fastapi[standard] uvicorn[standard] \
+    sqlalchemy[asyncio] asyncpg alembic pydantic pydantic-settings \
+    "redis[hiredis]>=5.1,<6" "arq>=0.26,<1.0" structlog boto3 minio httpx \
+    opentelemetry-api opentelemetry-sdk opentelemetry-instrumentation-fastapi \
+    opentelemetry-exporter-otlp prometheus-client "python-jose[cryptography]" \
+    "sentry-sdk[fastapi]" "passlib[bcrypt]" "bcrypt" python-multipart meilisearch pyyaml
+
 FROM python:3.12-slim
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential libpq-dev curl \
-    && rm -rf /var/lib/apt/lists/*
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
 
-# Install Python deps from pyproject.toml
-COPY apps/api/pyproject.toml /app/apps/api/
-RUN pip install --no-cache-dir \
-    fastapi[standard] uvicorn[standard] \
-    sqlalchemy[asyncio] asyncpg alembic pydantic pydantic-settings \
-    "redis[hiredis]" arq structlog boto3 minio httpx \
-    opentelemetry-api opentelemetry-sdk opentelemetry-instrumentation-fastapi \
-    opentelemetry-exporter-otlp prometheus-client "python-jose[cryptography]" \
-    "bcrypt" python-multipart meilisearch pyyaml asyncpg
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --shell /usr/sbin/nologin appuser
+
+COPY --from=deps /install /usr/local
 
 # Copy entire source tree (monorepo imports use apps.api.src.*)
-COPY apps/api/src /app/apps/api/src
-COPY apps/api/alembic /app/apps/api/alembic
-COPY apps/api/alembic.ini /app/apps/api/alembic.ini
-COPY apps/worker/src /app/apps/worker/src
+COPY --chown=appuser:appuser apps/api/src /app/apps/api/src
+COPY --chown=appuser:appuser apps/api/alembic /app/apps/api/alembic
+COPY --chown=appuser:appuser apps/api/alembic.ini /app/apps/api/alembic.ini
+COPY --chown=appuser:appuser apps/worker/src /app/apps/worker/src
 
-ENV PYTHONPATH=/app
-COPY infra/compose/entrypoint.sh /app/entrypoint.sh
-COPY infra/compose/entrypoint.dev.sh /app/infra/compose/entrypoint.dev.sh
-COPY infra/compose/entrypoint.prod.sh /app/infra/compose/entrypoint.prod.sh
+COPY --chown=appuser:appuser infra/compose/entrypoint.sh /app/entrypoint.sh
+COPY --chown=appuser:appuser infra/compose/entrypoint.dev.sh /app/infra/compose/entrypoint.dev.sh
+COPY --chown=appuser:appuser infra/compose/entrypoint.prod.sh /app/infra/compose/entrypoint.prod.sh
 RUN chmod +x /app/entrypoint.sh /app/infra/compose/entrypoint.dev.sh /app/infra/compose/entrypoint.prod.sh
+
+USER appuser
 
 EXPOSE 8000
 

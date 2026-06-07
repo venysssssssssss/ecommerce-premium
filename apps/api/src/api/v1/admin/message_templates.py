@@ -40,42 +40,43 @@ DEFAULT_TEMPLATES: tuple[DefaultTemplate, ...] = (
     DefaultTemplate(
         "product_recommendation",
         "Produto recomendado",
-        "Olá {{customer_name}}! Separei uma sugestão da {{store_name}}: {{product_name}}.",
+        "{{customer_name}}, boa opção para sua próxima compra na {{store_name}}: "
+        "{{product_name}}. Veja aqui: {{payment_link}}",
     ),
     DefaultTemplate(
         "abandoned_cart",
         "Carrinho abandonado",
-        "Oi {{customer_name}}, seu carrinho na {{store_name}} ficou te esperando. "
-        "Finalize aqui: {{payment_link}}",
+        "{{customer_name}}, seu carrinho na {{store_name}} ainda está reservado. "
+        "Finalize em poucos cliques: {{payment_link}}",
     ),
     DefaultTemplate(
         "pix_pending",
         "Pedido aguardando Pix",
-        "Olá {{customer_name}}! Seu pedido {{order_number}} está aguardando Pix. "
-        "Pix copia e cola: {{pix_code}}. Link: {{payment_link}}",
+        "{{customer_name}}, o pedido {{order_number}} aguarda pagamento Pix. "
+        "Use o código {{pix_code}} ou pague pelo link: {{payment_link}}",
     ),
     DefaultTemplate(
         "order_paid",
         "Pedido pago",
-        "Pagamento confirmado, {{customer_name}}! "
-        "Pedido {{order_number}} já está em preparo na {{store_name}}.",
+        "Pagamento confirmado, {{customer_name}}. "
+        "O pedido {{order_number}} entrou em preparo na {{store_name}}.",
     ),
     DefaultTemplate(
         "ready_for_pickup",
         "Pronto para retirada",
-        "{{customer_name}}, seu pedido {{order_number}} "
-        "está pronto para retirada na {{store_name}}.",
+        "{{customer_name}}, o pedido {{order_number}} está pronto para retirada na {{store_name}}.",
     ),
     DefaultTemplate(
         "flash_promo",
         "Promoção relâmpago",
-        "Oferta relâmpago na {{store_name}}: {{product_name}}. Garanta aqui: {{payment_link}}",
+        "Oferta por tempo limitado na {{store_name}}: {{product_name}}. "
+        "Compre aqui: {{payment_link}}",
     ),
     DefaultTemplate(
         "post_sale_review",
         "Pós-venda/review",
-        "{{customer_name}}, tudo certo com o pedido {{order_number}}? "
-        "Sua avaliação ajuda muito a {{store_name}}.",
+        "{{customer_name}}, como foi o pedido {{order_number}}? "
+        "Avalie sua compra e ajude a {{store_name}} a vender melhor.",
     ),
 )
 DEFAULT_BY_KEY = {template.key: template for template in DEFAULT_TEMPLATES}
@@ -224,3 +225,127 @@ async def restore_message_template(
         await db.delete(template)
         await db.commit()
     return {"data": _template_payload(default, None)}
+
+
+FASTSHOPPING_EMAIL_LAYOUT = """<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notificação FastShopping</title>
+    <style>
+        body {
+            font-family: 'Hanken Grotesk', Arial, system-ui, sans-serif;
+            background-color: #F8F8FA;
+            color: #0A0A0B;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: #FFFFFF;
+            border: 1px solid #E5E5EA;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(10, 10, 11, 0.06);
+        }
+        .header {
+            background: #FFFFFF;
+            padding: 30px 24px;
+            border-bottom: 1px solid #E5E5EA;
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #0A0A0B;
+        }
+        .mark {
+            width: 34px;
+            height: 34px;
+            display: inline-block;
+        }
+        .wordmark {
+            font-family: 'Bricolage Grotesque', Arial, system-ui, sans-serif;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            color: #0A0A0B;
+        }
+        .wordmark strong { color: #00875C; }
+        .content {
+            padding: 36px 30px;
+            line-height: 1.62;
+            color: #161619;
+            font-size: 16px;
+        }
+        .content a, .content .cta {
+            color: #00875C;
+            font-weight: 700;
+        }
+        .footer {
+            padding: 20px 30px;
+            background-color: #F8F8FA;
+            border-top: 1px solid #E5E5EA;
+            text-align: center;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 11px;
+            color: #6E6E78;
+        }
+        .footer a {
+            color: #00875C;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <span class="brand">
+                <svg class="mark" viewBox="0 0 48 48" role="img" aria-label="FastShopping">
+                    <rect x="6" y="26" width="10" height="16" rx="5" transform="skewX(-13)" fill="#0A0A0B" />
+                    <rect x="19" y="17" width="10" height="25" rx="5" transform="skewX(-13)" fill="#0A0A0B" />
+                    <rect x="32" y="8" width="10" height="34" rx="5" transform="skewX(-13)" fill="#00E599" />
+                </svg>
+                <span class="wordmark">Fast<strong>Shopping</strong></span>
+            </span>
+        </div>
+        <div class="content">
+            {{CONTENT}}
+        </div>
+        <div class="footer">
+            <p>Você recebeu este e-mail da loja <strong>{{STORE_NAME}}</strong>.</p>
+            <p>FastShopping &copy; 2026 &middot; Direto ao ponto.</p>
+        </div>
+    </div>
+</body>
+</html>
+"""
+
+
+def render_email_html(content: str, store_name: str) -> str:
+    """Render a text/markdown body inside the branded HTML email layout."""
+    paragraphs = content.replace("\n\n", "</p><p>").replace("\n", "<br>")
+    html_content = f"<p>{paragraphs}</p>"
+    return FASTSHOPPING_EMAIL_LAYOUT.replace("{{CONTENT}}", html_content).replace("{{STORE_NAME}}", store_name)
+
+
+@router.post("/message-templates/{key}/preview-email")
+async def preview_email_template(
+    key: str,
+    body: TemplateRender,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, str]:
+    """Render the email template content inside the HTML brand layout and return it."""
+    default = _default_or_404(key)
+    custom_by_key = await _custom_templates(db, store)
+    payload = _template_payload(default, custom_by_key.get(key))
+    rendered_text = _render(payload["body"], body.variables, store)
+
+    html = render_email_html(rendered_text, store.name)
+    return {"html": html}
+

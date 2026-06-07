@@ -4,11 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Package } from 'lucide-react';
-import { cn } from '@thuram/ui';
+import { cn } from '@fastshopping/ui';
 import { formatPrice } from '@/lib/format';
 import { Chip } from '@/components/ui/Chip';
 import { WishlistButton } from '@/components/products/WishlistButton';
-import type { Product } from '@thuram/types';
+import type { Product } from '@fastshopping/types';
 
 interface ProductCardProps {
   product: Pick<Product, 'id' | 'name' | 'slug' | 'min_price' | 'min_promotional_price' | 'flash_pix' | 'total_stock' | 'images' | 'brand' | 'category' | 'variants'>;

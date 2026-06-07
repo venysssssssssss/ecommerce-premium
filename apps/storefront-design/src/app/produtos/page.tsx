@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Smartphone } from 'lucide-react';
-import { useDebounce } from '@thuram/ui';
+import { useDebounce } from '@fastshopping/ui';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { ProductCard } from '@/components/products/ProductCard';
-import type { ListResponse, Product, Category } from '@thuram/types';
+import type { ListResponse, Product, Category } from '@fastshopping/types';
 
 const SORT_OPTIONS = [
   { value: '', label: 'Relevância' },

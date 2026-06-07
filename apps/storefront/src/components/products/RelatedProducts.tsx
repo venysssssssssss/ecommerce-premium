@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '@/lib/api';
 import { ProductCard } from '@/components/products/ProductCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import type { ListResponse, Product } from '@thuram/types';
+import type { ListResponse, Product } from '@fastshopping/types';
 
 interface RelatedProductsProps {
   /** Category slug to pull related items from. */

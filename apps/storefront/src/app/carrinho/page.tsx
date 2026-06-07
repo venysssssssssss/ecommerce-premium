@@ -9,10 +9,10 @@ import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
 import { formatPrice } from '@/lib/format';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@thuram/ui';
+import { EmptyState } from '@fastshopping/ui';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { useStoreConfig } from '@/components/layout/Providers';
-import type { ApiResponse, Cart, SharedCart } from '@thuram/types';
+import type { ApiResponse, Cart, SharedCart } from '@fastshopping/types';
 
 export default function CartPage() {
   const router = useRouter();

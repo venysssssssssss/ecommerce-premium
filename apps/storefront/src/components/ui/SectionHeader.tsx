@@ -1,4 +1,4 @@
-import { cn } from '@thuram/ui';
+import { cn } from '@fastshopping/ui';
 
 interface SectionHeaderProps {
   eyebrow?: string;

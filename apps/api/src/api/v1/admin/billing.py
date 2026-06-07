@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.api.src.api.v1.dependencies.auth import require_permission, require_store
 from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
+from apps.api.src.core.error_messages import error_response
+from apps.api.src.domain.plans import ensure_default_plans, ensure_trial_subscription
+from apps.api.src.infrastructure.cache.admin_cache import admin_cache
 from apps.api.src.infrastructure.db.models import Plan, Store, Tenant
 
 router = APIRouter(dependencies=[Depends(require_permission("manage_settings"))])
@@ -32,8 +35,15 @@ def _stripe():
 
 @router.get("/billing/plans")
 async def list_plans(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    # Try Redis cache first (3600s TTL — plans rarely change)
+    cached = await admin_cache.get_plans()
+    if cached is not None:
+        return cached
+
+    await ensure_default_plans(db)
+    await db.commit()
     rows = (await db.execute(select(Plan).where(Plan.is_active.is_(True)))).scalars().all()
-    return {
+    result = {
         "data": [
             {
                 "id": str(p.id),
@@ -46,6 +56,10 @@ async def list_plans(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
             for p in rows
         ]
     }
+
+    # Cache for 3600s
+    await admin_cache.set_plans(result)
+    return result
 
 
 class CheckoutBody(BaseModel):
@@ -60,22 +74,22 @@ async def create_checkout(
 ) -> dict[str, Any]:
     stripe = _stripe()
     if not stripe:
-        raise HTTPException(status_code=503, detail="Stripe not configured")
+        raise error_response("payment.stripe_not_configured", 503)
 
     plan = (
         await db.execute(select(Plan).where(Plan.slug == body.plan_slug, Plan.is_active.is_(True)))
     ).scalar_one_or_none()
     if not plan:
-        raise HTTPException(status_code=404, detail="Plan not found")
+        raise error_response("not_found.plan", 404)
 
     price_map = {
         "starter": settings.stripe_price_starter,
-        "pro": settings.stripe_price_pro,
-        "premium": settings.stripe_price_premium,
+        "growth": settings.stripe_price_pro,
+        "scale": settings.stripe_price_premium,
     }
     price_id = price_map.get(body.plan_slug, "")
     if not price_id:
-        raise HTTPException(status_code=400, detail="Stripe price not configured for plan")
+        raise error_response("payment.price_not_configured", 400)
 
     tenant = (await db.execute(select(Tenant).where(Tenant.id == store.tenant_id))).scalar_one()
 
@@ -92,11 +106,27 @@ async def create_checkout(
         customer=tenant.stripe_customer_id,
         mode="subscription",
         line_items=[{"price": price_id, "quantity": 1}],
-        success_url=f"{settings.admin_app_url}/configuracoes?tab=plano&success=1",
-        cancel_url=f"{settings.admin_app_url}/configuracoes?tab=plano&canceled=1",
+        success_url=f"{settings.admin_app_url}/assinatura?success=1",
+        cancel_url=f"{settings.admin_app_url}/assinatura?canceled=1",
         metadata={"tenant_id": str(tenant.id), "plan_slug": body.plan_slug},
     )
     return {"data": {"checkout_url": session.url}}
+
+
+@router.post("/billing/start-trial")
+async def start_trial(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    sub = await ensure_trial_subscription(db, store.tenant_id)
+    await db.commit()
+    await db.refresh(sub)
+    return {
+        "data": {
+            "status": sub.status,
+            "trial_ends_at": sub.ends_at.isoformat() if sub.ends_at else None,
+        }
+    }
 
 
 @router.get("/billing/portal")
@@ -106,15 +136,15 @@ async def billing_portal(
 ) -> dict[str, Any]:
     stripe = _stripe()
     if not stripe:
-        raise HTTPException(status_code=503, detail="Stripe not configured")
+        raise error_response("payment.stripe_not_configured", 503)
 
     tenant = (await db.execute(select(Tenant).where(Tenant.id == store.tenant_id))).scalar_one()
     if not tenant.stripe_customer_id:
-        raise HTTPException(status_code=400, detail="No Stripe customer for tenant")
+        raise error_response("payment.stripe_no_customer", 400)
 
     session = stripe.billing_portal.Session.create(
         customer=tenant.stripe_customer_id,
-        return_url=f"{settings.admin_app_url}/configuracoes?tab=plano",
+        return_url=f"{settings.admin_app_url}/assinatura",
     )
     return {"data": {"portal_url": session.url}}
 

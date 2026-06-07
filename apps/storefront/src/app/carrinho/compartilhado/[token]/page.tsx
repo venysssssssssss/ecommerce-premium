@@ -9,7 +9,7 @@ import { formatPrice } from '@/lib/format';
 import { useCartStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import type { ApiResponse, SharedCart } from '@thuram/types';
+import type { ApiResponse, SharedCart } from '@fastshopping/types';
 
 export default function SharedCartPage({ params }: { params: { token: string } }) {
   const { setCart } = useCartStore();

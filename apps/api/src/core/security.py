@@ -78,6 +78,46 @@ def generate_idempotency_key() -> str:
     return f"idem_{uuid4().hex}"
 
 
+def create_magic_token(email: str, ttl_seconds: int) -> str:
+    """Signed, single-use magic-link token (consumed via auth_store jti)."""
+    now = datetime.now(UTC)
+    claims = {
+        "sub": email.lower().strip(),
+        "iat": now,
+        "exp": now + timedelta(seconds=max(1, ttl_seconds)),
+        "jti": uuid4().hex,
+        "type": "magic",
+    }
+    return str(jwt.encode(claims, settings.api_secret_key, algorithm=ALGORITHM))
+
+
+def verify_magic_token(token: str) -> dict[str, Any]:
+    claims = dict(jwt.decode(token, settings.api_secret_key, algorithms=[ALGORITHM]))
+    if claims.get("type") != "magic":
+        raise ValueError("Invalid token type: expected magic")
+    return claims
+
+
+def create_email_verification_token(email: str) -> str:
+    now = datetime.now(UTC)
+    claims = {
+        "sub": email.lower().strip(),
+        "iat": now,
+        "exp": now + timedelta(hours=24),
+        "jti": uuid4().hex,
+        "type": "email_verify",
+    }
+    return str(jwt.encode(claims, settings.api_secret_key, algorithm=ALGORITHM))
+
+
+def verify_email_verification_token(token: str) -> str:
+    claims = dict(jwt.decode(token, settings.api_secret_key, algorithms=[ALGORITHM]))
+    if claims.get("type") != "email_verify":
+        raise ValueError("Invalid token type: expected email_verify")
+    return str(claims.get("sub", ""))
+
+
+
 # ============================================================
 # RBAC — 7 admin roles (Sprint 9)
 # ============================================================
@@ -247,11 +287,18 @@ class RateLimiterRedis:
     def __init__(self) -> None:
         self._redis: object | None = None
         self._memory: dict[str, list[float]] = defaultdict(list)
-        self._limits: dict[str, int] = {
-            "/admin": 200,
-            "/cart": 60,
-            "/checkout": 20,
-            "/public": 300,
+        self._limits: dict[str, tuple[int, float]] = {
+            "/api/v1/auth/login": (5, 60.0),
+            "/api/v1/auth/refresh": (10, 60.0),
+            "/api/v1/auth/forgot-password": (3, 300.0),
+            "/api/v1/auth/register-admin": (3, 3600.0),
+            "/api/v1/auth/resend-verification": (1, 60.0),
+            "/api/v1/auth/register": (3, 60.0),
+            "/admin/products/export": (2, 60.0),
+            "/admin": (200, 60.0),
+            "/cart": (60, 60.0),
+            "/checkout": (20, 60.0),
+            "/public": (300, 60.0),
         }
 
     async def _get_client(self) -> Any:  # type: ignore[misc]
@@ -319,15 +366,40 @@ async def rate_limit_middleware(request: Request):
     path = request.url.path
 
     max_requests = 300
+    window_seconds = 60.0
+    matched_prefix = ""
     for prefix, limit in rate_limiter._limits.items():
         if path.startswith(prefix):
-            max_requests = limit
+            max_requests, window_seconds = limit
+            matched_prefix = prefix
             break
 
-    if not await rate_limiter.is_allowed(f"rl:{client_ip}:{path}", max_requests=max_requests):
+    if not await rate_limiter.is_allowed(
+        f"rl:{client_ip}:{path}", max_requests=max_requests, window_seconds=window_seconds
+    ):
+        # Map prefix to user-friendly PT-BR message
+        if "register-admin" in matched_prefix:
+            msg = "Muitas tentativas de cadastro de loja. Aguarde 1 hora."
+        elif "resend-verification" in matched_prefix:
+            msg = "Muitas tentativas de reenvio de e-mail. Aguarde 1 minuto."
+        elif "login" in matched_prefix:
+            msg = "Muitas tentativas de login. Aguarde 1 minuto."
+        elif "register" in matched_prefix:
+            msg = "Muitas tentativas de cadastro. Aguarde 1 minuto."
+        elif "forgot-password" in matched_prefix:
+            msg = "Muitas solicitações de recuperação. Aguarde 5 minutos."
+        elif "export" in matched_prefix:
+            msg = "Muitas exportações. Aguarde 1 minuto."
+        else:
+            msg = "Muitas requisições. Aguarde alguns instantes e tente novamente."
+
         return JSONResponse(
             status_code=429,
-            content={"detail": "Too many requests. Please try again later."},
+            content={
+                "error": "rate_limited",
+                "message": msg,
+                "details": {"retry_after": int(window_seconds)},
+            },
         )
     return None
 
@@ -380,6 +452,17 @@ ANONYMIZE_FIELDS = {
     "customer_name",
     "customer_email",
     "customer_phone",
+    "recipient_name",
+    "recipient_phone",
+    "street",
+    "number",
+    "complement",
+    "neighborhood",
+    "city",
+    "state",
+    "zip_code",
+    "user_name",
+    "user_email",
 }
 
 
@@ -423,6 +506,7 @@ def anonymize_personal_data(data: dict[str, Any]) -> dict[str, Any]:
 
 def _get_fernet() -> Any:
     import base64
+
     from cryptography.fernet import Fernet
     key = hashlib.sha256(settings.api_secret_key.encode()).digest()
     return Fernet(base64.urlsafe_b64encode(key))

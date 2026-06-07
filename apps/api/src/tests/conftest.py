@@ -20,6 +20,7 @@ try:
 except socket.gaierror:
     db_host = "localhost"
 
+os.environ["ENVIRONMENT"] = "test"
 os.environ["DATABASE_URL"] = (
     f"postgresql+asyncpg://thuram:thuram_secret_2026@{db_host}:5432/thuram_cell"
 )
@@ -38,7 +39,11 @@ async def async_client() -> AsyncGenerator[AsyncClient, None]:
     from apps.api.src.main import app
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+        headers={"X-Requested-With": "XMLHttpRequest"},
+    ) as client:
         yield client
 
 
@@ -88,7 +93,7 @@ async def async_client_with_store(
     async with AsyncClient(
         transport=transport,
         base_url="http://test",
-        headers={"X-Store-Slug": test_store},
+        headers={"X-Store-Slug": test_store, "X-Requested-With": "XMLHttpRequest"},
     ) as client:
         yield client
 

@@ -9,8 +9,9 @@ from apps.api.src.core.config import settings
 engine = create_async_engine(
     settings.database_url,
     echo=settings.debug,
-    pool_size=20,
-    max_overflow=10,
+    pool_size=settings.db_pool_size,
+    max_overflow=settings.db_max_overflow,
+    pool_recycle=settings.db_pool_recycle,
     pool_pre_ping=True,
 )
 
@@ -27,3 +28,8 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             yield session
         finally:
             await session.close()
+
+
+async def dispose_engine() -> None:
+    """Dispose the connection pool (call on graceful shutdown)."""
+    await engine.dispose()

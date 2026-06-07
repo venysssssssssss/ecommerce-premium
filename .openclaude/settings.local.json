@@ -174,7 +174,25 @@
       "Bash(rtk find:*)",
       "Bash(rtk wc:*)",
       "Bash(sort -t/ -k4,5)",
-      "Bash(find apps/storefront/src -name \"page.tsx\" -exec sh -c 'echo \"\"\"\"$\\(wc -l < \"\"\"\"$1\"\"\"\"\\) $1\"\"\"\"' _ {})"
+      "Bash(find apps/storefront/src -name \"page.tsx\" -exec sh -c 'echo \"\"\"\"$\\(wc -l < \"\"\"\"$1\"\"\"\"\\) $1\"\"\"\"' _ {})",
+      "Bash(while ps:*)",
+      "Bash(do sleep:*)",
+      "Bash(done)",
+      "Bash(dgc --help)",
+      "Bash(chmod +x /home/vanys/.dual-graph/dgo)",
+      "Bash(ln -sf /home/vanys/.dual-graph/dgo /home/vanys/.local/bin/dgo)",
+      "Bash(kill 5892 37596 37625 37652 37653)",
+      "Bash(pkill -f mcp-graph-server)",
+      "Bash(pkill -f graph-builder)",
+      "Bash(pkill -f dual_graph_launch)",
+      "Bash(pkill -9 -f \"dual_graph_launch\\\\|mcp-graph-server\\\\|graph-builder\")",
+      "Bash(kill -9 5892)",
+      "Bash(echo $PATH)",
+      "Bash(python -m ruff check .)",
+      "Bash(python -m pytest apps/api/tests/ -x -q --tb=short)",
+      "Bash(source apps/api/.venv/bin/activate)",
+      "Bash(python -m ruff check apps/api/src/)",
+      "Bash(python -m ruff check apps/api/src/ --fix)"
     ]
   }
 }

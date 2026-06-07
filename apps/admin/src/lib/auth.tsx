@@ -18,6 +18,7 @@ interface User {
   role: string;
   is_admin: boolean;
   is_active: boolean;
+  email_verified_at?: string | null;
   stores?: StoreInfo[];
 }
 
@@ -45,12 +46,20 @@ async function authFetch(path: string, init?: RequestInit) {
     ...init,
     headers: {
       'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
       ...(init?.headers as Record<string, string>),
     },
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: 'Erro na requisição' }));
-    throw new Error(err.detail || err.message || 'Erro na requisição');
+    const err = await res.json().catch(() => ({}));
+    // API errors may serialize `detail` as a string OR a structured object
+    // `{ error, message, details }`. Unwrap to a human message either way.
+    const detail = (err as { detail?: unknown }).detail;
+    const msg =
+      (typeof detail === 'string' ? detail : (detail as { message?: string })?.message) ||
+      (err as { message?: string }).message ||
+      'Erro na requisição';
+    throw new Error(msg);
   }
   return res.json();
 }
@@ -115,6 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           role: data.role,
           is_admin: data.is_admin,
           is_active: data.is_active,
+          email_verified_at: data.email_verified_at,
           stores,
         };
         setToken(storedToken);
@@ -191,6 +201,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           headers: {
             Authorization: `Bearer ${access}`,
             'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
           },
           body: JSON.stringify(refresh ? { refresh_token: refresh } : {}),
         });

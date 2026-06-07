@@ -18,13 +18,14 @@ import {
   Plug,
   Palette,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { Permission } from '@/lib/rbac';
 import { can } from '@/lib/rbac';
 
 export interface NavItem {
   label: string;
   href: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: LucideIcon;
   permission: Permission;
   shortcut?: string;
 }

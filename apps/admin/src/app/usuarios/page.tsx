@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, UserPlus, Trash2, Shield, Mail, Calendar, Loader2 } from 'lucide-react';
-import { useDebounce, Skeleton, EmptyState, ErrorState, StatusBadge } from '@thuram/ui';
+import { Search, UserPlus, Trash2, Shield, Mail, Calendar, Loader2, Circle } from 'lucide-react';
+import { useDebounce, Skeleton, EmptyState, ErrorState } from '@fastshopping/ui';
 import { api } from '@/lib/api';
+import { Badge } from '@/components/ui/Badge';
+import { Tooltip } from '@/components/ui/Tooltip';
 
 interface TenantMember {
   id: string;
@@ -14,18 +16,40 @@ interface TenantMember {
   role: string;
   is_active: boolean;
   joined_at: string;
+  last_login_at?: string;
+  is_online?: boolean;
   store_ids?: string[];
 }
 
-const ROLE_MAP: Record<string, { label: string; variant: 'gold' | 'info' | 'neutral' | 'success' | 'warning' | 'danger'; description: string }> = {
-  owner: { label: 'Owner', variant: 'gold', description: 'Acesso total à plataforma, incluindo billing e exclusão de loja' },
-  admin: { label: 'Admin', variant: 'danger', description: 'Gerencia tudo exceto billing. Pode convidar e remover usuários' },
-  manager: { label: 'Manager', variant: 'info', description: 'Gerencia produtos, pedidos, estoque, promoções e clientes' },
-  editor: { label: 'Editor', variant: 'success', description: 'Cria e edita produtos, categorias e conteúdo. Não acessa pedidos' },
-  support: { label: 'Suporte', variant: 'warning', description: 'Visualiza pedidos e clientes. Pode responder reviews e atualizar status' },
-  viewer: { label: 'Viewer', variant: 'neutral', description: 'Acesso somente leitura ao painel. Não pode modificar nada' },
-  customer: { label: 'Cliente', variant: 'neutral', description: 'Acesso à área do cliente (storefront). Sem acesso ao admin' },
+const ROLE_CONFIG: Record<string, { label: string; variant: 'accent' | 'neutral' | 'info' | 'warning' | 'danger' | undefined; description: string; color: string }> = {
+  owner: { label: 'Owner', variant: 'accent', description: 'Acesso total a plataforma, incluindo billing e exclusao de loja', color: 'var(--accent)' },
+  admin: { label: 'Admin', variant: 'danger', description: 'Gerencia tudo exceto billing. Pode convidar e remover usuarios', color: 'var(--danger)' },
+  manager: { label: 'Manager', variant: 'info', description: 'Gerencia produtos, pedidos, estoque, promocoes e clientes', color: '#3B82F6' },
+  editor: { label: 'Editor', variant: 'accent', description: 'Cria e edita produtos, categorias e conteudo. Nao acessa pedidos', color: 'var(--green-700)' },
+  support: { label: 'Suporte', variant: 'warning', description: 'Visualiza pedidos e clientes. Pode responder reviews', color: 'var(--warning)' },
+  viewer: { label: 'Viewer', variant: 'neutral', description: 'Acesso somente leitura ao painel', color: 'var(--ink-500)' },
+  customer: { label: 'Cliente', variant: 'neutral', description: 'Acesso a area do cliente. Sem acesso ao admin', color: 'var(--ink-400)' },
 };
+
+/** Deterministic avatar background from email hash */
+function avatarBg(email: string): string {
+  let hash = 0;
+  for (let i = 0; i < email.length; i++) {
+    hash = email.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const hue = Math.abs(hash % 360);
+  return `hsl(${hue}, 55%, 92%)`;
+}
+function avatarFg(email: string): string {
+  let hash = 0;
+  for (let i = 0; i < email.length; i++) {
+    hash = email.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const hue = Math.abs(hash % 360);
+  return `hsl(${hue}, 60%, 40%)`;
+}
+
+const RECENT_EMAILS = ['admin@fastshopping.com', 'gerente@fastshopping.com', 'suporte@fastshopping.com'];
 
 export default function UsuariosPage() {
   const queryClient = useQueryClient();
@@ -35,6 +59,7 @@ export default function UsuariosPage() {
   const [inviteRole, setInviteRole] = useState('viewer');
   const [removeId, setRemoveId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [emailSuggestions, setEmailSuggestions] = useState<string[]>([]);
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -62,7 +87,7 @@ export default function UsuariosPage() {
 
   const roleMutation = useMutation({
     mutationFn: ({ id, role }: { id: string; role: string }) => api.patch(`/admin/users/${id}`, { role }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['users'] }); showToast('success', 'Função atualizada!'); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['users'] }); showToast('success', 'Funcao atualizada!'); },
     onError: (err: Error) => showToast('error', err.message),
   });
 
@@ -70,7 +95,7 @@ export default function UsuariosPage() {
     mutationFn: (id: string) => api.delete(`/admin/users/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      showToast('success', 'Usuário removido da loja');
+      showToast('success', 'Usuario removido da loja');
       setRemoveId(null);
     },
     onError: (err: Error) => showToast('error', err.message),
@@ -82,27 +107,37 @@ export default function UsuariosPage() {
     inviteMutation.mutate({ email: inviteEmail, role: inviteRole });
   }
 
+  function handleEmailInput(email: string) {
+    setInviteEmail(email);
+    if (email.length > 2) {
+      const suggestions = RECENT_EMAILS.filter(e => e.toLowerCase().includes(email.toLowerCase()));
+      setEmailSuggestions(suggestions);
+    } else {
+      setEmailSuggestions([]);
+    }
+  }
+
+  const selectedRoleInfo = ROLE_CONFIG[inviteRole] || ROLE_CONFIG.viewer;
+
   if (isError) {
-    return <ErrorState title="Erro ao carregar" message="Não foi possível carregar a lista de usuários." onRetry={() => refetch()} />;
+    return <ErrorState title="Erro ao carregar" message="Nao foi possivel carregar a lista de usuarios." onRetry={() => refetch()} />;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Usuários</h1>
-          <p className="text-premium-muted text-sm mt-1">Gerencie os membros da loja</p>
+          <h1 className="text-2xl font-bold">Usuarios</h1>
+          <p className="text-ink-500 text-sm mt-1">Gerencie os membros da loja</p>
         </div>
-        <button
-          onClick={() => setShowInvite(true)}
-          className="inline-flex items-center gap-2 bg-gold text-surface-black px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-gold transition-all"
-        >
-          <UserPlus className="h-4 w-4" /> Convidar Usuário
+        <button onClick={() => setShowInvite(true)}
+          className="inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-md transition-all">
+          <UserPlus className="h-4 w-4" /> Convidar Usuario
         </button>
       </div>
 
       {toast && (
-        <div className={`p-3 rounded-md text-sm flex items-center gap-2 ${
+        <div className={`p-3 rounded-md text-sm flex items-center gap-2 animate-fadeIn ${
           toast.type === 'success' ? 'bg-green-50 border border-green-200 text-green-700' : 'bg-red-50 border border-red-200 text-red-700'
         }`}>
           {toast.message}
@@ -110,30 +145,20 @@ export default function UsuariosPage() {
         </div>
       )}
 
-      {/* Search */}
       <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707070]" />
-        <input
-          type="text" value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por nome ou email..."
-          className="input-admin w-full pl-10"
-        />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
+        <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar por nome ou email..." className="input-admin w-full pl-10" />
       </div>
 
-      {/* Table */}
       {isLoading && <Skeleton className="h-64" />}
 
       {!isLoading && !isError && members.length === 0 && (
         <EmptyState
           icon={<Shield className="h-12 w-12" />}
           title="Nenhum membro"
-          description="Convide usuários para acessar o painel admin."
-          action={
-            <button onClick={() => setShowInvite(true)} className="btn-admin inline-flex items-center gap-2">
-              <UserPlus className="h-4 w-4" /> Convidar
-            </button>
-          }
+          description="Convide usuarios para acessar o painel admin."
+          action={<button onClick={() => setShowInvite(true)} className="btn-admin inline-flex items-center gap-2"><UserPlus className="h-4 w-4" /> Convidar</button>}
         />
       )}
 
@@ -141,69 +166,81 @@ export default function UsuariosPage() {
         <div className="card-admin overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#1A1A1A] border-b border-[#2E2E2E]">
+              <thead className="bg-white border-b border-ink-200">
                 <tr>
-                  <th className="text-left px-4 py-3 font-medium text-[#A0A0A0]">Usuário</th>
-                  <th className="text-left px-4 py-3 font-medium text-[#A0A0A0]">Função</th>
-                  <th className="text-left px-4 py-3 font-medium text-[#A0A0A0]">Status</th>
-                  <th className="text-left px-4 py-3 font-medium text-[#A0A0A0]">Entrada</th>
-                  <th className="text-right px-4 py-3 font-medium text-[#A0A0A0]">Ações</th>
+                  <th className="text-left px-4 py-3 font-medium text-ink-500">Usuario</th>
+                  <th className="text-left px-4 py-3 font-medium text-ink-500">Funcao</th>
+                  <th className="text-left px-4 py-3 font-medium text-ink-500">Status</th>
+                  <th className="text-left px-4 py-3 font-medium text-ink-500">Ultimo acesso</th>
+                  <th className="text-right px-4 py-3 font-medium text-ink-500">Acoes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2E2E2E]">
+              <tbody className="divide-y divide-ink-200">
                 {members.map((m) => {
-                  const roleInfo = ROLE_MAP[m.role] || { label: m.role, variant: 'neutral' as const };
+                  const roleInfo = ROLE_CONFIG[m.role] || { label: m.role, variant: 'neutral' as const, color: 'var(--ink-500)' };
+                  const initials = m.name ? m.name.charAt(0).toUpperCase() : m.email.charAt(0).toUpperCase();
                   return (
-                    <tr key={m.id} className="hover:bg-[#1A1A1A] transition">
+                    <tr key={m.id} className="hover:bg-white transition">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center text-gold font-semibold text-sm">
-                            {m.name ? m.name.charAt(0).toUpperCase() : m.email.charAt(0).toUpperCase()}
+                          <div className="relative">
+                            <div
+                              className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm"
+                              style={{ backgroundColor: avatarBg(m.email), color: avatarFg(m.email) }}
+                            >
+                              {initials}
+                            </div>
+                            {(m.is_online || m.role === 'owner') && (
+                              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-500 border-2 border-white" />
+                            )}
                           </div>
                           <div>
-                            <div className="font-medium">{m.name || '—'}</div>
-                            <div className="text-xs text-[#707070] flex items-center gap-1">
+                            <div className="font-medium">{m.name || '--'}</div>
+                            <div className="text-xs text-ink-400 flex items-center gap-1">
                               <Mail className="h-3 w-3" /> {m.email}
                             </div>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
+                        <Tooltip content={roleInfo.description}>
+                          <div className="flex items-center gap-2">
+                            <Badge variant={roleInfo.variant}>{roleInfo.label}</Badge>
+                          </div>
+                        </Tooltip>
+                      </td>
+                      <td className="px-4 py-3">
+                        {m.role !== 'owner' && (
                           <select
                             value={m.role}
                             onChange={(e) => roleMutation.mutate({ id: m.id, role: e.target.value })}
                             disabled={roleMutation.isPending}
-                            className="input-admin text-xs py-1 px-2"
+                            className="input-admin text-xs py-1 px-2 w-28"
                           >
-                            {Object.entries(ROLE_MAP).map(([key, info]) => (
+                            {Object.entries(ROLE_CONFIG).filter(([k]) => k !== 'customer').map(([key, info]) => (
                               <option key={key} value={key}>{info.label}</option>
                             ))}
                           </select>
-                          {ROLE_MAP[m.role]?.description && (
-                            <span className="text-[10px] text-[#707070] max-w-[180px] hidden lg:inline" title={ROLE_MAP[m.role].description}>
-                              {ROLE_MAP[m.role].description.slice(0, 40)}...
-                            </span>
-                          )}
-                        </div>
+                        )}
                       </td>
                       <td className="px-4 py-3">
-                        <StatusBadge variant={m.is_active ? 'success' : 'danger'}>
-                          {m.is_active ? 'Ativo' : 'Inativo'}
-                        </StatusBadge>
-                      </td>
-                      <td className="px-4 py-3 text-[#A0A0A0]">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
-                          {new Date(m.joined_at).toLocaleDateString('pt-BR')}
-                        </span>
+                        {m.last_login_at ? (
+                          <span className="text-xs text-ink-500">
+                            {new Date(m.last_login_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: '2-digit' })}
+                            {' '}
+                            {new Date(m.last_login_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-ink-400">
+                            <Calendar className="h-3 w-3 inline mr-1" />
+                            {new Date(m.joined_at).toLocaleDateString('pt-BR')}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => setRemoveId(m.id)}
-                          className="p-1.5 rounded-lg text-[#707070] hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                          title="Remover"
-                        >
+                        <button onClick={() => setRemoveId(m.id)}
+                          className="p-1.5 rounded-lg text-ink-400 hover:text-[var(--danger)] hover:bg-[var(--danger-tint)] transition-colors"
+                          title="Remover">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </td>
@@ -218,32 +255,53 @@ export default function UsuariosPage() {
 
       {/* Invite Modal */}
       {showInvite && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md">
-            <h3 className="text-lg font-bold mb-4">Convidar Usuário</h3>
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50">
+          <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
+            <h3 className="text-lg font-bold mb-4">Convidar Usuario</h3>
             <form onSubmit={handleInvite} className="space-y-4">
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Email</label>
-                <input
-                  type="email"
-                  className="input-admin w-full"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  placeholder="usuario@email.com"
-                  required
-                  autoFocus
-                />
+                <label className="block text-sm text-ink-500 mb-1">Email</label>
+                <div className="relative">
+                  <input
+                    type="email"
+                    className="input-admin w-full"
+                    value={inviteEmail}
+                    onChange={(e) => handleEmailInput(e.target.value)}
+                    placeholder="usuario@email.com"
+                    required
+                    autoFocus
+                    list="email-suggestions"
+                  />
+                  {emailSuggestions.length > 0 && (
+                    <div className="absolute z-10 mt-1 w-full bg-white border border-ink-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                      {emailSuggestions.map(e => (
+                        <button
+                          key={e}
+                          type="button"
+                          onClick={() => { setInviteEmail(e); setEmailSuggestions([]); }}
+                          className="w-full text-left px-3 py-2 text-sm hover:bg-ink-50"
+                        >
+                          <Mail className="h-3.5 w-3.5 inline mr-2 text-ink-400" /> {e}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
               <div>
-                <label className="block text-sm text-premium-muted mb-1">Função</label>
+                <label className="block text-sm text-ink-500 mb-1">Funcao</label>
                 <select className="input-admin w-full" value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
-                  {Object.entries(ROLE_MAP).filter(([k]) => k !== 'customer').map(([key, info]) => (
-                    <option key={key} value={key}>{info.label} — {info.description.slice(0, 50)}</option>
+                  {Object.entries(ROLE_CONFIG).filter(([k]) => k !== 'customer' && k !== 'owner').map(([key, info]) => (
+                    <option key={key} value={key}>{info.label}</option>
                   ))}
                 </select>
+                <div className="mt-2 p-2.5 rounded-lg bg-ink-50 border border-ink-200 text-xs text-ink-500">
+                  <p className="font-semibold text-ink-700">{selectedRoleInfo.label}:</p>
+                  <p>{selectedRoleInfo.description}</p>
+                </div>
               </div>
               <div className="flex gap-3 justify-end pt-2">
-                <button type="button" onClick={() => setShowInvite(false)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-white">Cancelar</button>
+                <button type="button" onClick={() => setShowInvite(false)} className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950">Cancelar</button>
                 <button type="submit" disabled={inviteMutation.isPending || !inviteEmail} className="btn-admin px-4 py-2 text-sm disabled:opacity-50 inline-flex items-center gap-2">
                   {inviteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
                   Convidar
@@ -254,15 +312,16 @@ export default function UsuariosPage() {
         </div>
       )}
 
-      {/* Remove Confirmation Modal */}
+      {/* Remove Confirmation */}
       {removeId && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-6 w-full max-w-md">
-            <h3 className="text-lg font-bold mb-1">Remover Usuário</h3>
-            <p className="text-sm text-[#A0A0A0] mb-4">Tem certeza que deseja remover este usuário da loja? Esta ação pode ser desfeita convidando-o novamente.</p>
+        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50">
+          <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
+            <h3 className="text-lg font-bold mb-1">Remover Usuario</h3>
+            <p className="text-sm text-ink-500 mb-4">Tem certeza que deseja remover este usuario da loja?</p>
             <div className="flex gap-3 justify-end">
-              <button onClick={() => setRemoveId(null)} className="px-4 py-2 text-sm text-[#A0A0A0] hover:text-white">Cancelar</button>
-              <button onClick={() => removeMutation.mutate(removeId)} disabled={removeMutation.isPending} className="px-4 py-2 text-sm bg-red-500 text-white rounded-xl font-semibold hover:bg-red-600 disabled:opacity-50 inline-flex items-center gap-2">
+              <button onClick={() => setRemoveId(null)} className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950">Cancelar</button>
+              <button onClick={() => removeMutation.mutate(removeId)} disabled={removeMutation.isPending}
+                className="px-4 py-2 text-sm bg-red-500 text-white rounded-xl font-semibold hover:bg-red-600 disabled:opacity-50 inline-flex items-center gap-2">
                 {removeMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                 Remover
               </button>

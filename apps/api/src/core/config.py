@@ -14,18 +14,22 @@ class Settings(BaseSettings):
     environment: str = "development"  # development | test | staging | production
 
     # Application
-    app_name: str = "Thuram Cell API"
+    app_name: str = "FastShopping API"
     debug: bool = False
     api_secret_key: str = "dev-secret-key-change-in-production-min-32-chars!!"
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001", "http://localhost"]
 
     # Database
     database_url: str = "postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell"
+    db_pool_size: int = 20
+    db_max_overflow: int = 10
+    db_pool_recycle: int = 1800  # recycle connections after 30 min (avoid stale)
 
     # Redis
     redis_url: str = "redis://localhost:6379/0"
     redis_cache_url: str = "redis://localhost:6379/1"
     redis_queue_url: str = "redis://localhost:6379/2"
+    redis_password: str = ""
 
     # MinIO
     minio_endpoint: str = "localhost:9000"
@@ -60,6 +64,11 @@ class Settings(BaseSettings):
     # OpenTelemetry
     otel_exporter_otlp_endpoint: str = "http://localhost:4317"
 
+    # Sentry error tracking (no-op when DSN empty)
+    sentry_dsn: str = ""
+    sentry_traces_sample_rate: float = 0.1
+    sentry_profiles_sample_rate: float = 0.0
+
     # Payments
     payment_provider: str = "fake"  # fake | mercado_pago | stripe
 
@@ -74,6 +83,23 @@ class Settings(BaseSettings):
     stripe_price_pro: str = ""
     stripe_price_premium: str = ""
     admin_app_url: str = "http://localhost:3001/admin"
+    storefront_app_url: str = "http://localhost:3000"
+
+    # ── OAuth social login ──
+    oauth_enabled: bool = False
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/api/v1/auth/oauth/google/callback"
+
+    apple_client_id: str = ""  # Services ID
+    apple_team_id: str = ""
+    apple_key_id: str = ""
+    apple_private_key: str = ""  # PEM contents (ES256)
+    apple_redirect_uri: str = "http://localhost:8000/api/v1/auth/oauth/apple/callback"
+
+    # ── Magic link (passwordless) ──
+    magic_link_enabled: bool = True
+    magic_link_ttl_seconds: int = 900  # 15 min
 
 
 settings = Settings()

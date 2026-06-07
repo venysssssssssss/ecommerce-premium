@@ -1,9 +1,21 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CheckCircle, CreditCard, ExternalLink, FileText, Sparkles } from 'lucide-react';
+import {
+  CheckCircle,
+  Clock,
+  CreditCard,
+  ExternalLink,
+  FileText,
+  Sparkles,
+  Zap,
+  AlertTriangle,
+  Download,
+} from 'lucide-react';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { Badge } from '@/components/ui/Badge';
 
 interface Plan {
   id: string;
@@ -20,6 +32,7 @@ interface TenantInfo {
   plan: string;
   plan_slug: string;
   subscription_status: string;
+  subscription_ends_at?: string | null;
   role: string;
   usage: {
     products: number;
@@ -33,6 +46,7 @@ interface TenantInfo {
     max_users: number;
     max_stores: number;
   };
+  features?: Record<string, unknown>;
 }
 
 interface Invoice {
@@ -44,33 +58,123 @@ interface Invoice {
   pdf_url: string;
 }
 
+const FEATURE_LABELS: Record<string, string> = {
+  data_basic: 'KPIs essenciais',
+  data_cohort: 'Cohort e retencao',
+  abc_curve: 'Curva ABC automatica',
+  export: 'Exportacao avancada',
+  api: 'API comercial',
+  multi_brand: 'Multi-loja / multi-marca',
+  whatsapp: 'WhatsApp e recuperacao',
+  coupons: 'Cupons e promocoes',
+};
+
 function formatBRL(cents: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
     cents / 100,
   );
 }
 
-function statusLabel(status: string): { label: string; tone: string } {
+function formatLimit(value: number): string {
+  return value < 0 ? 'Ilimitado' : new Intl.NumberFormat('pt-BR').format(value);
+}
+
+function daysUntil(iso?: string | null): number | null {
+  if (!iso) return null;
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return null;
+  return Math.max(0, Math.ceil((time - Date.now()) / 86_400_000));
+}
+
+function invoiceStatusLabel(status: string): { label: string; variant: 'accent' | 'warning' | 'danger' | 'neutral' } {
   switch (status) {
-    case 'active':
-      return { label: 'Ativa', tone: 'bg-emerald-500/10 text-emerald-400' };
-    case 'trialing':
-      return { label: 'Trial', tone: 'bg-sky-500/10 text-sky-400' };
-    case 'past_due':
-      return { label: 'Em atraso', tone: 'bg-amber-500/10 text-amber-400' };
-    case 'none':
-      return { label: 'Sem assinatura', tone: 'bg-gray-500/10 text-gray-400' };
-    default:
-      return { label: status, tone: 'bg-gray-500/10 text-gray-400' };
+    case 'paid': return { label: 'Pago', variant: 'accent' };
+    case 'open': return { label: 'Pendente', variant: 'warning' };
+    case 'void': return { label: 'Cancelado', variant: 'neutral' };
+    case 'uncollectible': return { label: 'Falhou', variant: 'danger' };
+    default: return { label: status, variant: 'neutral' };
   }
 }
 
-function usageBar(current: number, max: number): string {
-  if (max <= 0) return 'w-0';
+function usageTone(current: number, max: number): { bar: string; text: string; bg: string } {
+  if (max < 0) return { bar: 'var(--accent)', text: 'var(--accent-text)', bg: 'var(--green-50)' };
+  if (max === 0) return { bar: 'var(--ink-300)', text: 'var(--ink-500)', bg: 'var(--ink-50)' };
   const pct = Math.min(100, Math.round((current / max) * 100));
-  if (pct >= 90) return 'bg-red-500';
-  if (pct >= 70) return 'bg-amber-500';
-  return 'bg-gold';
+  if (pct >= 90) return { bar: 'var(--danger)', text: 'var(--danger)', bg: 'var(--danger-tint)' };
+  if (pct >= 70) return { bar: 'var(--warning)', text: 'var(--warning)', bg: 'var(--warning-tint)' };
+  return { bar: 'var(--accent)', text: 'var(--accent-text)', bg: 'var(--green-50)' };
+}
+
+function featureRows(features: Record<string, unknown>) {
+  const limits = [
+    ['max_products', `${formatLimit(Number(features.max_products ?? 0))} produtos`],
+    ['max_orders_month', `${formatLimit(Number(features.max_orders_month ?? 0))} pedidos/mes`],
+    ['max_stores', `${formatLimit(Number(features.max_stores ?? 0))} loja(s)`],
+    ['max_users', `${formatLimit(Number(features.max_users ?? 0))} usuarios`],
+    ['transaction_fee_pct', `${features.transaction_fee_pct ?? 0}% por transacao`],
+  ];
+
+  const capabilities = Object.entries(FEATURE_LABELS)
+    .filter(([key]) => features[key] === true)
+    .map(([key, label]) => [key, label] as const);
+
+  return [...limits, ...capabilities];
+}
+
+function ptbrStripeError(message: string): string {
+  const translations: Record<string, string> = {
+    'card_declined': 'Cartao recusado. Verifique os dados e tente novamente.',
+    'insufficient_funds': 'Saldo insuficiente no cartao.',
+    'expired_card': 'Cartao vencido. Utilize outro cartao.',
+    'incorrect_cvc': 'Codigo de seguranca (CVC) incorreto.',
+    'processing_error': 'Erro ao processar pagamento. Tente novamente.',
+    'incorrect_number': 'Numero do cartao invalido.',
+    'invalid_expiry_month': 'Mes de validade invalido.',
+    'invalid_expiry_year': 'Ano de validade invalido.',
+    'invalid_cvc': 'Codigo de seguranca (CVC) invalido.',
+    'payment_intent_unexpected_state': 'Estado do pagamento inesperado.',
+    'Stripe not configured': 'Stripe nao configurado. Defina STRIPE_SECRET_KEY no servidor.',
+  };
+  for (const [key, pt] of Object.entries(translations)) {
+    if (message.includes(key)) return pt;
+  }
+  return message;
+}
+
+/** Circular donut gauge component used for usage meters */
+function DonutGauge({ value, max, label, size = 80 }: { value: number; max: number; label: string; size?: number }) {
+  const pct = max < 0 ? 100 : max === 0 ? 0 : Math.min(100, Math.round((value / max) * 100));
+  const tone = usageTone(value, max);
+  const radius = 32;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (pct / 100) * circumference;
+  const displayMax = max < 0 ? '\u221E' : formatLimit(max);
+
+  return (
+    <div className="flex flex-col items-center gap-2" style={{ width: size + 16 }}>
+      <svg width={size} height={size} viewBox="0 0 80 80" className="shrink-0">
+        <circle cx="40" cy="40" r={radius} fill="none" stroke="var(--ink-100)" strokeWidth="8" />
+        <circle
+          cx="40" cy="40" r={radius}
+          fill="none"
+          stroke={tone.bar}
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          transform="rotate(-90 40 40)"
+          style={{ transition: 'stroke-dashoffset 0.6s ease' }}
+        />
+        <text x="40" y="38" textAnchor="middle" className="font-display text-lg font-bold" fill="var(--ink-950)">
+          {value}
+        </text>
+        <text x="40" y="54" textAnchor="middle" className="text-[9px] font-medium" fill="var(--ink-400)">
+          {displayMax}
+        </text>
+      </svg>
+      <p className="text-[10px] text-ink-500 font-medium text-center leading-tight">{label}</p>
+    </div>
+  );
 }
 
 export function BillingTab() {
@@ -101,12 +205,17 @@ export function BillingTab() {
       window.location.href = res.data.checkout_url;
     },
     onError: (err) => {
-      if (err.message.includes('Stripe not configured')) {
-        toast.error('Stripe não configurado. Defina STRIPE_SECRET_KEY no servidor.');
-      } else {
-        toast.error(err.message);
-      }
+      toast.error(ptbrStripeError(err.message));
     },
+  });
+
+  const startTrial = useMutation<{ data: { trial_ends_at: string | null } }, Error, void>({
+    mutationFn: () => api.post('/admin/billing/start-trial', {}),
+    onSuccess: () => {
+      toast.success('Trial Growth ativado.');
+      tenantQuery.refetch();
+    },
+    onError: (err) => toast.error(ptbrStripeError(err.message)),
   });
 
   const portal = useMutation<{ data: { portal_url: string } }, Error, void>({
@@ -115,19 +224,14 @@ export function BillingTab() {
       window.location.href = res.data.portal_url;
     },
     onError: (err) => {
-      if (err.message.includes('Stripe not configured')) {
-        toast.error('Stripe não configurado. Defina STRIPE_SECRET_KEY no servidor.');
-      } else if (err.message.includes('No Stripe customer')) {
-        toast.error('Tenant sem cliente Stripe. Faça upgrade primeiro.');
-      } else {
-        toast.error(err.message);
-      }
+      toast.error(ptbrStripeError(err.message));
     },
   });
 
   const plans = plansQuery.data?.data ?? [];
   const tenant = tenantQuery.data?.data;
   const invoices = invoicesQuery.data?.data ?? [];
+  const trialDays = daysUntil(tenant?.subscription_ends_at);
 
   const stripeUnavailable =
     plansQuery.error?.message.includes('Stripe not configured') ||
@@ -135,171 +239,188 @@ export function BillingTab() {
 
   return (
     <div className="space-y-6">
-      {/* Current plan + usage */}
-      <div className="card-admin p-6">
-        <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
-          <div>
-            <h2 className="text-sm font-semibold flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-gold" /> Plano atual
-            </h2>
-            {tenantQuery.isLoading ? (
-              <div className="h-8 w-48 bg-[#141414] animate-pulse rounded mt-2" />
-            ) : tenant ? (
-              <div className="mt-2 flex items-center gap-3 flex-wrap">
-                <span className="text-2xl font-bold text-gold">{tenant.plan}</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusLabel(tenant.subscription_status).tone}`}
-                >
-                  {statusLabel(tenant.subscription_status).label}
-                </span>
+      {/* Trial banner */}
+      {tenant?.subscription_status === 'trialing' && trialDays !== null && (
+        <div className="rounded-xl border-2 border-accent bg-gradient-to-r from-green-50 to-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-accent text-ink-950">
+              <Zap className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="font-display text-lg font-bold text-green-700">Periodo de Trial</p>
+              <p className="text-sm text-ink-500 mt-0.5">
+                {trialDays} {trialDays === 1 ? 'dia restante' : 'dias restantes'} no plano Growth. Aproveite todos os recursos.
+              </p>
+              <div className="mt-3 h-2 bg-ink-100 rounded-full overflow-hidden w-full max-w-xs">
+                <div
+                  className="h-full bg-accent rounded-full transition-all"
+                  style={{ width: `${Math.max(5, Math.min(100, 100 - (trialDays / 14) * 100))}%` }}
+                />
               </div>
-            ) : (
-              <p className="text-sm text-red-400 mt-2">Erro ao carregar plano</p>
-            )}
+            </div>
           </div>
           <button
-            onClick={() => portal.mutate()}
-            disabled={portal.isPending}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg text-sm font-semibold hover:border-gold disabled:opacity-50"
+            onClick={() => checkout.mutate({ plan_slug: 'scale' })}
+            disabled={checkout.isPending}
+            className="shrink-0 inline-flex items-center gap-2 bg-accent text-ink-950 px-5 py-2.5 rounded-xl text-sm font-bold hover:shadow-md transition-all disabled:opacity-50"
           >
-            <CreditCard className="h-4 w-4" /> Gerenciar pagamento
-            <ExternalLink className="h-3 w-3" />
+            {checkout.isPending ? (
+              <span className="countdown-pulse">Carregando...</span>
+            ) : (
+              <>Fazer upgrade <Sparkles className="h-4 w-4" /></>
+            )}
           </button>
         </div>
+      )}
 
-        {tenant && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              {
-                label: 'Produtos',
-                cur: tenant.usage.products,
-                max: tenant.limits.max_products,
-              },
-              {
-                label: 'Pedidos no mês',
-                cur: tenant.usage.orders_this_month,
-                max: tenant.limits.max_orders_month,
-              },
-              {
-                label: 'Usuários',
-                cur: tenant.usage.users,
-                max: tenant.limits.max_users,
-              },
-              {
-                label: 'Lojas',
-                cur: tenant.usage.stores,
-                max: tenant.limits.max_stores,
-              },
-            ].map((u) => (
-              <div
-                key={u.label}
-                className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg p-3"
-              >
-                <p className="text-[10px] uppercase tracking-wide text-[#A0A0A0]">
-                  {u.label}
-                </p>
-                <p className="text-lg font-bold mt-1">
-                  {u.cur}
-                  <span className="text-xs font-normal text-[#A0A0A0]"> / {u.max}</span>
-                </p>
-                <div className="mt-2 h-1.5 bg-[#0A0A0A] rounded-full overflow-hidden">
-                  <div
-                    className={`h-full ${usageBar(u.cur, u.max)}`}
-                    style={{
-                      width: `${Math.min(100, Math.round((u.cur / Math.max(1, u.max)) * 100))}%`,
-                    }}
-                  />
-                </div>
+      {/* Current plan header */}
+      <div className="card-admin p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
+          <div>
+            <p className="eyebrow">Plano atual</p>
+            {tenantQuery.isLoading ? (
+              <div className="mt-2 h-8 w-48 animate-pulse rounded bg-ink-100" />
+            ) : tenant ? (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <span className="font-display text-2xl font-bold text-green-700">{tenant.plan}</span>
+                <Badge variant={
+                  tenant.subscription_status === 'active' ? 'accent' :
+                  tenant.subscription_status === 'trialing' ? 'info' :
+                  tenant.subscription_status === 'past_due' ? 'warning' :
+                  'neutral'
+                }>
+                  {tenant.subscription_status === 'active' ? 'Ativa' :
+                   tenant.subscription_status === 'trialing' ? 'Trial' :
+                   tenant.subscription_status === 'past_due' ? 'Em atraso' :
+                   tenant.subscription_status === 'none' ? 'Sem assinatura' :
+                   tenant.subscription_status}
+                </Badge>
               </div>
-            ))}
+            ) : (
+              <p className="mt-2 text-sm text-[var(--danger)]">Erro ao carregar plano</p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {tenant?.subscription_status === 'none' && (
+              <button
+                onClick={() => startTrial.mutate()}
+                disabled={startTrial.isPending}
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-ink-950 hover:shadow-md disabled:opacity-50"
+              >
+                <Zap className="h-4 w-4" /> Ativar trial Growth
+              </button>
+            )}
+            <button
+              onClick={() => portal.mutate()}
+              disabled={portal.isPending}
+              className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2 text-sm font-semibold hover:border-accent disabled:opacity-50"
+            >
+              <CreditCard className="h-4 w-4" /> Gerenciar pagamento
+              <ExternalLink className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* Usage donut gauges */}
+        {tenant && (
+          <div className="flex flex-wrap justify-center gap-6 pt-2">
+            <DonutGauge value={tenant.usage.products} max={tenant.limits.max_products} label="Produtos" />
+            <DonutGauge value={tenant.usage.orders_this_month} max={tenant.limits.max_orders_month} label="Pedidos no mes" />
+            <DonutGauge value={tenant.usage.users} max={tenant.limits.max_users} label="Usuarios" />
+            <DonutGauge value={tenant.usage.stores} max={tenant.limits.max_stores} label="Lojas" />
           </div>
         )}
       </div>
 
       {/* Plans */}
       <div className="card-admin p-6">
-        <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-gold" /> Planos disponíveis
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
+          <Sparkles className="h-4 w-4 text-green-700" /> Starter, Growth e Scale
         </h2>
 
         {stripeUnavailable && (
-          <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-xs text-amber-300">
-            Stripe ainda não está configurado neste servidor. Defina
-            <code className="mx-1 font-mono">STRIPE_SECRET_KEY</code> para habilitar checkout
-            e fatura.
+          <div className="mb-4 rounded-lg border border-[var(--warning)]/30 bg-[var(--warning-tint)] p-3 text-xs text-[var(--warning)] flex items-start gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>
+              Stripe ainda nao esta configurado neste servidor. Defina
+              <code className="mx-1 font-mono">STRIPE_SECRET_KEY</code> para habilitar checkout e faturas.
+            </span>
           </div>
         )}
 
         {plansQuery.isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-64 bg-[#141414] animate-pulse rounded-lg" />
+              <div key={i} className="h-72 animate-pulse rounded-lg bg-ink-100" />
             ))}
           </div>
         ) : plansQuery.isError ? (
-          <div className="text-center py-8">
-            <p className="text-sm text-red-400 mb-3">
+          <div className="py-8 text-center">
+            <p className="mb-3 text-sm text-[var(--danger)]">
               {plansQuery.error?.message || 'Erro ao carregar planos'}
             </p>
             <button
               onClick={() => plansQuery.refetch()}
-              className="px-3 py-1.5 text-xs bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg hover:border-gold"
+              className="rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs hover:border-accent"
             >
               Tentar novamente
             </button>
           </div>
         ) : plans.length === 0 ? (
-          <p className="text-center text-sm text-[#A0A0A0] py-8">Nenhum plano disponível.</p>
+          <p className="py-8 text-center text-sm text-ink-500">Nenhum plano disponivel.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {plans.map((p) => {
               const isCurrent = tenant?.plan_slug === p.slug;
-              const features = Object.entries(p.features as Record<string, unknown>);
+              const recommended = p.slug === 'growth';
               return (
                 <div
                   key={p.id}
                   data-testid={`plan-${p.slug}`}
-                  className={`rounded-xl border p-5 flex flex-col ${
+                  className={`relative flex flex-col rounded-xl border-2 p-5 ${
                     isCurrent
-                      ? 'border-gold/60 bg-gold/5'
-                      : 'border-[#2E2E2E] bg-[#1A1A1A]'
+                      ? 'border-accent/60 bg-green-50/50 shadow-md'
+                      : recommended
+                        ? 'border-green-300 bg-white shadow-md ring-1 ring-green-200'
+                        : 'border-ink-200 bg-white'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-3">
+                  {recommended && (
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-md">
+                      Mais popular
+                    </span>
+                  )}
+                  <div className="mb-3 mt-2">
                     <h3 className="text-lg font-bold">{p.name}</h3>
-                    {isCurrent && (
-                      <span className="text-[10px] uppercase tracking-wide text-gold font-semibold">
-                        Atual
-                      </span>
-                    )}
+                    {isCurrent && <p className="eyebrow mt-1 text-green-700">Plano atual</p>}
                   </div>
-                  <p className="text-2xl font-bold mb-1">
+                  <p className="mb-1 text-2xl font-bold">
                     {formatBRL(p.price_monthly)}
-                    <span className="text-xs font-normal text-[#A0A0A0]">/mês</span>
+                    <span className="text-xs font-normal text-ink-500">/mes</span>
                   </p>
                   {p.price_yearly > 0 && (
-                    <p className="text-xs text-[#A0A0A0] mb-3">
+                    <p className="mb-3 text-xs text-ink-500 flex items-center gap-1">
                       ou {formatBRL(p.price_yearly)}/ano
+                      <span className="bg-green-50 text-green-700 px-1.5 py-0.5 rounded text-[10px] font-semibold">
+                        Economize {(100 - Math.round((p.price_yearly * 100) / (p.price_monthly * 12)))}%
+                      </span>
                     </p>
                   )}
-                  <ul className="text-xs text-[#A0A0A0] space-y-1 mb-4 flex-1">
-                    {features.map(([key, value]) => (
+                  <ul className="mb-4 flex-1 space-y-1.5 text-xs text-ink-500">
+                    {featureRows(p.features).map(([key, label]) => (
                       <li key={key} className="flex items-start gap-2">
-                        <CheckCircle className="h-3 w-3 text-gold shrink-0 mt-0.5" />
-                        <span>
-                          <span className="text-[#F5F5F5]">{String(value)}</span>{' '}
-                          {key.replace(/_/g, ' ')}
-                        </span>
+                        <CheckCircle className="mt-0.5 h-3 w-3 shrink-0 text-green-700" />
+                        <span>{label}</span>
                       </li>
                     ))}
                   </ul>
                   <button
                     onClick={() => checkout.mutate({ plan_slug: p.slug })}
                     disabled={isCurrent || checkout.isPending}
-                    className={`w-full py-2 rounded-lg text-sm font-semibold transition-all ${
+                    className={`w-full rounded-lg py-2.5 text-sm font-bold transition-all ${
                       isCurrent
-                        ? 'bg-[#0A0A0A] text-[#A0A0A0] cursor-default'
-                        : 'bg-gold text-[#0A0A0A] hover:shadow-gold disabled:opacity-50'
+                        ? 'cursor-default bg-ink-100 text-ink-500 border border-ink-200'
+                        : 'bg-accent text-ink-950 hover:shadow-lg hover:brightness-105 disabled:opacity-50'
                     }`}
                   >
                     {isCurrent ? 'Plano atual' : 'Fazer upgrade'}
@@ -313,57 +434,63 @@ export function BillingTab() {
 
       {/* Invoices */}
       <div className="card-admin p-6">
-        <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-          <FileText className="h-4 w-4 text-gold" /> Histórico de faturas
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
+          <FileText className="h-4 w-4 text-green-700" /> Historico de faturas
         </h2>
         {invoicesQuery.isLoading ? (
-          <div className="h-24 bg-[#141414] animate-pulse rounded" />
+          <div className="h-24 animate-pulse rounded bg-ink-100" />
         ) : invoicesQuery.isError ? (
-          <p className="text-sm text-red-400">
-            {invoicesQuery.error?.message || 'Erro ao carregar faturas'}
+          <p className="text-sm text-[var(--danger)]">
+            {ptbrStripeError(invoicesQuery.error?.message || 'Erro ao carregar faturas')}
           </p>
         ) : invoices.length === 0 ? (
-          <p className="text-center text-sm text-[#A0A0A0] py-6">
-            Sem faturas ainda. O histórico aparece após a primeira cobrança.
-          </p>
+          <div className="py-8 text-center">
+            <FileText className="h-10 w-10 mx-auto mb-3 text-ink-300" />
+            <p className="text-sm text-ink-500">
+              Sem faturas ainda. O historico aparece apos a primeira cobranca.
+            </p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left border-b border-[#2E2E2E]">
-                  <th className="py-2 text-xs uppercase text-[#A0A0A0]">Data</th>
-                  <th className="py-2 text-xs uppercase text-[#A0A0A0]">Valor</th>
-                  <th className="py-2 text-xs uppercase text-[#A0A0A0]">Status</th>
-                  <th className="py-2 text-xs uppercase text-[#A0A0A0]" />
+                <tr className="border-b border-ink-200 text-left">
+                  <th className="py-2 text-xs uppercase tracking-wider text-ink-500">Data</th>
+                  <th className="py-2 text-xs uppercase tracking-wider text-ink-500">Valor</th>
+                  <th className="py-2 text-xs uppercase tracking-wider text-ink-500">Status</th>
+                  <th className="py-2 text-xs uppercase tracking-wider text-ink-500" />
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((inv) => (
-                  <tr key={inv.id} className="border-b border-[#2E2E2E]">
-                    <td className="py-2">
-                      {new Date(inv.created * 1000).toLocaleDateString('pt-BR')}
-                    </td>
-                    <td className="py-2">
-                      {new Intl.NumberFormat('pt-BR', {
-                        style: 'currency',
-                        currency: inv.currency || 'BRL',
-                      }).format(inv.amount)}
-                    </td>
-                    <td className="py-2">{inv.status}</td>
-                    <td className="py-2 text-right">
-                      {inv.pdf_url && (
-                        <a
-                          href={inv.pdf_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-gold hover:underline inline-flex items-center gap-1 text-xs"
-                        >
-                          PDF <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {invoices.map((inv) => {
+                  const st = invoiceStatusLabel(inv.status);
+                  return (
+                    <tr key={inv.id} className="border-b border-ink-200 hover:bg-ink-50">
+                      <td className="py-3">{new Date(inv.created * 1000).toLocaleDateString('pt-BR')}</td>
+                      <td className="py-3 font-medium">
+                        {new Intl.NumberFormat('pt-BR', {
+                          style: 'currency',
+                          currency: inv.currency || 'BRL',
+                        }).format(inv.amount)}
+                      </td>
+                      <td className="py-3">
+                        <Badge variant={st.variant}>{st.label}</Badge>
+                      </td>
+                      <td className="py-3 text-right">
+                        {inv.pdf_url && (
+                          <a
+                            href={inv.pdf_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-ink-200 text-xs font-semibold text-green-700 hover:border-accent hover:bg-green-50 transition-all"
+                          >
+                            <Download className="h-3 w-3" /> PDF
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

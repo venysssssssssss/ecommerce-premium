@@ -15,6 +15,7 @@ from apps.api.src.api.v1.admin import (
     custom_design,
     customers,
     dashboard,
+    feature_flags,
     growth,
     integrations,
     inventory,
@@ -65,3 +66,4 @@ admin_router.include_router(message_templates.router, prefix="", tags=["admin-me
 admin_router.include_router(notifications_admin.router, prefix="", tags=["admin-notifications"])
 admin_router.include_router(roles.router, prefix="", tags=["admin-roles"])
 admin_router.include_router(custom_design.router, prefix="", tags=["admin-custom-design"])
+admin_router.include_router(feature_flags.router, prefix="", tags=["admin-feature-flags"])

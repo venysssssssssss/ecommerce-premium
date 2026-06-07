@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Search, ShoppingCart, User } from 'lucide-react';
-import { cn } from '@thuram/ui';
+import { cn } from '@fastshopping/ui';
 import { useCartStore } from '@/lib/store';
 
 const ITEMS = [

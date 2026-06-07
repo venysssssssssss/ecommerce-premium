@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
-import { cn } from '@thuram/ui';
+import { cn } from '@fastshopping/ui';
 
 export interface Crumb {
   name: string;

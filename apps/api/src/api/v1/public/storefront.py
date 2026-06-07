@@ -6,16 +6,17 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from apps.api.src.core.database import get_db
 from apps.api.src.domain.stores.schemas import parse_store_settings
 from apps.api.src.infrastructure.cache.store_config import store_config_cache
-from apps.api.src.infrastructure.db.models import Store
+from apps.api.src.infrastructure.db.models import Store, Subscription
 
 router = APIRouter()
 
 
-def _storefront_payload(store: Store) -> dict[str, Any]:
+def _storefront_payload(store: Store, subscription: Subscription | None = None) -> dict[str, Any]:
     try:
         raw_settings = json.loads(store.settings) if store.settings else {}
     except json.JSONDecodeError:
@@ -31,6 +32,10 @@ def _storefront_payload(store: Store) -> dict[str, Any]:
             "slug": store.slug,
             "currency": store.currency,
             "timezone": store.timezone,
+            "subscription_status": subscription.status if subscription else "none",
+            "subscription_ends_at": (
+                subscription.ends_at.isoformat() if subscription and subscription.ends_at else None
+            ),
         },
     }
 
@@ -66,7 +71,20 @@ async def get_storefront_config(
     if resolved_store is None:
         raise HTTPException(status_code=404, detail="Store not found")
 
-    payload = _storefront_payload(resolved_store)
+    subscription = (
+        await db.execute(
+            select(Subscription)
+            .options(joinedload(Subscription.plan))
+            .where(
+                Subscription.tenant_id == resolved_store.tenant_id,
+                Subscription.status.in_(["active", "trialing", "past_due"]),
+            )
+            .order_by(Subscription.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    payload = _storefront_payload(resolved_store, subscription)
     await store_config_cache.set(resolved_store.slug, payload, ttl=60)
     if store_slug != resolved_store.slug:
         await store_config_cache.set(store_slug, payload, ttl=60)

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { ApiResponse, Cart, CheckoutCompleteResponse, ListResponse, Product } from '@thuram/types';
+import type { ApiResponse, Cart, CheckoutCompleteResponse, ListResponse, Product } from '@fastshopping/types';
 import { api } from '@/lib/api';
 
 describe('design storefront api', () => {

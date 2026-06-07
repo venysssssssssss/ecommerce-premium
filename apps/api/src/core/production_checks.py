@@ -57,6 +57,22 @@ def validate_production_settings(settings: Settings) -> None:
     if payment_provider == "fake":
         errors.append("PAYMENT_PROVIDER=fake is not allowed in production/staging")
 
+    # Redis validation
+    redis_url = settings.redis_url
+    if "localhost" in redis_url or "127.0.0.1" in redis_url:
+        errors.append("REDIS_URL points to localhost in production/staging")
+
+    has_pass = False
+    if "@" in redis_url:
+        parts = redis_url.split("@")[0]
+        if ":" in parts.replace("redis://", ""):
+            has_pass = True
+    if getattr(settings, "redis_password", None):
+        has_pass = True
+
+    if not has_pass:
+        errors.append("Redis has no authentication password configured in production/staging")
+
     if errors:
         msg = "Production configuration errors:\n  - " + "\n  - ".join(errors)
         raise ProductionError(msg)

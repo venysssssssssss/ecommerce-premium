@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.core.database import get_db
-from apps.api.src.core.security import effective_has_permission, has_permission, verify_token
+from apps.api.src.core.security import effective_has_permission, verify_token
 from apps.api.src.infrastructure.db.models import Store, Tenant, User
 
 

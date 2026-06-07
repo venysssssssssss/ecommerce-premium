@@ -38,6 +38,7 @@ export async function loginAs(page: Page, role: 'admin' | 'manager' | 'viewer' =
   const loginData = await loginRes.json();
 
   const token = loginData.access_token;
+  const refreshToken = loginData.refresh_token || '';
   const user = loginData.user || {};
   const stores = user.stores || [{ id: 'default', name: 'Thuram Cell', slug: 'thuram-cell' }];
   const storeSlug = stores[0]?.slug || 'thuram-cell';
@@ -45,12 +46,13 @@ export async function loginAs(page: Page, role: 'admin' | 'manager' | 'viewer' =
   // Set localStorage BEFORE navigating so AuthProvider reads it on mount.
   // addInitScript runs before any page JavaScript, so AuthProvider will find the tokens.
   await page.addInitScript(
-    ({ token, user, storeSlug }) => {
+    ({ token, refreshToken, user, storeSlug }) => {
       localStorage.setItem('thuram_admin_token', token);
+      if (refreshToken) localStorage.setItem('thuram_admin_refresh_token', refreshToken);
       localStorage.setItem('thuram_admin_user', JSON.stringify(user));
       localStorage.setItem('thuram_admin_store_slug', storeSlug);
     },
-    { token, user, storeSlug }
+    { token, refreshToken, user, storeSlug }
   );
 
   await apiCtx.dispose();
@@ -61,8 +63,9 @@ export async function loginAs(page: Page, role: 'admin' | 'manager' | 'viewer' =
  * Navigate to an admin page authenticated.
  */
 export async function goToAdmin(page: Page, path: string) {
-  await page.goto(path);
-  await page.waitForLoadState('networkidle');
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  // NOTE: do not wait for 'networkidle' — Next dev keeps an HMR websocket open,
+  // so networkidle never settles and every navigation would time out.
   // Wait for sidebar to appear (indicates client hydration + auth resolved)
   await page.locator('nav, aside, [class*="sidebar"]').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
   // Wait for page content to stabilize

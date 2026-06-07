@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
-import type { ListResponse, Product, Category } from '@thuram/types';
+import type { ListResponse, Product, Category } from '@fastshopping/types';
 
 export const revalidate = 3600;
 

@@ -1,4 +1,4 @@
-from __future__ import annotations
+from uuid import uuid4
 
 from apps.api.src.core.security import (
     ROLES,
@@ -34,18 +34,18 @@ class TestRBAC:
 
 class TestRateLimiter:
     async def test_allows_within_limit(self):
-        key = "test:key"
+        key = f"test:key:{uuid4().hex}"
         for _ in range(5):
             assert await rate_limiter.is_allowed(key, max_requests=10) is True
 
     async def test_blocks_when_over_limit(self):
-        key = "test:blocked"
+        key = f"test:blocked:{uuid4().hex}"
         for _ in range(3):
             assert await rate_limiter.is_allowed(key, max_requests=3) is True
         assert await rate_limiter.is_allowed(key, max_requests=3) is False
 
     async def test_remaining_decreases(self):
-        key = "test:remaining"
+        key = f"test:remaining:{uuid4().hex}"
         assert await rate_limiter.get_remaining(key, max_requests=10) == 10
         await rate_limiter.is_allowed(key, max_requests=10)
         assert await rate_limiter.get_remaining(key, max_requests=10) == 9
@@ -77,10 +77,10 @@ class TestAnonymization:
         assert "@example.com" in result["email"]
 
     def test_name_anonymization(self):
-        data = {"name": "João Silva", "city": "São Paulo"}
+        data = {"name": "João Silva", "country": "Brasil"}
         result = anonymize_personal_data(data)
         assert result["name"] != "João Silva"
-        assert result["city"] == "São Paulo"  # Not anonymized
+        assert result["country"] == "Brasil"  # Not anonymized
 
     def test_non_personal_data_untouched(self):
         data = {"order_total": 100, "status": "delivered"}

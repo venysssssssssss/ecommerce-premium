@@ -88,14 +88,14 @@ export function ProductHistoryTab({ productId }: ProductHistoryTabProps) {
           <div key={entry.id} className="card-admin overflow-hidden">
             <button
               onClick={() => setExpandedId(isExpanded ? null : entry.id)}
-              className="w-full flex items-center gap-3 p-4 text-left hover:bg-surface/50 transition-colors"
+              className="w-full flex items-center gap-3 p-4 text-left hover:bg-ink-50 transition-colors"
               aria-expanded={isExpanded}
               aria-label={`${ACTION_LABELS[entry.action] || entry.action} em ${new Date(entry.created_at).toLocaleString('pt-BR')}`}
             >
               <div className={`p-1.5 rounded-lg ${
-                entry.action === 'create' ? 'bg-green-500/10 text-green-400' :
-                entry.action === 'delete' ? 'bg-red-500/10 text-red-400' :
-                'bg-blue-500/10 text-blue-400'
+                entry.action === 'create' ? 'bg-green-50 text-green-700' :
+                entry.action === 'delete' ? 'bg-[var(--danger-tint)] text-[var(--danger)]' :
+                'bg-ink-100 text-ink-700'
               }`}>
                 <GitBranch className="h-3.5 w-3.5" />
               </div>
@@ -104,50 +104,50 @@ export function ProductHistoryTab({ productId }: ProductHistoryTabProps) {
                 <p className="text-sm font-medium">
                   {ACTION_LABELS[entry.action] || entry.action}
                   {changes.length > 0 && (
-                    <span className="text-xs text-[#707070] ml-2">
+                    <span className="text-xs text-ink-400 ml-2">
                       ({changes.length} campo{changes.length > 1 ? 's' : ''})
                     </span>
                   )}
                 </p>
-                <p className="text-xs text-[#A0A0A0] flex items-center gap-1">
+                <p className="text-xs text-ink-500 flex items-center gap-1">
                   <User className="h-3 w-3" />
                   {entry.user_email}
                 </p>
               </div>
 
               <div className="text-right shrink-0">
-                <p className="text-xs text-[#707070]">
+                <p className="text-xs text-ink-400">
                   {new Date(entry.created_at).toLocaleDateString('pt-BR')}
                 </p>
-                <p className="text-[10px] text-[#707070]">
+                <p className="text-[10px] text-ink-400">
                   {new Date(entry.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
 
               {changes.length > 0 && (
                 isExpanded
-                  ? <ChevronDown className="h-4 w-4 text-[#707070]" />
-                  : <ChevronRight className="h-4 w-4 text-[#707070]" />
+                  ? <ChevronDown className="h-4 w-4 text-ink-400" />
+                  : <ChevronRight className="h-4 w-4 text-ink-400" />
               )}
             </button>
 
             {/* Diff view */}
             {isExpanded && changes.length > 0 && (
-              <div className="border-t border-[#2E2E2E] bg-surface/30 px-4 py-3">
+              <div className="border-t border-ink-200 bg-ink-50 px-4 py-3">
                 <div className="space-y-2">
                   {changes.map(({ field, oldVal, newVal }) => (
                     <div key={field} className="flex items-start gap-2 text-xs">
-                      <span className="w-24 shrink-0 text-[#A0A0A0] font-medium">
+                      <span className="w-24 shrink-0 text-ink-500 font-medium">
                         {FIELD_LABELS[field] || field}
                       </span>
                       <div className="flex-1 flex items-center gap-2 min-w-0">
                         {oldVal !== undefined && (
-                          <span className="bg-red-500/10 text-red-400 px-2 py-0.5 rounded truncate max-w-[200px]">
+                          <span className="bg-[var(--danger-tint)] text-[var(--danger)] px-2 py-0.5 rounded truncate max-w-[200px]">
                             - {formatValue(oldVal)}
                           </span>
                         )}
-                        <ArrowRight className="h-3 w-3 text-[#707070] shrink-0" />
-                        <span className="bg-green-500/10 text-green-400 px-2 py-0.5 rounded truncate max-w-[200px]">
+                        <ArrowRight className="h-3 w-3 text-ink-400 shrink-0" />
+                        <span className="bg-green-50 text-green-700 px-2 py-0.5 rounded truncate max-w-[200px]">
                           + {formatValue(newVal)}
                         </span>
                       </div>

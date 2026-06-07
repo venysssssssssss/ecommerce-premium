@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Store, TenantMember, User
+from apps.api.src.infrastructure.db.models import InviteToken, Store, TenantMember, User
 
 router = APIRouter(
     dependencies=[Depends(require_auth), Depends(require_permission("manage_users"))]
@@ -121,6 +121,7 @@ async def invite_user(
     body: InviteBody,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
 ) -> dict[str, Any]:
     import secrets
     from datetime import UTC, datetime, timedelta
@@ -164,16 +165,30 @@ async def invite_user(
         role=body.role,
     )
     db.add(member)
-    await db.commit()
+    await db.flush()
 
     invite_token = secrets.token_urlsafe(32)
-    
+    expires = datetime.now(UTC) + timedelta(days=7)
+    invite = InviteToken(
+        id=uuid4(),
+        tenant_id=store.tenant_id,
+        email=body.email,
+        role=body.role,
+        token=invite_token,
+        invited_by=current_user.id,
+        expires_at=expires,
+    )
+    db.add(invite)
+    from apps.api.src.domain.entitlements import increment_usage
+    await increment_usage(db, store.tenant_id, "max_users")
+    await db.commit()
+
     # Send invite email using dynamic SMTP configurations from store settings
-    from apps.api.src.domain.notifications.channels import EmailChannel
     from apps.api.src.core.config import settings
+    from apps.api.src.domain.notifications.channels import EmailChannel
 
     email_channel = EmailChannel()
-    invite_url = f"{settings.admin_app_url}/cadastro?invite={invite_token}"
+    invite_url = f"{settings.admin_app_url}/auth/accept-invite?token={invite_token}"
     email_body = (
         f"Olá!\n\nVocê foi convidado para participar da loja {store.name} como {body.role}.\n"
         f"Use o link abaixo para concluir seu cadastro:\n\n{invite_url}\n\n"
@@ -188,12 +203,71 @@ async def invite_user(
 
     return {
         "data": {
+            "invite_id": str(invite.id),
+            "token": invite_token,
             "user_id": str(user.id),
             "email": body.email,
             "role": body.role,
-            "expires_at": (datetime.now(UTC) + timedelta(days=7)).isoformat(),
+            "expires_at": expires.isoformat(),
         }
     }
+
+
+@router.get("/invites")
+async def list_pending_invites(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    from datetime import UTC, datetime
+
+    now = datetime.now(UTC)
+    result = await db.execute(
+        select(InviteToken)
+        .where(
+            InviteToken.tenant_id == store.tenant_id,
+            InviteToken.accepted_at.is_(None),
+            InviteToken.expires_at > now,
+        )
+        .order_by(InviteToken.created_at.desc())
+    )
+    invites = result.scalars().all()
+    return {
+        "data": [
+            {
+                "id": str(inv.id),
+                "email": inv.email,
+                "role": inv.role,
+                "expires_at": inv.expires_at.isoformat(),
+                "created_at": inv.created_at.isoformat(),
+            }
+            for inv in invites
+        ]
+    }
+
+
+@router.delete("/invites/{invite_id}")
+async def revoke_invite(
+    invite_id: str,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    try:
+        iid = UUID(invite_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid invite ID") from None
+    invite = (
+        await db.execute(
+            select(InviteToken).where(
+                InviteToken.id == iid,
+                InviteToken.tenant_id == store.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not invite:
+        raise HTTPException(status_code=404, detail="Invite not found")
+    await db.delete(invite)
+    await db.commit()
+    return {"data": {"id": str(iid), "revoked": True}}
 
 
 @router.get("/{user_id}")

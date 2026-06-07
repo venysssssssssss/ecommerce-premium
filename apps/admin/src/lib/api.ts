@@ -31,6 +31,9 @@ export interface ThemeConfigPayload {
   };
   wordmark: string;
   voice: StorefrontVoice;
+  mode?: 'light' | 'dark';
+  logoUrl?: string;
+  faviconUrl?: string;
 }
 
 export interface MerchConfigPayload {
@@ -100,7 +103,7 @@ async function tryRefreshToken(): Promise<boolean> {
   try {
     const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       body: JSON.stringify({ refresh_token: refresh }),
     });
     if (!res.ok) return false;
@@ -122,6 +125,7 @@ async function apiRequest<T>(
   const storeSlug = getStoreSlug();
   const headers: Record<string, string> = {
     'X-Correlation-ID': createCorrelationId(),
+    'X-Requested-With': 'XMLHttpRequest',
     ...(optionHeaders as Record<string, string> | undefined),
   };
   if (token) {
@@ -196,6 +200,33 @@ export function updateStoreSettings(
   payload: StoreSettingsPayload,
 ): Promise<StoreSettingsResponse> {
   return api.patch<StoreSettingsResponse>(`/admin/stores/${storeId}/settings`, payload);
+}
+
+// ---- Onboarding progress (server-side persistence) ----
+
+export interface OnboardingProgress {
+  step: number;
+  data: Record<string, unknown>;
+  completed: boolean;
+  updated_at: string | null;
+}
+
+export function getOnboardingProgress(): Promise<{ data: OnboardingProgress }> {
+  return api.get<{ data: OnboardingProgress }>('/admin/tenant/onboarding-progress');
+}
+
+export function saveOnboardingProgress(
+  payload: Partial<Pick<OnboardingProgress, 'step' | 'data' | 'completed'>>,
+): Promise<{ data: OnboardingProgress }> {
+  return api.patch<{ data: OnboardingProgress }>('/admin/tenant/onboarding-progress', payload);
+}
+
+/** Upload an asset (store logo/favicon) to MinIO, returns its public URL. */
+export async function uploadAsset(blob: Blob, filename = 'logo.png'): Promise<string> {
+  const fd = new FormData();
+  fd.append('file', blob, filename);
+  const res = await api.upload<{ url: string }>('/admin/media/upload', fd);
+  return res.url;
 }
 
 // ---- Custom design requests (pedido sob demanda) ----

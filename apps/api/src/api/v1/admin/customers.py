@@ -16,6 +16,7 @@ from sqlalchemy.orm import joinedload
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
+from apps.api.src.core.error_messages import error_response
 from apps.api.src.infrastructure.db.models import (
     AuditLog,
     Cart,
@@ -308,7 +309,7 @@ async def get_customer(
     orders = orders_q.unique().scalars().all()
 
     if not orders:
-        raise HTTPException(status_code=404, detail="Customer not found")
+        raise error_response("not_found.customer", 404)
 
     # Aggregate
     total_spent = sum(float(o.total) for o in orders)
@@ -404,7 +405,7 @@ async def anonymize_customer(
     orders = orders_q.scalars().all()
 
     if not orders:
-        raise HTTPException(status_code=404, detail="Customer not found")
+        raise error_response("not_found.customer", 404)
 
     for order in orders:
         order.customer_name = "Anônimo"

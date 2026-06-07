@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-import pytest
-from apps.api.src.api.v1.dependencies.auth import require_auth, _require_store_access_proxy
-from apps.api.src.infrastructure.db.models import User, Store
-from apps.api.src.main import app
 from uuid import uuid4
+
+import pytest
+
+from apps.api.src.api.v1.dependencies.auth import _require_store_access_proxy, require_auth
+from apps.api.src.infrastructure.db.models import Store, User
+from apps.api.src.main import app
+
 
 @pytest.fixture(autouse=True)
 def setup_auth_overrides(db_session):

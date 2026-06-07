@@ -1,21 +1,39 @@
+FROM python:3.12-slim AS deps
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir --root-user-action=ignore --prefix=/install \
+    pydantic pydantic-settings \
+    sqlalchemy[asyncio] asyncpg alembic \
+    "redis[hiredis]>=5.1,<6" "arq>=0.26,<1.0" structlog boto3 minio httpx \
+    opentelemetry-api opentelemetry-sdk opentelemetry-instrumentation-fastapi \
+    opentelemetry-exporter-otlp prometheus-client "sentry-sdk[fastapi]"
+
 FROM python:3.12-slim
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential libpq-dev curl \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN pip install --no-cache-dir \
-    pydantic pydantic-settings \
-    sqlalchemy[asyncio] asyncpg alembic \
-    "redis[hiredis]" arq structlog boto3 minio httpx \
-    opentelemetry-api opentelemetry-sdk \
-    opentelemetry-exporter-otlp prometheus-client
-
-COPY apps/api/src /app/apps/api/src
-COPY apps/worker/src /app/apps/worker/src
-
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --shell /usr/sbin/nologin appuser
+
+COPY --from=deps /install /usr/local
+
+COPY --chown=appuser:appuser apps/api/src /app/apps/api/src
+COPY --chown=appuser:appuser apps/worker/src /app/apps/worker/src
+
+USER appuser
 
 CMD ["arq", "apps.worker.src.worker.WorkerSettings"]
