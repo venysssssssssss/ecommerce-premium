@@ -3,9 +3,9 @@
 Handles both:
 - SaaS billing: checkout.session.completed -> activate tenant subscription
 - Customer payments: checkout.session.completed -> update order status
-- Subscription lifecycle: customer.subscription.updated/deleted
+- Subscription lifecycle: customer.subscription.updated/deleted, invoice.paid/payment_failed
 
-Idempotent via Stripe event ID deduplication (in-memory set).
+Idempotent via Stripe event ID deduplication (Redis set with TTL 48h / in-memory set fallback).
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
 from apps.api.src.infrastructure.db.models import (
+    Entitlement,
     Order,
     OrderPayment,
     OrderStatusHistory,
@@ -29,12 +30,66 @@ from apps.api.src.infrastructure.db.models import (
 
 router = APIRouter()
 
-# In-memory set of recently processed Stripe event IDs for idempotency.
-# Stripe retries webhooks for up to 3 days, but in practice most retries
-# happen within seconds/minutes. A restart clears this set, which is
-# acceptable because the payment status check is also idempotent at the
-# DB level (re-applying the same status is a no-op).
+# Fallback in-memory set of recently processed Stripe event IDs for idempotency.
 _processed_event_ids: set[str] = set()
+
+
+async def _is_event_processed(event_id: str) -> bool:
+    if not event_id:
+        return False
+    try:
+        import redis.asyncio as aioredis
+        r = await aioredis.from_url(settings.redis_url, decode_responses=True)
+        # set nx with 48h (172800 seconds) TTL
+        is_new = await r.set(f"stripe:event:{event_id}", "1", ex=172800, nx=True)
+        await r.aclose()
+        return not is_new
+    except Exception:
+        # Fallback to in-memory set if Redis is down/unavailable
+        if event_id in _processed_event_ids:
+            return True
+        _processed_event_ids.add(event_id)
+        return False
+
+
+def _get_plan_slug_from_price_id(price_id: str | None) -> str | None:
+    if not price_id:
+        return None
+    if price_id == settings.stripe_price_starter or "starter" in price_id.lower():
+        return "starter"
+    elif price_id == settings.stripe_price_pro or "growth" in price_id.lower() or "pro" in price_id.lower():
+        return "growth"
+    elif price_id == settings.stripe_price_premium or "scale" in price_id.lower() or "premium" in price_id.lower():
+        return "scale"
+    return None
+
+
+async def _recalculate_entitlements(db: AsyncSession, subscription: Subscription) -> None:
+    """Recalculate and update the entitlements for the given subscription based on the plan limits."""
+    from apps.api.src.domain.entitlements import get_dynamic_current_value, get_tenant_limits
+
+    limits = await get_tenant_limits(db, subscription.tenant_id)
+
+    for feature_key, max_value in limits.items():
+        result = await db.execute(
+            select(Entitlement).where(
+                Entitlement.subscription_id == subscription.id,
+                Entitlement.feature_key == feature_key,
+            )
+        )
+        ent = result.scalar_one_or_none()
+        if ent:
+            ent.max_value = max_value
+        else:
+            current_value = await get_dynamic_current_value(db, subscription.tenant_id, feature_key)
+            ent = Entitlement(
+                id=uuid4(),
+                subscription_id=subscription.id,
+                feature_key=feature_key,
+                max_value=max_value,
+                current_value=current_value,
+            )
+            db.add(ent)
 
 
 @router.post("/stripe")
@@ -72,10 +127,8 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)) -
 
     # Idempotency: skip re-processed events
     event_id = event.get("id", "")
-    if event_id and event_id in _processed_event_ids:
+    if event_id and await _is_event_processed(event_id):
         return {"status": "duplicate", "event_id": event_id}
-    if event_id:
-        _processed_event_ids.add(event_id)
 
     event_type = event["type"]
 
@@ -88,8 +141,17 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)) -
     elif event_type == "payment_intent.payment_failed":
         await _handle_payment_status(db, event, "failed")
 
-    elif event_type in ("customer.subscription.updated", "customer.subscription.deleted"):
-        await _handle_subscription_update(db, event)
+    elif event_type == "invoice.paid":
+        await _handle_invoice_paid(db, event)
+
+    elif event_type == "invoice.payment_failed":
+        await _handle_invoice_payment_failed(db, event)
+
+    elif event_type == "customer.subscription.deleted":
+        await _handle_subscription_deleted(db, event)
+
+    elif event_type == "customer.subscription.updated":
+        await _handle_subscription_updated(db, event)
 
     return {"status": "ok"}
 
@@ -136,12 +198,7 @@ async def _update_order_payment(
     external_id: str,
     status: str,
 ) -> None:
-    """Update payment and order status based on Stripe event.
-
-    Multiple Stripe objects (checkout.session, payment_intent) may reference
-    the same order. We accept updates from any of them, with the external_id
-    tracking the most recent Stripe object that provided an update.
-    """
+    """Update payment and order status based on Stripe event."""
     try:
         order_uuid = UUID(order_ref)
     except ValueError:
@@ -197,17 +254,91 @@ async def _update_order_payment(
     await db.commit()
 
 
-async def _handle_subscription_update(db: AsyncSession, event: dict) -> None:
-    """Handle customer.subscription.updated/deleted events."""
-    sub_obj = event["data"]["object"]
-    stripe_sub_id = sub_obj.get("id")
-    status = sub_obj.get("status", "canceled")
+async def _handle_invoice_paid(db: AsyncSession, event: dict) -> None:
+    """Handle invoice.paid event to renew and extend the subscription ends_at."""
+    invoice = event["data"]["object"]
+    stripe_sub_id = invoice.get("subscription")
+    if not stripe_sub_id:
+        return
+
+    # Extract new ends_at from invoice line items period end
+    ends_at = None
+    lines = invoice.get("lines", {}).get("data", [])
+    if lines:
+        period_end = lines[0].get("period", {}).get("end")
+        if period_end:
+            ends_at = datetime.fromtimestamp(period_end, UTC)
+
     result = await db.execute(
         select(Subscription).where(Subscription.stripe_subscription_id == stripe_sub_id)
     )
     sub = result.scalar_one_or_none()
     if sub:
+        sub.status = "active"
+        if ends_at:
+            sub.ends_at = ends_at
+        await db.commit()
+
+
+async def _handle_invoice_payment_failed(db: AsyncSession, event: dict) -> None:
+    """Handle invoice.payment_failed event to mark subscription as past_due."""
+    invoice = event["data"]["object"]
+    stripe_sub_id = invoice.get("subscription")
+    if not stripe_sub_id:
+        return
+
+    result = await db.execute(
+        select(Subscription).where(Subscription.stripe_subscription_id == stripe_sub_id)
+    )
+    sub = result.scalar_one_or_none()
+    if sub:
+        sub.status = "past_due"
+        await db.commit()
+
+
+async def _handle_subscription_deleted(db: AsyncSession, event: dict) -> None:
+    """Handle customer.subscription.deleted event."""
+    sub_obj = event["data"]["object"]
+    stripe_sub_id = sub_obj.get("id")
+    result = await db.execute(
+        select(Subscription).where(Subscription.stripe_subscription_id == stripe_sub_id)
+    )
+    sub = result.scalar_one_or_none()
+    if sub:
+        sub.status = "expired" if sub.status == "trialing" else "canceled"
+        sub.ends_at = datetime.now(UTC)
+        await db.commit()
+
+
+async def _handle_subscription_updated(db: AsyncSession, event: dict) -> None:
+    """Handle customer.subscription.updated event."""
+    sub_obj = event["data"]["object"]
+    stripe_sub_id = sub_obj.get("id")
+    status = sub_obj.get("status", "active")
+
+    # Extract price id
+    items = sub_obj.get("items", {}).get("data", [])
+    price_id = ""
+    if items:
+        price_id = items[0].get("price", {}).get("id", "")
+
+    plan_slug = _get_plan_slug_from_price_id(price_id)
+
+    result = await db.execute(
+        select(Subscription).where(Subscription.stripe_subscription_id == stripe_sub_id)
+    )
+    sub = result.scalar_one_or_none()
+    if sub:
+        if plan_slug:
+            plan = (
+                await db.execute(select(Plan).where(Plan.slug == plan_slug))
+            ).scalar_one_or_none()
+            if plan:
+                sub.plan_id = plan.id
+                sub.plan = plan
         sub.status = "active" if status in ("active", "trialing") else status
+        await db.flush()
+        await _recalculate_entitlements(db, sub)
         await db.commit()
 
 
@@ -226,24 +357,30 @@ async def _activate_subscription(
         await db.execute(
             select(Subscription).where(
                 Subscription.tenant_id == tenant_id,
-                Subscription.status.in_(["active", "trialing"]),
+                Subscription.status.in_(["active", "trialing", "past_due"]),
             )
         )
     ).scalar_one_or_none()
 
     if existing:
         existing.plan_id = plan.id
+        existing.plan = plan
         existing.status = "active"
         existing.stripe_subscription_id = stripe_subscription_id
+        await db.flush()
+        await _recalculate_entitlements(db, existing)
     else:
         sub = Subscription(
             id=uuid4(),
             tenant_id=tenant_id,
             plan_id=plan.id,
+            plan=plan,
             status="active",
             starts_at=datetime.now(UTC),
             stripe_subscription_id=stripe_subscription_id,
         )
         db.add(sub)
+        await db.flush()
+        await _recalculate_entitlements(db, sub)
 
     await db.commit()
