@@ -30,62 +30,62 @@
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 1.1.1 | `POST /admin/tenants` — criar tenant com name, slug (auto-generate se vazio). Validar slug único. Retorna tenant criado | `apps/api/src/api/v1/admin/tenant.py` | Tenant criado no DB, slug único enforced |
-| [ ] | 1.1.2 | `PATCH /admin/tenants/{id}` — atualizar name, slug, settings. Owner-only. Slug change valida unicidade | `tenant.py` | Update funcional, validação de slug |
-| [ ] | 1.1.3 | `DELETE /admin/tenants/{id}` — soft-delete (is_active=false). Owner-only. Cascata: desativa stores, subscriptions. Audit log | `tenant.py` | Soft-delete com cascata, audit registrado |
-| [ ] | 1.1.4 | `GET /admin/tenants/{id}` — detalhes completos: tenant + stores[] + members[] + subscription + usage stats | `tenant.py` | Retorna payload completo |
-| [ ] | 1.1.5 | Pydantic schemas: `TenantCreate`, `TenantUpdate`, `TenantDetail`, `TenantListItem` | `apps/api/src/api/v1/schemas/tenant.py` (novo) | Schemas tipados com validação |
-| [ ] | 1.1.6 | Middleware: `require_tenant_owner` dependency para rotas owner-only | `apps/api/src/api/v1/dependencies/tenant.py` | Dependency reutilizável |
+| [x] | 1.1.1 | `POST /admin/tenants` — criar tenant com name, slug (auto-generate se vazio). Validar slug único. Retorna tenant criado | `apps/api/src/api/v1/admin/tenant.py` | Tenant criado no DB, slug único enforced |
+| [x] | 1.1.2 | `PATCH /admin/tenants/{id}` — atualizar name, slug, settings. Owner-only. Slug change valida unicidade | `tenant.py` | Update funcional, validação de slug |
+| [x] | 1.1.3 | `DELETE /admin/tenants/{id}` — soft-delete (is_active=false). Owner-only. Cascata: desativa stores, subscriptions. Audit log | `tenant.py` | Soft-delete com cascata, audit registrado |
+| [x] | 1.1.4 | `GET /admin/tenants/{id}` — detalhes completos: tenant + stores[] + members[] + subscription + usage stats | `tenant.py` | Retorna payload completo |
+| [x] | 1.1.5 | Pydantic schemas: `TenantCreate`, `TenantUpdate`, `TenantDetail`, `TenantListItem` | `apps/api/src/api/v1/schemas/tenant.py` (novo) | Schemas tipados com validação |
+| [x] | 1.1.6 | Middleware: `require_tenant_owner` dependency para rotas owner-only | `apps/api/src/api/v1/dependencies/tenant.py` | Dependency reutilizável |
 
 ### 1.2 — Store CRUD API
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 1.2.1 | `POST /admin/stores` — criar store dentro do tenant. Validar slug único global. Verificar entitlement `max_stores` | `apps/api/src/api/v1/admin/stores.py` | Store criada, limite verificado, slug único |
-| [ ] | 1.2.2 | `PATCH /admin/stores/{id}` — atualizar name, slug, domain, currency, timezone. Owner/admin only | `stores.py` | Update com validação |
-| [ ] | 1.2.3 | `DELETE /admin/stores/{id}` — soft-delete (is_active=false). Impedir delete da última store ativa | `stores.py` | Soft-delete, proteção última store |
-| [ ] | 1.2.4 | `GET /admin/stores` — listar stores do tenant com métricas: products count, orders count, last_order_at | `stores.py` | Lista com métricas |
-| [ ] | 1.2.5 | Pydantic schemas: `StoreCreate`, `StoreUpdate`, `StoreDetail` com métricas | `apps/api/src/api/v1/schemas/store.py` (novo) | Schemas completos |
-| [ ] | 1.2.6 | Verificação de entitlement `max_stores` antes de criar store — `check_store_limit(db, tenant_id)` | `apps/api/src/domain/entitlements.py` (novo) | Limite enforced via entitlement |
+| [x] | 1.2.1 | `POST /admin/stores` — criar store dentro do tenant. Validar slug único global. Verificar entitlement `max_stores` | `apps/api/src/api/v1/admin/stores.py` | Store criada, limite verificado, slug único |
+| [x] | 1.2.2 | `PATCH /admin/stores/{id}` — atualizar name, slug, domain, currency, timezone. Owner/admin only | `stores.py` | Update com validação |
+| [x] | 1.2.3 | `DELETE /admin/stores/{id}` — soft-delete (is_active=false). Impedir delete da última store ativa | `stores.py` | Soft-delete, proteção última store |
+| [x] | 1.2.4 | `GET /admin/stores` — listar stores do tenant com métricas: products count, orders count, last_order_at | `stores.py` | Lista com métricas |
+| [x] | 1.2.5 | Pydantic schemas: `StoreCreate`, `StoreUpdate`, `StoreDetail` com métricas | `apps/api/src/api/v1/schemas/store.py` (novo) | Schemas completos |
+| [x] | 1.2.6 | Verificação de entitlement `max_stores` antes de criar store — `check_store_limit(db, tenant_id)` | `apps/api/src/domain/entitlements.py` (novo) | Limite enforced via entitlement |
 
 ### 1.3 — Convite de Membros (Invite Flow)
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 1.3.1 | Migration: `invite_tokens` table — `id, tenant_id, email, role, token(unique), invited_by, expires_at, accepted_at, created_at` | `apps/api/src/infrastructure/db/models.py`, migration file | Tabela criada, token indexado |
-| [ ] | 1.3.2 | `POST /admin/users/invite` — refactor: gerar token seguro (32 bytes hex), persistir em `invite_tokens`, expiração 7 dias. Verificar `max_users` entitlement | `users.py` | Token persistido, expiração, limite checked |
-| [ ] | 1.3.3 | `GET /admin/invites` — listar convites pendentes (não aceitos, não expirados) do tenant | `users.py` | Lista de convites pendentes |
-| [ ] | 1.3.4 | `DELETE /admin/invites/{id}` — revogar convite pendente | `users.py` | Convite revogado |
-| [ ] | 1.3.5 | `POST /auth/accept-invite` — endpoint público. Valida token, cria user (se não existe), cria TenantMember, marca accepted_at | `apps/api/src/api/v1/auth.py` | Convite aceito, membro criado |
-| [ ] | 1.3.6 | Email template de convite — HTML template com nome do tenant, role, botão "Aceitar Convite", expiração | `apps/api/src/services/email_templates/` (novo) | Email enviado via SMTP dinâmico |
-| [ ] | 1.3.7 | Frontend: tela `/auth/accept-invite?token=...` — formulário de set password (se user novo) ou auto-join (se user existe) | `apps/admin/src/app/auth/accept-invite/page.tsx` (novo) | Tela funcional, UX clara |
+| [x] | 1.3.1 | Migration: `invite_tokens` table — `id, tenant_id, email, role, token(unique), invited_by, expires_at, accepted_at, created_at` | `apps/api/src/infrastructure/db/models.py`, migration file | Tabela criada, token indexado |
+| [x] | 1.3.2 | `POST /admin/users/invite` — refactor: gerar token seguro (32 bytes hex), persistir em `invite_tokens`, expiração 7 dias. Verificar `max_users` entitlement | `users.py` | Token persistido, expiração, limite checked |
+| [x] | 1.3.3 | `GET /admin/invites` — listar convites pendentes (não aceitos, não expirados) do tenant | `users.py` | Lista de convites pendentes |
+| [x] | 1.3.4 | `DELETE /admin/invites/{id}` — revogar convite pendente | `users.py` | Convite revogado |
+| [x] | 1.3.5 | `POST /auth/accept-invite` — endpoint público. Valida token, cria user (se não existe), cria TenantMember, marca accepted_at | `apps/api/src/api/v1/auth.py` | Convite aceito, membro criado |
+| [x] | 1.3.6 | Email template de convite — HTML template com nome do tenant, role, botão "Aceitar Convite", expiração | `apps/api/src/services/email_templates/` (novo) | Email enviado via SMTP dinâmico |
+| [x] | 1.3.7 | Frontend: tela `/auth/accept-invite?token=...` — formulário de set password (se user novo) ou auto-join (se user existe) | `apps/admin/src/app/auth/accept-invite/page.tsx` (novo) | Tela funcional, UX clara |
 
 ### 1.4 — Feature Flags API
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 1.4.1 | `GET /admin/feature-flags` — listar flags do tenant com status (enabled/disabled) e rules | `apps/api/src/api/v1/admin/feature_flags.py` (novo) | Lista de flags |
-| [ ] | 1.4.2 | `PUT /admin/feature-flags/{key}` — upsert flag (enabled, rules JSON). Audit log | `feature_flags.py` | Flag criada/atualizada |
-| [ ] | 1.4.3 | `DELETE /admin/feature-flags/{key}` — remover override (volta ao default do plano) | `feature_flags.py` | Flag removida |
-| [ ] | 1.4.4 | Montar em `router.py` com prefix `/feature-flags` | `router.py` | Rota montada |
+| [x] | 1.4.1 | `GET /admin/feature-flags` — listar flags do tenant com status (enabled/disabled) e rules | `apps/api/src/api/v1/admin/feature_flags.py` (novo) | Lista de flags |
+| [x] | 1.4.2 | `PUT /admin/feature-flags/{key}` — upsert flag (enabled, rules JSON). Audit log | `feature_flags.py` | Flag criada/atualizada |
+| [x] | 1.4.3 | `DELETE /admin/feature-flags/{key}` — remover override (volta ao default do plano) | `feature_flags.py` | Flag removida |
+| [x] | 1.4.4 | Montar em `router.py` com prefix `/feature-flags` | `router.py` | Rota montada |
 
 ### 1.5 — Entitlements Enforcement
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 1.5.1 | `check_entitlement(db, tenant_id, feature_key)` — verificar Entitlement table primeiro, fallback para Plan.features JSON | `apps/api/src/domain/entitlements.py` | Dual check: entitlement → plan JSON |
-| [ ] | 1.5.2 | `increment_usage(db, tenant_id, feature_key)` — incrementar `current_value` no Entitlement | `entitlements.py` | Uso incrementado atomicamente |
-| [ ] | 1.5.3 | Integrar `check_entitlement` em: `POST /products` (max_products), `POST /stores` (max_stores), `POST /users` (max_users), `POST /orders` (max_orders_month) | Múltiplos arquivos | Limits enforced em todas rotas de criação |
-| [ ] | 1.5.4 | `GET /admin/usage` — retornar uso atual vs limites para cada entitlement | `apps/api/src/api/v1/admin/usage.py` | Endpoint de uso funcional |
-| [ ] | 1.5.5 | Reset mensal de `max_orders_month` — scheduled task ou check lazy | `entitlements.py` | Orders/month reseta mensalmente |
+| [x] | 1.5.1 | `check_entitlement(db, tenant_id, feature_key)` — verificar Entitlement table primeiro, fallback para Plan.features JSON | `apps/api/src/domain/entitlements.py` | Dual check: entitlement → plan JSON |
+| [x] | 1.5.2 | `increment_usage(db, tenant_id, feature_key)` — incrementar `current_value` no Entitlement | `entitlements.py` | Uso incrementado atomicamente |
+| [x] | 1.5.3 | Integrar `check_entitlement` em: `POST /products` (max_products), `POST /stores` (max_stores), `POST /users` (max_users), `POST /orders` (max_orders_month) | Múltiplos arquivos | Limits enforced em todas rotas de criação |
+| [x] | 1.5.4 | `GET /admin/usage` — retornar uso atual vs limites para cada entitlement | `apps/api/src/api/v1/admin/usage.py` | Endpoint de uso funcional |
+| [x] | 1.5.5 | Reset mensal de `max_orders_month` — scheduled task ou check lazy | `entitlements.py` | Orders/month reseta mensalmente |
 
 ### 1.6 — Transferência de Ownership
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 1.6.1 | `POST /admin/tenants/{id}/transfer-ownership` — body: `{new_owner_id}`. Valida: new_owner é member do tenant, current user é owner. Troca roles | `tenant.py` | Ownership transferido, audit log |
-| [ ] | 1.6.2 | Confirmation via email — owner atual recebe email de confirmação com token de 1h. Transfer só executa após confirmar | `tenant.py`, email service | Email de confirmação, token seguro |
-| [ ] | 1.6.3 | Frontend: modal de transferência no `/configuracoes` — select member, confirmação clara com warning | `apps/admin/src/app/configuracoes/page.tsx` | Modal funcional com warning vermelho |
+| [x] | 1.6.1 | `POST /admin/tenants/{id}/transfer-ownership` — body: `{new_owner_id}`. Valida: new_owner é member do tenant, current user é owner. Troca roles | `tenant.py` | Ownership transferido, audit log |
+| [x] | 1.6.2 | Confirmation via email — owner atual recebe email de confirmação com token de 1h. Transfer só executa após confirmar | `tenant.py`, email service | Email de confirmação, token seguro |
+| [x] | 1.6.3 | Frontend: modal de transferência no `/configuracoes` — select member, confirmação clara com warning | `apps/admin/src/app/configuracoes/page.tsx` | Modal funcional com warning vermelho |
 
 ---
 
