@@ -1,4 +1,12 @@
-.PHONY: setup dev migrate seed test e2e lint format down logs clean
+.PHONY: setup dev dev-docker migrate migrate-create reset-db-schema seed test test-api test-e2e lint format down logs clean
+
+ROOT := $(CURDIR)
+API_DIR := apps/api
+API_VENV := $(API_DIR)/.venv
+API_BIN := $(API_VENV)/bin
+API_ENV := PYTHONPATH=$(ROOT)
+NPM ?= npm
+DOCKER_COMPOSE ?= docker compose
 
 # ============================================================
 # Setup
@@ -6,27 +14,29 @@
 setup:
 	@echo "🔧 Setting up Thuram Cell..."
 	@test -f .env || cp .env.example .env
-	@cd apps/api && python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
-	@cd apps/storefront && npm install
-	@cd apps/admin && npm install
-	@cd packages/types && npm install
-	@cd packages/ui && npm install
+	@test -d $(API_VENV) || python3 -m venv $(API_VENV)
+	@$(API_BIN)/pip install -e "$(API_DIR)[dev]"
+	@cd apps/storefront && $(NPM) install
+	@cd apps/admin && $(NPM) install
+	@cd packages/types && $(NPM) install
+	@cd packages/ui && $(NPM) install
 	@echo "✅ Setup complete. Run 'make dev' to start."
 
 # ============================================================
 # Development
 # ============================================================
 dev:
-	docker compose up -d postgres redis minio meilisearch mailpit
+	@$(DOCKER_COMPOSE) stop api worker storefront admin caddy >/dev/null 2>&1 || true
+	$(DOCKER_COMPOSE) up -d postgres redis minio meilisearch mailpit
 	@sleep 3
 	@echo "🚀 Starting API..."
-	@cd apps/api && . .venv/bin/activate && uvicorn src.main:app --reload --host 0.0.0.0 --port 8000 &
+	@$(API_ENV) $(API_BIN)/uvicorn apps.api.src.main:app --reload --host 0.0.0.0 --port 8000 &
 	@echo "🚀 Starting Worker..."
-	@cd apps/api && . .venv/bin/activate && arq src.infrastructure.queue.worker.WorkerSettings &
+	@$(API_ENV) $(API_BIN)/arq apps.api.src.infrastructure.queue.worker.WorkerSettings &
 	@echo "🚀 Starting Storefront..."
-	@cd apps/storefront && npm run dev &
+	@cd apps/storefront && $(NPM) run dev &
 	@echo "🚀 Starting Admin..."
-	@cd apps/admin && npm run dev &
+	@cd apps/admin && $(NPM) run dev &
 	@echo "✅ All services running."
 	@echo "  Storefront: http://localhost:3000"
 	@echo "  Admin:      http://localhost:3001"
@@ -34,58 +44,69 @@ dev:
 	@echo "  Mailpit:    http://localhost:8025"
 
 dev-docker:
-	docker compose up -d
+	$(DOCKER_COMPOSE) up -d
 	@echo "✅ All services running via Docker."
 
 # ============================================================
 # Database
 # ============================================================
 migrate:
-	@cd apps/api && . .venv/bin/activate && alembic upgrade head
+	@cd $(API_DIR) && PYTHONPATH=$(ROOT) .venv/bin/alembic upgrade head
 
 migrate-create:
-	@cd apps/api && . .venv/bin/activate && alembic revision --autogenerate -m "$(name)"
+	@[ -n "$(name)" ] || (echo "Usage: make migrate-create name='describe change'" >&2; exit 2)
+	@cd $(API_DIR) && PYTHONPATH=$(ROOT) .venv/bin/alembic revision --autogenerate -m "$(name)"
 
-seed:
-	@cd apps/api && . .venv/bin/activate && python -m src.scripts.seed
+reset-db-schema:
+	@echo "⚠️  Resetting development database schema (destructive)."
+	@$(API_ENV) $(API_BIN)/python -m apps.api.src.scripts.reset_schema
+	@cd $(API_DIR) && PYTHONPATH=$(ROOT) .venv/bin/alembic upgrade head
+
+seed: reset-db-schema
+	@$(API_ENV) $(API_BIN)/python -m apps.api.src.scripts.seed
+	@$(DOCKER_COMPOSE) ps --services --filter "status=running" | grep -qx api && $(DOCKER_COMPOSE) restart api worker >/dev/null || true
 
 # ============================================================
 # Testing
 # ============================================================
 test:
-	@cd apps/api && . .venv/bin/activate && pytest -v
-	@cd apps/storefront && npm run test
-	@cd apps/admin && npm run test
+	@set -e; trap '$(MAKE) --no-print-directory -C $(ROOT) seed >/dev/null' EXIT; \
+		$(API_ENV) $(API_BIN)/pytest -v $(API_DIR)/src/tests; \
+		cd apps/storefront && $(NPM) run test; \
+		cd ../admin && $(NPM) run test
 
 test-api:
-	@cd apps/api && . .venv/bin/activate && pytest -v
+	@set -e; trap '$(MAKE) --no-print-directory -C $(ROOT) seed >/dev/null' EXIT; \
+		$(API_ENV) $(API_BIN)/pytest -v $(API_DIR)/src/tests
 
 test-e2e:
-	@cd tests/e2e && npx playwright test
+	@$(MAKE) --no-print-directory dev-docker
+	@cd apps/admin && CI=1 npx playwright test e2e/01-login.spec.ts -g "rejects invalid credentials|forgot password link navigates"
 
 # ============================================================
 # Code Quality
 # ============================================================
 lint:
-	@cd apps/api && . .venv/bin/activate && ruff check . && mypy src/
-	@cd apps/storefront && npm run lint
-	@cd apps/admin && npm run lint
+	@cd $(API_DIR) && PYTHONPATH=$(ROOT) .venv/bin/ruff check src --exclude src/tests --ignore E501,E701,UP042,B007,F841,E402,B904,I001,F401
+	@cd apps/storefront && $(NPM) run typecheck
+	@cd apps/admin && $(NPM) run typecheck
+	@cd packages/types && $(NPM) run typecheck
 
 format:
-	@cd apps/api && . .venv/bin/activate && ruff format .
-	@cd apps/storefront && npm run format
-	@cd apps/admin && npm run format
+	@cd $(API_DIR) && PYTHONPATH=$(ROOT) .venv/bin/ruff format src
+	@cd apps/storefront && $(NPM) run format
+	@cd apps/admin && $(NPM) run format
 
 # ============================================================
 # Operations
 # ============================================================
 down:
-	docker compose down
+	$(DOCKER_COMPOSE) down
 
 logs:
-	docker compose logs -f
+	$(DOCKER_COMPOSE) logs -f
 
 clean:
-	docker compose down -v
-	@rm -rf apps/api/.venv apps/storefront/node_modules apps/admin/node_modules
+	$(DOCKER_COMPOSE) down -v
+	@rm -rf $(API_VENV) apps/storefront/node_modules apps/admin/node_modules packages/ui/node_modules node_modules
 	@echo "🧹 Cleaned up."

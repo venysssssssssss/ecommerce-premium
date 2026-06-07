@@ -50,6 +50,7 @@ router = APIRouter()
 
 class LoginRequest(BaseModel):
     email: str
+    password: str
     # "admin" (default) enforces the staff-only gate; "storefront" allows any
     # active user (customers shop). The issued token role is always the user's
     # effective role, so this grants no extra privilege — it only stops blocking

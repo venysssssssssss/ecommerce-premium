@@ -19,6 +19,7 @@ WORKDIR /app
 
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_PUBLIC_API_URL=/api/v1
+ENV API_URL=http://api:8000
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/package.json /app/package-lock.json ./
@@ -37,6 +38,7 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 ENV NEXT_PUBLIC_API_URL=/api/v1
+ENV API_URL=http://api:8000
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3001
 

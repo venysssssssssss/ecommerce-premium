@@ -17,6 +17,7 @@ const nextConfig = {
       {
         source: '/api/:path*',
         destination: `${apiHost}/api/:path*`,
+        basePath: false,
       },
     ];
   },

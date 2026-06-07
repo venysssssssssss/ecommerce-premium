@@ -324,6 +324,7 @@ services:
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: /api/v1
+      API_URL: http://api:8000
     ports:
       - "3001:3001"
     security_opt:
