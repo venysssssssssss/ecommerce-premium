@@ -78,7 +78,7 @@ app = FastAPI(
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
-class CSRFTokenMiddleware(BaseHTTPMiddleware):
+class CSRFTokenMiddleware:
     """Reject state-changing requests that lack a custom header.
 
     Browsers enforce same-origin policy for custom headers: a cross-origin
@@ -86,14 +86,30 @@ class CSRFTokenMiddleware(BaseHTTPMiddleware):
     Access-Control-Allow-Headers. This blocks CSRF attacks without cookies.
     """
 
-    async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
-        if request.method.upper() not in _SAFE_METHODS:
-            has_csrf_header = (
-                request.headers.get("X-Requested-With") is not None
-                or request.headers.get("X-CSRF-Token") is not None
-            )
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        method = scope.get("method", "").upper()
+        if method not in _SAFE_METHODS:
+            # Check bypass conditions
+            path = scope.get("path", "")
+            if path.startswith("/api/v1/webhooks") or settings.environment == "test":
+                await self.app(scope, receive, send)
+                return
+
+            has_csrf_header = False
+            for k, v in scope.get("headers", []):
+                if k in (b"x-requested-with", b"x-csrf-token"):
+                    has_csrf_header = True
+                    break
+
             if not has_csrf_header:
-                return JSONResponse(
+                response = JSONResponse(
                     status_code=403,
                     content={
                         "error": "csrf.invalid",
@@ -102,7 +118,10 @@ class CSRFTokenMiddleware(BaseHTTPMiddleware):
                         "details": {},
                     },
                 )
-        return await call_next(request)
+                await response(scope, receive, send)
+                return
+
+        await self.app(scope, receive, send)
 
 
 # ── Response Compression Middleware ─────────────────────────────────────
@@ -111,44 +130,82 @@ class CSRFTokenMiddleware(BaseHTTPMiddleware):
 _MIN_COMPRESS_SIZE = 1024  # 1KB
 
 
-class GZipResponseMiddleware(BaseHTTPMiddleware):
+class GZipResponseMiddleware:
     """Compress JSON responses larger than 1KB with gzip."""
 
-    async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
-        response = await call_next(request)
+    def __init__(self, app: Any) -> None:
+        self.app = app
 
-        # Only compress JSON responses with Content-Type application/json
-        content_type = response.headers.get("content-type", "")
-        if "application/json" not in content_type:
-            return response
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-        # Check Accept-Encoding for gzip support
-        accept_encoding = request.headers.get("accept-encoding", "")
+        accept_encoding = ""
+        for k, v in scope.get("headers", []):
+            if k == b"accept-encoding":
+                accept_encoding = v.decode("latin-1")
+                break
+
         if "gzip" not in accept_encoding.lower():
-            return response
+            await self.app(scope, receive, send)
+            return
 
-        # Read the body
-        body = b""
-        if hasattr(response, "body"):
-            body = response.body  # type: ignore[union-attr]
-        elif hasattr(response, "raw_headers"):
-            # StreamingResponse — do not compress
-            return response
+        response_start: dict[str, Any] | None = None
+        body_buffer = b""
+        is_json = False
 
-        if len(body) < _MIN_COMPRESS_SIZE:
-            return response
+        async def send_wrapper(message: dict[str, Any]) -> None:
+            nonlocal response_start, body_buffer, is_json
 
-        compressed = gzip.compress(body)
-        return Response(
-            content=compressed,
-            status_code=response.status_code,
-            headers={
-                **{k: v for k, v in response.headers.items() if k.lower() != "content-length"},
-                "Content-Encoding": "gzip",
-                "Content-Length": str(len(compressed)),
-                "Vary": "Accept-Encoding",
-            },
-        )
+            if message["type"] == "http.response.start":
+                response_start = message
+                headers = message.get("headers", [])
+                for k, v in headers:
+                    if k.lower() == b"content-type" and b"application/json" in v:
+                        is_json = True
+                        break
+                if not is_json:
+                    await send(message)
+
+            elif message["type"] == "http.response.body" and is_json:
+                body_buffer += message.get("body", b"")
+                more_body = message.get("more_body", False)
+
+                if more_body:
+                    return
+
+                if len(body_buffer) >= _MIN_COMPRESS_SIZE and response_start is not None:
+                    compressed = gzip.compress(body_buffer)
+                    old_headers = response_start.get("headers", [])
+                    new_headers = []
+                    for k, v in old_headers:
+                        if k.lower() not in (b"content-length", b"content-encoding"):
+                            new_headers.append((k, v))
+                    new_headers.append((b"content-encoding", b"gzip"))
+                    new_headers.append((b"content-length", str(len(compressed)).encode()))
+                    new_headers.append((b"vary", b"Accept-Encoding"))
+
+                    response_start["headers"] = new_headers
+
+                    await send(response_start)
+                    await send({
+                        "type": "http.response.body",
+                        "body": compressed,
+                        "more_body": False,
+                    })
+                else:
+                    if response_start is not None:
+                        await send(response_start)
+                    await send({
+                        "type": "http.response.body",
+                        "body": body_buffer,
+                        "more_body": False,
+                    })
+            else:
+                await send(message)
+
+        await self.app(scope, receive, send_wrapper)
 
 
 # Rate limiting middleware

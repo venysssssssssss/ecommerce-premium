@@ -26,8 +26,11 @@ class _Session:
         self.store = store
         self.execute_calls = 0
 
-    async def execute(self, _query: object) -> _Result:
+    async def execute(self, query: object) -> _Result:
         self.execute_calls += 1
+        query_str = str(query)
+        if "Subscription" in query_str or "subscriptions" in query_str:
+            return _Result(None)
         return _Result(self.store)
 
 
@@ -120,10 +123,12 @@ async def test_public_storefront_config_returns_settings_and_caches(
         "slug": "demo",
         "currency": "BRL",
         "timezone": "America/Sao_Paulo",
+        "subscription_status": "none",
+        "subscription_ends_at": None,
     }
     assert body["theme"]["template"] == "hangar"
     assert body["merch"]["payment_priority"] == ["pix", "card", "boleto"]
-    assert session.execute_calls == 1
+    assert session.execute_calls == 2
     assert cache.set_calls[0][0] == "demo"
     assert cache.set_calls[0][2] == 60
 
