@@ -78,6 +78,26 @@ def generate_idempotency_key() -> str:
     return f"idem_{uuid4().hex}"
 
 
+def create_magic_token(email: str, ttl_seconds: int) -> str:
+    """Signed, single-use magic-link token (consumed via auth_store jti)."""
+    now = datetime.now(UTC)
+    claims = {
+        "sub": email.lower().strip(),
+        "iat": now,
+        "exp": now + timedelta(seconds=max(1, ttl_seconds)),
+        "jti": uuid4().hex,
+        "type": "magic",
+    }
+    return str(jwt.encode(claims, settings.api_secret_key, algorithm=ALGORITHM))
+
+
+def verify_magic_token(token: str) -> dict[str, Any]:
+    claims = dict(jwt.decode(token, settings.api_secret_key, algorithms=[ALGORITHM]))
+    if claims.get("type") != "magic":
+        raise ValueError("Invalid token type: expected magic")
+    return claims
+
+
 # ============================================================
 # RBAC — 7 admin roles (Sprint 9)
 # ============================================================

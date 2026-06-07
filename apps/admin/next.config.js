@@ -6,6 +6,7 @@ const nextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   basePath: '/admin',
+  transpilePackages: ['@fastshopping/ui'],
   experimental: {
     instrumentationHook: true,
     outputFileTracingRoot: path.join(__dirname, '../../'),

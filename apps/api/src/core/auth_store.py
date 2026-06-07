@@ -14,10 +14,14 @@ from apps.api.src.core.config import settings
 
 _REVOKED_PREFIX = "auth:revoked:"
 _RESET_PREFIX = "auth:reset:"
+_STATE_PREFIX = "auth:oauth_state:"
+_MAGIC_PREFIX = "auth:magic:"
 
 # In-process fallback (only used when Redis is down). Value = expiry epoch.
 _mem_revoked: dict[str, float] = {}
 _mem_reset: dict[str, tuple[str, float]] = {}
+_mem_state: dict[str, tuple[str, float]] = {}
+_mem_magic: dict[str, tuple[str, float]] = {}
 
 _client: Any | None = None
 
@@ -112,3 +116,63 @@ async def consume_reset_token(token: str) -> str | None:
         if expiry < time.time():
             return None
         return user_id
+
+
+# ------------------------------------------------------------------
+# OAuth CSRF state (E5) — short-lived, single-use
+# ------------------------------------------------------------------
+
+OAUTH_STATE_TTL_SECONDS = 600  # 10 min
+
+
+async def store_oauth_state(state: str, payload: str, ttl_seconds: int = OAUTH_STATE_TTL_SECONDS) -> None:
+    ttl = max(1, int(ttl_seconds))
+    try:
+        r = await _get_client()
+        await r.set(f"{_STATE_PREFIX}{state}", payload, ex=ttl)
+    except Exception:
+        _mem_state[state] = (payload, time.time() + ttl)
+
+
+async def consume_oauth_state(state: str) -> str | None:
+    """Atomically fetch + invalidate an OAuth state. Returns payload or None."""
+    if not state:
+        return None
+    try:
+        r = await _get_client()
+        key = f"{_STATE_PREFIX}{state}"
+        payload = await r.get(key)
+        if payload is not None:
+            await r.delete(key)
+        return payload
+    except Exception:
+        entry = _mem_state.get(state)
+        if entry is None:
+            return None
+        payload, expiry = entry
+        _mem_state.pop(state, None)
+        return None if expiry < time.time() else payload
+
+
+# ------------------------------------------------------------------
+# Magic-link single-use guard (E5) — jti consumed on first verify
+# ------------------------------------------------------------------
+
+
+async def mark_magic_used(jti: str, ttl_seconds: int) -> bool:
+    """Mark a magic-link jti used. Returns True if it was unused (first use)."""
+    if not jti:
+        return False
+    ttl = max(1, int(ttl_seconds))
+    try:
+        r = await _get_client()
+        # SET NX → True only if key did not exist
+        ok = await r.set(f"{_MAGIC_PREFIX}{jti}", "1", ex=ttl, nx=True)
+        return bool(ok)
+    except Exception:
+        now = time.time()
+        entry = _mem_magic.get(jti)
+        if entry and entry[1] > now:
+            return False
+        _mem_magic[jti] = ("1", now + ttl)
+        return True

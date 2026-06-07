@@ -5,6 +5,7 @@ const { withSentryConfig } = require('@sentry/nextjs');
 const nextConfig = {
   output: 'standalone',
   reactStrictMode: true,
+  transpilePackages: ['@fastshopping/ui'],
   experimental: {
     instrumentationHook: true,
     outputFileTracingRoot: path.join(__dirname, '../../'),

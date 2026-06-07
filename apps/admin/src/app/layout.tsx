@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Hanken_Grotesk, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import '@fastshopping/ui/src/auth/auth.css';
 import { Providers } from '@/components/layout/Providers';
 import { AuthWrapper } from '@/components/layout/AuthWrapper';
 
-import { FastShoppingBrand } from '@fastshopping/ui';
+import { FastShoppingBrand, themeInitScript } from '@fastshopping/ui';
 
 const display = Bricolage_Grotesque({
   subsets: ['latin'],
@@ -59,6 +60,9 @@ export default function RootLayout({
       lang="pt-BR"
       className={`${display.variable} ${sans.variable} ${mono.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body>
         <a href="#main-content" className="skip-link">
           Pular para o conteúdo

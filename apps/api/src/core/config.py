@@ -83,6 +83,23 @@ class Settings(BaseSettings):
     stripe_price_pro: str = ""
     stripe_price_premium: str = ""
     admin_app_url: str = "http://localhost:3001/admin"
+    storefront_app_url: str = "http://localhost:3000"
+
+    # ── OAuth social login ──
+    oauth_enabled: bool = False
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/api/v1/auth/oauth/google/callback"
+
+    apple_client_id: str = ""  # Services ID
+    apple_team_id: str = ""
+    apple_key_id: str = ""
+    apple_private_key: str = ""  # PEM contents (ES256)
+    apple_redirect_uri: str = "http://localhost:8000/api/v1/auth/oauth/apple/callback"
+
+    # ── Magic link (passwordless) ──
+    magic_link_enabled: bool = True
+    magic_link_ttl_seconds: int = 900  # 15 min
 
 
 settings = Settings()
