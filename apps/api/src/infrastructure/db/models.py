@@ -44,6 +44,9 @@ class User(Base):
     email_verified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    onboarding_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -51,6 +54,33 @@ class User(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
+    )
+
+
+class OAuthAccount(Base):
+    """Links a social identity (provider + provider_user_id) to a local user.
+
+    Account linking is only performed when the provider asserts a *verified*
+    email matching an existing user (see auth.py), to prevent takeover.
+    """
+
+    __tablename__ = "oauth_accounts"
+    __table_args__ = (
+        UniqueConstraint("provider", "provider_user_id", name="uq_oauth_provider_subject"),
+        Index("ix_oauth_user_id", "user_id"),
+    )
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    user_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    provider: Mapped[str] = mapped_column(String(32))  # google | apple
+    provider_user_id: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
 
@@ -134,6 +164,38 @@ class TenantMember(Base):
     __table_args__ = (UniqueConstraint("tenant_id", "user_id", name="uq_tenant_member"),)
 
     tenant: Mapped[Tenant] = relationship(back_populates="members")
+
+
+class InviteToken(Base):
+    """Persistent invite tokens for tenant member invitations."""
+    __tablename__ = "invite_tokens"
+    __table_args__ = (
+        Index("ix_invite_token", "token"),
+        Index("ix_invite_tenant", "tenant_id"),
+    )
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    tenant_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), index=True
+    )
+    email: Mapped[str] = mapped_column(String(255), index=True)
+    role: Mapped[str] = mapped_column(String(50), default="support")
+    token: Mapped[str] = mapped_column(String(255), unique=True)
+    invited_by: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id")
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+    tenant: Mapped[Tenant] = relationship("Tenant")
+    inviter: Mapped[User] = relationship("User", foreign_keys=[invited_by])
 
 
 class RolePermission(Base):

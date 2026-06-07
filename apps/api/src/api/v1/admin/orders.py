@@ -420,6 +420,9 @@ async def create_order(
         )
     )
 
+    from apps.api.src.domain.entitlements import increment_usage
+    await increment_usage(db, store.tenant_id, "max_orders_month")
+
     await db.commit()
 
     result = {

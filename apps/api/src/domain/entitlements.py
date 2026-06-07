@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -12,7 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from apps.api.src.domain.plans import TRIAL_LIMITS
-from apps.api.src.infrastructure.db.models import Order, Product, Store, Subscription, TenantMember
+from apps.api.src.infrastructure.db.models import (
+    Entitlement,
+    Order,
+    Product,
+    Store,
+    Subscription,
+    TenantMember,
+)
 
 
 async def get_tenant_limits(db: AsyncSession, tenant_id: UUID) -> dict[str, int]:
@@ -41,66 +48,192 @@ async def get_tenant_limits(db: AsyncSession, tenant_id: UUID) -> dict[str, int]
     return defaults
 
 
-async def check_product_limit(db: AsyncSession, store: Store) -> None:
-    limits = await get_tenant_limits(db, store.tenant_id)
-    count = (
-        await db.execute(select(func.count(Product.id)).where(Product.store_id == store.id))
-    ).scalar() or 0
-    limit = limits["max_products"]
-    if limit >= 0 and count >= limit:
+async def get_dynamic_current_value(db: AsyncSession, tenant_id: UUID, feature_key: str) -> int:
+    if feature_key == "max_stores":
+        count = (
+            await db.execute(
+                select(func.count(Store.id)).where(
+                    Store.tenant_id == tenant_id,
+                    Store.is_active.is_(True),
+                )
+            )
+        ).scalar() or 0
+        return count
+    elif feature_key == "max_users":
+        count = (
+            await db.execute(
+                select(func.count(TenantMember.id)).where(TenantMember.tenant_id == tenant_id)
+            )
+        ).scalar() or 0
+        return count
+    elif feature_key == "max_products":
+        store_ids_q = select(Store.id).where(Store.tenant_id == tenant_id, Store.is_active.is_(True))
+        count = (
+            await db.execute(select(func.count(Product.id)).where(Product.store_id.in_(store_ids_q)))
+        ).scalar() or 0
+        return count
+    elif feature_key == "max_orders_month":
+        now = datetime.now(UTC)
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        store_ids_q = select(Store.id).where(Store.tenant_id == tenant_id, Store.is_active.is_(True))
+        count = (
+            await db.execute(
+                select(func.count(Order.id)).where(
+                    Order.store_id.in_(store_ids_q),
+                    Order.created_at >= month_start,
+                )
+            )
+        ).scalar() or 0
+        return count
+    return 0
+
+
+async def check_entitlement(db: AsyncSession, tenant_id: UUID, feature_key: str) -> None:
+    clean_key = feature_key
+    if not clean_key.startswith("max_"):
+        if clean_key == "products": clean_key = "max_products"
+        elif clean_key == "users": clean_key = "max_users"
+        elif clean_key == "stores": clean_key = "max_stores"
+        elif clean_key == "orders": clean_key = "max_orders_month"
+
+    # Get active subscription
+    sub = (
+        await db.execute(
+            select(Subscription)
+            .where(
+                Subscription.tenant_id == tenant_id,
+                Subscription.status.in_(["active", "trialing", "past_due"]),
+            )
+            .order_by(Subscription.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    if not sub:
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "code": "NO_ACTIVE_SUBSCRIPTION",
+                "feature": clean_key,
+                "message": "Nenhuma assinatura ativa encontrada para este inquilino.",
+            },
+        )
+
+    # Check Entitlement table first
+    ent = (
+        await db.execute(
+            select(Entitlement).where(
+                Entitlement.subscription_id == sub.id,
+                Entitlement.feature_key == clean_key,
+            )
+        )
+    ).scalar_one_or_none()
+
+    if ent:
+        # Monthly reset lazy check
+        if clean_key == "max_orders_month":
+            now = datetime.now(UTC)
+            if ent.updated_at.year != now.year or ent.updated_at.month != now.month:
+                ent.current_value = 0
+                ent.updated_at = now
+                await db.flush()
+        max_value = ent.max_value
+        current_value = ent.current_value
+    else:
+        # Fallback to Plan.features JSON
+        limits = await get_tenant_limits(db, tenant_id)
+        max_value = limits.get(clean_key, -1)
+        current_value = await get_dynamic_current_value(db, tenant_id, clean_key)
+
+        # Create Entitlement record
+        ent = Entitlement(
+            id=uuid4(),
+            subscription_id=sub.id,
+            feature_key=clean_key,
+            max_value=max_value,
+            current_value=current_value,
+        )
+        db.add(ent)
+        await db.flush()
+
+    if max_value >= 0 and current_value >= max_value:
         raise HTTPException(
             status_code=402,
             detail={
                 "code": "LIMIT_REACHED",
-                "feature": "products",
-                "limit": limit,
-                "message": "Limite de produtos do plano atingido. Faça upgrade.",
+                "feature": clean_key.replace("max_", ""),
+                "limit": max_value,
+                "message": f"Limite de {clean_key.replace('max_', '')} do plano atingido. Faça upgrade.",
             },
         )
+
+
+async def increment_usage(db: AsyncSession, tenant_id: UUID, feature_key: str, value: int = 1) -> None:
+    clean_key = feature_key
+    if not clean_key.startswith("max_"):
+        if clean_key == "products": clean_key = "max_products"
+        elif clean_key == "users": clean_key = "max_users"
+        elif clean_key == "stores": clean_key = "max_stores"
+        elif clean_key == "orders": clean_key = "max_orders_month"
+
+    sub = (
+        await db.execute(
+            select(Subscription)
+            .where(
+                Subscription.tenant_id == tenant_id,
+                Subscription.status.in_(["active", "trialing", "past_due"]),
+            )
+            .order_by(Subscription.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    if not sub:
+        return
+
+    ent = (
+        await db.execute(
+            select(Entitlement).where(
+                Entitlement.subscription_id == sub.id,
+                Entitlement.feature_key == clean_key,
+            )
+        )
+    ).scalar_one_or_none()
+
+    if ent:
+        # Monthly reset check before incrementing
+        if clean_key == "max_orders_month":
+            now = datetime.now(UTC)
+            if ent.updated_at.year != now.year or ent.updated_at.month != now.month:
+                ent.current_value = 0
+                ent.updated_at = now
+        ent.current_value += value
+    else:
+        limits = await get_tenant_limits(db, tenant_id)
+        max_value = limits.get(clean_key, -1)
+        current_value = await get_dynamic_current_value(db, tenant_id, clean_key)
+        ent = Entitlement(
+            id=uuid4(),
+            subscription_id=sub.id,
+            feature_key=clean_key,
+            max_value=max_value,
+            current_value=current_value + value,
+        )
+        db.add(ent)
+    await db.flush()
+
+
+async def check_product_limit(db: AsyncSession, store: Store) -> None:
+    await check_entitlement(db, store.tenant_id, "max_products")
 
 
 async def check_user_limit(db: AsyncSession, tenant_id: UUID) -> None:
-    limits = await get_tenant_limits(db, tenant_id)
-    count = (
-        await db.execute(
-            select(func.count(TenantMember.id)).where(TenantMember.tenant_id == tenant_id)
-        )
-    ).scalar() or 0
-    limit = limits["max_users"]
-    if limit >= 0 and count >= limit:
-        raise HTTPException(
-            status_code=402,
-            detail={
-                "code": "LIMIT_REACHED",
-                "feature": "users",
-                "limit": limit,
-                "message": "Limite de usuários do plano atingido. Faça upgrade.",
-            },
-        )
+    await check_entitlement(db, tenant_id, "max_users")
 
 
 async def check_order_limit(db: AsyncSession, store: Store) -> None:
-    limits = await get_tenant_limits(db, store.tenant_id)
-    limit = limits.get("max_orders_month", 500)
-    if limit < 0:
-        return
-    now = datetime.now(UTC)
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    count = (
-        await db.execute(
-            select(func.count(Order.id)).where(
-                Order.store_id == store.id,
-                Order.created_at >= month_start,
-            )
-        )
-    ).scalar() or 0
-    if count >= limit:
-        raise HTTPException(
-            status_code=402,
-            detail={
-                "code": "LIMIT_REACHED",
-                "feature": "orders",
-                "limit": limit,
-                "message": "Limite de pedidos do plano atingido. Faça upgrade.",
-            },
-        )
+    await check_entitlement(db, store.tenant_id, "max_orders_month")
+
+
+async def check_store_limit(db: AsyncSession, tenant_id: UUID) -> None:
+    await check_entitlement(db, tenant_id, "max_stores")

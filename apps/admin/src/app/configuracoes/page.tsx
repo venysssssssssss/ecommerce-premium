@@ -8,6 +8,7 @@ import {
   ImageIcon, Phone, RefreshCw, Search
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { BillingTab } from '@/components/settings/BillingTab';
 import { TabsNav } from '@/components/ui/TabsNav';
 import { Badge } from '@/components/ui/Badge';
@@ -56,10 +57,68 @@ function cnPJMask(value: string): string {
 
 export default function ConfiguracoesPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+
   const [activeTab, setActiveTab] = useState<TabKey>('store');
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [dirty, setDirty] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Transfer ownership states
+  const [transferTargetId, setTransferTargetId] = useState('');
+  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+
+  const storeSlug = typeof window !== 'undefined' ? localStorage.getItem('thuram_admin_store_slug') : null;
+  const activeStore = user?.stores?.find(s => s.slug === storeSlug) || user?.stores?.[0];
+  const tenantId = activeStore?.tenant_id;
+
+  const { data: usersData } = useQuery<{ data: Array<{ id: string; name: string; email: string; role: string }> }>({
+    queryKey: ['tenant-users'],
+    queryFn: () => api.get('/admin/users'),
+    enabled: !!user && user.role === 'owner',
+  });
+
+  const transferMutation = useMutation({
+    mutationFn: (body: { new_owner_id: string }) =>
+      api.post(`/admin/tenants/${tenantId}/transfer-ownership`, body),
+    onSuccess: (res: any) => {
+      setIsTransferModalOpen(false);
+      showToast('success', res.data?.message || 'E-mail de confirmação de transferência enviado.');
+    },
+    onError: (err: any) => {
+      setIsTransferModalOpen(false);
+      showToast('error', err.message || 'Falha ao iniciar transferência.');
+    },
+  });
+
+  const confirmMutation = useMutation({
+    mutationFn: (body: { token: string }) =>
+      api.post(`/admin/tenants/${tenantId}/confirm-transfer`, body),
+    onSuccess: (res: any) => {
+      showToast('success', 'Propriedade transferida com sucesso! Redirecionando...');
+      setTimeout(() => {
+        localStorage.removeItem('thuram_admin_token');
+        localStorage.removeItem('thuram_admin_refresh_token');
+        localStorage.removeItem('thuram_admin_user');
+        window.location.href = '/admin/login';
+      }, 2000);
+    },
+    onError: (err: any) => {
+      showToast('error', err.message || 'Falha ao confirmar transferência de propriedade.');
+    },
+  });
+
+  const confirmToken = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('confirm_transfer_token') : null;
+
+  function handleInitiateTransfer() {
+    if (!transferTargetId) return;
+    transferMutation.mutate({ new_owner_id: transferTargetId });
+  }
+
+  function handleConfirmTransfer() {
+    if (!confirmToken) return;
+    confirmMutation.mutate({ token: confirmToken });
+  }
 
   const { data, isLoading } = useQuery<{ data: StoreSettings }>({
     queryKey: ['store-settings'],
@@ -260,6 +319,36 @@ export default function ConfiguracoesPage() {
 
   return (
     <div>
+      {confirmToken && tenantId && (
+        <div className="mb-6 p-4 rounded-xl border border-red-200 bg-red-50 text-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-red-700 flex items-center gap-1.5">
+              <AlertTriangle className="h-4 w-4" /> Confirmar Transferência de Propriedade Pendente
+            </h3>
+            <p className="text-xs text-red-600 mt-1">
+              Você acessou a página através de um link de confirmação. Clique no botão ao lado para concluir a transferência de propriedade deste inquilino. Esta ação é definitiva e imediata.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => {
+                window.location.replace('/configuracoes');
+              }}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-red-200 text-red-700 hover:bg-red-50"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleConfirmTransfer}
+              disabled={confirmMutation.isPending}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+            >
+              {confirmMutation.isPending ? 'Confirmando...' : 'Confirmar e Transferir'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header with save button */}
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -466,6 +555,84 @@ export default function ConfiguracoesPage() {
               </div>
             </div>
           </div>
+
+          {/* Transfer Ownership Section */}
+          {user?.role === 'owner' && tenantId && (
+            <div className="card-admin p-6 border-[var(--danger)]/30 bg-[var(--danger-tint)]/10">
+              <h2 className="text-sm font-semibold mb-2 flex items-center gap-2 text-[var(--danger)]">
+                <AlertTriangle className="h-4 w-4" /> Transferir Propriedade
+              </h2>
+              <p className="text-xs text-ink-500 mb-4">
+                Transfira a propriedade desta conta/inquilino para outro membro da equipe. Esta ação é irreversível e removerá seus privilégios de proprietário.
+              </p>
+              
+              <div className="max-w-md space-y-3">
+                <div>
+                  <label className={labelClass}>Selecionar Novo Proprietário</label>
+                  <select
+                    className={inputClass}
+                    value={transferTargetId}
+                    onChange={(e) => setTransferTargetId(e.target.value)}
+                  >
+                    <option value="">Selecione um membro...</option>
+                    {usersData?.data
+                      ?.filter((u: any) => u.id !== user.id)
+                      .map((u: any) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name} ({u.email}) - {u.role}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsTransferModalOpen(true)}
+                  disabled={!transferTargetId || transferMutation.isPending}
+                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 transition-opacity"
+                >
+                  {transferMutation.isPending ? 'Enviando...' : 'Transferir Propriedade'}
+                </button>
+              </div>
+
+              {/* Confirmation Modal */}
+              {isTransferModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                  <div className="bg-white dark:bg-ink-950 rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
+                    <h3 className="text-base font-bold text-red-700 flex items-center gap-2">
+                      <AlertTriangle className="h-5 w-5" /> Confirmar Transferência
+                    </h3>
+                    <p className="text-sm text-ink-600 dark:text-ink-300">
+                      Você está prestes a iniciar a transferência de propriedade para{' '}
+                      <strong>
+                        {usersData?.data?.find((u: any) => u.id === transferTargetId)?.name}
+                      </strong>.
+                    </p>
+                    <div className="p-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30 rounded-lg text-xs text-red-700 dark:text-red-400 font-medium">
+                      ATENÇÃO: Um e-mail de confirmação será enviado para o seu e-mail ({user.email}). 
+                      A transferência só será concluída após você clicar no link de confirmação do e-mail.
+                    </div>
+                    <div className="flex justify-end gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsTransferModalOpen(false)}
+                        className="px-3 py-2 text-xs font-semibold rounded-lg bg-ink-100 dark:bg-ink-900 text-ink-700 dark:text-ink-300 hover:bg-ink-200"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleInitiateTransfer}
+                        className="px-3 py-2 text-xs font-semibold rounded-lg bg-red-600 text-white hover:bg-red-750"
+                      >
+                        Enviar E-mail
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 

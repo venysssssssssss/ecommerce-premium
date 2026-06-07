@@ -7,26 +7,36 @@ from uuid import UUID, uuid4
 
 import bcrypt
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import get_current_store, require_auth
 from apps.api.src.api.v1.dependencies.tenant import get_tenant_member
-from apps.api.src.core import auth_store
+from apps.api.src.core import auth_store, oauth
 from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
 from apps.api.src.core.error_messages import error_response
 from apps.api.src.core.security import (
     create_access_token,
+    create_magic_token,
     create_refresh_token,
     is_staff_role,
     rate_limiter,
+    verify_magic_token,
     verify_token,
 )
 from apps.api.src.domain.customers.consent import upsert_whatsapp_consent
 from apps.api.src.domain.notifications.channels import EmailChannel
-from apps.api.src.infrastructure.db.models import AuditLog, Store, TenantMember, User
+from apps.api.src.infrastructure.db.models import (
+    AuditLog,
+    InviteToken,
+    OAuthAccount,
+    Store,
+    TenantMember,
+    User,
+)
 
 router = APIRouter()
 
@@ -34,6 +44,11 @@ router = APIRouter()
 class LoginRequest(BaseModel):
     email: str
     password: str
+    # "admin" (default) enforces the staff-only gate; "storefront" allows any
+    # active user (customers shop). The issued token role is always the user's
+    # effective role, so this grants no extra privilege — it only stops blocking
+    # customers on the storefront surface.
+    scope: str = "admin"
 
 
 class UserResponse(BaseModel):
@@ -165,7 +180,7 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> Login
 
     effective_role = await _resolve_effective_role(user, db)
 
-    if not user.is_admin and not is_staff_role(effective_role):
+    if body.scope != "storefront" and not user.is_admin and not is_staff_role(effective_role):
         raise error_response("auth.access_denied", 403)
 
     access_token = create_access_token(
@@ -423,3 +438,390 @@ async def register(
         refresh_token=refresh_token,
         user=_user_to_response(user),
     )
+
+
+# ============================================================
+# E5 — Social OAuth (Google / Apple)
+# ============================================================
+
+
+async def _issue_tokens(user: User, db: AsyncSession) -> tuple[str, str, str]:
+    """Issue (access, refresh, effective_role) for a user."""
+    effective_role = await _resolve_effective_role(user, db)
+    access = create_access_token(
+        subject=str(user.id),
+        extra_claims={"email": user.email, "is_admin": user.is_admin, "role": effective_role},
+    )
+    refresh = create_refresh_token(subject=str(user.id))
+    return access, refresh, effective_role
+
+
+def _frontend_base(flow: str) -> str:
+    return settings.admin_app_url if flow == "admin" else settings.storefront_app_url
+
+
+def _callback_redirect(flow: str, access: str, refresh: str) -> RedirectResponse:
+    # Tokens travel in the URL fragment (never sent to a server / not logged).
+    base = _frontend_base(flow).rstrip("/")
+    return RedirectResponse(
+        f"{base}/auth/callback#access_token={access}&refresh_token={refresh}", status_code=302
+    )
+
+
+def _error_redirect(flow: str, code: str) -> RedirectResponse:
+    base = _frontend_base(flow).rstrip("/")
+    return RedirectResponse(f"{base}/login?error={code}", status_code=302)
+
+
+async def _login_or_link_oauth(
+    db: AsyncSession, identity: oauth.OAuthIdentity, request: Request
+) -> User:
+    """Find/link/create a local user for a social identity. Secure linking:
+    only auto-links to an existing account when the provider asserts a
+    *verified* email matching that account."""
+    # 1) Existing social link?
+    linked = (
+        await db.execute(
+            select(OAuthAccount).where(
+                OAuthAccount.provider == identity.provider,
+                OAuthAccount.provider_user_id == identity.sub,
+            )
+        )
+    ).scalar_one_or_none()
+    if linked:
+        user = (await db.execute(select(User).where(User.id == linked.user_id))).scalar_one_or_none()
+        if user and user.is_active:
+            return user
+
+    # 2) Link to an existing user by verified email.
+    user = None
+    if identity.email:
+        user = (
+            await db.execute(select(User).where(User.email == identity.email))
+        ).scalar_one_or_none()
+        if user and not identity.email_verified:
+            # Email not verified by provider → refuse silent takeover.
+            raise oauth.OAuthError("Email não verificado pelo provedor")
+
+    # 3) Create a new user if none.
+    if user is None:
+        user = User(
+            id=uuid4(),
+            name=identity.name or (identity.email.split("@")[0] if identity.email else "Usuário"),
+            email=identity.email or f"{identity.provider}_{identity.sub}@oauth.local",
+            hashed_password=hash_password(secrets.token_urlsafe(32)),  # unusable password
+            role="customer",
+            is_admin=False,
+            is_active=True,
+            email_verified_at=datetime.now(UTC) if identity.email_verified else None,
+        )
+        db.add(user)
+        await db.flush()
+
+    # Persist the social link (idempotent on unique constraint).
+    db.add(
+        OAuthAccount(
+            id=uuid4(),
+            user_id=user.id,
+            provider=identity.provider,
+            provider_user_id=identity.sub,
+            email=identity.email,
+        )
+    )
+    db.add(
+        AuditLog(
+            id=uuid4(),
+            user_id=user.id,
+            action="oauth_login",
+            entity_type="oauth_account",
+            entity_id=f"{identity.provider}:{identity.sub}",
+            changes=f'{{"provider": "{identity.provider}"}}',
+            ip_address=request.client.host if request.client else "",
+        )
+    )
+    await db.commit()
+    return user
+
+
+@router.get("/oauth/{provider}/start")
+async def oauth_start(provider: str, flow: str = "storefront") -> RedirectResponse:
+    if not settings.oauth_enabled or not oauth.provider_configured(provider):
+        raise error_response("auth.access_denied", 404)
+    state = secrets.token_urlsafe(24)
+    await auth_store.store_oauth_state(state, f"{provider}:{flow}")
+    return RedirectResponse(oauth.authorize_url(provider, state), status_code=302)
+
+
+@router.api_route("/oauth/{provider}/callback", methods=["GET", "POST"])
+async def oauth_callback(
+    provider: str, request: Request, db: AsyncSession = Depends(get_db)
+) -> RedirectResponse:
+    # Apple uses response_mode=form_post; Google uses query params.
+    code = request.query_params.get("code")
+    state = request.query_params.get("state")
+    if request.method == "POST":
+        form = await request.form()
+        code = code or (form.get("code") if isinstance(form.get("code"), str) else None)
+        state = state or (form.get("state") if isinstance(form.get("state"), str) else None)
+
+    payload = await auth_store.consume_oauth_state(state or "")
+    flow = payload.split(":", 1)[1] if payload and ":" in payload else "storefront"
+
+    if not settings.oauth_enabled or not payload or not payload.startswith(f"{provider}:"):
+        return _error_redirect(flow, "oauth_state")
+    if not code:
+        return _error_redirect(flow, "oauth_code")
+
+    try:
+        identity = await oauth.exchange(provider, code)
+        user = await _login_or_link_oauth(db, identity, request)
+    except oauth.OAuthError:
+        return _error_redirect(flow, "oauth_failed")
+
+    access, refresh, _ = await _issue_tokens(user, db)
+    return _callback_redirect(flow, access, refresh)
+
+
+# ============================================================
+# E5 — Magic link (passwordless)
+# ============================================================
+
+
+class MagicLinkRequest(BaseModel):
+    email: str
+    flow: str = "storefront"
+
+
+@router.post("/magic-link/request")
+async def magic_link_request(
+    body: MagicLinkRequest, request: Request, db: AsyncSession = Depends(get_db)
+) -> dict[str, str]:
+    """Always returns success (anti-enumeration). Sends a link only if the
+    account exists and magic link is enabled."""
+    if not settings.magic_link_enabled:
+        raise error_response("auth.access_denied", 404)
+
+    email = body.email.lower().strip()
+    email_hash = hashlib.sha256(email.encode()).hexdigest()[:16]
+    if not await rate_limiter.is_allowed(
+        f"rl:acct:{email_hash}:/api/v1/auth/magic-link", max_requests=3, window_seconds=300.0
+    ):
+        raise error_response("rate_limit.forgot_password", 429)
+
+    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if user and user.is_active:
+        token = create_magic_token(email, settings.magic_link_ttl_seconds)
+        base = _frontend_base(body.flow).rstrip("/")
+        link = f"{base}/auth/magic?token={token}"
+        await EmailChannel().send(
+            to=email,
+            subject="Seu link de acesso",
+            body=(
+                f"Olá, {user.name}!\n\n"
+                f"Use o link abaixo para entrar sem senha (válido por "
+                f"{settings.magic_link_ttl_seconds // 60} minutos):\n\n{link}\n\n"
+                "Se você não solicitou, ignore este e-mail."
+            ),
+        )
+        print(f"[DEV] Magic link for {email}: {link}")
+    return {"message": "Se o e-mail existir, você receberá um link de acesso."}
+
+
+@router.get("/magic-link/verify")
+async def magic_link_verify(
+    token: str, flow: str = "storefront", db: AsyncSession = Depends(get_db)
+) -> RedirectResponse:
+    try:
+        claims = verify_magic_token(token)
+    except Exception:
+        return _error_redirect(flow, "magic_invalid")
+
+    jti = claims.get("jti", "")
+    ttl = _ttl_until(claims.get("exp"))
+    if not await auth_store.mark_magic_used(jti, ttl):
+        return _error_redirect(flow, "magic_used")
+
+    email = claims.get("sub", "")
+    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if not user or not user.is_active:
+        return _error_redirect(flow, "magic_invalid")
+
+    if user.email_verified_at is None:
+        user.email_verified_at = datetime.now(UTC)
+        await db.commit()
+
+    access, refresh, _ = await _issue_tokens(user, db)
+    return _callback_redirect(flow, access, refresh)
+
+
+# ============================================================
+# E5 — Onboarding
+# ============================================================
+
+
+class OnboardingStatusResponse(BaseModel):
+    completed: bool
+
+
+@router.get("/onboarding/status", response_model=OnboardingStatusResponse)
+async def onboarding_status(
+    current_user: User = Depends(require_auth),
+) -> OnboardingStatusResponse:
+    return OnboardingStatusResponse(completed=current_user.onboarding_completed_at is not None)
+
+
+@router.post("/onboarding/complete", response_model=OnboardingStatusResponse)
+async def onboarding_complete(
+    current_user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
+) -> OnboardingStatusResponse:
+    if current_user.onboarding_completed_at is None:
+        current_user.onboarding_completed_at = datetime.now(UTC)
+        await db.commit()
+    return OnboardingStatusResponse(completed=True)
+
+
+# ============================================================
+# Invite Accept (public — no auth required)
+# ============================================================
+
+
+class AcceptInviteRequest(BaseModel):
+    token: str
+    name: str = ""
+    password: str = Field("", min_length=0)
+
+
+@router.post("/accept-invite")
+async def accept_invite(
+    body: AcceptInviteRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Accept a tenant invitation. Creates user if not exists, adds TenantMember."""
+    now = datetime.now(UTC)
+
+    invite = (
+        await db.execute(
+            select(InviteToken).where(
+                InviteToken.token == body.token,
+                InviteToken.accepted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+
+    if not invite:
+        return error_response("Invalid or already used invite token", 404)
+
+    if invite.expires_at < now:
+        return error_response("Invite token has expired", 410)
+
+    # Check if user already exists
+    existing_user = (
+        await db.execute(select(User).where(User.email == invite.email))
+    ).scalar_one_or_none()
+
+    if existing_user:
+        user = existing_user
+        # Check if already a member of this tenant
+        member = (
+            await db.execute(
+                select(TenantMember).where(
+                    TenantMember.user_id == user.id,
+                    TenantMember.tenant_id == invite.tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if member:
+            # Already a member — just mark invite accepted
+            invite.accepted_at = now
+            await db.commit()
+            access, refresh, _ = await _issue_tokens(user, db)
+            return {
+                "data": {
+                    "access_token": access,
+                    "refresh_token": refresh,
+                    "token_type": "bearer",
+                    "user": {
+                        "id": str(user.id),
+                        "name": user.name,
+                        "email": user.email,
+                        "role": member.role,
+                    },
+                    "already_member": True,
+                }
+            }
+    else:
+        # Create new user
+        if not body.password or len(body.password) < 8:
+            return error_response("Password must be at least 8 characters", 422)
+
+        user = User(
+            id=uuid4(),
+            name=body.name or invite.email.split("@")[0],
+            email=invite.email,
+            hashed_password=bcrypt.hashpw(
+                body.password.encode("utf-8"), bcrypt.gensalt()
+            ).decode("utf-8"),
+            role=invite.role,
+            is_admin=invite.role in ("admin", "owner"),
+            is_active=True,
+            email_verified_at=now,  # Verified via invite
+        )
+        db.add(user)
+        await db.flush()
+
+    # Create TenantMember
+    db.add(
+        TenantMember(
+            id=uuid4(),
+            tenant_id=invite.tenant_id,
+            user_id=user.id,
+            role=invite.role,
+        )
+    )
+
+    # Mark invite accepted
+    invite.accepted_at = now
+
+    # Audit log
+    # Find a store for audit context
+    store = (
+        await db.execute(
+            select(Store).where(
+                Store.tenant_id == invite.tenant_id,
+                Store.is_active.is_(True),
+            ).limit(1)
+        )
+    ).scalar_one_or_none()
+
+    db.add(
+        AuditLog(
+            id=uuid4(),
+            store_id=store.id if store else None,
+            user_id=user.id,
+            action="invite.accepted",
+            entity_type="tenant_member",
+            entity_id=str(invite.tenant_id),
+            changes='{"role": "' + invite.role + '"}',
+            ip_address=request.client.host if request.client else "",
+        )
+    )
+
+    await db.commit()
+
+    access, refresh, _ = await _issue_tokens(user, db)
+    return {
+        "data": {
+            "access_token": access,
+            "refresh_token": refresh,
+            "token_type": "bearer",
+            "user": {
+                "id": str(user.id),
+                "name": user.name,
+                "email": user.email,
+                "role": invite.role,
+            },
+        }
+    }
+

@@ -347,6 +347,9 @@ async def create_product(
         )
     )
 
+    from apps.api.src.domain.entitlements import increment_usage
+    await increment_usage(db, store.tenant_id, "max_products")
+
     await db.commit()
     await catalog_cache.invalidate(store.slug)
 

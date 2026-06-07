@@ -77,10 +77,10 @@ class TestAnonymization:
         assert "@example.com" in result["email"]
 
     def test_name_anonymization(self):
-        data = {"name": "João Silva", "city": "São Paulo"}
+        data = {"name": "João Silva", "country": "Brasil"}
         result = anonymize_personal_data(data)
         assert result["name"] != "João Silva"
-        assert result["city"] == "São Paulo"  # Not anonymized
+        assert result["country"] == "Brasil"  # Not anonymized
 
     def test_non_personal_data_untouched(self):
         data = {"order_total": 100, "status": "delivered"}
