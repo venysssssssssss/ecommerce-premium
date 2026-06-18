@@ -7,7 +7,7 @@ export const CHART_COLORS = {
   grid: 'var(--border)',
   axis: 'var(--text-faint)',
   text: 'var(--text)',
-  surface: 'var(--white)',
+  surface: 'var(--surface)',
   danger: 'var(--danger)',
 } as const;
 

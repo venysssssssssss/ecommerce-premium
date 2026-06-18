@@ -4,6 +4,7 @@ import './globals.css';
 import '@fastshopping/ui/src/auth/auth.css';
 import { Providers } from '@/components/layout/Providers';
 import { AuthWrapper } from '@/components/layout/AuthWrapper';
+import { PageTransition } from '@/components/layout/PageTransition';
 
 import { FastShoppingBrand, themeInitScript } from '@fastshopping/ui';
 
@@ -69,7 +70,9 @@ export default function RootLayout({
         </a>
         <Providers>
           <AuthWrapper>
-            {children}
+            <PageTransition>
+              {children}
+            </PageTransition>
           </AuthWrapper>
         </Providers>
       </body>
