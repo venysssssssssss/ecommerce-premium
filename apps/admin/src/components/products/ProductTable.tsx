@@ -119,9 +119,9 @@ export function ProductTable({
 
   return (
     <div className="card-admin overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
+      <div className="overflow-x-hidden md:overflow-x-auto">
+        <table className="w-full block md:table">
+          <thead className="hidden md:table-header-group">
             <tr className="border-b border-ink-200 text-left">
               <th className="px-4 py-3 w-10">
                 <button
@@ -152,17 +152,18 @@ export function ProductTable({
               <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Acoes</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block md:table-row-group">
             {products.map((product) => {
               const isSel = selected.has(product.id);
               return (
                 <tr
                   key={product.id}
-                  className={`border-b border-ink-200 hover:bg-ink-50 transition-all duration-150 ${
+                  className={`block md:table-row mb-4 md:mb-0 border border-ink-200 md:border-0 md:border-b md:border-ink-200 rounded-lg md:rounded-none p-4 md:p-0 bg-white md:bg-transparent shadow-sm md:shadow-none hover:bg-ink-50 transition-all duration-150 ${
                     isSel ? 'bg-green-50' : ''
                   }`}
                 >
-                  <td className="px-4 py-3">
+                  <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                    <div className="md:hidden font-medium text-ink-500 mr-4">Selecionar</div>
                     <button
                       onClick={() => onToggleSelect(product.id)}
                       className={`transition-colors ${isSel ? 'text-green-700' : 'text-ink-500 hover:text-green-700'}`}
@@ -173,7 +174,8 @@ export function ProductTable({
                   </td>
 
                   {/* Thumbnail */}
-                  <td className="px-2 py-3">
+                  <td className="flex md:table-cell items-center justify-between px-0 md:px-2 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                    <div className="md:hidden font-medium text-ink-500 mr-4">Imagem</div>
                     {product.primary_image_url ? (
                       <img
                         src={product.primary_image_url}
@@ -188,8 +190,9 @@ export function ProductTable({
                     )}
                   </td>
 
-                  <td className="px-4 py-3">
-                    <div>
+                  <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                    <div className="md:hidden font-medium text-ink-500 mr-4">Produto</div>
+                    <div className="text-right md:text-left">
                       <p className="font-medium text-ink-950">{product.name}</p>
                       <p className="text-xs text-ink-500">
                         {product.brand && `${product.brand.name} \u00B7 `}
@@ -199,16 +202,18 @@ export function ProductTable({
                     </div>
                   </td>
 
-                  <td className="px-4 py-3">
+                  <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                    <div className="md:hidden font-medium text-ink-500 mr-4">Status</div>
                     <Badge variant={statusVariantMap[product.status] || 'neutral'}>
                       {statusLabelMap[product.status] || product.status}
                     </Badge>
                   </td>
 
                   {/* Inline price edit */}
-                  <td className="px-4 py-3">
+                  <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                    <div className="md:hidden font-medium text-ink-500 mr-4">Preco</div>
                     {editingPriceId === product.id ? (
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 justify-end md:justify-start">
                         <span className="text-ink-500 text-sm">R$</span>
                         <input
                           type="text"
@@ -227,7 +232,7 @@ export function ProductTable({
                     ) : (
                       <button
                         onClick={() => handlePriceClick(product)}
-                        className="text-green-700 font-medium hover:underline cursor-pointer text-left"
+                        className="text-green-700 font-medium hover:underline cursor-pointer text-right md:text-left"
                         title="Clique para editar o preco"
                       >
                         R$ {product.min_price.toFixed(2)}
@@ -235,14 +240,16 @@ export function ProductTable({
                     )}
                   </td>
 
-                  <td className="px-4 py-3">
+                  <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                    <div className="md:hidden font-medium text-ink-500 mr-4">Estoque</div>
                     <span className={product.total_stock === 0 ? 'text-[var(--danger)]' : 'text-ink-950'}>
                       {product.total_stock}
                     </span>
                   </td>
 
-                  <td className="px-4 py-3">
-                    <div className="flex gap-1">
+                  <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 last:border-0">
+                    <div className="md:hidden font-medium text-ink-500 mr-4">Acoes</div>
+                    <div className="flex gap-1 justify-end md:justify-start">
                       <PermissionGate permission="manage_products">
                         <button
                           className="p-2 text-ink-500 hover:text-green-700 transition-colors"

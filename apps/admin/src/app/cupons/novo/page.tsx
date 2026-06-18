@@ -170,7 +170,7 @@ export default function NovoCupomPage() {
 
         {bulkMode ? (
           <div className="space-y-4 mb-6">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm text-ink-500 mb-1">Quantidade de cupons</label>
                 <input
@@ -257,7 +257,7 @@ export default function NovoCupomPage() {
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          <div className="grid grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <label className="block text-sm text-ink-500 mb-1">Tipo *</label>
               <select {...register('type')} className="input-admin w-full">
@@ -310,9 +310,9 @@ export default function NovoCupomPage() {
               <input type="checkbox" {...register('is_active')} className="accent-green-500" /> Ativo
             </label>
           </div>
-          <div className="flex gap-3 justify-end pt-2">
-            <button type="button" onClick={() => router.back()} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
-            <button type="submit" disabled={isPending} className="btn-primary px-4 py-2 rounded-lg text-sm">
+          <div className="sticky bottom-0 bg-white p-4 -mx-4 border-t border-ink-200 z-20 md:static md:p-0 md:mx-0 md:border-none md:bg-transparent flex gap-3 justify-end pt-2 mt-8 md:mt-0">
+            <button type="button" onClick={() => router.back()} className="btn-outline px-4 py-2 rounded-lg text-sm flex-1 md:flex-none justify-center">Cancelar</button>
+            <button type="submit" disabled={isPending} className="btn-primary px-4 py-2 rounded-lg text-sm flex-1 md:flex-none justify-center">
               {isPending ? 'Criando...' : bulkMode ? `Criar ${bulkResult?.length || bulkCount} Cupons` : 'Criar Cupom'}
             </button>
           </div>

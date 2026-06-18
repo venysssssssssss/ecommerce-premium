@@ -177,14 +177,17 @@ export default function NovoProdutoPage() {
             <Eye className="h-3 w-3" /> Rascunho salvo as {draftSavedAt}
           </span>
         )}
-        <button
-          onClick={handleSubmit(onSubmit)}
-          disabled={createMutation.isPending}
-          className="inline-flex items-center gap-2 bg-accent text-ink-950 px-6 py-2 rounded-pill text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
-        >
-          <Save className="h-4 w-4" />
-          {createMutation.isPending ? 'Salvando...' : 'Salvar Produto'}
-        </button>
+        <div className="hidden md:block">
+          <button
+            onClick={handleSubmit(onSubmit)}
+            disabled={createMutation.isPending}
+            data-tour="product-submit"
+            className="inline-flex items-center gap-2 bg-accent text-ink-950 px-6 py-2 rounded-pill text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
+          >
+            <Save className="h-4 w-4" />
+            {createMutation.isPending ? 'Salvando...' : 'Salvar Produto'}
+          </button>
+        </div>
       </div>
 
       {serverError && (
@@ -194,7 +197,7 @@ export default function NovoProdutoPage() {
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_280px] gap-6">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           {/* Basic Info */}
-          <div className="card-admin p-6">
+          <div className="card-admin p-6" data-tour="product-form">
             <h2 className="text-lg font-semibold mb-4">Informacoes Basicas</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -272,7 +275,7 @@ export default function NovoProdutoPage() {
           </div>
 
           {/* Images */}
-          <div className="card-admin p-6">
+          <div className="card-admin p-6" data-tour="product-media">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">Imagens ({uploadedImageIds.length})</h2>
               <button type="button" onClick={() => setShowUploader(!showUploader)} className="inline-flex items-center gap-1 text-sm text-green-700 hover:underline">
@@ -320,13 +323,13 @@ export default function NovoProdutoPage() {
                     <div><label className="block text-xs text-ink-500 mb-1">Nome</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.name`)} /></div>
                     <div><label className="block text-xs text-ink-500 mb-1">Cor</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.color`)} /></div>
                     <div><label className="block text-xs text-ink-500 mb-1">Armazenamento</label><input className="input-admin w-full text-sm" {...register(`variants.${idx}.storage`)} /></div>
-                    <div>
+                    <div data-tour="product-price">
                       <label className="block text-xs text-ink-500 mb-1">Preco *</label>
                       <input type="number" step="0.01" className="input-admin w-full text-sm" {...register(`variants.${idx}.price`)} />
                       {errors.variants?.[idx]?.price && <p className="text-[var(--danger)] text-[10px] mt-0.5">{errors.variants[idx]?.price?.message}</p>}
                     </div>
                     <div><label className="block text-xs text-ink-500 mb-1">Preco Promocional</label><input type="number" step="0.01" className="input-admin w-full text-sm" {...register(`variants.${idx}.promotional_price`)} /></div>
-                    <div><label className="block text-xs text-ink-500 mb-1">Estoque Inicial</label><input type="number" className="input-admin w-full text-sm" {...register(`variants.${idx}.initial_stock`)} /></div>
+                    <div data-tour="product-inventory"><label className="block text-xs text-ink-500 mb-1">Estoque Inicial</label><input type="number" className="input-admin w-full text-sm" {...register(`variants.${idx}.initial_stock`)} /></div>
                     <div>
                       <label className="block text-xs text-ink-500 mb-1">Condicao</label>
                       <select className="input-admin w-full text-sm" {...register(`variants.${idx}.condition`)}>
@@ -341,6 +344,18 @@ export default function NovoProdutoPage() {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Sticky Mobile Submit */}
+          <div className="sticky bottom-0 bg-white p-4 -mx-4 border-t border-ink-200 z-50 md:hidden mt-8">
+            <button
+              onClick={handleSubmit(onSubmit)}
+              disabled={createMutation.isPending}
+              className="w-full inline-flex items-center justify-center gap-2 bg-accent text-ink-950 px-6 py-3 rounded-pill text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
+            >
+              <Save className="h-4 w-4" />
+              {createMutation.isPending ? 'Salvando...' : 'Salvar Produto'}
+            </button>
           </div>
         </form>
 

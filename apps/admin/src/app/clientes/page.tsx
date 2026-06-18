@@ -251,9 +251,9 @@ function ClientesPageContent() {
       </div>
 
       <div className="card-admin overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
+        <div className="overflow-x-hidden md:overflow-x-auto">
+          <table className="w-full block md:table">
+            <thead className="hidden md:table-header-group">
               <tr className="border-b border-ink-200 text-left">
                 <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Cliente</th>
                 <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Contato</th>
@@ -263,62 +263,74 @@ function ClientesPageContent() {
                 <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase"></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="block md:table-row-group">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="border-b border-ink-200 animate-pulse">
+                  <tr key={i} className="block md:table-row mb-4 md:mb-0 border border-ink-200 md:border-0 md:border-b md:border-ink-200 rounded-lg md:rounded-none p-4 md:p-0 bg-white md:bg-transparent shadow-sm md:shadow-none animate-pulse">
                     {Array.from({ length: 6 }).map((_, j) => (
-                      <td key={j} className="px-4 py-4"><div className="h-4 bg-white rounded w-20" /></td>
+                      <td key={j} className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-4 border-b border-ink-100 md:border-0"><div className="h-4 bg-white rounded w-20" /></td>
                     ))}
                   </tr>
                 ))
               ) : customers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-ink-500">
+                <tr className="block md:table-row">
+                  <td colSpan={6} className="px-4 py-12 text-center text-ink-500 block md:table-cell">
                     <Users className="h-8 w-8 mx-auto mb-2 opacity-50" /> Nenhum cliente encontrado
                   </td>
                 </tr>
               ) : (
                 customers.map((c) => (
-                  <tr key={c.customer_email} className="border-b border-ink-200 hover:bg-ink-50 text-sm">
-                    <td className="px-4 py-3">
+                  <tr key={c.customer_email} className="block md:table-row mb-4 md:mb-0 border border-ink-200 md:border-0 md:border-b md:border-ink-200 rounded-lg md:rounded-none p-4 md:p-0 bg-white md:bg-transparent shadow-sm md:shadow-none hover:bg-ink-50 text-sm">
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Cliente</div>
                       <div className="flex items-center gap-3">
                         <CustomerAvatar name={c.customer_name || c.customer_email} size={36} />
                         <div>
-                          <p className="font-medium">{c.customer_name || 'Cliente sem nome'}</p>
-                          {c.total_spent >= vipMinSpent && c.total_orders >= 3 && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-yellow-50 text-yellow-700 border border-yellow-200 font-medium">VIP</span>
-                          )}
-                          {c.total_orders >= 2 && c.total_spent < vipMinSpent && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200 font-medium">Recorrente</span>
-                          )}
+                          <p className="font-medium text-right md:text-left">{c.customer_name || 'Cliente sem nome'}</p>
+                          <div className="flex justify-end md:justify-start">
+                            {c.total_spent >= vipMinSpent && c.total_orders >= 3 && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-yellow-50 text-yellow-700 border border-yellow-200 font-medium">VIP</span>
+                            )}
+                            {c.total_orders >= 2 && c.total_spent < vipMinSpent && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200 font-medium">Recorrente</span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1 text-ink-500">
-                        <Mail className="h-3 w-3" /> <span className="text-xs">{c.customer_email}</span>
-                      </div>
-                      {c.customer_phone && (
-                        <div className="flex items-center gap-1 text-ink-500 mt-0.5">
-                          <Phone className="h-3 w-3" /> <span className="text-xs">{c.customer_phone}</span>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Contato</div>
+                      <div className="text-right md:text-left">
+                        <div className="flex items-center justify-end md:justify-start gap-1 text-ink-500">
+                          <Mail className="h-3 w-3" /> <span className="text-xs">{c.customer_email}</span>
                         </div>
-                      )}
+                        {c.customer_phone && (
+                          <div className="flex items-center justify-end md:justify-start gap-1 text-ink-500 mt-0.5">
+                            <Phone className="h-3 w-3" /> <span className="text-xs">{c.customer_phone}</span>
+                          </div>
+                        )}
+                      </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1">
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Pedidos</div>
+                      <div className="flex items-center gap-1 justify-end md:justify-start">
                         <ShoppingBag className="h-3.5 w-3.5 text-green-700" />
                         <span className="font-semibold">{c.total_orders}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-green-700">{formatCurrency(c.total_spent)}</td>
-                    <td className="px-4 py-3 text-xs text-ink-500">
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 font-semibold text-green-700">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">LTV</div>
+                      {formatCurrency(c.total_spent)}
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 text-xs text-ink-500">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Ultimo Pedido</div>
                       {c.last_order_at ? new Date(c.last_order_at).toLocaleDateString('pt-BR') : '—'}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 last:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Acoes</div>
                       <Link
                         href={`/clientes/${encodeURIComponent(c.customer_email)}`}
-                        className="p-1.5 text-ink-500 hover:text-green-700 inline-flex"
+                        className="p-1.5 text-ink-500 hover:text-green-700 inline-flex justify-end md:justify-start"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </Link>

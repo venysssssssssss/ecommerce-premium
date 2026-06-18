@@ -50,11 +50,38 @@ export function ConfirmModal({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const style = VARIANT_MAP[variant];
 
-  // Focus trap: focus cancel button on open
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  // Focus trap
   useEffect(() => {
-    if (open) {
-      cancelRef.current?.focus();
+    if (!open) return;
+    const modal = modalRef.current;
+    if (!modal) return;
+
+    const focusable = modal.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    function trapFocus(e: KeyboardEvent) {
+      if (e.key !== 'Tab') return;
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        }
+      } else {
+        if (document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
     }
+
+    modal.addEventListener('keydown', trapFocus);
+    cancelRef.current?.focus();
+    return () => modal.removeEventListener('keydown', trapFocus);
   }, [open]);
 
   // Close on Escape
@@ -71,7 +98,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 bg-ink-950/28 backdrop-blur-sm flex items-center justify-center z-50"
+      className="fixed inset-0 bg-ink-950/28 backdrop-blur-sm flex items-end md:items-center justify-center z-50"
       onClick={onCancel}
       onKeyDown={handleKeyDown}
       role="dialog"
@@ -80,7 +107,8 @@ export function ConfirmModal({
       data-testid="confirm-modal"
     >
       <div
-        className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md animate-[scaleIn_0.2s_ease-out]"
+        ref={modalRef}
+        className="bg-white border border-ink-200 p-6 w-full flex flex-col h-full rounded-none sm:h-auto sm:max-h-[85vh] sm:rounded-t-2xl md:rounded-xl md:max-w-md animate-[slideUp_0.2s_ease-out] md:animate-[scaleIn_0.2s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3 mb-4">
@@ -95,18 +123,18 @@ export function ConfirmModal({
           </div>
           <button
             onClick={onCancel}
-            className="p-1 text-ink-500 hover:text-ink-950 transition-colors"
+            className="p-1 text-ink-500 hover:text-ink-950 transition-colors md:hidden"
             aria-label="Fechar"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex gap-3 justify-end">
+        <div className="mt-auto md:mt-4 flex flex-col-reverse md:flex-row gap-3 justify-end">
           <button
             ref={cancelRef}
             onClick={onCancel}
-            className="px-4 py-2 text-sm text-ink-500 hover:text-ink-950 rounded-lg transition-colors"
+            className="px-4 py-3 md:py-2 text-[15px] md:text-sm font-medium border border-ink-200 md:border-transparent text-ink-600 md:text-ink-500 hover:bg-ink-50 md:hover:bg-transparent md:hover:text-ink-950 rounded-xl md:rounded-lg transition-colors"
             data-testid="confirm-modal-cancel"
           >
             {cancelLabel}
@@ -114,7 +142,7 @@ export function ConfirmModal({
           <button
             onClick={onConfirm}
             disabled={loading}
-            className={`px-4 py-2 text-sm font-semibold rounded-xl transition-all disabled:opacity-50 ${style.btn}`}
+            className={`px-4 py-3 md:py-2 text-[15px] md:text-sm font-semibold rounded-xl transition-all disabled:opacity-50 ${style.btn}`}
             data-testid="confirm-modal-confirm"
           >
             {loading ? 'Aguarde...' : confirmLabel}

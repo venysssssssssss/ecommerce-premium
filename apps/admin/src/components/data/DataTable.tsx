@@ -27,9 +27,9 @@ export function DataTable<T>({ columns, rows, getRowKey, emptyState }: DataTable
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full">
-        <thead>
+    <div className="overflow-x-hidden md:overflow-x-auto">
+      <table className="w-full block md:table">
+        <thead className="hidden md:table-header-group">
           <tr className="border-b border-ink-200">
             {columns.map((column) => (
               <th
@@ -41,15 +41,20 @@ export function DataTable<T>({ columns, rows, getRowKey, emptyState }: DataTable
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="block md:table-row-group">
           {rows.map((row) => (
-            <tr key={getRowKey(row)} className="border-b border-ink-200/60 text-sm transition-colors hover:bg-ink-50">
+            <tr key={getRowKey(row)} className="block md:table-row mb-4 md:mb-0 border border-ink-200 md:border-0 md:border-b md:border-ink-200/60 rounded-lg md:rounded-none p-4 md:p-0 bg-white md:bg-transparent shadow-sm md:shadow-none text-sm transition-colors hover:bg-ink-50">
               {columns.map((column) => (
                 <td
                   key={column.key}
-                  className={`px-4 py-3 ${ALIGN[column.align ?? 'left']} ${column.className ?? ''}`}
+                  className={`flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 last:border-0 ${ALIGN[column.align ?? 'left']} ${column.className ?? ''}`}
                 >
-                  {column.render(row)}
+                  <div className="md:hidden font-medium text-ink-500 mr-4 whitespace-nowrap">
+                    {column.header}
+                  </div>
+                  <div className="text-right md:text-left truncate md:whitespace-normal">
+                    {column.render(row)}
+                  </div>
                 </td>
               ))}
             </tr>

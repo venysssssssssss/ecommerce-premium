@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, LogOut } from 'lucide-react';
@@ -20,8 +20,13 @@ interface MobileSidebarProps {
 
 export function MobileSidebar({ items }: MobileSidebarProps) {
   const [open, setOpen] = useState(false);
+  const [dragY, setDragY] = useState(0);
   const pathname = usePathname();
   const { logout } = useAuth();
+  
+  const sheetRef = useRef<HTMLElement>(null);
+  const startY = useRef(0);
+  const currentY = useRef(0);
 
   useEffect(() => {
     setOpen(false);
@@ -30,11 +35,34 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
   useEffect(() => {
     if (open) {
       document.body.style.overflow = 'hidden';
+      setDragY(0);
     } else {
       document.body.style.overflow = '';
     }
     return () => { document.body.style.overflow = ''; };
   }, [open]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    startY.current = e.touches[0].clientY;
+    currentY.current = startY.current;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    currentY.current = e.touches[0].clientY;
+    const delta = currentY.current - startY.current;
+    if (delta > 0) {
+      setDragY(delta);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    const delta = currentY.current - startY.current;
+    if (delta > 100) {
+      setOpen(false);
+    } else {
+      setDragY(0);
+    }
+  };
 
   return (
     <>
@@ -48,47 +76,58 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
 
       {open && (
         <div
-          className="fixed inset-0 z-[95] bg-ink-950/28 backdrop-blur-sm"
+          className="fixed inset-0 z-[95] bg-ink-950/28 backdrop-blur-sm transition-opacity duration-300 md:hidden"
           onClick={() => setOpen(false)}
           aria-hidden="true"
+          style={{ opacity: 1 - Math.min(dragY / 300, 1) }}
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-[100] flex w-72 transform flex-col border-r border-ink-200 bg-white shadow-lg transition-transform duration-300 ease-out ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        ref={sheetRef}
+        className={`fixed inset-x-0 bottom-0 z-[100] flex max-h-[85vh] flex-col rounded-t-[28px] bg-white shadow-2xl transition-transform duration-300 ease-out md:hidden ${
+          open ? 'translate-y-0' : 'translate-y-full'
         }`}
-        role="navigation"
+        style={{ transform: open && dragY > 0 ? `translateY(${dragY}px)` : undefined }}
+        role="dialog"
         aria-label="Menu mobile"
       >
-        <div className="h-1 bg-accent" />
-        <div className="flex h-16 items-center justify-between border-b border-ink-200 px-4">
+        <div 
+          className="flex w-full items-center justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          <div className="h-1.5 w-12 rounded-full bg-ink-200" />
+        </div>
+        
+        <div className="flex h-12 items-center justify-between border-b border-ink-100 px-6 pb-2">
           <Logo size="md" />
           <button
             onClick={() => setOpen(false)}
-            className="rounded-md p-1.5 text-ink-500 transition-colors hover:bg-ink-50 hover:text-ink-950"
+            className="rounded-full p-1.5 text-ink-400 bg-ink-50 transition-colors hover:bg-ink-100 hover:text-ink-950"
             aria-label="Fechar menu"
           >
             <X className="h-5 w-5" strokeWidth={1.6} />
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-3">
+        <nav className="flex-1 overflow-y-auto px-4 py-4">
           {items.map(({ label, href, icon: Icon }) => {
             const isActive = pathname === href || (href !== '/' && pathname.startsWith(href));
             return (
               <Link
                 key={href}
                 href={href}
-                className={`my-0.5 flex min-h-11 items-center gap-3 rounded-md px-3 py-2.5 text-[14.5px] font-medium transition-all duration-150 ${
+                className={`my-1 flex min-h-[48px] items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-medium transition-all duration-150 ${
                   isActive
-                    ? 'bg-white text-ink-950 shadow-sm'
+                    ? 'bg-ink-50 text-ink-950'
                     : 'text-ink-500 hover:bg-ink-50 hover:text-ink-950'
                 }`}
                 aria-current={isActive ? 'page' : undefined}
               >
                 <Icon
-                  className="h-[18px] w-[18px]"
+                  className="h-[20px] w-[20px]"
                   style={isActive ? { color: 'var(--accent)' } : undefined}
                 />
                 <span>{label}</span>
@@ -97,15 +136,15 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
           })}
         </nav>
 
-        <div className="border-t border-ink-200 p-4">
+        <div className="border-t border-ink-100 p-6 pt-4 pb-8">
           <button
             onClick={logout}
-            className="flex min-h-11 items-center gap-2 text-sm text-ink-500 transition-colors hover:text-[var(--danger)]"
+            className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-danger-tint text-[15px] font-medium text-danger transition-colors hover:bg-danger/20"
           >
-            <LogOut className="h-4 w-4" strokeWidth={1.6} />
+            <LogOut className="h-[18px] w-[18px]" strokeWidth={1.6} />
             Sair
           </button>
-          <div className="mt-2 text-xs text-ink-400">{FastShoppingBrand.name} v1.0.0</div>
+          <div className="mt-4 text-center text-xs font-medium text-ink-400">{FastShoppingBrand.name} v1.0.0</div>
         </div>
       </aside>
     </>

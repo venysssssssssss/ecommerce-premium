@@ -282,7 +282,7 @@ export default function CategoriasPage() {
                 <label className="block text-sm text-ink-500 mb-1">Descricao</label>
                 <textarea className="input-admin w-full h-16" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-ink-500 mb-1">Titulo SEO</label>
                   <input className="input-admin w-full" value={form.seo_title} onChange={e => setForm({ ...form, seo_title: e.target.value })} />
@@ -307,9 +307,9 @@ export default function CategoriasPage() {
                   )}
                 </div>
               </div>
-              <div className="flex gap-3 justify-end">
-                <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
-                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-primary px-4 py-2 rounded-lg text-sm">
+              <div className="sticky bottom-0 bg-white p-4 -mx-6 -mb-6 border-t border-ink-200 mt-6 flex gap-3 justify-end md:static md:p-0 md:m-0 md:border-none md:bg-transparent md:mt-0">
+                <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm flex-1 md:flex-none justify-center">Cancelar</button>
+                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="btn-primary px-4 py-2 rounded-lg text-sm flex-1 md:flex-none justify-center">
                   {editing ? 'Salvar' : 'Criar'}
                 </button>
               </div>

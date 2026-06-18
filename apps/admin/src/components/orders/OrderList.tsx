@@ -89,9 +89,9 @@ export function OrderList({
 
   return (
     <div className="card-admin overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
+      <div className="overflow-x-hidden md:overflow-x-auto">
+        <table className="w-full block md:table">
+          <thead className="hidden md:table-header-group">
             <tr className="border-b border-ink-200 text-left">
               <th className="px-3 py-3 w-10">
                 <input
@@ -110,10 +110,15 @@ export function OrderList({
               <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Acoes</th>
             </tr>
           </thead>
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order.id} className="border-b border-ink-200 hover:bg-ink-50 text-sm">
-                <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+          <tbody className="block md:table-row-group">
+            {orders.map((order, idx) => (
+              <tr
+                key={order.id}
+                className="block md:table-row mb-4 md:mb-0 border border-ink-200 md:border-0 md:border-b md:border-ink-200 rounded-lg md:rounded-none p-4 md:p-0 bg-white md:bg-transparent shadow-sm md:shadow-none hover:bg-ink-50 text-sm"
+                data-tour={idx === 0 ? 'order-row-0' : undefined}
+              >
+                <td className="flex md:table-cell items-center justify-between px-0 md:px-3 py-2 md:py-3 border-b border-ink-100 md:border-0" onClick={(e) => e.stopPropagation()}>
+                  <div className="md:hidden font-medium text-ink-500 mr-4">Selecionar</div>
                   <input
                     type="checkbox"
                     checked={selectedIds.has(order.id)}
@@ -123,35 +128,47 @@ export function OrderList({
                   />
                 </td>
                 <td
-                  className="px-4 py-3 font-mono text-green-700 cursor-pointer"
+                  className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 font-mono text-green-700 cursor-pointer"
                   onClick={() => onSelectOrder(order)}
                 >
-                  {searchHighlight
-                    ? highlightText(order.order_number, searchHighlight)
-                    : order.order_number}
-                </td>
-                <td className="px-4 py-3">
-                  <div>
+                  <div className="md:hidden font-medium text-ink-500 mr-4">Pedido</div>
+                  <div className="text-right md:text-left">
                     {searchHighlight
-                      ? highlightText(order.customer_name, searchHighlight)
-                      : order.customer_name}
-                  </div>
-                  <div className="text-xs text-ink-500">
-                    {searchHighlight
-                      ? highlightText(order.customer_email, searchHighlight)
-                      : order.customer_email}
+                      ? highlightText(order.order_number, searchHighlight)
+                      : order.order_number}
                   </div>
                 </td>
-                <td className="px-4 py-3">
+                <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                  <div className="md:hidden font-medium text-ink-500 mr-4">Cliente</div>
+                  <div className="text-right md:text-left">
+                    <div>
+                      {searchHighlight
+                        ? highlightText(order.customer_name, searchHighlight)
+                        : order.customer_name}
+                    </div>
+                    <div className="text-xs text-ink-500">
+                      {searchHighlight
+                        ? highlightText(order.customer_email, searchHighlight)
+                        : order.customer_email}
+                    </div>
+                  </div>
+                </td>
+                <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                  <div className="md:hidden font-medium text-ink-500 mr-4">Status</div>
                   <StatusBadge variant={statusToVariant(order.status)} showDot>
                     {statusLabels[order.status] || order.status}
                   </StatusBadge>
                 </td>
-                <td className="px-4 py-3 font-semibold">{formatCurrency(order.total)}</td>
-                <td className="px-4 py-3 text-xs text-ink-500">
+                <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 font-semibold">
+                  <div className="md:hidden font-medium text-ink-500 mr-4">Total</div>
+                  {formatCurrency(order.total)}
+                </td>
+                <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 text-xs text-ink-500">
+                  <div className="md:hidden font-medium text-ink-500 mr-4">Data</div>
                   {timeAgo(order.created_at)}
                 </td>
-                <td className="px-4 py-3">
+                <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 last:border-0">
+                  <div className="md:hidden font-medium text-ink-500 mr-4">Ações</div>
                   <button
                     onClick={(e) => { e.stopPropagation(); onSelectOrder(order); }}
                     className="text-xs text-green-700 hover:underline"
