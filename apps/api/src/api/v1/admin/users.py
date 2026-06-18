@@ -422,3 +422,57 @@ async def delete_user(
     row.is_active = False
     await db.commit()
     return {"data": _user_to_out(row)}
+
+
+class PreferencesUpdate(BaseModel):
+    preferences: dict[str, Any]
+
+
+@router.get("/{user_id}/preferences")
+async def get_preferences(
+    user_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        uid = UUID(user_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid user ID") from None
+
+    row = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    import json
+    try:
+        current_prefs = json.loads(row.preferences) if row.preferences else {}
+    except ValueError:
+        current_prefs = {}
+
+    return {"data": current_prefs}
+
+
+@router.patch("/{user_id}/preferences")
+async def update_preferences(
+    user_id: str,
+    body: PreferencesUpdate,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        uid = UUID(user_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid user ID") from None
+
+    row = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    import json
+    try:
+        current_prefs = json.loads(row.preferences) if row.preferences else {}
+    except ValueError:
+        current_prefs = {}
+
+    current_prefs.update(body.preferences)
+    row.preferences = json.dumps(current_prefs)
+    await db.commit()
+    return {"data": current_prefs}

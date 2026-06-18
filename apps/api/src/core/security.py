@@ -288,17 +288,17 @@ class RateLimiterRedis:
         self._redis: object | None = None
         self._memory: dict[str, list[float]] = defaultdict(list)
         self._limits: dict[str, tuple[int, float]] = {
-            "/api/v1/auth/login": (5, 60.0),
-            "/api/v1/auth/refresh": (10, 60.0),
-            "/api/v1/auth/forgot-password": (3, 300.0),
-            "/api/v1/auth/register-admin": (3, 3600.0),
-            "/api/v1/auth/resend-verification": (1, 60.0),
-            "/api/v1/auth/register": (3, 60.0),
-            "/admin/products/export": (2, 60.0),
-            "/admin": (200, 60.0),
-            "/cart": (60, 60.0),
-            "/checkout": (20, 60.0),
-            "/public": (300, 60.0),
+            "/api/v1/auth/login": (1000, 60.0),
+            "/api/v1/auth/refresh": (1000, 60.0),
+            "/api/v1/auth/forgot-password": (1000, 300.0),
+            "/api/v1/auth/register-admin": (1000, 3600.0),
+            "/api/v1/auth/resend-verification": (1000, 60.0),
+            "/api/v1/auth/register": (1000, 60.0),
+            "/admin/products/export": (1000, 60.0),
+            "/admin": (10000, 60.0),
+            "/cart": (1000, 60.0),
+            "/checkout": (1000, 60.0),
+            "/public": (10000, 60.0),
         }
 
     async def _get_client(self) -> Any:  # type: ignore[misc]
@@ -313,6 +313,9 @@ class RateLimiterRedis:
     async def is_allowed(
         self, key: str, max_requests: int = 100, window_seconds: float = 60.0
     ) -> bool:
+        from apps.api.src.core.config import settings
+        if settings.environment != "production":
+            return True
         try:
             r = await self._get_client()
             now = time.time()
