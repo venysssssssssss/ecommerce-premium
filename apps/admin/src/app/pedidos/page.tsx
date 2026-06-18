@@ -409,47 +409,50 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {/* Kanban View */}
-      {viewMode === 'kanban' && (
-        <OrderKanban
-          columns={kanbanColumns}
-          ordersByStatus={ordersByStatus}
-          statusLabels={statusLabels}
-          onSelectOrder={(order: any) => setSelectedOrder(order as OrderItem)}
-          onStatusChange={(id, status) => statusMutation.mutate({ id, status, note: 'Kanban update' })}
-          getNextStatuses={getNextStatuses}
-          formatCurrency={formatCurrency}
-        />
-      )}
+      {/* Views Container */}
+      <div data-tour="orders-list">
+        {/* Kanban View */}
+        {viewMode === 'kanban' && (
+          <OrderKanban
+            columns={kanbanColumns}
+            ordersByStatus={ordersByStatus}
+            statusLabels={statusLabels}
+            onSelectOrder={(order: any) => setSelectedOrder(order as OrderItem)}
+            onStatusChange={(id, status) => statusMutation.mutate({ id, status, note: 'Kanban update' })}
+            getNextStatuses={getNextStatuses}
+            formatCurrency={formatCurrency}
+          />
+        )}
 
-      {/* Bulk Toolbar */}
-      {viewMode === 'list' && (
-        <OrderBulkToolbar
-          selectedCount={selectedIds.size}
-          onClear={() => setSelectedIds(new Set())}
-          statusLabels={statusLabels}
-          bulkStatus={bulkStatus}
-          onBulkStatusChange={setBulkStatus}
-          onApplyBulkStatus={() => bulkStatus && bulkStatusMutation.mutate({ ids: Array.from(selectedIds), status: bulkStatus })}
-          onBulkPrint={bulkPrintLabels}
-          isBulkPending={bulkStatusMutation.isPending}
-        />
-      )}
+        {/* Bulk Toolbar */}
+        {viewMode === 'list' && (
+          <OrderBulkToolbar
+            selectedCount={selectedIds.size}
+            onClear={() => setSelectedIds(new Set())}
+            statusLabels={statusLabels}
+            bulkStatus={bulkStatus}
+            onBulkStatusChange={setBulkStatus}
+            onApplyBulkStatus={() => bulkStatus && bulkStatusMutation.mutate({ ids: Array.from(selectedIds), status: bulkStatus })}
+            onBulkPrint={bulkPrintLabels}
+            isBulkPending={bulkStatusMutation.isPending}
+          />
+        )}
 
-      {/* List View */}
-      {viewMode === 'list' && (
-        <OrderList
-          orders={orders}
-          isLoading={isLoading}
-          statusLabels={statusLabels}
-          selectedIds={selectedIds}
-          onToggleSelect={toggleOrderSelect}
-          onToggleAll={toggleAllOrders}
-          onSelectOrder={(order: any) => setSelectedOrder(order as OrderItem)}
-          formatCurrency={formatCurrency}
-          searchHighlight={search}
-        />
-      )}
+        {/* List View */}
+        {viewMode === 'list' && (
+          <OrderList
+            orders={orders}
+            isLoading={isLoading}
+            statusLabels={statusLabels}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleOrderSelect}
+            onToggleAll={toggleAllOrders}
+            onSelectOrder={(order: any) => setSelectedOrder(order as OrderItem)}
+            formatCurrency={formatCurrency}
+            searchHighlight={search}
+          />
+        )}
+      </div>
 
       {/* Pagination */}
       {totalPages > 1 && (

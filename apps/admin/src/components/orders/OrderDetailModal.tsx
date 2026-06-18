@@ -472,7 +472,7 @@ export function OrderDetailModal({
         </div>
 
         {/* Contextual Actions */}
-        <div className="flex flex-wrap gap-2 pt-4 border-t border-ink-200 sticky bottom-0 bg-white pb-2">
+        <div className="flex flex-wrap gap-2 pt-4 border-t border-ink-200 sticky bottom-0 bg-white pb-2" data-tour="order-status-update">
           {getNextStatuses(order.status).map((next) => (
             <button
               key={next}

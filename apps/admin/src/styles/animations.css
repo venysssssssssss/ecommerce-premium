@@ -97,6 +97,16 @@
   75%, 100% { transform: scale(2); opacity: 0; }
 }
 
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes greenPulse {
+  0%   { background-color: var(--green-50); }
+  100% { background-color: transparent; }
+}
+
 /* ── Reduced motion ─────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .animate-fadeIn,
@@ -107,7 +117,10 @@
   .animate-slideRight,
   .animate-checkPop,
   .animate-progressPulse,
-  .countdown-pulse {
+  .countdown-pulse,
+  .page-enter,
+  .table-row-animate,
+  .table-row-highlight {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { getNavItemsForRole } from '@/lib/nav';
 import { FastShoppingBrand } from '@fastshopping/ui';
 import { Logo } from '@/components/brand/Logo';
+import { HelpMenu } from './HelpMenu';
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -22,6 +23,7 @@ export function Sidebar() {
       className="hidden md:flex w-[248px] bg-white border-r border-ink-200 flex-col shrink-0"
       role="navigation"
       aria-label="Menu principal"
+      data-tour="sidebar"
     >
       <div className="h-16 flex items-center justify-between px-5 border-b border-ink-200">
         <Logo size="md" />
@@ -31,12 +33,15 @@ export function Sidebar() {
         </div>
       </div>
 
-      <StoreSwitcher />
+      <div data-tour="store-switcher">
+        <StoreSwitcher />
+      </div>
 
       <button
         onClick={() => window.dispatchEvent(new CustomEvent('toggle-command-palette'))}
         className="mx-4 mt-3 flex items-center gap-2 px-3 py-2 rounded-pill bg-ink-50 border border-ink-200 text-xs text-ink-400 hover:text-ink-700 hover:border-ink-300 transition-all"
         aria-label="Abrir busca rápida (Ctrl+K)"
+        data-tour="command-palette"
       >
         <Command className="h-3.5 w-3.5" />
         <span className="flex-1 text-left">Busca rápida…</span>
@@ -52,6 +57,12 @@ export function Sidebar() {
             <Link
               key={href}
               href={href}
+              data-tour={
+                href === '/produtos' ? 'nav-produtos' :
+                href === '/pedidos' ? 'nav-pedidos' :
+                href === '/configuracoes' ? 'nav-configuracoes' :
+                undefined
+              }
               className={`flex items-center gap-3 px-3 py-2.5 my-0.5 rounded-md text-[14.5px] font-medium transition-all duration-150 group ${
                 isActive
                   ? 'bg-white shadow-sm text-ink-950'
@@ -89,14 +100,7 @@ export function Sidebar() {
         </button>
         <div className="flex items-center justify-between">
           <div className="text-xs text-ink-400">{FastShoppingBrand.name} v1.0.0</div>
-          <button
-            onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}
-            className="text-[10px] text-ink-400 hover:text-ink-700 transition-colors"
-            aria-label="Ver atalhos de teclado"
-            title="Atalhos de teclado (?)"
-          >
-            ⌨ Atalhos
-          </button>
+          <HelpMenu />
         </div>
       </div>
     </aside>
