@@ -10,8 +10,19 @@ test('submitting a custom design request shows confirmation', async ({ authedPag
 
   await page.getByRole('button', { name: /solicitar design custom/i }).click();
 
-  await page.getByPlaceholder(/landing page de lançamento/i).fill('Landing de lançamento E2E');
-  await page.getByRole('button', { name: /enviar solicitação/i }).click();
+  // Step 1: Description
+  await page.getByPlaceholder(/landing page de lancamento/i).fill('Landing de lancamento E2E');
+  await page.getByPlaceholder(/o que voce imagina/i).fill('Descricao detalhada E2E para o design customizado.');
+  await page.getByRole('button', { name: /proximo/i }).click();
 
-  await expect(page.getByText(/solicitação enviada/i)).toBeVisible({ timeout: 10000 });
+  // Step 2: References
+  await page.getByRole('button', { name: /proximo/i }).click();
+
+  // Step 3: Details
+  await page.getByRole('button', { name: /proximo/i }).click();
+
+  // Step 4: Confirm
+  await page.getByRole('button', { name: /enviar solicitacao/i }).click();
+
+  await expect(page.getByText(/solicitacao enviada/i)).toBeVisible({ timeout: 10000 });
 });

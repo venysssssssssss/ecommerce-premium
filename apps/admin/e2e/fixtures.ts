@@ -5,9 +5,13 @@ export const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'Admin@2026!';
 
 export async function login(page: Page) {
   // Skip the first-run onboarding wizard so its modal doesn't intercept clicks.
-  await page.addInitScript(() =>
-    localStorage.setItem('thuram-onboarding-dismissed', 'true'),
-  );
+  await page.addInitScript(() => {
+    localStorage.setItem('thuram-onboarding-dismissed', 'true');
+    localStorage.setItem(
+      'thuram_tours_completed',
+      JSON.stringify(['first-access', 'create-product', 'manage-order', 'configure-payment'])
+    );
+  });
   await page.goto('/admin/login');
   await page.getByLabel(/e-?mail/i).fill(ADMIN_EMAIL);
   await page.getByLabel('Senha', { exact: true }).fill(ADMIN_PASSWORD);

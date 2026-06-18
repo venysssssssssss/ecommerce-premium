@@ -3,14 +3,20 @@ import { loginAs, goToAdmin, waitForContent } from './helpers';
 
 test.describe('Dashboard', () => {
   test.beforeEach(async ({ page }) => {
-    await loginAs(page);
+    const auth = await loginAs(page);
+    console.log('Auth result:', JSON.stringify({ hasToken: !!auth.token, user: auth.user?.email || 'none' }));
     await goToAdmin(page, '/');
     await waitForContent(page);
   });
 
   test('shows KPIs and page title', async ({ page }) => {
+    // Debug: check what page we're on
+    const url = page.url();
+    console.log('Current URL:', url);
+    const bodyText = await page.locator('body').innerText().catch(() => 'FAILED');
+    console.log('Body text (first 500):', bodyText.substring(0, 500));
+    
     await expect(page.locator('h1, h2').first()).toBeVisible({ timeout: 10000 });
-    // KPI cards should be visible
     const kpiSection = page.locator('text=Faturamento').first();
     await expect(kpiSection).toBeVisible({ timeout: 10000 });
   });
@@ -20,11 +26,11 @@ test.describe('Dashboard', () => {
   });
 
   test('shows recent orders section', async ({ page }) => {
-    await expect(page.locator('text=Últimos pedidos').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('text=Pedidos Recentes').first()).toBeVisible({ timeout: 10000 });
   });
 
   test('period filter buttons are visible', async ({ page }) => {
-    for (const label of ['7d', '30d', '90d']) {
+    for (const label of ['7 dias', '30 dias', '90 dias']) {
       await expect(page.locator(`button:has-text("${label}")`).first()).toBeVisible({ timeout: 5000 });
     }
   });
