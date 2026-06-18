@@ -195,9 +195,9 @@ export default function ClienteDetailPage() {
             </div>
           )}
 
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
+          <div className="overflow-x-hidden md:overflow-x-auto">
+            <table className="w-full block md:table">
+              <thead className="hidden md:table-header-group">
                 <tr className="border-b border-ink-200 text-left text-xs font-medium text-ink-500 uppercase">
                   <th className="px-4 py-3">Pedido</th>
                   <th className="px-4 py-3">Data</th>
@@ -206,24 +206,33 @@ export default function ClienteDetailPage() {
                   <th className="px-4 py-3 text-right">Total</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="block md:table-row-group">
                 {customer.orders.map(o => (
-                  <tr key={o.id} className="border-b border-ink-200 hover:bg-ink-50 text-sm">
-                    <td className="px-4 py-3">
-                      <Link href={`/pedidos?search=${o.order_number}`} className="text-green-700 hover:underline font-mono text-xs">
+                  <tr key={o.id} className="block md:table-row mb-4 md:mb-0 border border-ink-200 md:border-0 md:border-b md:border-ink-200 rounded-lg md:rounded-none p-4 md:p-0 bg-white md:bg-transparent shadow-sm md:shadow-none hover:bg-ink-50 text-sm">
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Pedido</div>
+                      <Link href={`/pedidos?search=${o.order_number}`} className="text-green-700 hover:underline font-mono text-xs text-right md:text-left">
                         {o.order_number}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-ink-500 text-xs">
-                      {new Date(o.created_at).toLocaleDateString('pt-BR')}
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 text-ink-500 text-xs">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Data</div>
+                      <div className="text-right md:text-left">{new Date(o.created_at).toLocaleDateString('pt-BR')}</div>
                     </td>
-                    <td className="px-4 py-3">{o.item_count}</td>
-                    <td className="px-4 py-3">
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Itens</div>
+                      <div className="text-right md:text-left">{o.item_count}</div>
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Status</div>
                       <StatusBadge variant={statusVariant(o.status)} showDot>
                         {statusLabels[o.status] || o.status}
                       </StatusBadge>
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold">{formatCurrency(o.total)}</td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 last:border-0 text-right font-semibold">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Total</div>
+                      {formatCurrency(o.total)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

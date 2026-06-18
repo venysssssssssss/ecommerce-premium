@@ -254,3 +254,16 @@ export function createCustomDesignRequest(
 export function listCustomDesignRequests(): Promise<{ data: CustomDesignRequest[] }> {
   return api.get<{ data: CustomDesignRequest[] }>('/admin/custom-design-requests');
 }
+
+// ---- User preferences (tour states sync) ----
+
+export function getUserPreferences(userId: string): Promise<{ data: Record<string, any> }> {
+  return api.get<{ data: Record<string, any> }>(`/admin/users/${userId}/preferences`);
+}
+
+export function updateUserPreferences(
+  userId: string,
+  preferences: Record<string, any>,
+): Promise<{ data: Record<string, any> }> {
+  return api.patch<{ data: Record<string, any> }>(`/admin/users/${userId}/preferences`, { preferences });
+}

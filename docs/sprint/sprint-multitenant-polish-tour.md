@@ -221,36 +221,36 @@
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 5.1.1 | Componente `TourProvider` — context provider que gerencia tour state: current step, active tour, visibility | `apps/admin/src/components/tour/TourProvider.tsx` (novo) | Context funcional |
-| [ ] | 5.1.2 | Componente `TourStep` — tooltip posicionado (top/bottom/left/right) com: título, descrição, step counter ("2 de 8"), botões Anterior/Próximo/Pular | `components/tour/TourStep.tsx` (novo) | Tooltip posicionável com navegação |
-| [ ] | 5.1.3 | Componente `TourOverlay` — backdrop escuro com spotlight/cutout no elemento alvo. Scroll automático até o elemento | `components/tour/TourOverlay.tsx` (novo) | Spotlight com scroll-into-view |
-| [ ] | 5.1.4 | Componente `TourHighlight` — borda pulsante (green glow) ao redor do elemento alvo | `components/tour/TourHighlight.tsx` (novo) | Borda animada |
-| [ ] | 5.1.5 | Hook `useTour()` — `startTour(tourId)`, `nextStep()`, `prevStep()`, `skipTour()`, `completeTour()` | `apps/admin/src/hooks/useTour.ts` (novo) | Hook funcional |
-| [ ] | 5.1.6 | Persistência — tours completos salvos em localStorage (`thuram_tours_completed`) + `PATCH /admin/users/{id}/preferences` para sync server | `useTour.ts` | Tours não repetem |
-| [ ] | 5.1.7 | Keyboard navigation — ←/→ para prev/next, Esc para skip, Enter para ação | `TourProvider.tsx` | Navegação por teclado |
-| [ ] | 5.1.8 | Animação de transição entre steps — tooltip faz slide suave de um elemento ao outro | `TourStep.tsx` | Transição fluida |
+| [x] | 5.1.1 | Componente `TourProvider` — context provider que gerencia tour state: current step, active tour, visibility | `apps/admin/src/components/tour/TourProvider.tsx` (novo) | Context funcional |
+| [x] | 5.1.2 | Componente `TourStep` — tooltip posicionado (top/bottom/left/right) com: título, descrição, step counter ("2 de 8"), botões Anterior/Próximo/Pular | `components/tour/TourStep.tsx` (novo) | Tooltip posicionável com navegação |
+| [x] | 5.1.3 | Componente `TourOverlay` — backdrop escuro com spotlight/cutout no elemento alvo. Scroll automático até o elemento | `components/tour/TourOverlay.tsx` (novo) | Spotlight com scroll-into-view |
+| [x] | 5.1.4 | Componente `TourHighlight` — borda pulsante (green glow) ao redor do elemento alvo | `components/tour/TourHighlight.tsx` (novo) | Borda animada |
+| [x] | 5.1.5 | Hook `useTour()` — `startTour(tourId)`, `nextStep()`, `prevStep()`, `skipTour()`, `completeTour()` | `apps/admin/src/hooks/useTour.ts` (novo) | Hook funcional |
+| [x] | 5.1.6 | Persistência — tours completos salvos em localStorage (`thuram_tours_completed`) + `PATCH /admin/users/{id}/preferences` para sync server | `useTour.ts` | Tours não repetem |
+| [x] | 5.1.7 | Keyboard navigation — ←/→ para prev/next, Esc para skip, Enter para ação | `TourProvider.tsx` | Navegação por teclado |
+| [x] | 5.1.8 | Animação de transição entre steps — tooltip faz slide suave de um elemento ao outro | `TourStep.tsx` | Transição fluida |
 
 ### 5.2 — Tour: Primeiro Acesso
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 5.2.1 | Step 1: Sidebar — "Este é o menu principal. Acesse todas as seções do painel aqui." Highlight: sidebar nav | Config tour | Tooltip na sidebar |
-| [ ] | 5.2.2 | Step 2: Dashboard — "Aqui você vê métricas da sua loja: receita, pedidos, clientes." Highlight: metric cards | Config tour | Tooltip nos cards |
-| [ ] | 5.2.3 | Step 3: Produtos — "Clique em Produtos para adicionar seu catálogo." Highlight: nav item Produtos | Config tour | Tooltip no nav item |
-| [ ] | 5.2.4 | Step 4: Pedidos — "Gerencie todos os pedidos aqui." Highlight: nav item Pedidos | Config tour | Tooltip no nav item |
-| [ ] | 5.2.5 | Step 5: Configurações — "Personalize sua loja: pagamento, frete, aparência." Highlight: nav item Configurações | Config tour | Tooltip no nav item |
-| [ ] | 5.2.6 | Step 6: Command Palette — "Use ⌘K para buscar qualquer coisa rapidamente." Highlight: ⌘K trigger | Config tour | Tooltip no trigger ⌘K |
-| [ ] | 5.2.7 | Step 7: Store Switcher — "Se tiver múltiplas lojas, alterne entre elas aqui." Highlight: StoreSwitcher | Config tour | Tooltip no switcher |
-| [ ] | 5.2.8 | Step 8: Conclusão — "Tudo pronto! Explore o painel à vontade. Você pode rever este tour em Configurações." CTA: "Começar" | Config tour | Mensagem final com CTA |
+| [x] | 5.2.1 | Step 1: Sidebar — "Este é o menu principal. Acesse todas as seções do painel aqui." Highlight: sidebar nav | Config tour | Tooltip na sidebar |
+| [x] | 5.2.2 | Step 2: Dashboard — "Aqui você vê métricas da sua loja: receita, pedidos, clientes." Highlight: metric cards | Config tour | Tooltip nos cards |
+| [x] | 5.2.3 | Step 3: Produtos — "Clique em Produtos para adicionar seu catálogo." Highlight: nav item Produtos | Config tour | Tooltip no nav item |
+| [x] | 5.2.4 | Step 4: Pedidos — "Gerencie todos os pedidos aqui." Highlight: nav item Pedidos | Config tour | Tooltip no nav item |
+| [x] | 5.2.5 | Step 5: Configurações — "Personalize sua loja: pagamento, frete, aparência." Highlight: nav item Configurações | Config tour | Tooltip no nav item |
+| [x] | 5.2.6 | Step 6: Command Palette — "Use ⌘K para buscar qualquer coisa rapidamente." Highlight: ⌘K trigger | Config tour | Tooltip no trigger ⌘K |
+| [x] | 5.2.7 | Step 7: Store Switcher — "Se tiver múltiplas lojas, alterne entre elas aqui." Highlight: StoreSwitcher | Config tour | Tooltip no switcher |
+| [x] | 5.2.8 | Step 8: Conclusão — "Tudo pronto! Explore o painel à vontade. Você pode rever este tour em Configurações." CTA: "Começar" | Config tour | Mensagem final com CTA |
 
 ### 5.3 — Tours Contextuais (Secundários)
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 5.3.1 | Tour "Criar Produto" — auto-trigger na primeira visita a `/produtos`. 5 steps: formulário, fotos, preço, estoque, publicar | Config tour | Tour de produtos |
-| [ ] | 5.3.2 | Tour "Gerenciar Pedido" — auto-trigger na primeira visita a `/pedidos`. 4 steps: lista, filtros, detalhes, status update | Config tour | Tour de pedidos |
-| [ ] | 5.3.3 | Tour "Configurar Pagamento" — auto-trigger na primeira visita a `/configuracoes`. 3 steps: PIX, gateway, testar | Config tour | Tour de configurações |
-| [ ] | 5.3.4 | Botão "Rever Tour" no menu de ajuda (?) — dropdown com lista de tours disponíveis | `components/layout/HelpMenu.tsx` (novo) | Re-trigger de tours |
+| [x] | 5.3.1 | Tour "Criar Produto" — auto-trigger na primeira visita a `/produtos`. 5 steps: formulário, fotos, preço, estoque, publicar | Config tour | Tour de produtos |
+| [x] | 5.3.2 | Tour "Gerenciar Pedido" — auto-trigger na primeira visita a `/pedidos`. 4 steps: lista, filtros, detalhes, status update | Config tour | Tour de pedidos |
+| [x] | 5.3.3 | Tour "Configurar Pagamento" — auto-trigger na primeira visita a `/configuracoes`. 3 steps: PIX, gateway, testar | Config tour | Tour de configurações |
+| [x] | 5.3.4 | Botão "Rever Tour" no menu de ajuda (?) — dropdown com lista de tours disponíveis | `components/layout/HelpMenu.tsx` (novo) | Re-trigger de tours |
 
 ---
 
@@ -262,50 +262,50 @@
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 6.1.1 | Page transition — wrapper com fade+slideUp (150ms) ao trocar de página via Next.js layout | `app/layout.tsx` | Transição suave entre páginas |
-| [ ] | 6.1.2 | Micro-animação: botões — scale 0.97 no `active`, transition 150ms. Todos os `.btn-*` | `globals.css` | Press feedback em botões |
-| [ ] | 6.1.3 | Micro-animação: cards — hover lift (translateY -2px + shadow-md), transition 200ms | `globals.css` | Cards hover com lift |
-| [ ] | 6.1.4 | Micro-animação: toggles/switches — bounce overshoot (cubic-bezier), transition 250ms | `globals.css` | Toggle com bounce |
-| [ ] | 6.1.5 | Micro-animação: tabela rows — fade-in staggered (cada row 30ms delay), highlight row recém-criada (green pulse 2s) | `globals.css` | Table rows animados |
-| [ ] | 6.1.6 | Focus states premium — green ring + subtle glow (box-shadow 0 0 0 4px green-100/30) em todos inputs/buttons | `globals.css` | Focus states consistentes |
-| [ ] | 6.1.7 | Scrollbar custom — thin, ink-200 track, ink-400 thumb, rounded. `::-webkit-scrollbar` + Firefox `scrollbar-*` | `globals.css` | Scrollbar premium |
+| [x] | 6.1.1 | Page transition — wrapper com fade+slideUp (150ms) ao trocar de página via Next.js layout | `app/layout.tsx` | Transição suave entre páginas |
+| [x] | 6.1.2 | Micro-animação: botões — scale 0.97 no `active`, transition 150ms. Todos os `.btn-*` | `globals.css` | Press feedback em botões |
+| [x] | 6.1.3 | Micro-animação: cards — hover lift (translateY -2px + shadow-md), transition 200ms | `globals.css` | Cards hover com lift |
+| [x] | 6.1.4 | Micro-animação: toggles/switches — bounce overshoot (cubic-bezier), transition 250ms | `globals.css` | Toggle com bounce |
+| [x] | 6.1.5 | Micro-animação: tabela rows — fade-in staggered (cada row 30ms delay), highlight row recém-criada (green pulse 2s) | `globals.css` | Table rows animados |
+| [x] | 6.1.6 | Focus states premium — green ring + subtle glow (box-shadow 0 0 0 4px green-100/30) em todos inputs/buttons | `globals.css` | Focus states consistentes |
+| [x] | 6.1.7 | Scrollbar custom — thin, ink-200 track, ink-400 thumb, rounded. `::-webkit-scrollbar` + Firefox `scrollbar-*` | `globals.css` | Scrollbar premium |
 
 ### 6.2 — Dashboard Split & Polish
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 6.2.1 | Split `page.tsx` (1267 lines) em componentes: `MetricCards`, `RevenueChart`, `RecentOrders`, `FunnelChart`, `GrowthActions`, `QuickStats` | `app/page.tsx`, `components/dashboard/` | Cada componente < 200 linhas |
-| [ ] | 6.2.2 | MetricCards — animação countUp nos números, sparkline mini-chart, comparação vs período anterior (↑12% verde, ↓5% vermelho) | `components/dashboard/MetricCards.tsx` | CountUp + sparklines + trend |
-| [ ] | 6.2.3 | RevenueChart — tooltip hover premium com detalhes formatados (R$ XX.XXX,XX), crosshair, gradient fill under line | `components/dashboard/RevenueChart.tsx` | Chart premium |
-| [ ] | 6.2.4 | RecentOrders — skeleton loading, status badges coloridos, click → drawer com detalhes do pedido | `components/dashboard/RecentOrders.tsx` | Orders com drawer |
-| [ ] | 6.2.5 | GrowthActions — cards com ícone, título, descrição, CTA button. Aparece quando loja é nova (< 5 produtos, etc.) | `components/dashboard/GrowthActions.tsx` | Actions contextuais |
-| [ ] | 6.2.6 | Dashboard greeting — "Bom dia, {nome}!" com emoji baseado na hora, frase motivacional rotativa | `components/dashboard/DashboardHeader.tsx` | Greeting personalizado |
+| [x] | 6.2.1 | Split `page.tsx` (1267 lines) em componentes: `MetricCards`, `RevenueChart`, `RecentOrders`, `FunnelChart`, `GrowthActions`, `QuickStats` | `app/page.tsx`, `components/dashboard/` | Cada componente < 200 linhas |
+| [x] | 6.2.2 | MetricCards — animação countUp nos números, sparkline mini-chart, comparação vs período anterior (↑12% verde, ↓5% vermelho) | `components/dashboard/MetricCards.tsx` | CountUp + sparklines + trend |
+| [x] | 6.2.3 | RevenueChart — tooltip hover premium com detalhes formatados (R$ XX.XXX,XX), crosshair, gradient fill under line | `components/dashboard/RevenueChart.tsx` | Chart premium |
+| [x] | 6.2.4 | RecentOrders — skeleton loading, status badges coloridos, click → drawer com detalhes do pedido | `components/dashboard/RecentOrders.tsx` | Orders com drawer |
+| [x] | 6.2.5 | GrowthActions — cards com ícone, título, descrição, CTA button. Aparece quando loja é nova (< 5 produtos, etc.) | `components/dashboard/GrowthActions.tsx` | Actions contextuais |
+| [x] | 6.2.6 | Dashboard greeting — "Bom dia, {nome}!" com emoji baseado na hora, frase motivacional rotativa | `components/dashboard/DashboardHeader.tsx` | Greeting personalizado |
 
 ### 6.3 — Skeleton & Loading States
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 6.3.1 | Skeleton para cada página — Table skeleton (rows shimmer), Form skeleton (input placeholders), Card grid skeleton | `components/ui/Skeletons.tsx` | 3 variantes de skeleton |
-| [ ] | 6.3.2 | Garantir TODA página tem `loading.tsx` com skeleton adequado | Todas as pastas de route | Zero blank loading states |
-| [ ] | 6.3.3 | Suspense boundaries — React Suspense wrapping cada seção do dashboard independentemente | `app/page.tsx` | Seções carregam independentemente |
-| [ ] | 6.3.4 | Optimistic updates — mutations de tabela (delete, status change) aplicam otimisticamente via TanStack Query | Múltiplos arquivos | UX sem delay em ações |
+| [x] | 6.3.1 | Skeleton para cada página — Table skeleton (rows shimmer), Form skeleton (input placeholders), Card grid skeleton | `components/ui/Skeletons.tsx` | 3 variantes de skeleton |
+| [x] | 6.3.2 | Garantir TODA página tem `loading.tsx` com skeleton adequado | Todas as pastas de route | Zero blank loading states |
+| [x] | 6.3.3 | Suspense boundaries — React Suspense wrapping cada seção do dashboard independentemente | `app/page.tsx` | Seções carregam independentemente |
+| [x] | 6.3.4 | Optimistic updates — mutations de tabela (delete, status change) aplicam otimisticamente via TanStack Query | Múltiplos arquivos | UX sem delay em ações |
 
 ### 6.4 — Empty States com Ilustrações
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 6.4.1 | SVG ilustrações para: "sem produtos", "sem pedidos", "sem clientes", "sem resultados de busca", "erro de carregamento" | `components/ui/illustrations/` (novo) | 5 SVGs line-art, estilo brand |
-| [ ] | 6.4.2 | `AdminEmptyState` — update: usar SVG illustration, título, descrição, CTA button primário | `components/ui/AdminEmptyState.tsx` | Empty state premium com CTA |
-| [ ] | 6.4.3 | Integrar empty states em: `/produtos`, `/pedidos`, `/clientes`, `/cupons`, `/promocoes`, `/reviews`, `/marcas`, `/categorias` | Múltiplas `page.tsx` | Todas as listas com empty state |
+| [x] | 6.4.1 | SVG ilustrações para: "sem produtos", "sem pedidos", "sem clientes", "sem resultados de busca", "erro de carregamento" | `components/ui/illustrations/` (novo) | 5 SVGs line-art, estilo brand |
+| [x] | 6.4.2 | `AdminEmptyState` — update: usar SVG illustration, título, descrição, CTA button primário | `components/ui/AdminEmptyState.tsx` | Empty state premium com CTA |
+| [x] | 6.4.3 | Integrar empty states em: `/produtos`, `/pedidos`, `/clientes`, `/cupons`, `/promocoes`, `/reviews`, `/marcas`, `/categorias` | Múltiplas `page.tsx` | Todas as listas com empty state |
 
 ### 6.5 — Componentização & Types
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 6.5.1 | Extrair types para `src/types/` — `product.ts`, `order.ts`, `customer.ts`, `tenant.ts`, `user.ts`, `common.ts` (pagination, API response) | `apps/admin/src/types/` | Types compartilhados extraídos |
-| [ ] | 6.5.2 | Criar `types/api.ts` — types de response genéricos: `PaginatedResponse<T>`, `ApiError`, `ApiSuccess<T>` | `types/api.ts` | Generic API types |
-| [ ] | 6.5.3 | Refatorar `lib/api.ts` — usar generics: `api.get<PaginatedResponse<Product>>()` | `lib/api.ts` | API client tipado |
-| [ ] | 6.5.4 | Barrel exports — `types/index.ts` com re-exports | `types/index.ts` | Import limpo |
+| [x] | 6.5.1 | Extrair types para `src/types/` — `product.ts`, `order.ts`, `customer.ts`, `tenant.ts`, `user.ts`, `common.ts` (pagination, API response) | `apps/admin/src/types/` | Types compartilhados extraídos |
+| [x] | 6.5.2 | Criar `types/api.ts` — types de response genéricos: `PaginatedResponse<T>`, `ApiError`, `ApiSuccess<T>` | `types/api.ts` | Generic API types |
+| [x] | 6.5.3 | Refatorar `lib/api.ts` — usar generics: `api.get<PaginatedResponse<Product>>()` | `lib/api.ts` | API client tipado |
+| [x] | 6.5.4 | Barrel exports — `types/index.ts` com re-exports | `types/index.ts` | Import limpo |
 
 ---
 
@@ -317,12 +317,12 @@
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 7.1.1 | `MobileSidebar` — redesign: bottom sheet (swipe-up) ao invés de hamburger dropdown. Gesture support | `components/layout/MobileSidebar.tsx` | Bottom sheet com gesture |
-| [ ] | 7.1.2 | Dashboard mobile — stack cards verticalmente, charts full-width, touch-friendly chart tooltips | `components/dashboard/` | Dashboard usável em mobile |
-| [ ] | 7.1.3 | Tabelas responsivas — cards em mobile (< 768px) ao invés de table layout. Cada "row" vira card compacto | Múltiplos arquivos | Tabelas → cards em mobile |
-| [ ] | 7.1.4 | Forms responsivos — inputs full-width em mobile, labels acima do input, botões sticky no bottom | Múltiplos arquivos | Forms usáveis em touch |
-| [ ] | 7.1.5 | Modals responsivos — full-screen em mobile (< 640px), bottom-sheet em tablet | `ConfirmModal.tsx`, `Drawer.tsx` | Modals adaptáveis |
-| [ ] | 7.1.6 | Touch targets — garantir min 44x44px em todos os interactive elements | Global audit | Zero targets < 44px |
+| [x] | 7.1.1 | `MobileSidebar` — redesign: bottom sheet (swipe-up) ao invés de hamburger dropdown. Gesture support | `components/layout/MobileSidebar.tsx` | Bottom sheet com gesture |
+| [x] | 7.1.2 | Dashboard mobile — stack cards verticalmente, charts full-width, touch-friendly chart tooltips | `components/dashboard/` | Dashboard usável em mobile |
+| [x] | 7.1.3 | Tabelas responsivas — cards em mobile (< 768px) ao invés de table layout. Cada "row" vira card compacto | Múltiplos arquivos | Tabelas → cards em mobile |
+| [x] | 7.1.4 | Forms responsivos — inputs full-width em mobile, labels acima do input, botões sticky no bottom | Múltiplos arquivos | Forms usáveis em touch |
+| [x] | 7.1.5 | Modals responsivos — full-screen em mobile (< 640px), bottom-sheet em tablet | `ConfirmModal.tsx`, `Drawer.tsx` | Modals adaptáveis |
+| [x] | 7.1.6 | Touch targets — garantir min 44x44px em todos os interactive elements | Global audit | Zero targets < 44px |
 
 ### 7.2 — Dark Mode
 
@@ -340,11 +340,11 @@
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
 | [ ] | 7.3.1 | ARIA labels — todos os interactive elements com `aria-label` ou `aria-labelledby` adequado | Global audit | Axe scan: zero violations |
-| [ ] | 7.3.2 | Screen reader announcements — `aria-live="polite"` para toasts, loading states, form errors | `ToastContainer.tsx`, forms | Announcements funcionais |
+| [x] | 7.3.2 | Screen reader announcements — `aria-live="polite"` para toasts, loading states, form errors | `ToastContainer.tsx`, forms | Announcements funcionais |
 | [ ] | 7.3.3 | Keyboard navigation completa — Tab order lógico em todas as páginas, Esc fecha modals/drawers | Global audit | Navegação completa via keyboard |
 | [ ] | 7.3.4 | Color contrast — WCAG AA (4.5:1 text, 3:1 UI) em light E dark mode | Global audit | Contrast ratio AA+ |
-| [ ] | 7.3.5 | Reduced motion — `prefers-reduced-motion: reduce` desativa animações, transições usam `0ms` | `globals.css` | Todas animações respeitam |
-| [ ] | 7.3.6 | Focus trap — modals, drawers, dropdowns com focus trap completo | UI components | Focus não escapa |
+| [x] | 7.3.5 | Reduced motion — `prefers-reduced-motion: reduce` desativa animações, transições usam `0ms` | `globals.css` | Todas animações respeitam |
+| [x] | 7.3.6 | Focus trap — modals, drawers, dropdowns com focus trap completo | UI components | Focus não escapa |
 
 ---
 
@@ -381,7 +381,7 @@
 
 | Done | # | Task | Arquivo(s) | Critério de aceite |
 |:---:| --- | ------ | ----------- | ------------------- |
-| [ ] | 8.4.1 | `npm run build` — zero errors, zero warnings | CI | Build limpo |
+| [x] | 8.4.1 | `npm run build` — zero errors, zero warnings | CI | Build limpo |
 | [ ] | 8.4.2 | Lighthouse audit — Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 90, SEO ≥ 90 | Lighthouse report | Scores atingidos |
 | [ ] | 8.4.3 | Bundle analysis — verificar se tour library não inflou bundle (< 15KB gzipped para tour components) | Build output | Bundle controlado |
 | [ ] | 8.4.4 | Dark mode visual QA — screenshot test de cada página em light + dark | Playwright visual | Zero regressions visuais |

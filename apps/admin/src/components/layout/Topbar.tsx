@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Sun, Moon } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useTheme } from '@fastshopping/ui';
 import { NotificationBell } from './NotificationBell';
 import { StoreSwitcher } from './StoreSwitcher';
 import { TenantBadge } from './TenantBadge';
@@ -68,6 +69,26 @@ function getTrialLabel(tenant?: TenantData): { label: string; urgent: boolean } 
   };
 }
 
+function ThemeToggle() {
+  const { theme, toggleTheme, mounted } = useTheme();
+  if (!mounted) return <div className="h-9 w-9" />;
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      className="flex h-9 w-9 items-center justify-center rounded-full text-ink-500 hover:bg-ink-100 hover:text-ink-950 transition-colors"
+      aria-label="Alternar tema"
+      title="Alternar tema"
+    >
+      {theme === 'dark' ? (
+        <Sun className="h-4 w-4" strokeWidth={2} />
+      ) : (
+        <Moon className="h-4 w-4" strokeWidth={2} />
+      )}
+    </button>
+  );
+}
+
 export function Topbar() {
   const pathname = usePathname();
   const { user } = useAuth();
@@ -116,6 +137,7 @@ export function Topbar() {
             <StoreSwitcher compact />
           </div>
           <TenantBadge />
+          <ThemeToggle />
           <NotificationBell />
           <div
             className="flex h-9 w-9 items-center justify-center rounded-full bg-ink-950 text-xs font-bold text-white shadow-sm"

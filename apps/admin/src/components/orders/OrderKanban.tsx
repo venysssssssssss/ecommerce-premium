@@ -80,6 +80,8 @@ export function OrderKanban({
   getNextStatuses,
   formatCurrency,
 }: OrderKanbanProps) {
+  let renderedFirst = false;
+
   return (
     <div className="overflow-x-auto pb-4">
       <div className="flex gap-4" style={{ minWidth: 'max-content' }}>
@@ -105,16 +107,21 @@ export function OrderKanban({
               </div>
 
               <div className="space-y-3">
-                {colOrders.map((order) => (
-                  <div
-                    key={order.id}
-                    className="card-admin p-4 cursor-pointer hover:border-green-300 transition-all group"
-                    onClick={() => onSelectOrder(order)}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Pedido ${order.order_number} — ${order.customer_name}`}
-                    onKeyDown={(e) => { if (e.key === 'Enter') onSelectOrder(order); }}
-                  >
+                {colOrders.map((order) => {
+                  const dataTour = !renderedFirst ? 'order-row-0' : undefined;
+                  renderedFirst = true;
+
+                  return (
+                    <div
+                      key={order.id}
+                      data-tour={dataTour}
+                      className="card-admin p-4 cursor-pointer hover:border-green-300 transition-all group"
+                      onClick={() => onSelectOrder(order)}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Pedido ${order.order_number} — ${order.customer_name}`}
+                      onKeyDown={(e) => { if (e.key === 'Enter') onSelectOrder(order); }}
+                    >
                     {/* Top row */}
                     <div className="flex items-center justify-between mb-2">
                       <span className="font-mono text-xs text-green-700">{order.order_number}</span>
@@ -159,8 +166,9 @@ export function OrderKanban({
                         ))}
                       </div>
                     )}
-                  </div>
-                ))}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           );

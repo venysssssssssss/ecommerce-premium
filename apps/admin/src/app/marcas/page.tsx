@@ -164,7 +164,7 @@ export default function MarcasPage() {
       {/* Create/Edit Modal */}
       {(showCreate || editing) && (
         <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
-          <div className="card-admin p-6 w-full max-w-lg" onClick={e => e.stopPropagation()}>
+          <div className="card-admin p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Marca' : 'Nova Marca'}</h2>
             {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -195,9 +195,9 @@ export default function MarcasPage() {
                 <textarea className="input-admin w-full h-20" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
                 <p className="text-[10px] text-ink-400 text-right mt-0.5">{form.description.length}/500</p>
               </div>
-              <div className="flex gap-3 justify-end">
-                <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm">Cancelar</button>
-                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending || !!slugUniquenessError} className="btn-primary px-4 py-2 rounded-lg text-sm disabled:opacity-50">
+              <div className="sticky bottom-0 bg-white p-4 -mx-6 -mb-6 border-t border-ink-200 mt-6 flex gap-3 justify-end md:static md:p-0 md:m-0 md:border-none md:bg-transparent md:mt-0">
+                <button type="button" onClick={() => { setShowCreate(false); setEditing(null); }} className="btn-outline px-4 py-2 rounded-lg text-sm flex-1 md:flex-none justify-center">Cancelar</button>
+                <button type="submit" disabled={createMutation.isPending || updateMutation.isPending || !!slugUniquenessError} className="btn-primary px-4 py-2 rounded-lg text-sm disabled:opacity-50 flex-1 md:flex-none justify-center">
                   {editing ? 'Salvar' : 'Criar'}
                 </button>
               </div>

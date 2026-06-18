@@ -31,11 +31,18 @@ export async function loginAs(page: Page, role: 'admin' | 'manager' | 'viewer' =
   // Set up API proxy before any navigation
   await setupApiProxy(page);
   // Login via API
-  const apiCtx = await request.newContext({ baseURL: API_URL });
-  const loginRes = await apiCtx.post('/auth/login', {
+  const apiCtx = await request.newContext({
+    baseURL: API_URL,
+    extraHTTPHeaders: { 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  const loginRes = await apiCtx.post(`${API_URL}/auth/login`, {
     data: { email: TEST_EMAIL, password: TEST_PASSWORD },
   });
-  const loginData = await loginRes.json();
+  if (!loginRes.ok()) {
+    const body = await loginRes.text().catch(() => 'no body');
+    console.error(`[loginAs] Login failed: ${loginRes.status()} ${loginRes.statusText()} — ${body}`);
+  }
+  const loginData = await loginRes.json().catch(() => ({}));
 
   const token = loginData.access_token;
   const refreshToken = loginData.refresh_token || '';
@@ -99,8 +106,8 @@ export async function clearAuth(page: Page) {
  * Create a product via API for testing.
  */
 export async function seedProduct(apiCtx: APIRequestContext, token: string, storeSlug: string) {
-  const res = await apiCtx.post('/admin/products', {
-    headers: { Authorization: `Bearer ${token}`, 'X-Store-Slug': storeSlug, 'Content-Type': 'application/json' },
+  const res = await apiCtx.post('./admin/products', {
+    headers: { Authorization: `Bearer ${token}`, 'X-Store-Slug': storeSlug, 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     data: {
       name: `Test Product ${Date.now()}`,
       slug: `test-product-${Date.now()}`,
@@ -116,8 +123,8 @@ export async function seedProduct(apiCtx: APIRequestContext, token: string, stor
  * Delete a product via API for cleanup.
  */
 export async function deleteProduct(apiCtx: APIRequestContext, token: string, storeSlug: string, productId: string) {
-  await apiCtx.delete(`/admin/products/${productId}`, {
-    headers: { Authorization: `Bearer ${token}`, 'X-Store-Slug': storeSlug },
+  await apiCtx.delete(`./admin/products/${productId}`, {
+    headers: { Authorization: `Bearer ${token}`, 'X-Store-Slug': storeSlug, 'X-Requested-With': 'XMLHttpRequest' },
   });
 }
 

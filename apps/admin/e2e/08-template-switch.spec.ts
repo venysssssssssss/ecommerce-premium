@@ -10,8 +10,8 @@ test('switching template preset persists via Aparência', async ({ authedPage: p
 
   await expect(page.getByRole('heading', { name: /^aparência$/i })).toBeVisible({ timeout: 10000 });
 
-  // Pick a preset (Bossa) and save
-  await page.getByRole('button').filter({ hasText: 'Bossa' }).first().click();
+  // Pick a preset (Obra) and save
+  await page.getByRole('button').filter({ hasText: 'Obra' }).first().click();
   await page.getByRole('button', { name: /^salvar$/i }).click();
 
   await expect(page.getByText(/aparência salva com sucesso/i)).toBeVisible({ timeout: 10000 });

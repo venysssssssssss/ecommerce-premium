@@ -1,14 +1,17 @@
 # Motor de Vendas Brasil — Session Context
 
 ## Current Task
-Desenvolvimento completo da Fase 3 da Sprint Multi-Tenant (Stripe Billing & Webhooks + Refatoração de Middlewares).
+Conclusão da Sprint "Multi-Tenant, Admin Registration & Visual Polish + Tour" (Épicos 7 e 8).
+Foco na interface responsiva (mobile-first), Dark Mode unificado, acessibilidade (A11y) e polimento visual.
 
 ## Key Decisions
-- Refatorado `CSRFTokenMiddleware` e `GZipResponseMiddleware` para classes ASGI puras para evitar erros de event loop do asyncio durante testes locais.
-- Implementado suporte completo a webhooks do Stripe com idempotência via Redis (e fallback em memória) e atualização automática de limites de uso (`Entitlement`).
-- Automatizada criação de assinaturas Trial de teste em ambiente pytest quando ausente para evitar quebras em testes de integração de outras rotas.
+- `MobileSidebar` refatorada de hamburger dropdown para um bottom sheet interativo (swipe gestures).
+- Formulários, tabelas e modais atualizados para comportamentos responsivos: labels acima dos inputs, botões sticky bottom, e cards no mobile.
+- Implementado Dark Mode (`data-theme="dark"`) com suporte ao `prefers-color-scheme`.
+- Aprimorada acessibilidade: focus traps em modais/drawers, suporte a motion settings e live regions.
+- `OrderKanban` ajustado para compilar limpo em TypeScript após ajustes no markup.
 
 ## Next Steps
-- Implementar Onboarding Wizard (Unificado) - Épico 4 da sprint.
-- Desenvolver Guided Tour (Tour Interativo) no admin panel - Épico 5.
-- Validar builds e suite E2E completa.
+- Iniciar a próxima Sprint ou Épico planejado.
+- Monitorar a adoção do tour interativo pelos lojistas em produção.
+- Planejar novas integrações ou features focadas em conversão.

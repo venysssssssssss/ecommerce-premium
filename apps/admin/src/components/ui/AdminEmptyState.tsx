@@ -7,6 +7,7 @@ export type EmptyStateVariant = 'no-data' | 'no-results' | 'error';
 
 export interface AdminEmptyStateProps {
   icon?: React.ReactNode;
+  illustration?: React.ComponentType<{ className?: string }>;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -67,6 +68,7 @@ function EmptySvg({ variant }: { variant: EmptyStateVariant }) {
 
 export function AdminEmptyState({
   icon,
+  illustration: Illustration,
   title,
   description,
   action,
@@ -76,11 +78,11 @@ export function AdminEmptyState({
 
   return (
     <div
-      className="card-admin p-12 flex flex-col items-center justify-center text-center"
+      className="card-admin p-12 flex flex-col items-center justify-center text-center animate-fadeIn"
       data-testid="empty-state"
     >
       <div className={`mb-3 ${config.className}`}>
-        {icon || <EmptySvg variant={variant} />}
+        {Illustration ? <Illustration /> : icon || <EmptySvg variant={variant} />}
       </div>
       <h3 className="text-lg font-semibold text-[var(--text-soft)] mb-1">{title}</h3>
       {description && (

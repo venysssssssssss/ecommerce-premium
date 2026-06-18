@@ -231,6 +231,7 @@ services:
       PYTHONPATH: /app
     volumes:
       - ./apps/api/src:/app/apps/api/src:ro
+      - ./apps/api/alembic:/app/apps/api/alembic:ro
     ports:
       - "${API_PORT:-8000}:8000"
     healthcheck:

@@ -428,14 +428,16 @@ export default function EditProductPage() {
             <p className="text-ink-500 text-sm">{product.name}</p>
           </div>
         </div>
-        <button
-          onClick={handleSubmit(onSubmit, onInvalidSubmit)}
-          disabled={updateMutation.isPending}
-          className="inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-pill text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
-        >
-          <Save className="h-4 w-4" />
-          {updateMutation.isPending ? 'Salvando...' : 'Salvar'}
-        </button>
+        <div className="hidden md:block">
+          <button
+            onClick={handleSubmit(onSubmit, onInvalidSubmit)}
+            disabled={updateMutation.isPending}
+            className="inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-pill text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
+          >
+            <Save className="h-4 w-4" />
+            {updateMutation.isPending ? 'Salvando...' : 'Salvar'}
+          </button>
+        </div>
       </div>
 
       {serverError && (
@@ -741,6 +743,18 @@ export default function EditProductPage() {
             <TabPanel tabKey="historico" activeTab={activeTab}>
               <ProductHistoryTab productId={id} />
             </TabPanel>
+
+            {/* Sticky Mobile Submit */}
+            <div className="sticky bottom-0 bg-white p-4 -mx-4 border-t border-ink-200 z-50 md:hidden mt-8">
+              <button
+                type="submit"
+                disabled={updateMutation.isPending}
+                className="w-full inline-flex items-center justify-center gap-2 bg-accent text-ink-950 px-6 py-3 rounded-pill text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50"
+              >
+                <Save className="h-4 w-4" />
+                {updateMutation.isPending ? 'Salvando...' : 'Salvar Produto'}
+              </button>
+            </div>
           </form>
         </div>
 

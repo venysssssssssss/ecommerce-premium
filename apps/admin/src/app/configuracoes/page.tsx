@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Save, Loader2, Store, CreditCard, Truck, Mail,
@@ -58,11 +59,27 @@ function cnPJMask(value: string): string {
 export default function ConfiguracoesPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [activeTab, setActiveTab] = useState<TabKey>('store');
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [dirty, setDirty] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && ['store', 'plano', 'payment', 'shipping', 'email'].includes(tab)) {
+      setActiveTab(tab as TabKey);
+    }
+  }, [searchParams]);
+
+  function handleTabChange(key: TabKey) {
+    setActiveTab(key);
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', key);
+    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
+  }
 
   // Transfer ownership states
   const [transferTargetId, setTransferTargetId] = useState('');
@@ -382,7 +399,7 @@ export default function ConfiguracoesPage() {
         <TabsNav
           tabs={TABS.map(t => ({ ...t, key: t.key, label: t.label }))}
           activeTab={activeTab}
-          onTabChange={(key) => setActiveTab(key as TabKey)}
+          onTabChange={(key) => handleTabChange(key as TabKey)}
         />
       </div>
 
@@ -650,7 +667,7 @@ export default function ConfiguracoesPage() {
             </div>
           )}
 
-          <div className="card-admin p-6">
+          <div className="card-admin p-6" data-tour="payment-pix">
             <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-green-700" /> Pix
             </h2>
@@ -688,7 +705,7 @@ export default function ConfiguracoesPage() {
             </div>
           </div>
 
-          <div className="card-admin p-6">
+          <div className="card-admin p-6" data-tour="payment-gateway">
             <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-green-700" /> Cartao de Credito
             </h2>
@@ -747,6 +764,7 @@ export default function ConfiguracoesPage() {
                   <button
                     onClick={() => testConnection('payment')}
                     disabled={connectionTest.status === 'loading'}
+                    data-tour="payment-test"
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-ink-200 hover:border-accent disabled:opacity-50 transition-colors"
                   >
                     {connectionTest.status === 'loading' ? (
