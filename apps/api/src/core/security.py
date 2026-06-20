@@ -314,7 +314,8 @@ class RateLimiterRedis:
         self, key: str, max_requests: int = 100, window_seconds: float = 60.0
     ) -> bool:
         from apps.api.src.core.config import settings
-        if settings.environment != "production":
+
+        if settings.environment != "production" and not key.startswith("test:"):
             return True
         try:
             r = await self._get_client()

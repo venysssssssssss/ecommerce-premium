@@ -21,8 +21,9 @@ except socket.gaierror:
     db_host = "localhost"
 
 os.environ["ENVIRONMENT"] = "test"
-os.environ["DATABASE_URL"] = (
-    f"postgresql+asyncpg://thuram:thuram_secret_2026@{db_host}:5432/thuram_cell"
+os.environ.setdefault(
+    "DATABASE_URL",
+    f"postgresql+asyncpg://thuram:thuram_secret_2026@{db_host}:5432/thuram_cell",
 )
 os.environ.setdefault("API_SECRET_KEY", "test-secret-key-for-unit-tests-32chars")
 
