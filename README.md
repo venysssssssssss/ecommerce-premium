@@ -1,5 +1,5 @@
 # Thuram Cell — Ecommerce Premium
-# pudim
+# pudim e pizza é bom
 **Loja premium de celulares, acessórios e assistência técnica.**
 
 ## Stack
