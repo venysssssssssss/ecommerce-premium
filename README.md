@@ -1,5 +1,5 @@
 # Thuram Cell — Ecommerce Premium
-# pudim e pizza é bom
+# pudim e pizza de bacon com frango é bom
 **Loja premium de celulares, acessórios e assistência técnica.**
 
 ## Stack
