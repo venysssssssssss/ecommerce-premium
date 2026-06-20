@@ -49,7 +49,7 @@ function RevenueTooltip({
   compareData,
 }: {
   active?: boolean;
-  payload?: Array<{ name: string; value: number; color: string }>;
+  payload?: Array<{ name: string; value: number; color: string; payload?: { fullDate?: string } }>;
   label?: string;
   compareData?: Array<{ date: string; revenue: number }>;
 }) {
@@ -57,13 +57,20 @@ function RevenueTooltip({
 
   const current = payload.find((p) => p.name === 'revenue')?.value ?? 0;
   const prev = payload.find((p) => p.name === 'prevRevenue')?.value;
+  const pointDate = payload[0]?.payload?.fullDate ?? label;
 
-  const compareEntry = compareData?.find((d) => d.date === label);
+  const compareEntry = compareData?.find((d) => d.date === pointDate);
   const prevRevenue = prev ?? compareEntry?.revenue;
   const changePct =
     prevRevenue != null && prevRevenue > 0
       ? ((current - prevRevenue) / prevRevenue) * 100
       : null;
+
+  const parsedDate = pointDate ? new Date(`${pointDate}T00:00:00`) : null;
+  const title =
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? parsedDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })
+      : pointDate;
 
   return (
     <div
@@ -74,10 +81,7 @@ function RevenueTooltip({
       }}
     >
       <p style={{ fontWeight: 600, margin: '0 0 4px', color: 'var(--ink-950)' }}>
-        {new Date(label + 'T00:00:00').toLocaleDateString('pt-BR', {
-          day: '2-digit',
-          month: 'long',
-        })}
+        {title}
       </p>
       <p style={{ margin: '0 0 2px', color: 'var(--green-700)' }}>
         Receita: {formatCurrency(current)}
