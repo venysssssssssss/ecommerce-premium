@@ -100,6 +100,22 @@ def validate_openapi(errors: list[str]) -> None:
     if not any(path.startswith("/api/v1") for path in paths):
         errors.append("OpenAPI schema has no /api/v1 paths")
 
+    operation_ids: dict[str, list[str]] = {}
+    for route_path, operations in paths.items():
+        if not isinstance(operations, dict):
+            continue
+        for method, operation in operations.items():
+            if not isinstance(operation, dict):
+                continue
+            operation_id = operation.get("operationId")
+            if isinstance(operation_id, str):
+                operation_ids.setdefault(operation_id, []).append(f"{method.upper()} {route_path}")
+
+    duplicates = {key: value for key, value in operation_ids.items() if len(value) > 1}
+    for operation_id, locations in sorted(duplicates.items()):
+        joined = ", ".join(locations)
+        errors.append(f"Duplicate OpenAPI operationId {operation_id}: {joined}")
+
 
 def main() -> int:
     errors: list[str] = []

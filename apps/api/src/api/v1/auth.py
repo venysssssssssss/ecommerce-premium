@@ -565,9 +565,22 @@ async def oauth_start(provider: str, flow: str = "storefront") -> RedirectRespon
     return RedirectResponse(oauth.authorize_url(provider, state), status_code=302)
 
 
-@router.api_route("/oauth/{provider}/callback", methods=["GET", "POST"])
-async def oauth_callback(
+@router.get("/oauth/{provider}/callback", operation_id="oauth_callback_get")
+async def oauth_callback_get(
     provider: str, request: Request, db: AsyncSession = Depends(get_db)
+) -> RedirectResponse:
+    return await _oauth_callback(provider=provider, request=request, db=db)
+
+
+@router.post("/oauth/{provider}/callback", operation_id="oauth_callback_post")
+async def oauth_callback_post(
+    provider: str, request: Request, db: AsyncSession = Depends(get_db)
+) -> RedirectResponse:
+    return await _oauth_callback(provider=provider, request=request, db=db)
+
+
+async def _oauth_callback(
+    provider: str, request: Request, db: AsyncSession
 ) -> RedirectResponse:
     # Apple uses response_mode=form_post; Google uses query params.
     code = request.query_params.get("code")

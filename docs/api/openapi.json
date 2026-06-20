@@ -14180,7 +14180,7 @@
     },
     "/api/v1/auth/oauth/{provider}/callback": {
       "get": {
-        "operationId": "oauth_callback_api_v1_auth_oauth__provider__callback_post",
+        "operationId": "oauth_callback_get",
         "parameters": [
           {
             "in": "path",
@@ -14212,13 +14212,13 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Oauth Callback",
+        "summary": "Oauth Callback Get",
         "tags": [
           "auth"
         ]
       },
       "post": {
-        "operationId": "oauth_callback_api_v1_auth_oauth__provider__callback_post",
+        "operationId": "oauth_callback_post",
         "parameters": [
           {
             "in": "path",
@@ -14250,7 +14250,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Oauth Callback",
+        "summary": "Oauth Callback Post",
         "tags": [
           "auth"
         ]

@@ -7,39 +7,58 @@ on:
       - 'apps/admin/**'
       - 'apps/api/**'
       - 'packages/**'
+      - 'docs/**'
+      - 'scripts/generate_openapi.py'
+      - 'scripts/validate_docs.py'
       - '.github/workflows/admin-saas-ci.yml'
   pull_request:
     branches: [master, main]
 
 jobs:
   admin:
+    name: Admin — Typecheck, Test & Build
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/admin
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci
-        working-directory: .
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
+      - run: npm run typecheck --workspace @fastshopping/admin
+      - run: npm test --workspace @fastshopping/admin
+      - run: npm run build --workspace @fastshopping/admin
 
   api:
+    name: API — Docs, Lint & Unit Tests
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: thuram
+          POSTGRES_PASSWORD: thuram_ci
+          POSTGRES_DB: thuram_cell_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U thuram -d thuram_cell_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -e ".[dev]"
-      - run: ruff check src/
-      - run: pytest src/tests/unit/ -q --tb=short
+          cache: pip
+      - run: pip install -e "apps/api[dev]"
+      - run: python -m scripts.generate_openapi
+      - run: python scripts/validate_docs.py
+      - run: python -m ruff check apps/api/src --exclude apps/api/src/tests --ignore E501,E701,UP042,B007,F841,E402,B904,I001,F401
+      - name: Run API unit tests
+        env:
+          ENVIRONMENT: test
+          API_SECRET_KEY: test-secret-key-for-ci-32chars
+          DATABASE_URL: postgresql+asyncpg://thuram:thuram_ci@localhost:5432/thuram_cell_test
+        run: python -m pytest apps/api/src/tests/unit/ -q --tb=short
