@@ -18,6 +18,7 @@ from apps.api.src.core.logging import get_logger
 from apps.api.src.domain.commerce_events import emit_commerce_event
 from apps.api.src.domain.customers.consent import upsert_whatsapp_consent
 from apps.api.src.domain.events.outbox import emit_event
+from apps.api.src.domain.notifications import NotificationEvent
 from apps.api.src.infrastructure.db.models import (
     Cart,
     CheckoutSession,
@@ -28,6 +29,7 @@ from apps.api.src.infrastructure.db.models import (
     OrderPayment,
     OrderStatusHistory,
     Promotion,
+    StockReservation,
     Store,
 )
 from apps.api.src.infrastructure.payments.base import PaymentResult
@@ -64,6 +66,14 @@ class CheckoutRequest(BaseModel):
 
 class PaymentRequest(BaseModel):
     method: str = "pix"
+
+
+def _stock_reservation_expires_at(payment_method: str) -> datetime:
+    if payment_method == "boleto":
+        return datetime.now(UTC) + timedelta(days=3)
+    if payment_method == "pix":
+        return datetime.now(UTC) + timedelta(minutes=30)
+    return datetime.now(UTC) + timedelta(hours=1)
 
 
 async def _apply_flash_pix_discount(
@@ -294,6 +304,7 @@ async def complete_checkout(
     # Generate order number
     order_number = f"THU-{uuid4().hex[:8].upper()}"
     item_count = len(cart.items)
+    reservation_expires_at = _stock_reservation_expires_at(body.method)
 
     # Create order with real customer data
     order = Order(
@@ -345,6 +356,16 @@ async def complete_checkout(
                     detail=f"Insufficient stock for {cart_item.product_name}",
                 )
             stock.reserved_quantity += cart_item.quantity
+            db.add(
+                StockReservation(
+                    id=uuid4(),
+                    variant_id=cart_item.variant_id,
+                    cart_id=cart.id,
+                    order_id=order.id,
+                    quantity=cart_item.quantity,
+                    expires_at=reservation_expires_at,
+                )
+            )
 
     # Add order address from real shipping data
     address = OrderAddress(
@@ -369,13 +390,15 @@ async def complete_checkout(
     is_pickup_payment = body.method in ("pickup", "pickup_payment")
     provider_method = "card" if is_card else body.method
     if is_pickup_payment:
+        payment_provider_name = "offline"
         payment_result = PaymentResult(
             success=True,
             provider_id=f"pickup_{uuid4().hex[:16]}",
             status="pending",
         )
     else:
-        provider = get_payment_provider(store)
+        provider = get_payment_provider(store, method=provider_method)
+        payment_provider_name = provider.provider_name
         payment_result = await provider.create_payment(
             order_id=str(order.id),
             amount=order.total,
@@ -415,6 +438,7 @@ async def complete_checkout(
         id=uuid4(),
         order_id=order.id,
         method=body.method,
+        provider=payment_provider_name,
         amount=order.total,
         status="pending",
         external_id=payment_result.provider_id,
@@ -460,7 +484,7 @@ async def complete_checkout(
         session=db,
         aggregate_type="order",
         aggregate_id=str(order.id),
-        event_type="OrderCreated",
+        event_type=NotificationEvent.ORDER_CREATED.value,
         payload={
             "order_id": str(order.id),
             "order_number": order.order_number,

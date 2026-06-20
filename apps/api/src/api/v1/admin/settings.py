@@ -11,14 +11,39 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
 from apps.api.src.core.database import get_db
+from apps.api.src.core.security import decrypt_value, encrypt_value
 from apps.api.src.infrastructure.db.models import Store
 
-router = APIRouter(
-    dependencies=[Depends(require_auth), Depends(require_permission("manage_settings"))]
+SENSITIVE_SETTING_KEYS = (
+    "card_gateway_api_key",
+    "stripe_webhook_secret",
+    "smtp_password",
+    "mercado_pago_access_token",
+    "mercado_pago_webhook_secret",
 )
 
 
-from apps.api.src.core.security import decrypt_value, encrypt_value
+def mask_sensitive_settings(settings_data: dict[str, Any]) -> dict[str, Any]:
+    masked = dict(settings_data)
+    for key in SENSITIVE_SETTING_KEYS:
+        if masked.get(key):
+            masked[key] = "********"
+    return masked
+
+
+def payment_settings_errors(settings_data: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    if settings_data.get("card_gateway_enabled"):
+        if not settings_data.get("card_gateway_api_key"):
+            errors.append("Stripe API key is required")
+        if not settings_data.get("stripe_webhook_secret"):
+            errors.append("Stripe webhook secret is required")
+    if settings_data.get("mercado_pago_enabled"):
+        if not settings_data.get("mercado_pago_access_token"):
+            errors.append("Mercado Pago access token is required")
+        if not settings_data.get("mercado_pago_webhook_secret"):
+            errors.append("Mercado Pago webhook secret is required")
+    return errors
 
 router = APIRouter(
     dependencies=[Depends(require_auth), Depends(require_permission("manage_settings"))]
@@ -43,11 +68,13 @@ class SettingsUpdate(BaseModel):
     card_gateway_enabled: bool | None = None
     card_gateway_api_key: str | None = None
     simulation_mode: bool | None = None
+    stripe_webhook_secret: str | None = None
 
     # Mercado Pago specific settings
     mercado_pago_enabled: bool | None = None
     mercado_pago_access_token: str | None = None
     mercado_pago_public_key: str | None = None
+    mercado_pago_webhook_secret: str | None = None
 
     # Shipping settings
     default_shipping_cost: float | None = None
@@ -91,10 +118,7 @@ async def get_settings(
     except json.JSONDecodeError:
         settings_data = {}
 
-    # Mask sensitive credentials
-    for key in ["card_gateway_api_key", "smtp_password", "mercado_pago_access_token"]:
-        if settings_data.get(key):
-            settings_data[key] = "********"
+    settings_data = mask_sensitive_settings(settings_data)
 
     return {
         "data": {
@@ -155,6 +179,9 @@ async def update_settings(
         # Avoid overwriting with mask or empty string
         if body.card_gateway_api_key != "********" and body.card_gateway_api_key.strip() != "":
             current_settings["card_gateway_api_key"] = encrypt_value(body.card_gateway_api_key)
+    if body.stripe_webhook_secret is not None:
+        if body.stripe_webhook_secret != "********" and body.stripe_webhook_secret.strip():
+            current_settings["stripe_webhook_secret"] = encrypt_value(body.stripe_webhook_secret)
 
     # Mercado Pago specific settings
     if body.mercado_pago_enabled is not None:
@@ -162,8 +189,21 @@ async def update_settings(
     if body.mercado_pago_public_key is not None:
         current_settings["mercado_pago_public_key"] = body.mercado_pago_public_key
     if body.mercado_pago_access_token is not None:
-        if body.mercado_pago_access_token != "********" and body.mercado_pago_access_token.strip() != "":
-            current_settings["mercado_pago_access_token"] = encrypt_value(body.mercado_pago_access_token)
+        if (
+            body.mercado_pago_access_token != "********"
+            and body.mercado_pago_access_token.strip()
+        ):
+            current_settings["mercado_pago_access_token"] = encrypt_value(
+                body.mercado_pago_access_token
+            )
+    if body.mercado_pago_webhook_secret is not None:
+        if (
+            body.mercado_pago_webhook_secret != "********"
+            and body.mercado_pago_webhook_secret.strip()
+        ):
+            current_settings["mercado_pago_webhook_secret"] = encrypt_value(
+                body.mercado_pago_webhook_secret
+            )
 
     # Shipping settings
     if body.default_shipping_cost is not None:
@@ -230,13 +270,27 @@ async def update_settings(
     if body.sms_webhook_url is not None:
         current_settings["sms_webhook_url"] = body.sms_webhook_url
 
+    payment_fields = {
+        "card_gateway_enabled",
+        "card_gateway_api_key",
+        "stripe_webhook_secret",
+        "simulation_mode",
+        "mercado_pago_enabled",
+        "mercado_pago_access_token",
+        "mercado_pago_public_key",
+        "mercado_pago_webhook_secret",
+        "pix_key",
+        "pix_key_type",
+    }
+    if body.model_fields_set & payment_fields:
+        payment_errors = payment_settings_errors(current_settings)
+        if payment_errors:
+            raise HTTPException(status_code=422, detail={"payment_settings": payment_errors})
+
     store.settings = json.dumps(current_settings)
     await db.commit()
 
-    # Mask sensitive credentials in response
-    for key in ["card_gateway_api_key", "smtp_password", "mercado_pago_access_token"]:
-        if current_settings.get(key):
-            current_settings[key] = "********"
+    response_settings = mask_sensitive_settings(current_settings)
 
     return {
         "data": {
@@ -247,7 +301,7 @@ async def update_settings(
             "currency": store.currency,
             "timezone": store.timezone,
             "is_active": store.is_active,
-            "settings": current_settings,
+            "settings": response_settings,
         }
     }
 
@@ -263,11 +317,6 @@ async def test_payment_connection(
 
     api_key_enc = s_data.get("card_gateway_api_key", "")
     api_key = decrypt_value(api_key_enc) if api_key_enc else ""
-    simulation_mode = s_data.get("simulation_mode", True)
-
-    if simulation_mode:
-        return {"data": {"ok": True, "message": "Modo simulação ativo. Conexão OK."}}
-
     if not api_key:
         raise HTTPException(status_code=400, detail="Chave de API do gateway não configurada.")
 
@@ -284,8 +333,10 @@ async def test_payment_connection(
         else:
             err_msg = resp.json().get("error", {}).get("message", "Erro desconhecido")
             raise HTTPException(status_code=400, detail=f"Erro Stripe: {err_msg}")
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Erro de conexão: {str(exc)}")
+        raise HTTPException(status_code=500, detail=f"Erro de conexão: {str(exc)}") from exc
 
 
 @router.get("/mercadopago/test")
@@ -299,11 +350,6 @@ async def test_mercadopago_connection(
 
     token_enc = s_data.get("mercado_pago_access_token", "")
     token = decrypt_value(token_enc) if token_enc else ""
-    simulation_mode = s_data.get("simulation_mode", True)
-
-    if simulation_mode:
-        return {"data": {"ok": True, "message": "Modo simulação ativo. Conexão OK."}}
-
     if not token:
         raise HTTPException(status_code=400, detail="Token do Mercado Pago não configurado.")
 
@@ -319,8 +365,10 @@ async def test_mercadopago_connection(
         else:
             err_msg = resp.json().get("message", "Erro desconhecido")
             raise HTTPException(status_code=400, detail=f"Erro Mercado Pago: {err_msg}")
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Erro de conexão: {str(exc)}")
+        raise HTTPException(status_code=500, detail=f"Erro de conexão: {str(exc)}") from exc
 
 
 @router.get("/email/test")
@@ -350,5 +398,4 @@ async def test_email_connection(
         await smtp.quit()
         return {"data": {"ok": True, "message": "Conexão SMTP estabelecida com sucesso!"}}
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Erro SMTP: {str(exc)}")
-
+        raise HTTPException(status_code=400, detail=f"Erro SMTP: {str(exc)}") from exc

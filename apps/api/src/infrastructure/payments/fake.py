@@ -8,6 +8,8 @@ from apps.api.src.infrastructure.payments.base import PaymentProvider, PaymentRe
 
 
 class FakePaymentProvider(PaymentProvider):
+    provider_name = "fake"
+
     async def create_payment(
         self,
         order_id: str,
@@ -48,4 +50,3 @@ class FakePaymentProvider(PaymentProvider):
 
     async def refund_payment(self, provider_id: str, amount: Decimal) -> bool:
         return True
-

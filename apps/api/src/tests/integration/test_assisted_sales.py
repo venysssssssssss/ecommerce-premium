@@ -17,6 +17,7 @@ from apps.api.src.infrastructure.db.models import (
     Product,
     ProductVariant,
     StockLocation,
+    StockReservation,
     Store,
     Tenant,
     User,
@@ -169,6 +170,16 @@ async def test_assisted_sale_creates_pix_order_reserves_stock_and_returns_whatsa
         )
     ).scalar_one()
     assert stock.reserved_quantity == 2
+
+    reservation = (
+        await db_session.execute(
+            select(StockReservation).where(StockReservation.order_id == order.id)
+        )
+    ).scalar_one()
+    assert reservation.variant_id == variant.id
+    assert reservation.quantity == 2
+    assert reservation.expires_at > reservation.reserved_at
+    assert payment.provider == "fake"
 
 
 async def test_assisted_sale_rejects_insufficient_stock(

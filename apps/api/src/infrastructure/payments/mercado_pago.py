@@ -44,6 +44,8 @@ class MercadoPagoProvider(PaymentProvider):
     Uses Mercado Pago's REST API via httpx.
     """
 
+    provider_name = "mercado_pago"
+
     def __init__(self, store: Any | None = None) -> None:
         self._base_url: str = "https://api.mercadopago.com"
 
@@ -232,15 +234,37 @@ class MercadoPagoProvider(PaymentProvider):
 
 
 
-def verify_mp_webhook(payload: dict[str, Any] | str, signature: str) -> bool:
+def verify_mp_webhook(
+    payload: dict[str, Any] | str,
+    signature: str,
+    *,
+    secret: str | None = None,
+    request_id: str | None = None,
+    data_id: str | None = None,
+) -> bool:
     """Verify Mercado Pago webhook signature.
 
     Signature format: HMAC-SHA256(<secret>, <payload-json>)
     Checks header: X-Signature or x-signature.
     """
-    secret = settings.mercado_pago_webhook_secret
+    secret = settings.mercado_pago_webhook_secret if secret is None else secret
     if not secret:
-        return True  # Not configured, accept all (dev mode)
+        return False
+
+    if request_id and data_id and "ts=" in signature and "v1=" in signature:
+        try:
+            signature_parts = dict(
+                part.strip().split("=", 1) for part in signature.split(",")
+            )
+            timestamp = signature_parts["ts"]
+            received = signature_parts["v1"]
+        except (KeyError, ValueError):
+            return False
+        manifest = f"id:{data_id.lower()};request-id:{request_id};ts:{timestamp};"
+        expected = hmac.new(
+            secret.encode(), manifest.encode(), hashlib.sha256
+        ).hexdigest()
+        return hmac.compare_digest(expected, received)
 
     payload_str = payload if isinstance(payload, str) else json.dumps(payload)
     return _verify_mp_signature(payload_str, signature, secret)
