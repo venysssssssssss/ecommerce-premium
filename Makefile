@@ -1,4 +1,4 @@
-.PHONY: setup dev dev-docker migrate migrate-create reset-db-schema seed test test-api test-e2e lint format down logs clean
+.PHONY: setup dev dev-docker migrate migrate-create reset-db-schema seed docs-generate docs-check test test-api test-e2e lint format down logs clean
 
 ROOT := $(CURDIR)
 API_DIR := apps/api
@@ -65,6 +65,15 @@ reset-db-schema:
 seed: reset-db-schema
 	@$(API_ENV) $(API_BIN)/python -m apps.api.src.scripts.seed
 	@$(DOCKER_COMPOSE) ps --services --filter "status=running" | grep -qx api && $(DOCKER_COMPOSE) restart api worker >/dev/null || true
+
+# ============================================================
+# Documentation
+# ============================================================
+docs-generate:
+	@$(API_ENV) $(API_BIN)/python scripts/generate_openapi.py
+
+docs-check: docs-generate
+	@$(API_ENV) $(API_BIN)/python scripts/validate_docs.py
 
 # ============================================================
 # Testing

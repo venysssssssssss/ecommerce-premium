@@ -1,64 +1,151 @@
-# Getting Started — Thuram Cell
+# Getting Started
 
-## Prerequisites
+Guia para dev novo subir ambiente local e contribuir sem quebrar contratos do projeto.
 
-- Docker & Docker Compose v2+
-- Python 3.12+
-- Node.js 20+
-- Make
+## 1. Instalar pré-requisitos
 
-## Quick Start
+- Docker + Docker Compose v2.
+- Python 3.12.
+- Node.js 20+ ou 22+.
+- npm 10+.
+- `make`.
+
+## 2. Clonar e configurar env
 
 ```bash
-# 1. Clone and enter
-cd thuram-cell-commerce
+git clone <repo-url> ecommerce-premium
+cd ecommerce-premium
+cp .env.example .env
+cp apps/storefront/.env.example apps/storefront/.env.local 2>/dev/null || true
+cp apps/admin/.env.example apps/admin/.env.local 2>/dev/null || true
+```
 
-# 2. Setup
+Não commite `.env`, `.env.local`, secrets reais ou dumps.
+
+## 3. Instalar dependências
+
+```bash
 make setup
-
-# 3. Start all services
-make dev-docker
-
-# 4. Run migrations
-make migrate
-
-# 5. Seed sample data
-make seed
-
-# 6. Open in browser
-# Storefront: http://localhost:3000
-# Admin Panel: http://localhost:3001
-# API Docs:    http://localhost:8000/docs
 ```
 
-## Development Mode (without Docker for apps)
+Isto cria `apps/api/.venv` e instala dependências Python/Node.
+
+## 4. Subir serviços de dados
 
 ```bash
-# Start infrastructure only
 docker compose up -d postgres redis minio meilisearch mailpit
-
-# Terminal 1: API
-cd apps/api && .venv/bin/activate && uvicorn src.main:app --reload
-
-# Terminal 2: Storefront
-cd apps/storefront && npm run dev
-
-# Terminal 3: Admin
-cd apps/admin && npm run dev
 ```
 
-## Default Credentials
+Verifique:
 
-| Service | URL | User | Password |
-|---------|-----|------|----------|
-| Admin Panel | http://localhost:3001 | admin@thuramcell.com.br | Admin@2026! |
-| MinIO Console | http://localhost:9001 | minioadmin | minioadmin_secret_2026 |
-| Grafana | http://localhost:3000 (grafana) | admin | admin |
-| Mailpit | http://localhost:8025 | - | - |
+```bash
+docker compose ps
+```
 
-## Active Coupons (after seed)
+## 5. Migrar e seedar banco
 
-- `THURAM10` — 10% OFF primeira compra (min R$50)
-- `FRETEGRATIS` — Frete grátis acima de R$200
-- `CELULAR15` — 15% OFF em celulares
-- `THURAM5` — 5% OFF em acessórios
+```bash
+make migrate
+make seed
+```
+
+Seed esperado:
+
+- admin `admin@thuramcell.com.br` / `Admin@2026!`;
+- loja principal `thuram-cell`;
+- três lojas demo: celulares/assistência, obra, bossa.
+
+## 6. Rodar apps
+
+Opção Docker full:
+
+```bash
+make dev-docker
+```
+
+Opção local com infra Docker:
+
+```bash
+make dev
+```
+
+URLs:
+
+- Storefront: http://localhost:3000
+- Admin: http://localhost:3001/admin
+- API docs dev: http://localhost:8000/docs
+- Mailpit: http://localhost:8025
+- MinIO Console: http://localhost:9051
+
+## 7. Comandos diários
+
+```bash
+make docs-check
+make lint
+apps/api/.venv/bin/python -m pytest apps/api/src/tests/unit/ -q --tb=short
+npm run typecheck --workspace @fastshopping/storefront
+npm test --workspace @fastshopping/storefront
+npm run typecheck --workspace @fastshopping/admin
+npm test --workspace @fastshopping/admin
+```
+
+## Estrutura do repo
+
+```text
+apps/
+  api/                 FastAPI backend, Alembic, worker settings
+  storefront/          Next.js storefront público
+  admin/               Next.js admin SaaS
+packages/
+  types/               Tipos TypeScript compartilhados
+  ui/                  Componentes compartilhados
+  config/              Configs TS/ESLint compartilháveis
+infra/                 Compose, Caddy, K8s, observability, Postgres init
+docs/                  Docs-as-code
+scripts/               Scripts de operação/docs
+```
+
+## Variáveis importantes
+
+| Variável | Uso local |
+|---|---|
+| `DATABASE_URL` | API asyncpg para Postgres |
+| `REDIS_URL` | rate limit/cache default |
+| `REDIS_QUEUE_URL` | worker Arq |
+| `MINIO_ENDPOINT` | storage S3-compatible |
+| `MEILI_HOST` | busca |
+| `API_SECRET_KEY` | assinatura JWT |
+| `ENVIRONMENT` | `development`, `test`, `staging`, `production` |
+| `NEXT_PUBLIC_API_URL` | frontend/admin chamando API fora do proxy |
+
+## Troubleshooting
+
+### `npm ci` falha dentro de `apps/admin` ou `apps/storefront`
+
+O lockfile npm fica na raiz. Use:
+
+```bash
+npm ci
+npm run typecheck --workspace @fastshopping/admin
+```
+
+### `relation "stores" does not exist`
+
+Tabelas ficam em `thuram.*`.
+
+```bash
+docker exec thuram-postgres psql -U thuram -d thuram_cell -c "\dt thuram.*"
+```
+
+### API docs somem
+
+Se `ENVIRONMENT=production`, isto é esperado. Produção desabilita docs públicas.
+
+### Testes derrubaram dados locais
+
+Recrie:
+
+```bash
+make migrate
+make seed
+```

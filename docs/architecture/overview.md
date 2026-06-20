@@ -1,65 +1,231 @@
-# Thuram Cell — Architecture Overview
+# Arquitetura
 
-## High-Level Architecture
+Thuram Cell / FastShopping usa arquitetura headless commerce multi-app, com backend FastAPI, apps Next.js e serviços de dados em Docker/infra.
 
-```
-┌─────────────────────────────────────────────────┐
-│                   Caddy (Reverse Proxy)          │
-│                  localhost:80/443                │
-└────┬──────────┬──────────┬──────────┬───────────┘
-     │          │          │          │
-     ▼          ▼          ▼          ▼
-┌─────────┐┌─────────┐┌─────────┐┌─────────┐
-│Storefront││  Admin  ││   API   ││  MinIO  │
-│ :3000   ││ :3001   ││  :8000  ││  :9000  │
-└─────────┘└─────────┘└────┬────┘└─────────┘
-                           │
-              ┌────────────┼────────────┐
-              ▼            ▼            ▼
-         ┌─────────┐ ┌─────────┐ ┌──────────┐
-         │PostgreSQL│ │  Redis  │ │Meilisearch│
-         │  :5432   │ │ :6379   │ │  :7700   │
-         └─────────┘ └─────────┘ └──────────┘
-```
+## Princípios
 
-## Design Principles
+- Domínio isolado de frameworks quando possível.
+- API versionada em `/api/v1`.
+- Multi-tenant por tenant/store e membership.
+- App tables no schema PostgreSQL `thuram`.
+- Jobs assíncronos via Redis/Arq.
+- Docs-as-code e OpenAPI gerado.
+- Produção desabilita docs públicas e valida secrets no startup.
 
-1. **Hexagonal Architecture**: Domain logic is independent of frameworks
-2. **Domain-Driven Design**: Rich domain models with behavior
-3. **Outbox Pattern**: Eventual consistency for async operations
-4. **Ports & Adapters**: External services abstracted behind interfaces
-5. **CQRS-lite**: Separate read/write patterns where beneficial
+## Contexto C4
 
-## Backend Structure
+```mermaid
+flowchart TB
+    customer[Cliente final]
+    merchant[Lojista / operador]
+    dev[Desenvolvedor]
+    payment[Mercado Pago / Stripe]
+    email[Email / WhatsApp / Telegram providers]
 
-```
-Domain Layer (Pure Python, no dependencies)
-    ↓ implements
-Application Layer (Use cases, ports)
-    ↓ uses
-Infrastructure Layer (SQLAlchemy, Redis, MinIO, Meilisearch)
-    ↓ exposed via
-API Layer (FastAPI endpoints)
+    system[FastShopping / Thuram Cell Ecommerce]
+
+    customer -->|Compra produtos| system
+    merchant -->|Administra loja| system
+    dev -->|Contribui e opera| system
+    system -->|Cria cobranças / recebe webhooks| payment
+    system -->|Envia notificações| email
 ```
 
-## Data Flow: Place Order
+## Containers
 
+```mermaid
+flowchart LR
+    subgraph Edge
+      caddy[Caddy<br/>TLS, headers, routing]
+    end
+
+    subgraph Apps
+      storefront[Next.js Storefront<br/>apps/storefront :3000]
+      admin[Next.js Admin<br/>apps/admin :3001]
+      api[FastAPI API<br/>apps/api :8000]
+      worker[Arq Worker<br/>apps/api queue]
+    end
+
+    subgraph Data
+      postgres[(PostgreSQL 16<br/>schema thuram)]
+      redis[(Redis 7<br/>cache + queue)]
+      minio[(MinIO<br/>media objects)]
+      meili[(Meilisearch<br/>catalog search)]
+    end
+
+    subgraph Observability
+      prometheus[Prometheus]
+      grafana[Grafana]
+      loki[Loki]
+      tempo[Tempo OTLP]
+      sentry[Sentry optional]
+    end
+
+    caddy --> storefront
+    caddy --> admin
+    caddy --> api
+    storefront --> api
+    admin --> api
+    api --> postgres
+    api --> redis
+    api --> minio
+    api --> meili
+    worker --> redis
+    worker --> postgres
+    worker --> minio
+    api --> prometheus
+    prometheus --> grafana
+    api --> tempo
+    api --> sentry
 ```
-1. POST /checkout/{cart_id}/complete
-2. Validate stock (domain service)
-3. Create Order (domain entity)
-4. Reserve stock (inventory domain)
-5. Save order + items + payment + history (infrastructure)
-6. Emit OrderCreated event to outbox (in same DB transaction)
-7. Worker picks up outbox event
-8. Worker sends notification via configured channels
-9. Worker indexes product in Meilisearch if needed
+
+## Backend layers
+
+```mermaid
+flowchart TB
+    routes[API layer<br/>apps/api/src/api/v1]
+    core[Core<br/>config, auth, db, telemetry]
+    domain[Domain<br/>orders, inventory, promotions, notifications]
+    infra[Infrastructure<br/>SQLAlchemy, Redis, MinIO, payments, search]
+    db[(PostgreSQL)]
+    external[External providers]
+
+    routes --> core
+    routes --> domain
+    routes --> infra
+    domain --> infra
+    infra --> db
+    infra --> external
 ```
 
-## Multi-Tenant Readiness
+## Storefront request flow
 
-All entities have optional `store_id` field for future multi-store support.
+```mermaid
+sequenceDiagram
+    participant Browser
+    participant Storefront as Next.js Storefront
+    participant API as FastAPI
+    participant DB as PostgreSQL
+    participant Search as Meilisearch
 
-## Decision Records
+    Browser->>Storefront: GET /produtos
+    Storefront->>API: GET /api/v1/public/products<br/>X-Store-Slug
+    API->>DB: resolve store + category/product data
+    API->>Search: optional search query
+    Search-->>API: hits
+    DB-->>API: records
+    API-->>Storefront: catalog DTO
+    Storefront-->>Browser: SSR/HTML + hydration
+```
 
-See `/docs/adr/` for Architecture Decision Records.
+## Admin request flow
+
+```mermaid
+sequenceDiagram
+    participant Operator as Lojista
+    participant Admin as Next.js Admin
+    participant API as FastAPI
+    participant Auth as Auth/RBAC deps
+    participant DB as PostgreSQL
+
+    Operator->>Admin: POST /admin/login
+    Admin->>API: POST /api/v1/auth/login
+    API->>DB: verify user/password
+    API-->>Admin: access + refresh JWT
+    Operator->>Admin: Edit product
+    Admin->>API: PATCH /api/v1/admin/products/{id}<br/>Authorization Bearer
+    API->>Auth: validate token + permission manage_products
+    Auth->>DB: tenant membership + role_permissions
+    DB-->>Auth: effective permissions
+    API->>DB: update product scoped by store/tenant
+    API-->>Admin: updated product
+```
+
+## Checkout and order flow
+
+```mermaid
+sequenceDiagram
+    participant Customer
+    participant Storefront
+    participant API
+    participant DB as PostgreSQL
+    participant Payment as Payment Provider
+    participant Redis
+    participant Worker
+
+    Customer->>Storefront: Complete checkout
+    Storefront->>API: POST /api/v1/checkout/{cart_id}/complete
+    API->>DB: validate cart, store, customer data
+    API->>DB: check inventory + reserve stock
+    API->>Payment: create payment intent / fake payment
+    Payment-->>API: payment reference + URL/QR
+    API->>DB: create order, items, payment, status history
+    API->>DB: insert outbox event in same transaction
+    API-->>Storefront: order confirmation payload
+    Worker->>Redis: poll queue / scheduled jobs
+    Worker->>DB: read outbox event
+    Worker->>DB: mark processed or retry
+```
+
+## Outbox / async jobs
+
+```mermaid
+flowchart LR
+    api[FastAPI transaction] --> outbox[(outbox_events)]
+    api --> redis[(Redis queue)]
+    worker[Arq worker] --> redis
+    worker --> outbox
+    worker --> notify[Notification adapters]
+    worker --> search[Meilisearch index]
+    worker --> audit[(audit/admin_notifications)]
+
+    outbox -->|pending| worker
+    worker -->|processed / failed retry| outbox
+```
+
+## Local deploy topology
+
+```mermaid
+flowchart TB
+    subgraph docker-compose
+      caddy[Caddy 80/443]
+      api[thuram-api 8000]
+      worker[thuram-worker]
+      storefront[thuram-storefront 3000]
+      admin[thuram-admin 3001]
+      postgres[thuram-postgres 5432]
+      redis[thuram-redis 6379]
+      minio[thuram-minio 9050/9051]
+      meili[thuram-meilisearch 7700]
+      mailpit[thuram-mailpit 1025/8025]
+      prometheus[thuram-prometheus 9090]
+      grafana[thuram-grafana 3030]
+      loki[thuram-loki 3100]
+      tempo[thuram-tempo 3200/4317]
+    end
+
+    caddy --> storefront
+    caddy --> admin
+    caddy --> api
+    api --> postgres
+    api --> redis
+    api --> minio
+    api --> meili
+    worker --> redis
+    worker --> postgres
+    api --> mailpit
+    prometheus --> api
+    grafana --> prometheus
+    tempo --> api
+```
+
+## Runtime env
+
+- Local defaults ficam em `.env.example` e `apps/*/.env.example`.
+- Produção usa `.env.production.example` como template.
+- `ENVIRONMENT=production` desabilita docs públicas e ativa validação fail-fast de secrets.
+- CORS deve ser restrito a origens reais em produção.
+
+## Decisões
+
+ADRs ficam em [../adr/ADR-001-headless-commerce.md](../adr/ADR-001-headless-commerce.md) e arquivos irmãos.

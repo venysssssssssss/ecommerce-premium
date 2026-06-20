@@ -1,55 +1,86 @@
 # Testing Guide
 
-## Backend Tests (Pytest)
+## Regra geral
+
+Valide primeiro o caminho alterado. Depois rode gates maiores.
+
+## Backend API
+
+Unit tests seguros:
 
 ```bash
-# All tests
-cd apps/api && pytest tests/ -v
-
-# Watch mode
-cd apps/api && ptw
-
-# With coverage
-cd apps/api && pytest tests/ --cov=src --cov-report=html
-
-# Specific test file
-cd apps/api && pytest tests/unit/domain/test_catalog.py -v
+apps/api/.venv/bin/python -m pytest apps/api/src/tests/unit/ -q --tb=short
 ```
 
-## Frontend Tests (Vitest)
+Arquivo específico:
 
 ```bash
-# Storefront
-cd apps/storefront && npm test
-
-# Admin
-cd apps/admin && npm test
+apps/api/.venv/bin/python -m pytest apps/api/src/tests/unit/test_security.py -q --tb=short
 ```
 
-## E2E Tests (Playwright)
+Integração:
 
 ```bash
-# Install browsers first
-cd tests/e2e && npx playwright install
-
-# Run E2E
-make e2e
-
-# Debug mode
-cd tests/e2e && npx playwright test --debug
+apps/api/.venv/bin/python -m pytest apps/api/src/tests/integration/ -q --tb=short
 ```
 
-## Linting & Formatting
+Atenção: fixtures de integração podem criar/dropar tabelas no banco configurado. Não use banco local com dados importantes.
+
+## Frontend Storefront
 
 ```bash
-# All
-make lint
-make format
-
-# Backend only
-cd apps/api && ruff check . && mypy src/
-
-# Frontend only
-cd apps/storefront && npm run lint
-cd apps/admin && npm run lint
+npm run typecheck --workspace @fastshopping/storefront
+npm test --workspace @fastshopping/storefront
 ```
+
+## Frontend Admin
+
+```bash
+npm run typecheck --workspace @fastshopping/admin
+npm test --workspace @fastshopping/admin
+```
+
+## E2E Playwright
+
+Storefront specs ficam em `tests/e2e/`.
+
+Admin specs ficam em:
+
+- `apps/admin/e2e/`
+- `tests/e2e/admin/`
+
+Fluxo mínimo atual do Makefile:
+
+```bash
+make test-e2e
+```
+
+Esse alvo sobe Docker e roda seleção de login admin.
+
+## Docs
+
+```bash
+make docs-check
+```
+
+Isto gera `docs/api/openapi.json` e valida docs obrigatórias.
+
+## CI gates atuais
+
+| Gate | Comando local equivalente |
+|---|---|
+| Docs | `make docs-check` |
+| API lint compatível | `apps/api/.venv/bin/python -m ruff check apps/api/src --exclude apps/api/src/tests --ignore E501,E701,UP042,B007,F841,E402,B904,I001,F401` |
+| API unit | `apps/api/.venv/bin/python -m pytest apps/api/src/tests/unit/ -q --tb=short` |
+| Storefront typecheck | `npm run typecheck --workspace @fastshopping/storefront` |
+| Storefront tests | `npm test --workspace @fastshopping/storefront` |
+| Admin typecheck | `npm run typecheck --workspace @fastshopping/admin` |
+| Admin tests | `npm test --workspace @fastshopping/admin` |
+
+## Não usar ainda como gate CI
+
+- `npm run lint` em admin/storefront: chama `next lint` e abre prompt se ESLint config não existir.
+- `ruff format --check apps/api/`: dívida histórica de formatação ainda grande.
+- `ruff check apps/api/` sem ignores: dívida histórica em migrations/tests e linhas longas.
+
+Esses gates podem ser endurecidos depois de PR dedicado de lint/format.
