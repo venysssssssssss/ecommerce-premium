@@ -32,10 +32,10 @@ async function cartWithItem(request: APIRequestContext, variantId: string): Prom
 
 async function seedCartInBrowser(page: Page, cartId: string) {
   await page.addInitScript((id) => {
-    const stored = localStorage.getItem('thuram-cart');
+    const stored = localStorage.getItem('fastshopping-cart');
     const parsed = stored ? JSON.parse(stored) : {};
     parsed.state = { ...parsed.state, cartId: id };
-    localStorage.setItem('thuram-cart', JSON.stringify(parsed));
+    localStorage.setItem('fastshopping-cart', JSON.stringify(parsed));
   }, cartId);
 }
 

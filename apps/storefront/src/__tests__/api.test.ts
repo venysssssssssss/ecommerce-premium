@@ -85,7 +85,7 @@ describe('api client', () => {
     const call = mockFetch.mock.calls[0];
     expect(call[1].headers).toMatchObject({
       'Content-Type': 'application/json',
-      'X-Store-Slug': 'thuram-cell',
+      'X-Store-Slug': 'fast-shopping',
       'X-Correlation-ID': expect.stringMatching(/^sf-[a-z0-9-]{8,}$/),
       'Idempotency-Key': 'checkout-key-1',
     });

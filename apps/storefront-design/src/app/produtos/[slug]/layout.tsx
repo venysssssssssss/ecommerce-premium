@@ -9,14 +9,14 @@ export async function generateMetadata({
   const product = getProductBySlug(params.slug);
 
   if (!product) {
-    return { title: 'Produto | Thuram Cell Design' };
+    return { title: 'Produto | FAST SHOPPING Design' };
   }
 
   return {
     title: product.seo_title || product.name,
     description: product.seo_description || product.short_description,
     alternates: {
-      canonical: `https://thuramcell.com.br/produtos/${product.slug}`,
+      canonical: `https://fastshopping.com.br/produtos/${product.slug}`,
     },
     openGraph: {
       title: product.seo_title || product.name,

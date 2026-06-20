@@ -20,7 +20,7 @@ test.describe('Authentication', () => {
   test('password minimum length validation', async ({ page }) => {
     await page.goto('/login', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('text=Painel Administrativo')).toBeVisible({ timeout: 15000 });
-    await page.fill('input#email', 'admin@thuramcell.com.br');
+    await page.fill('input#email', 'admin@fastshopping.com.br');
     await page.fill('input#password', '12');
     await page.click('button[type="submit"]');
     await expect(page.locator('text=Senha deve ter no mínimo 6 caracteres')).toBeVisible({ timeout: 5000 });

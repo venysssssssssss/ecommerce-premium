@@ -20,7 +20,7 @@
       "body": "Geist",
       "mono": "JetBrains Mono"
     },
-    "wordmark": "Thuram Cell",
+    "wordmark": "FAST SHOPPING",
     "voice": "comercial"
   },
   "merch": {
@@ -31,8 +31,8 @@
     "whatsapp": { "enabled": true, "number": "+5511999999999" }
   },
   "store": {
-    "name": "Thuram Cell",
-    "slug": "thuram-cell",
+    "name": "FAST SHOPPING",
+    "slug": "fast-shopping",
     "currency": "BRL",
     "timezone": "America/Sao_Paulo"
   }

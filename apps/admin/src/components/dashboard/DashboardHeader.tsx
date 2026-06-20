@@ -25,7 +25,7 @@ function getGreeting(): { text: string; emoji: string } {
 function getUserName(): string {
   if (typeof window === 'undefined') return '';
   try {
-    const raw = localStorage.getItem('thuram_admin_user');
+    const raw = localStorage.getItem('fastshopping_admin_user');
     if (!raw) return '';
     return JSON.parse(raw)?.name ?? '';
   } catch {

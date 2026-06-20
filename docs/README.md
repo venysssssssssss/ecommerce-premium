@@ -1,4 +1,4 @@
-# Documentação — Thuram Cell / FastShopping
+# Documentação — FAST SHOPPING / FastShopping
 
 Docs são código: versionadas junto com implementação, revisadas em PR e validadas por `make docs-check`.
 

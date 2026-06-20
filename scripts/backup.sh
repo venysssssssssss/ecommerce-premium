@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup PostgreSQL + MinIO for Thuram Cell.
+# Backup PostgreSQL + MinIO for FAST SHOPPING.
 # Usage: ./scripts/backup.sh [dest_dir]   (default: ./backups)
 set -euo pipefail
 
@@ -8,11 +8,11 @@ TS="$(date +%Y%m%d-%H%M%S)"
 OUT="${DEST}/${TS}"
 mkdir -p "${OUT}"
 
-PG_CONTAINER="${PG_CONTAINER:-thuram-postgres}"
-MINIO_CONTAINER="${MINIO_CONTAINER:-thuram-minio}"
-POSTGRES_USER="${POSTGRES_USER:-thuram}"
-POSTGRES_DB="${POSTGRES_DB:-thuram_cell}"
-MINIO_BUCKET="${MINIO_BUCKET:-thuram-media}"
+PG_CONTAINER="${PG_CONTAINER:-fastshopping-postgres}"
+MINIO_CONTAINER="${MINIO_CONTAINER:-fastshopping-minio}"
+POSTGRES_USER="${POSTGRES_USER:-fastshopping}"
+POSTGRES_DB="${POSTGRES_DB:-fastshopping}"
+MINIO_BUCKET="${MINIO_BUCKET:-fastshopping-media}"
 MINIO_ROOT_USER="${MINIO_ROOT_USER:-minioadmin}"
 MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD:-minioadmin_secret_2026}"
 

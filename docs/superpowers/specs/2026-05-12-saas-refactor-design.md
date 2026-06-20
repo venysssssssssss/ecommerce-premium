@@ -1,4 +1,4 @@
-# SaaS Refactor — Thuram Cell Ecommerce Platform
+# SaaS Refactor — FAST SHOPPING Ecommerce Platform
 
 **Date**: 2026-05-12
 **Status**: Approved
@@ -56,8 +56,8 @@ Completed. See diagnosis above. Key findings: no auth on admin routes, public ca
 - Repository base class `TenantAwareRepository` with `_tenant_filter(query)`
 - Admin routes: all queries filtered by current tenant
 - Public routes: filtered by store slug
-- Migration: create tenant/store tables, seed Thuram Cell tenant + store
-- Seed: `thuram-cell` tenant with admin plan (unlimited)
+- Migration: create tenant/store tables, seed FAST SHOPPING tenant + store
+- Seed: `fast-shopping` tenant with admin plan (unlimited)
 
 ### Files changed
 - `apps/api/src/infrastructure/db/models.py` — add new models + FK constraints

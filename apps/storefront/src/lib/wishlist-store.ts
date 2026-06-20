@@ -37,6 +37,6 @@ export const useWishlistStore = create<WishlistState>()(
       clear: () => set({ items: [] }),
       count: () => get().items.length,
     }),
-    { name: 'thuram-wishlist' }
+    { name: 'fastshopping-wishlist' }
   )
 );

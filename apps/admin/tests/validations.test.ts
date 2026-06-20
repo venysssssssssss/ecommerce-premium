@@ -111,7 +111,7 @@ describe('loginFormSchema', () => {
 describe('couponFormSchema', () => {
   it('validates a correct coupon', () => {
     const result = couponFormSchema.safeParse({
-      code: 'THURAM10',
+      code: 'FAST10',
       type: 'percentage_discount',
       discount_value: 10,
     });
@@ -120,13 +120,13 @@ describe('couponFormSchema', () => {
 
   it('uppercases code', () => {
     const result = couponFormSchema.safeParse({
-      code: 'thuram10',
+      code: 'fast10',
       type: 'percentage_discount',
       discount_value: 10,
     });
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.code).toBe('THURAM10');
+      expect(result.data.code).toBe('FAST10');
     }
   });
 

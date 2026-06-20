@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ApiResponse, Product } from '@fastshopping/types';
 
 const API_BASE = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
-const STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'thuram-cell';
+const STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'fast-shopping';
 
 export async function generateMetadata({
   params,
@@ -14,7 +14,7 @@ export async function generateMetadata({
       headers: { 'X-Store-Slug': STORE_SLUG },
       next: { revalidate: 3600 },
     });
-    if (!res.ok) return { title: 'Produto | Thuram Cell' };
+    if (!res.ok) return { title: 'Produto | FAST SHOPPING' };
     const json: ApiResponse<Product> = await res.json();
     const product = json.data;
 
@@ -22,7 +22,7 @@ export async function generateMetadata({
       title: product.seo_title || product.name,
       description: product.seo_description || product.short_description,
       alternates: {
-        canonical: `https://thuramcell.com.br/produtos/${product.slug}`,
+        canonical: `https://fastshopping.com.br/produtos/${product.slug}`,
       },
       openGraph: {
         title: product.seo_title || product.name,
@@ -32,7 +32,7 @@ export async function generateMetadata({
       } as Metadata['openGraph'],
     };
   } catch {
-    return { title: 'Produto | Thuram Cell' };
+    return { title: 'Produto | FAST SHOPPING' };
   }
 }
 

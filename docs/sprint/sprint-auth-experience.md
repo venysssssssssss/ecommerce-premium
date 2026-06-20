@@ -164,7 +164,7 @@ Referência canônica: `auth-app.jsx` (layout/estado) + `auth.css` (tokens/anim)
 > Migrar `apps/admin` para o shell split-screen **preservando** lockout/rate-limit/remember já existentes (não regredir segurança).
 
 - [x] **3.1** Refatorar `apps/admin/src/app/login/page.tsx` para `<AuthShell>` + `<AdminBrand>` (BrandPanel admin) + form com componentes do E2. Brand extraído em `login/_brand.tsx` (DRY entre login/forgot/reset).
-- [x] **3.2** Preservar e religar: lockout 5×30s, ring de countdown, rate-limit countdown, `shake`, remember-email (`thuram_admin_remember_email`), auto-focus. Sem regressão de segurança.
+- [x] **3.2** Preservar e religar: lockout 5×30s, ring de countdown, rate-limit countdown, `shake`, remember-email (`fastshopping_admin_remember_email`), auto-focus. Sem regressão de segurança.
 - [x] **3.3** `<SegToggle>` Entrar/Criar conta atrás de flag `NEXT_PUBLIC_ADMIN_SIGNUP_ENABLED`; aba cadastro chama `POST /auth/register` + auto-login. Oculto por padrão (signup por convite).
 - [x] **3.4** `<SocialButtons>` atrás de flag `NEXT_PUBLIC_OAUTH_ENABLED` (redireciona p/ `/auth/oauth/{provider}/start` — backend E5) + `<ThemeToggle>`.
 - [x] **3.5** Redesenhar `login/forgot/page.tsx` e `login/reset/page.tsx` no mesmo shell; `forgotSchema`/`scorePassword`; estados loading/success; mensagens neutras anti-enumeração; tratamento de token inválido/expirado.

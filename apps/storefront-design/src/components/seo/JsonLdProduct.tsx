@@ -7,7 +7,7 @@ interface JsonLdProductProps {
   baseUrl?: string;
 }
 
-export function JsonLdProduct({ product, baseUrl = 'https://thuramcell.com.br' }: JsonLdProductProps) {
+export function JsonLdProduct({ product, baseUrl = 'https://fastshopping.com.br' }: JsonLdProductProps) {
   const primaryImage = product.images?.find((img) => img.is_primary) || product.images?.[0];
   const minPrice = product.min_price ?? 0;
   const promotionalPrice = product.min_promotional_price;

@@ -36,7 +36,7 @@ To keep the app design-only and low-risk:
 
 - backend rewrites will be removed
 - runtime API calls will be replaced with local mock adapters
-- shared `@thuram/ui` and `@thuram/types` dependencies used by the storefront will be internalized inside the extracted app
+- shared `@fastshopping/ui` and `@fastshopping/types` dependencies used by the storefront will be internalized inside the extracted app
 - visual routing and component structure will stay as close as possible to the existing storefront
 
 ## File Strategy
@@ -55,8 +55,8 @@ Copy the current storefront app as the baseline, then patch only the parts neede
 
 Vendor the minimum shared code needed by the storefront into the extracted app:
 
-- `@thuram/ui`
-- `@thuram/types`
+- `@fastshopping/ui`
+- `@fastshopping/types`
 
 This preserves current imports and avoids forcing design work to depend on the rest of the monorepo.
 

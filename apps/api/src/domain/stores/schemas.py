@@ -120,7 +120,7 @@ DEFAULT_STORE_SETTINGS = StoreSettings(
             body="Space Grotesk",
             mono="IBM Plex Mono",
         ),
-        wordmark="Thuram Cell",
+        wordmark="FAST SHOPPING",
         voice="comercial",
     ),
     merch=MerchConfig(

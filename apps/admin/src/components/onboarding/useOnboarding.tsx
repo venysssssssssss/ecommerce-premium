@@ -23,9 +23,9 @@ import {
 import { createStoreSettingsFromPreset } from '@/lib/storefront-presets';
 import { STEPS, EMPTY_DATA, type OnboardingData, type StepKey } from './types';
 
-const LOCAL_KEY = 'thuram_onboarding_progress';
-const DONE_KEY = 'thuram_onboarding_done';
-const TOUR_AUTOSTART_KEY = 'thuram_tour_autostart';
+const LOCAL_KEY = 'fastshopping_onboarding_progress';
+const DONE_KEY = 'fastshopping_onboarding_done';
+const TOUR_AUTOSTART_KEY = 'fastshopping_tour_autostart';
 
 function clampStep(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value)

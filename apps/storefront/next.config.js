@@ -16,7 +16,7 @@ const nextConfig = {
         protocol: 'http',
         hostname: 'localhost',
         port: '9000',
-        pathname: '/thuram-media/**',
+        pathname: '/fastshopping-media/**',
       },
       {
         protocol: 'https',

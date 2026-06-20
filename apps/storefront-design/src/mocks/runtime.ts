@@ -92,7 +92,7 @@ function demoUser(): DemoUser {
   return {
     id: 'user-demo',
     name: 'Cliente Demo',
-    email: 'demo@thuramcell.com',
+    email: 'demo@fastshopping.com',
     role: 'customer',
     is_admin: false,
     is_active: true,
@@ -143,7 +143,7 @@ function saveCheckoutSessions(sessions: Record<string, CheckoutSessionPayload>) 
 
 function getCurrentAuthUser(): DemoUser | null {
   if (typeof window === 'undefined') return demoUser();
-  const authState = safeJsonParse<any>(window.localStorage.getItem('thuram-auth'), null);
+  const authState = safeJsonParse<any>(window.localStorage.getItem('fastshopping-auth'), null);
   return authState?.state?.user ?? authState?.user ?? null;
 }
 
@@ -422,7 +422,7 @@ export function completeCheckout(cartId: string, paymentMethod: PaymentMethod): 
   const session = sessions[cartId] ?? {
     customer: {
       name: getCurrentAuthUser()?.name ?? 'Cliente Demo',
-      email: getCurrentAuthUser()?.email ?? 'demo@thuramcell.com',
+      email: getCurrentAuthUser()?.email ?? 'demo@fastshopping.com',
       phone: getCurrentAuthUser()?.phone ?? '11999999999',
       document: '52998224725',
     },
@@ -439,7 +439,7 @@ export function completeCheckout(cartId: string, paymentMethod: PaymentMethod): 
     id: makeId('order'),
     order_number: `TC-${new Date().getFullYear()}-${Math.floor(Math.random() * 900000 + 100000)}`,
     customer_name: session.customer.name,
-    customer_email: session.customer.email || getCurrentAuthUser()?.email || 'demo@thuramcell.com',
+    customer_email: session.customer.email || getCurrentAuthUser()?.email || 'demo@fastshopping.com',
     customer_phone: session.customer.phone,
     status,
     subtotal: cart.subtotal,
@@ -469,7 +469,7 @@ export function completeCheckout(cartId: string, paymentMethod: PaymentMethod): 
       {
         id: makeId('address'),
         type: session.shipping.method,
-        street: session.shipping.street || 'Retirada na loja Thuram Cell',
+        street: session.shipping.street || 'Retirada na loja FAST SHOPPING',
         number: session.shipping.number || 's/n',
         complement: session.shipping.complement || '',
         neighborhood: session.shipping.neighborhood || 'Centro',
@@ -486,10 +486,10 @@ export function completeCheckout(cartId: string, paymentMethod: PaymentMethod): 
         method: paymentMethod,
         amount: cart.total,
         status: paymentMethod === PaymentMethod.PIX ? 'pending' : 'approved',
-        pix_code: paymentMethod === PaymentMethod.PIX ? `00020126580014BR.GOV.BCB.PIX0136thuram-design-${cart.id}` : null,
+        pix_code: paymentMethod === PaymentMethod.PIX ? `00020126580014BR.GOV.BCB.PIX0136fastshopping-design-${cart.id}` : null,
         pix_qr_code_url:
           paymentMethod === PaymentMethod.PIX
-            ? 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=thuram-design-pix'
+            ? 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=fastshopping-design-pix'
             : undefined,
         paid_at: paymentMethod === PaymentMethod.PIX ? null : now,
       },

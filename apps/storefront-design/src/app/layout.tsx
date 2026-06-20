@@ -14,8 +14,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Thuram Cell — Celulares, Acessórios e Assistência Técnica',
-    template: '%s | Thuram Cell',
+    default: 'FAST SHOPPING — Celulares, Acessórios e Assistência Técnica',
+    template: '%s | FAST SHOPPING',
   },
   description:
     'Loja premium de celulares seminovos, capinhas, películas, carregadores, fones e acessórios mobile. Assistência técnica especializada.',
@@ -26,13 +26,13 @@ export const metadata: Metadata = {
     'acessórios mobile',
     'iPhone seminovo',
     'assistência técnica',
-    'Thuram Cell',
+    'FAST SHOPPING',
   ],
   openGraph: {
     type: 'website',
     locale: 'pt_BR',
-    siteName: 'Thuram Cell',
-    title: 'Thuram Cell — Celulares e Acessórios Premium',
+    siteName: 'FAST SHOPPING',
+    title: 'FAST SHOPPING — Celulares e Acessórios Premium',
     description: 'Sua loja de tecnologia mobile com qualidade e garantia.',
   },
 };
@@ -51,8 +51,8 @@ export default function RootLayout({
             __html: JSON.stringify({
               '@context': 'https://schema.org',
               '@type': 'Organization',
-              name: 'Thuram Cell',
-              url: 'https://thuramcell.com.br',
+              name: 'FAST SHOPPING',
+              url: 'https://fastshopping.com.br',
               description: 'Loja premium de celulares seminovos e acessórios mobile',
               contactPoint: {
                 '@type': 'ContactPoint',
@@ -61,7 +61,7 @@ export default function RootLayout({
                 availableLanguage: ['Portuguese'],
               },
               sameAs: [
-                'https://instagram.com/thuramcell',
+                'https://instagram.com/fastshopping',
                 'https://wa.me/5511999999999',
               ],
             }),
@@ -73,11 +73,11 @@ export default function RootLayout({
             __html: JSON.stringify({
               '@context': 'https://schema.org',
               '@type': 'WebSite',
-              name: 'Thuram Cell',
-              url: 'https://thuramcell.com.br',
+              name: 'FAST SHOPPING',
+              url: 'https://fastshopping.com.br',
               potentialAction: {
                 '@type': 'SearchAction',
-                target: 'https://thuramcell.com.br/produtos?q={search_term_string}',
+                target: 'https://fastshopping.com.br/produtos?q={search_term_string}',
                 'query-input': 'required name=search_term_string',
               },
             }),

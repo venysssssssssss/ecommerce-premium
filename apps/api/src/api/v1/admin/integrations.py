@@ -161,7 +161,7 @@ async def test_webhook(
             resp = await client.post(
                 wh.url,
                 content=payload,
-                headers={"X-Thuram-Signature": signature, "Content-Type": "application/json"},
+                headers={"X-Fast-Shopping-Signature": signature, "Content-Type": "application/json"},
             )
         return {"data": {"status_code": resp.status_code, "ok": resp.is_success}}
     except Exception as exc:

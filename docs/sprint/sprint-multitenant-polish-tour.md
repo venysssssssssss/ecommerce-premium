@@ -226,7 +226,7 @@
 | [x] | 5.1.3 | Componente `TourOverlay` — backdrop escuro com spotlight/cutout no elemento alvo. Scroll automático até o elemento | `components/tour/TourOverlay.tsx` (novo) | Spotlight com scroll-into-view |
 | [x] | 5.1.4 | Componente `TourHighlight` — borda pulsante (green glow) ao redor do elemento alvo | `components/tour/TourHighlight.tsx` (novo) | Borda animada |
 | [x] | 5.1.5 | Hook `useTour()` — `startTour(tourId)`, `nextStep()`, `prevStep()`, `skipTour()`, `completeTour()` | `apps/admin/src/hooks/useTour.ts` (novo) | Hook funcional |
-| [x] | 5.1.6 | Persistência — tours completos salvos em localStorage (`thuram_tours_completed`) + `PATCH /admin/users/{id}/preferences` para sync server | `useTour.ts` | Tours não repetem |
+| [x] | 5.1.6 | Persistência — tours completos salvos em localStorage (`fastshopping_tours_completed`) + `PATCH /admin/users/{id}/preferences` para sync server | `useTour.ts` | Tours não repetem |
 | [x] | 5.1.7 | Keyboard navigation — ←/→ para prev/next, Esc para skip, Enter para ação | `TourProvider.tsx` | Navegação por teclado |
 | [x] | 5.1.8 | Animação de transição entre steps — tooltip faz slide suave de um elemento ao outro | `TourStep.tsx` | Transição fluida |
 

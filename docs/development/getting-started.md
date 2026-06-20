@@ -51,8 +51,8 @@ make seed
 
 Seed esperado:
 
-- admin `admin@thuramcell.com.br` / `Admin@2026!`;
-- loja principal `thuram-cell`;
+- admin `admin@fastshopping.com.br` / `Admin@2026!`;
+- loja principal `fast-shopping`;
 - três lojas demo: celulares/assistência, obra, bossa.
 
 ## 6. Rodar apps
@@ -131,10 +131,10 @@ npm run typecheck --workspace @fastshopping/admin
 
 ### `relation "stores" does not exist`
 
-Tabelas ficam em `thuram.*`.
+Tabelas ficam no schema ativo do banco; no setup padrão, `public.*` dentro do database `fastshopping`.
 
 ```bash
-docker exec thuram-postgres psql -U thuram -d thuram_cell -c "\dt thuram.*"
+docker exec fastshopping-postgres psql -U fastshopping -d fastshopping -c "\dt public.*"
 ```
 
 ### API docs somem

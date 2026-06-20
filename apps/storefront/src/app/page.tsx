@@ -10,7 +10,7 @@ import type { ListResponse, Category, Product } from '@fastshopping/types';
 export const revalidate = 3600;
 
 const API_BASE = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
-const DEFAULT_STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'thuram-cell';
+const DEFAULT_STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'fast-shopping';
 
 async function fetchCategories(storeSlug: string): Promise<Category[]> {
   try {

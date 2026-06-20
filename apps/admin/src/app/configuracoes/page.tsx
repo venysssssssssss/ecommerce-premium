@@ -85,7 +85,7 @@ export default function ConfiguracoesPage() {
   const [transferTargetId, setTransferTargetId] = useState('');
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
 
-  const storeSlug = typeof window !== 'undefined' ? localStorage.getItem('thuram_admin_store_slug') : null;
+  const storeSlug = typeof window !== 'undefined' ? localStorage.getItem('fastshopping_admin_store_slug') : null;
   const activeStore = user?.stores?.find(s => s.slug === storeSlug) || user?.stores?.[0];
   const tenantId = activeStore?.tenant_id;
 
@@ -114,9 +114,9 @@ export default function ConfiguracoesPage() {
     onSuccess: (res: any) => {
       showToast('success', 'Propriedade transferida com sucesso! Redirecionando...');
       setTimeout(() => {
-        localStorage.removeItem('thuram_admin_token');
-        localStorage.removeItem('thuram_admin_refresh_token');
-        localStorage.removeItem('thuram_admin_user');
+        localStorage.removeItem('fastshopping_admin_token');
+        localStorage.removeItem('fastshopping_admin_refresh_token');
+        localStorage.removeItem('fastshopping_admin_user');
         window.location.href = '/admin/login';
       }, 2000);
     },

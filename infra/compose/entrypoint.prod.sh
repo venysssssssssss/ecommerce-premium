@@ -1,12 +1,12 @@
 #!/bin/bash
 # ============================================================
-# Production Entrypoint — Thuram Cell API
+# Production Entrypoint — FAST SHOPPING API
 # ============================================================
 # NEVER resets database. NEVER runs seed.
 # Migration must be run separately (manual / CI / runbook).
 set -e
 
-echo "=== Thuram Cell API (Production) ==="
+echo "=== FAST SHOPPING API (Production) ==="
 echo "Environment: ${ENVIRONMENT:-production}"
 
 # --- Validate critical settings ---

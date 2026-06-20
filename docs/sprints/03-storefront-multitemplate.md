@@ -20,7 +20,7 @@ navegáveis, provando o diferencial multi-tenant "bonita como marca grande".
 - [ ] Salvar invalida cache Redis (60s) da config pública.
 
 ### 3. Seeds de lojas demo
-- [ ] `seed_demo_stores.py`: 3 tenants — Thuram Cell (Hangar), Casa Quinta (Obra), Coletivo Lírio (Bossa).
+- [ ] `seed_demo_stores.py`: 3 tenants — FAST SHOPPING (Hangar), Casa Quinta (Obra), Coletivo Lírio (Bossa).
 - [ ] 30 produtos por loja com imagens, categorias e estoque.
 - [ ] Cada loja com subdomínio/slug resolvendo seu template.
 

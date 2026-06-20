@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Produtos | Thuram Cell',
+  title: 'Produtos | FAST SHOPPING',
   description:
     'Celulares seminovos, capinhas, películas, carregadores e acessórios premium com garantia e assistência técnica.',
   alternates: {
-    canonical: 'https://thuramcell.com.br/produtos',
+    canonical: 'https://fastshopping.com.br/produtos',
   },
   openGraph: {
-    title: 'Produtos | Thuram Cell',
+    title: 'Produtos | FAST SHOPPING',
     description:
       'Celulares seminovos, capinhas, películas, carregadores e acessórios premium.',
     type: 'website',

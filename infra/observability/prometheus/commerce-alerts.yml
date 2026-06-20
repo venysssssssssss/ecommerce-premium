@@ -1,5 +1,5 @@
 groups:
-  - name: thuram-commerce
+  - name: fastshopping-commerce
     rules:
       - alert: CheckoutErrorRateHigh
         expr: |

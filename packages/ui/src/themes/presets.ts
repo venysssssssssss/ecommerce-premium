@@ -62,7 +62,7 @@ export interface StoreConfig {
   };
 }
 
-// ─── HANGAR — celulares (Thuram Cell) ───
+// ─── HANGAR — celulares (FAST SHOPPING) ───
 // Dark tech, graph-paper texture, mono-first typography
 export const HANGAR: ThemePreset = {
   template: 'hangar',
@@ -85,7 +85,7 @@ export const HANGAR: ThemePreset = {
     body:    'Space Grotesk',
     mono:    'IBM Plex Mono',
   },
-  wordmark: 'Thuram Cell',
+  wordmark: 'FAST SHOPPING',
   voice: 'comercial',
 };
 
@@ -166,7 +166,7 @@ export const EDITORIAL: ThemePreset = {
     body:    'Geist',
     mono:    'JetBrains Mono',
   },
-  wordmark: 'Thuram Cell',
+  wordmark: 'FAST SHOPPING',
   voice: 'comercial',
 };
 

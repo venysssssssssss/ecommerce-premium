@@ -119,8 +119,8 @@ export default function ImportarProdutosPage() {
 
   async function handleExport() {
     try {
-      const token = localStorage.getItem('thuram_admin_token');
-      const storeSlug = localStorage.getItem('thuram_admin_store_slug');
+      const token = localStorage.getItem('fastshopping_admin_token');
+      const storeSlug = localStorage.getItem('fastshopping_admin_store_slug');
       const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;

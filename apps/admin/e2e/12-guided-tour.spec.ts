@@ -27,8 +27,8 @@ test.describe('Guided Tour flow', () => {
 
     // Clear completed tours to trigger auto-start
     await page.addInitScript(() => {
-      localStorage.setItem('thuram-onboarding-dismissed', 'true');
-      localStorage.setItem('thuram_tours_completed', JSON.stringify([]));
+      localStorage.setItem('fastshopping-onboarding-dismissed', 'true');
+      localStorage.setItem('fastshopping_tours_completed', JSON.stringify([]));
     });
 
     await page.goto('/admin/login');
@@ -68,8 +68,8 @@ test.describe('Guided Tour flow', () => {
     });
 
     await page.addInitScript(() => {
-      localStorage.setItem('thuram-onboarding-dismissed', 'true');
-      localStorage.setItem('thuram_tours_completed', JSON.stringify(['first-access']));
+      localStorage.setItem('fastshopping-onboarding-dismissed', 'true');
+      localStorage.setItem('fastshopping_tours_completed', JSON.stringify(['first-access']));
     });
 
     await page.goto('/admin/login');
@@ -102,9 +102,9 @@ test.describe('Guided Tour flow', () => {
     });
 
     await page.addInitScript(() => {
-      localStorage.setItem('thuram-onboarding-dismissed', 'true');
+      localStorage.setItem('fastshopping-onboarding-dismissed', 'true');
       localStorage.setItem(
-        'thuram_tours_completed',
+        'fastshopping_tours_completed',
         JSON.stringify(['first-access', 'create-product', 'manage-order', 'configure-payment'])
       );
     });
@@ -140,8 +140,8 @@ test.describe('Guided Tour flow', () => {
     });
 
     await page.addInitScript(() => {
-      localStorage.setItem('thuram-onboarding-dismissed', 'true');
-      localStorage.setItem('thuram_tours_completed', JSON.stringify(['first-access', 'create-product']));
+      localStorage.setItem('fastshopping-onboarding-dismissed', 'true');
+      localStorage.setItem('fastshopping_tours_completed', JSON.stringify(['first-access', 'create-product']));
     });
 
     await page.goto('/admin/login');
@@ -195,8 +195,8 @@ test.describe('Guided Tour flow', () => {
     });
 
     await page.addInitScript(() => {
-      localStorage.setItem('thuram-onboarding-dismissed', 'true');
-      localStorage.setItem('thuram_tours_completed', JSON.stringify(['first-access', 'create-product', 'manage-order']));
+      localStorage.setItem('fastshopping-onboarding-dismissed', 'true');
+      localStorage.setItem('fastshopping_tours_completed', JSON.stringify(['first-access', 'create-product', 'manage-order']));
     });
 
     await page.goto('/admin/login');

@@ -31,7 +31,7 @@ The storefront currently uses:
 - Zustand
 - local mock data/runtime for design iteration
 
-The business context is a multitenant ecommerce platform. The design must not assume a single hardcoded brand forever. It may use the current Thuram Cell premium mobile-store tenant as the primary example, but the design system must remain tenant-aware and adaptable to different product verticals.
+The business context is a multitenant ecommerce platform. The design must not assume a single hardcoded brand forever. It may use the current FAST SHOPPING premium mobile-store tenant as the primary example, but the design system must remain tenant-aware and adaptable to different product verticals.
 </project_context>
 
 <main_objective>
@@ -297,7 +297,7 @@ Return the proposal in this structure:
    - Global primitives
    - Tenant tokens
    - Tenant merchandising controls
-   - Example using Thuram Cell
+   - Example using FAST SHOPPING
    - Example of how another tenant could look different without changing code structure
 
 6. Page-by-page redesign
@@ -367,7 +367,7 @@ Analyze the storefront-design app and propose a complete design direction of exc
 
 The design must not look AI-generated. It must be commercially excellent, premium, conversion-optimized, emotionally persuasive, and product-desire-driven.
 
-Keep the multitenant platform proposal intact. Use Thuram Cell as the primary tenant example, but make the design system adaptable to other tenants and product categories.
+Keep the multitenant platform proposal intact. Use FAST SHOPPING as the primary tenant example, but make the design system adaptable to other tenants and product categories.
 
 Do not implement yet. First return the design proposal using the required output format.
 </first_user_message_to_answer>

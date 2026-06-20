@@ -7,17 +7,17 @@ import type { StoreConfig, ThemePreset } from '@fastshopping/ui';
 import { PRESETS, EDITORIAL } from '@fastshopping/ui';
 
 // Mock fixtures for dev (until Fase B delivers the API)
-import fixtureThuramCell from './themes/__fixtures__/thuram-cell.json';
+import fixtureFastShopping from './themes/__fixtures__/fast-shopping.json';
 
 const API_BASE = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
 const FIXTURES: Record<string, StoreConfig> = {
-  'thuram-cell': fixtureThuramCell as StoreConfig,
+  'fast-shopping': fixtureFastShopping as StoreConfig,
 };
 
 // ─── Resolve store slug from hostname ───
 function defaultStoreSlug(): string {
-  return process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'thuram-cell';
+  return process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'fast-shopping';
 }
 
 function resolveSlugFromHost(host: string): string {
