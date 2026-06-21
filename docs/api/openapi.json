@@ -2231,6 +2231,17 @@
             ],
             "title": "Mercado Pago Public Key"
           },
+          "mercado_pago_webhook_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mercado Pago Webhook Secret"
+          },
           "meta_pixel_enabled": {
             "anyOf": [
               {
@@ -2395,6 +2406,17 @@
               }
             ],
             "title": "Smtp User"
+          },
+          "stripe_webhook_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stripe Webhook Secret"
           },
           "telegram_notifications": {
             "anyOf": [
@@ -6250,6 +6272,50 @@
       "get": {
         "operationId": "get_dashboard_api_v1_admin_dashboard_get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "30",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Date"
+            }
+          },
           {
             "in": "header",
             "name": "Authorization",
@@ -17141,10 +17207,10 @@
         ]
       }
     },
-    "/api/v1/webhooks/payment/{provider}": {
+    "/api/v1/webhooks/payment/{provider}/{store_id}": {
       "post": {
         "description": "Handle payment provider webhook.\n\nSupported providers:\n  - mercado_pago: PIX/boleto IPN via X-Signature header\n  - fake: Dev/test noop handler\n\nIdempotent: duplicate events for the same external_id are acknowledged\nwithout changing state.",
-        "operationId": "payment_webhook_api_v1_webhooks_payment__provider__post",
+        "operationId": "payment_webhook_api_v1_webhooks_payment__provider___store_id__post",
         "parameters": [
           {
             "in": "path",
@@ -17152,6 +17218,16 @@
             "required": true,
             "schema": {
               "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Store Id",
               "type": "string"
             }
           },
@@ -17170,6 +17246,38 @@
               ],
               "title": "X-Signature"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-Request-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Stripe-Signature",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stripe-Signature"
+            }
           }
         ],
         "responses": {
@@ -17178,7 +17286,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Payment Webhook Api V1 Webhooks Payment  Provider  Post",
+                  "title": "Response Payment Webhook Api V1 Webhooks Payment  Provider   Store Id  Post",
                   "type": "object"
                 }
               }

@@ -92,7 +92,14 @@
   max-width: 38ch; text-wrap: pretty;
 }
 
-.auth .brand-mid { display: flex; flex-direction: column; gap: 26px; }
+.auth .brand-mid {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+  min-height: 0;
+}
 
 .auth .glasscard {
   position: relative;
