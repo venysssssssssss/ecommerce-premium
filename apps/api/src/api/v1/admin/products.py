@@ -18,6 +18,7 @@ from apps.api.src.domain.commerce_events import emit_commerce_event
 from apps.api.src.domain.inventory.service import get_stock_for_variants
 from apps.api.src.infrastructure.cache.admin_cache import admin_cache
 from apps.api.src.infrastructure.cache.catalog import catalog_cache
+from apps.api.src.infrastructure.search import index_product, remove_product
 from apps.api.src.infrastructure.db.models import (
     AuditLog,
     InventoryLevel,
@@ -353,6 +354,7 @@ async def create_product(
 
     await db.commit()
     await catalog_cache.invalidate(store.slug)
+    await index_product(db, product_id)
 
     result = {"data": {"id": str(product_id), "slug": slug}}
 
@@ -567,6 +569,7 @@ async def update_product(
 
     await db.commit()
     await catalog_cache.invalidate(store.slug)
+    await index_product(db, product.id)
 
     # Invalidate dashboard cache (product status change may affect KPIs)
     await admin_cache.invalidate_dashboard(str(store.id))
@@ -648,6 +651,7 @@ async def delete_product(
 
     await db.commit()
     await catalog_cache.invalidate(store.slug)
+    await remove_product(product_id)
 
     # Invalidate dashboard cache
     await admin_cache.invalidate_dashboard(str(store.id))
@@ -860,6 +864,7 @@ async def add_variant(
 
     await db.commit()
     await catalog_cache.invalidate(store.slug)
+    await index_product(db, _parse_uuid(product_id, "product_id"))
     await db.refresh(variant)
     return {
         "data": {
@@ -911,6 +916,8 @@ async def update_variant(
             setattr(variant, key, value)
 
     await db.commit()
+    await catalog_cache.invalidate(store.slug)
+    await index_product(db, _parse_uuid(product_id, "product_id"))
     await db.refresh(variant)
     return {
         "data": {
@@ -958,6 +965,8 @@ async def delete_variant(
     # Soft delete by deactivating
     variant.is_active = False
     await db.commit()
+    await catalog_cache.invalidate(store.slug)
+    await index_product(db, _parse_uuid(product_id, "product_id"))
 
     return {"data": {"id": variant_id, "deactivated": True}}
 

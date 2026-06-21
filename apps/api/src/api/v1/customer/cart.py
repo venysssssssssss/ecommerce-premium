@@ -301,6 +301,28 @@ async def remove_coupon(
 
 class ShippingCalcRequest(BaseModel):
     zip_code: str
+    service: str | None = None  # pick a specific option; default = cheapest
+
+
+_DEFAULT_ITEM_WEIGHT_G = 300
+
+
+async def _cart_package_weight(items: list[CartItem], db: AsyncSession) -> int:
+    """Total package weight (grams) from variant weights, with a sane default."""
+    variant_ids = [i.variant_id for i in items if i.variant_id]
+    weights: dict[UUID, int] = {}
+    if variant_ids:
+        rows = await db.execute(
+            select(ProductVariant.id, ProductVariant.weight_grams).where(
+                ProductVariant.id.in_(variant_ids)
+            )
+        )
+        weights = {vid: (w or 0) for vid, w in rows.all()}
+    total = 0
+    for item in items:
+        unit = weights.get(item.variant_id, 0) or _DEFAULT_ITEM_WEIGHT_G
+        total += unit * max(item.quantity, 1)
+    return max(total, _DEFAULT_ITEM_WEIGHT_G)
 
 
 @router.post("/{cart_id}/shipping")
@@ -310,30 +332,55 @@ async def calculate_cart_shipping(
     store: Store = Depends(require_public_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
+    from apps.api.src.infrastructure.shipping import (
+        ShippingPackage,
+        get_origin_cep,
+        get_shipping_provider,
+        normalize_cep,
+    )
+
     cart, items = await _load_cart_with_items(cart_id, db)
     if not cart or cart.store_id != store.id:
         raise HTTPException(status_code=404, detail="Cart not found")
 
     try:
+        dest_cep = normalize_cep(body.zip_code)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="CEP inválido") from None
+
+    try:
         s_data = json.loads(store.settings) if store.settings else {}
     except Exception:
         s_data = {}
-
-    default_cost = float(s_data.get("default_shipping_cost") or 0.0)
     free_shipping_min = float(s_data.get("free_shipping_min_total") or 0.0)
 
-    # Free shipping override
-    if free_shipping_min > 0 and float(cart.subtotal) >= free_shipping_min:
-        shipping_cost = Decimal("0.0")
-    else:
-        # Simplified CEP routing: use configured default shipping cost.
-        shipping_cost = Decimal(str(default_cost))
+    package = ShippingPackage(weight_grams=await _cart_package_weight(items, db))
+    provider = get_shipping_provider(store)
+    try:
+        options = await provider.quote(
+            origin_cep=get_origin_cep(store), dest_cep=dest_cep, package=package
+        )
+    except Exception:
+        options = []
 
-    cart.shipping_cost = shipping_cost
+    if not options:
+        raise HTTPException(status_code=502, detail="Não foi possível calcular o frete")
+
+    # Persist the requested service if given, else the cheapest option.
+    selected = min(options, key=lambda o: o.cost)
+    if body.service:
+        selected = next((o for o in options if o.service == body.service), selected)
+    free = free_shipping_min > 0 and float(cart.subtotal) >= free_shipping_min
+    cart.shipping_cost = Decimal("0.00") if free else selected.cost
+    cart.shipping_days = selected.days
+    cart.shipping_service = "Grátis" if free else selected.service
     _recalc(cart, items)
     await db.commit()
 
-    return _cart_to_dict(cart, _items=items)
+    payload = _cart_to_dict(cart, _items=items)
+    payload["data"]["shipping_options"] = [o.as_dict() for o in options]
+    payload["data"]["shipping_free_applied"] = free
+    return payload
 
 
 # ============================================================
@@ -373,8 +420,11 @@ def _cart_to_dict(cart: Cart, _items: list[CartItem]) -> dict[str, Any]:
             "subtotal": float(cart.subtotal),
             "discount": float(cart.discount),
             "shipping_cost": float(cart.shipping_cost),
+            "shipping_days": cart.shipping_days,
+            "shipping_service": cart.shipping_service or None,
             "total": float(cart.total),
             "coupon_code": cart.coupon_code or None,
+            "expires_at": cart.expires_at.isoformat() if cart.expires_at else None,
             "item_count": sum(i.quantity for i in _items),
             "items": [
                 {

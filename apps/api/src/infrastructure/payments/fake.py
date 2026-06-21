@@ -45,8 +45,23 @@ class FakePaymentProvider(PaymentProvider):
         return "pending"
 
     async def handle_webhook(self, payload: dict[str, Any]) -> PaymentResult:
-        provider_id = payload.get("id", "")
-        return PaymentResult(success=True, provider_id=provider_id)
+        """Deterministic stub webhook.
+
+        Honors an explicit ``status`` (or ``action``) in the payload so tests and
+        local sandbox flows can drive an order to ``paid`` (or ``failed``) without
+        a real provider. ``provider_id`` is read from ``id`` or ``data.id`` so the
+        payload shape mirrors the real Mercado Pago / Stripe handlers.
+        """
+        data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        provider_id = str(payload.get("id") or data.get("id") or "")
+        status = str(payload.get("status") or payload.get("action") or "pending").lower()
+        if status in ("approved", "paid", "succeeded", "success"):
+            normalized = "approved"
+        elif status in ("rejected", "cancelled", "canceled", "refunded", "failed"):
+            normalized = "failed"
+        else:
+            normalized = "pending"
+        return PaymentResult(success=True, provider_id=provider_id, status=normalized)
 
     async def refund_payment(self, provider_id: str, amount: Decimal) -> bool:
         return True

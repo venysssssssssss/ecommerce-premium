@@ -25,6 +25,9 @@ export default defineConfig({
     trace: 'on-first-retry',
     extraHTTPHeaders: {
       'X-Store-Slug': process.env.NEXT_PUBLIC_STORE_SLUG || 'thuram-cell',
+      // The real storefront client (apps/storefront/src/lib/api.ts) sends this on
+      // every request; the API's CSRF middleware requires it on state-changing methods.
+      'X-Requested-With': 'XMLHttpRequest',
     },
   },
   projects: [

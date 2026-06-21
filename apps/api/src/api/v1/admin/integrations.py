@@ -168,6 +168,18 @@ async def test_webhook(
         return {"data": {"ok": False, "error": str(exc)}}
 
 
+@router.post("/search/reindex")
+async def reindex_search(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    """Rebuild the search index for this store's products (on demand)."""
+    from apps.api.src.infrastructure.search import reindex_all
+
+    count = await reindex_all(db, store_id=store.id)
+    return {"data": {"reindexed": count}}
+
+
 @router.get("/api-keys")
 async def list_api_keys(
     db: AsyncSession = Depends(get_db),

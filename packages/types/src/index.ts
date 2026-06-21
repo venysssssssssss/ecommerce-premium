@@ -157,6 +157,13 @@ export interface CartItem {
   image_url: string;
 }
 
+export interface ShippingOption {
+  service: string;
+  carrier: string;
+  cost: number;
+  days: number;
+}
+
 export interface Cart {
   id: string;
   session_id: string;
@@ -164,12 +171,17 @@ export interface Cart {
   subtotal: number;
   discount: number;
   shipping_cost: number;
+  shipping_days?: number;
+  shipping_service?: string | null;
   total: number;
   coupon_code: string | null;
   item_count: number;
   items: CartItem[];
   created_at: string;
   updated_at: string;
+  expires_at?: string | null;
+  shipping_options?: ShippingOption[];
+  shipping_free_applied?: boolean;
 }
 
 export interface SharedCart {

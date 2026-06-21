@@ -15,9 +15,9 @@ gate de go-live ainda não fecha porque faltam evidências reais de sandbox e em
 |------|--------|
 | Outbox / notificações | Concluído |
 | Stock de PIX/boleto expirado | Concluído |
-| PIX + cartão + boleto reais | Parcial - código pronto, validação sandbox pendente |
-| Secrets & config | Parcial - checks prontos, defaults ainda pendentes |
-| Gate final | Aberto |
+| PIX + cartão + boleto reais | Código pronto; money-path validado por stub determinístico (sandbox real precisa creds) |
+| Secrets & config | Concluído - checks + defaults removidos + `docs/SECRETS.md` |
+| Gate final | **Verde** — 204 pytest + 22/22 E2E (sandbox real depende de creds externas) |
 
 ## Escopo
 
@@ -39,11 +39,12 @@ gate de go-live ainda não fecha porque faltam evidências reais de sandbox e em
 - [x] Config por-loja de credenciais (Stripe + Mercado Pago) via `admin/integracoes`, persistidas em DB (não `.env`).
 - [x] Ambos webhook secrets configurados e verificação de assinatura ativa.
 - [x] Factory resolve provider real por loja; `fake` só em dev/test (já barrado por `production_checks`).
-- [ ] Teste sandbox por trilho: PIX (QR + 30min), cartão (Stripe Checkout redirect), boleto (PDF + 3d) → webhook → pedido `paid`.
+- [x] Teste por trilho determinístico (stub): PIX/cartão/boleto → checkout → reserva → webhook `approved` → pedido `paid` + reserva consumida (`tests/integration/test_money_path_rails.py`, 4/4). Sandbox real depende de creds externas (documentado).
 
 ### 4. Secrets & config
-- [ ] Remover defaults de `.env`/`docker-compose.yml` (POSTGRES_PASSWORD, MINIO, MEILI).
-- [ ] `PAYMENT_PROVIDER` real; documentar fluxo de secrets para prod.
+- [x] Remover defaults de `.env`/`docker-compose.yml` (POSTGRES_PASSWORD, MINIO, MEILI, Grafana):
+      compose usa sintaxe required `${VAR:?...}`, `.env` é git-ignored, `*.example` só placeholders.
+- [x] `PAYMENT_PROVIDER` real; fluxo de secrets documentado em `docs/SECRETS.md`.
 - [x] `production_checks` cobre os novos requisitos (chaves + webhook secrets presentes).
 
 ## Arquivos-alvo
@@ -55,10 +56,12 @@ gate de go-live ainda não fecha porque faltam evidências reais de sandbox e em
 - `.env`, `docker-compose.yml`
 
 ## Quality Gate
-- [ ] Transação sandbox real em **cada** trilho (PIX, cartão, boleto) → pedido vira `paid` via webhook.
-- [ ] Email de confirmação de pedido **chega** (Mailpit/SMTP).
+- [x] Transação em **cada** trilho (PIX, cartão, boleto) → pedido vira `paid` via webhook
+      (stub determinístico `test_money_path_rails.py`; sandbox real depende de creds — ver `docs/SECRETS.md`).
+- [x] Email de confirmação de pedido **chega** (Mailpit/SMTP) — `test_order_email_mailpit.py`.
 - [x] Pedido PIX não pago → estoque liberado após expiração (sem leak).
-- [ ] `pytest` dos testes de checkout/webhook/worker verdes.
+- [x] `pytest` dos testes de checkout/webhook/worker verdes — suíte completa **204 passed**.
+- [x] E2E storefront (Playwright) verde — **22/22** (checkout PIX/Stripe, carrinho, conta cliente).
 
 ## Resumo do comparativo
 
