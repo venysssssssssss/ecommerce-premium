@@ -15,6 +15,8 @@ services:
       - caddy_config:/config
     networks:
       - thuram-net
+    dns:
+      - 127.0.0.11
     depends_on:
       api:
         condition: service_started
@@ -233,7 +235,7 @@ services:
       - ./apps/api/src:/app/apps/api/src:ro
       - ./apps/api/alembic:/app/apps/api/alembic:ro
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "8001:8000"
     healthcheck:
       test:
         [
@@ -257,6 +259,8 @@ services:
         condition: service_healthy
     networks:
       - thuram-net
+    dns:
+      - 127.0.0.11
 
   # ============================================================
   # Worker — Async Tasks (Arq)
@@ -286,6 +290,8 @@ services:
       - no-new-privileges:true
     networks:
       - thuram-net
+    dns:
+      - 127.0.0.11
 
   # ============================================================
   # Storefront — Next.js
@@ -300,8 +306,6 @@ services:
       NEXT_PUBLIC_API_URL: /api/v1
       API_INTERNAL_URL: http://api:8000/api/v1
       NEXT_PUBLIC_STORE_SLUG: ${STORE_SLUG:-thuram-cell}
-    ports:
-      - "3000:3000"
     security_opt:
       - no-new-privileges:true
     healthcheck:
@@ -316,6 +320,10 @@ services:
       start_period: 20s
     networks:
       - thuram-net
+    dns:
+      - 127.0.0.11
+    ports:
+      - "3010:3000"
 
   admin:
     build:
@@ -327,7 +335,7 @@ services:
       NEXT_PUBLIC_API_URL: /api/v1
       API_URL: http://api:8000
     ports:
-      - "3001:3001"
+      - "3011:3001"
     security_opt:
       - no-new-privileges:true
     healthcheck:
@@ -342,6 +350,8 @@ services:
       start_period: 20s
     networks:
       - thuram-net
+    dns:
+      - 127.0.0.11
 
 volumes:
   caddy_data:
