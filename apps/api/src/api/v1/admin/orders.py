@@ -221,7 +221,8 @@ async def update_order_status(
         for p in payments:
             try:
                 from apps.api.src.infrastructure.payments.factory import get_payment_provider
-                provider = get_payment_provider(store)
+                method = "card" if p.method in ("card", "credit_card", "stripe") else p.method
+                provider = get_payment_provider(store, method=method)
                 if p.external_id:
                     refund_ok = await provider.refund_payment(p.external_id, p.amount)
                     if refund_ok:

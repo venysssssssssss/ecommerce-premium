@@ -18,6 +18,8 @@ class PaymentResult:
 
 
 class PaymentProvider(ABC):
+    provider_name: str
+
     @abstractmethod
     async def create_payment(
         self,
@@ -35,4 +37,3 @@ class PaymentProvider(ABC):
 
     @abstractmethod
     async def refund_payment(self, provider_id: str, amount: Decimal) -> bool: ...
-

@@ -7,7 +7,7 @@ export function Spark() {
   const lineB = '0,85 40,81 80,77 120,72 160,67 200,63 240,58 280,53 320,49';
   const area = 'M0,78 40,69 80,61 120,49 160,45 200,32 240,29 280,17 320,9 L320,96 L0,96 Z';
   return (
-    <svg className="spark" viewBox="0 0 320 96" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="spark" viewBox="0 0 320 96" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs>
         <linearGradient id="authGradA" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#00E599" stopOpacity="0.28" />

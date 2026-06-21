@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,24 +22,135 @@ from apps.api.src.infrastructure.db.models import (
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 
-PAID_STATUSES = ("paid", "confirmed", "picking", "ready_for_pickup", "shipped", "delivered")
+PAID_STATUSES = (
+    "paid",
+    "confirmed",
+    "picking",
+    "ready_for_pickup",
+    "shipped",
+    "out_for_delivery",
+    "delivered",
+)
+DEFAULT_DASHBOARD_PERIOD_DAYS = 30
+
+
+def _dashboard_date_range(start_date: date, end_date: date) -> list[date]:
+    total_days = (end_date - start_date).days
+    return [start_date + timedelta(days=offset) for offset in range(total_days + 1)]
+
+
+def _resolve_dashboard_window(
+    period: str,
+    start_date: date | None,
+    end_date: date | None,
+) -> tuple[date, date, date, date]:
+    today = datetime.now(UTC).date()
+
+    if period == "custom" and start_date and end_date:
+        current_start, current_end = start_date, end_date
+    elif period == "1":
+        current_start = current_end = today
+    else:
+        try:
+            days = max(int(period), 1)
+        except (TypeError, ValueError):
+            days = DEFAULT_DASHBOARD_PERIOD_DAYS
+        current_end = today
+        current_start = today - timedelta(days=days - 1)
+
+    if current_start > current_end:
+        current_start, current_end = current_end, current_start
+
+    span_days = (current_end - current_start).days
+    previous_end = current_start - timedelta(days=1)
+    previous_start = previous_end - timedelta(days=span_days)
+    return current_start, current_end, previous_start, previous_end
+
+
+def _window_bounds(start_date: date, end_date: date) -> tuple[datetime, datetime]:
+    start_dt = datetime.combine(start_date, datetime.min.time(), tzinfo=UTC)
+    end_dt = datetime.combine(end_date + timedelta(days=1), datetime.min.time(), tzinfo=UTC)
+    return start_dt, end_dt
+
+
+async def _fetch_daily_revenue(
+    db: AsyncSession,
+    store_id,
+    start_date: date,
+    end_date: date,
+) -> dict[date, tuple[float, int]]:
+    start_dt, end_dt = _window_bounds(start_date, end_date)
+    sql = text("""
+        SELECT
+            date_trunc('day', created_at)::date AS day,
+            COALESCE(SUM(total), 0) AS revenue,
+            COUNT(*) AS orders
+        FROM orders
+        WHERE store_id = :store_id
+          AND created_at >= :start_dt
+          AND created_at < :end_dt
+          AND status IN ('paid', 'confirmed', 'picking', 'ready_for_pickup', 'shipped', 'out_for_delivery', 'delivered')
+        GROUP BY date_trunc('day', created_at)::date
+        ORDER BY date_trunc('day', created_at)::date
+    """)
+    result = await db.execute(
+        sql,
+        {"store_id": store_id, "start_dt": start_dt, "end_dt": end_dt},
+    )
+    return {row[0]: (float(row[1]), int(row[2])) for row in result.all()}
+
+
+def _build_revenue_series(
+    start_date: date,
+    end_date: date,
+    totals: dict[date, tuple[float, int]],
+    *,
+    align_to_current_window: bool = False,
+    offset_days: int = 0,
+) -> list[dict[str, Any]]:
+    series = []
+    for current_day in _dashboard_date_range(start_date, end_date):
+        source_day = current_day - timedelta(days=offset_days) if align_to_current_window else current_day
+        revenue, orders = totals.get(source_day, (0.0, 0))
+        series.append(
+            {
+                "date": current_day.isoformat(),
+                "revenue": round(revenue, 2),
+                "orders": orders,
+            },
+        )
+    return series
 
 
 @router.get("/dashboard", dependencies=[Depends(require_permission("view_dashboard"))])
 async def get_dashboard(
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    period: str = Query("30"),
+    start_date: date | None = Query(None),
+    end_date: date | None = Query(None),
 ) -> dict[str, Any]:
     # Try Redis cache first (30s TTL)
-    cached = await admin_cache.get_dashboard(str(store.id))
+    current_start, current_end, previous_start, previous_end = _resolve_dashboard_window(
+        period,
+        start_date,
+        end_date,
+    )
+    dashboard_scope = f"{period}:{current_start.isoformat()}:{current_end.isoformat()}"
+    cached = await admin_cache.get_dashboard(str(store.id), dashboard_scope)
     if cached is not None:
         return cached
 
-    thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
+    current_start_dt, current_end_dt = _window_bounds(current_start, current_end)
+    previous_offset_days = (current_end - current_start).days + 1
 
     async def kpi_queries() -> dict:
         q_total_orders = (
-            select(func.count(Order.id)).select_from(Order).where(Order.store_id == store.id)
+            select(func.count(Order.id)).select_from(Order).where(
+                Order.store_id == store.id,
+                Order.created_at >= current_start_dt,
+                Order.created_at < current_end_dt,
+            )
         )
         q_revenue = select(func.coalesce(func.sum(Order.total), 0)).where(
             Order.store_id == store.id,
@@ -54,6 +165,8 @@ async def get_dashboard(
                     "delivered",
                 ]
             ),
+            Order.created_at >= current_start_dt,
+            Order.created_at < current_end_dt,
         )
         q_pending = (
             select(func.count(Order.id))
@@ -61,17 +174,29 @@ async def get_dashboard(
             .where(
                 Order.store_id == store.id,
                 Order.status.in_(["pending_payment", "payment_under_review"]),
+                Order.created_at >= current_start_dt,
+                Order.created_at < current_end_dt,
             )
         )
         q_paid = (
             select(func.count(Order.id))
             .select_from(Order)
-            .where(Order.store_id == store.id, Order.status == "paid")
+            .where(
+                Order.store_id == store.id,
+                Order.status == "paid",
+                Order.created_at >= current_start_dt,
+                Order.created_at < current_end_dt,
+            )
         )
         q_canceled = (
             select(func.count(Order.id))
             .select_from(Order)
-            .where(Order.store_id == store.id, Order.status == "canceled")
+            .where(
+                Order.store_id == store.id,
+                Order.status == "canceled",
+                Order.created_at >= current_start_dt,
+                Order.created_at < current_end_dt,
+            )
         )
         q_total_products = (
             select(func.count(Product.id)).select_from(Product).where(Product.store_id == store.id)
@@ -124,7 +249,11 @@ async def get_dashboard(
     async def status_counts() -> dict:
         result = await db.execute(
             select(Order.status, func.count(Order.id))
-            .where(Order.store_id == store.id, Order.created_at >= thirty_days_ago)
+            .where(
+                Order.store_id == store.id,
+                Order.created_at >= current_start_dt,
+                Order.created_at < current_end_dt,
+            )
             .group_by(Order.status)
         )
         return {row[0]: row[1] for row in result.all()}
@@ -132,7 +261,11 @@ async def get_dashboard(
     async def recent_orders() -> list:
         result = await db.execute(
             select(Order)
-            .where(Order.store_id == store.id)
+            .where(
+                Order.store_id == store.id,
+                Order.created_at >= current_start_dt,
+                Order.created_at < current_end_dt,
+            )
             .order_by(Order.created_at.desc())
             .limit(5)
         )
@@ -146,24 +279,6 @@ async def get_dashboard(
                 "created_at": o.created_at.isoformat(),
             }
             for o in result.scalars().all()
-        ]
-
-    async def revenue_by_day() -> list:
-        sql = text("""
-            SELECT
-                date_trunc('day', created_at)::text AS day,
-                COALESCE(SUM(total), 0) AS revenue,
-                COUNT(*) AS count
-            FROM orders
-            WHERE store_id = :store_id
-              AND created_at >= :thirty_days_ago
-              AND status IN ('paid', 'confirmed', 'delivered', 'shipped')
-            GROUP BY date_trunc('day', created_at)
-            ORDER BY date_trunc('day', created_at)
-        """)
-        result = await db.execute(sql, {"thirty_days_ago": thirty_days_ago, "store_id": store.id})
-        return [
-            {"date": row[0], "revenue": float(row[1]), "orders": row[2]} for row in result.all()
         ]
 
     async def funnel() -> list:
@@ -189,7 +304,8 @@ async def get_dashboard(
             .where(
                 Order.store_id == store.id,
                 Order.status.in_(stages),
-                Order.created_at >= thirty_days_ago,
+                Order.created_at >= current_start_dt,
+                Order.created_at < current_end_dt,
             )
             .group_by(Order.status)
         )
@@ -205,22 +321,41 @@ async def get_dashboard(
             FROM order_items oi
             JOIN orders o ON o.id = oi.order_id
             WHERE o.store_id = :store_id
-              AND o.created_at >= :thirty_days_ago
-              AND o.status IN ('paid', 'confirmed', 'delivered', 'shipped')
+              AND o.created_at >= :start_dt
+              AND o.created_at < :end_dt
+              AND o.status IN ('paid', 'confirmed', 'picking', 'ready_for_pickup', 'shipped', 'out_for_delivery', 'delivered')
             GROUP BY oi.product_name
             ORDER BY revenue DESC
             LIMIT 8
         """)
-        result = await db.execute(sql, {"thirty_days_ago": thirty_days_ago, "store_id": store.id})
+        result = await db.execute(
+            sql,
+            {"start_dt": current_start_dt, "end_dt": current_end_dt, "store_id": store.id},
+        )
         return [
-            {"name": row[0], "units": int(row[1]), "revenue": float(row[2])} for row in result.all()
+            {
+                "name": row[0],
+                "quantity": int(row[1]),
+                "units": int(row[1]),
+                "revenue": float(row[2]),
+            }
+            for row in result.all()
         ]
 
     # Run all 6 groups sequentially to avoid concurrent AsyncSession usage
     kpis = await kpi_queries()
     status = await status_counts()
     recent = await recent_orders()
-    revenue = await revenue_by_day()
+    current_revenue_map = await _fetch_daily_revenue(db, store.id, current_start, current_end)
+    previous_revenue_map = await _fetch_daily_revenue(db, store.id, previous_start, previous_end)
+    revenue = _build_revenue_series(current_start, current_end, current_revenue_map)
+    prev_revenue = _build_revenue_series(
+        current_start,
+        current_end,
+        previous_revenue_map,
+        align_to_current_window=True,
+        offset_days=previous_offset_days,
+    )
     fun = await funnel()
     tops = await top_products()
 
@@ -232,7 +367,8 @@ async def get_dashboard(
             select(func.extract("hour", Order.created_at).label("hour"), func.count(Order.id))
             .where(
                 Order.store_id == store.id,
-                Order.created_at >= thirty_days_ago,
+                Order.created_at >= current_start_dt,
+                Order.created_at < current_end_dt,
                 Order.status.in_(PAID_STATUSES),
             )
             .group_by(func.extract("hour", Order.created_at))
@@ -290,6 +426,7 @@ async def get_dashboard(
             },
             "orders_by_status": status,
             "revenue_by_day": revenue,
+            "prev_revenue_by_day": prev_revenue,
             "funnel": fun,
             "top_products": tops,
             "recent_orders": recent,
@@ -298,5 +435,5 @@ async def get_dashboard(
     }
 
     # Cache for 30s (Redis) — non-blocking if Redis is down
-    await admin_cache.set_dashboard(str(store.id), result)
+    await admin_cache.set_dashboard(str(store.id), result, dashboard_scope)
     return result

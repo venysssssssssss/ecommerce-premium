@@ -6,7 +6,9 @@ Supports idempotency via external_id deduplication.
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
@@ -14,21 +16,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.core.database import get_db
 from apps.api.src.core.logging import get_logger
+from apps.api.src.core.security import decrypt_value
 from apps.api.src.domain.commerce_events import emit_commerce_event
 from apps.api.src.infrastructure.db.models import Order, OrderPayment, OrderStatusHistory, Store
 from apps.api.src.infrastructure.payments.base import PaymentProvider, PaymentResult
 from apps.api.src.infrastructure.payments.factory import get_provider_by_name
 from apps.api.src.infrastructure.payments.mercado_pago import verify_mp_webhook
+from apps.api.src.infrastructure.payments.stripe_checkout import verify_stripe_webhook
+from apps.api.src.infrastructure.services.stock_reservations import consume_order_reservations
 
 router = APIRouter()
 logger = get_logger(__name__)
 
 
-@router.post("/payment/{provider}")
+@router.post("/payment/{provider}/{store_id}")
 async def payment_webhook(
     provider: str,
+    store_id: UUID,
     request: Request,
     x_signature: str | None = Header(None, alias="X-Signature"),
+    x_request_id: str | None = Header(None, alias="X-Request-Id"),
+    stripe_signature: str | None = Header(None, alias="Stripe-Signature"),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Handle payment provider webhook.
@@ -40,28 +48,50 @@ async def payment_webhook(
     Idempotent: duplicate events for the same external_id are acknowledged
     without changing state.
     """
-    # Read raw body for signature verification (Mercado Pago signs raw bytes)
+    store = (
+        await db.execute(select(Store).where(Store.id == store_id, Store.is_active.is_(True)))
+    ).scalar_one_or_none()
+    if store is None:
+        raise HTTPException(status_code=404, detail="Store not found")
+
+    try:
+        store_settings = json.loads(store.settings) if store.settings else {}
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=503, detail="Store payment settings are invalid") from None
+
     raw_body = await request.body()
     raw_body_str = raw_body.decode()
-
-    # Verify signature using raw body
-    if provider == "mercado_pago":
-        if not x_signature or not verify_mp_webhook(raw_body_str, x_signature):
-            raise HTTPException(status_code=400, detail="Invalid signature")
-    elif provider == "stripe":
-        return {"status": "use_stripe_endpoint", "endpoint": "/webhooks/stripe"}
-
-    # Parse JSON for business logic
-    import json
 
     try:
         payload = json.loads(raw_body_str)
     except json.JSONDecodeError:
         raise HTTPException(status_code=400, detail="Invalid JSON payload") from None
 
+    if provider == "mercado_pago":
+        encrypted_secret = store_settings.get("mercado_pago_webhook_secret", "")
+        secret = decrypt_value(encrypted_secret) if encrypted_secret else ""
+        data_id = request.query_params.get("data.id") or str(payload.get("data", {}).get("id", ""))
+        if not x_signature or not verify_mp_webhook(
+            raw_body_str,
+            x_signature,
+            secret=secret,
+            request_id=x_request_id,
+            data_id=data_id,
+        ):
+            raise HTTPException(status_code=400, detail="Invalid signature")
+    elif provider == "stripe":
+        encrypted_secret = store_settings.get("stripe_webhook_secret", "")
+        secret = decrypt_value(encrypted_secret) if encrypted_secret else ""
+        if not stripe_signature or not verify_stripe_webhook(
+            raw_body_str, stripe_signature, secret=secret
+        ):
+            raise HTTPException(status_code=400, detail="Invalid signature")
+    elif provider != "fake":
+        raise HTTPException(status_code=404, detail="Unknown provider")
+
     # Route to the correct provider based on URL path, NOT global setting
     try:
-        provider_instance: PaymentProvider = get_provider_by_name(provider)
+        provider_instance: PaymentProvider = get_provider_by_name(provider, store=store)
         result: PaymentResult = await provider_instance.handle_webhook(payload)
     except ValueError:
         return {"status": "error", "detail": f"Unknown provider: {provider}"}
@@ -75,7 +105,14 @@ async def payment_webhook(
 
     # Idempotency: check if this payment notification was already processed
     existing_payment = await db.execute(
-        select(OrderPayment).where(OrderPayment.external_id == result.provider_id)
+        select(OrderPayment)
+        .join(Order, Order.id == OrderPayment.order_id)
+        .where(
+            OrderPayment.provider == provider,
+            OrderPayment.external_id == result.provider_id,
+            Order.store_id == store.id,
+        )
+        .with_for_update()
     )
     payment = existing_payment.scalar_one_or_none()
 
@@ -96,12 +133,15 @@ async def payment_webhook(
                 payment.paid_at = datetime.now(UTC)
 
             # Update parent order
-            order_result = await db.execute(select(Order).where(Order.id == payment.order_id))
+            order_result = await db.execute(
+                select(Order).where(Order.id == payment.order_id, Order.store_id == store.id)
+            )
             order = order_result.scalar_one_or_none()
             if order:
                 old_order_status = order.status
                 if new_status == "approved":
                     order.status = "paid"
+                    await consume_order_reservations(db, order.id)
                 elif new_status == "failed" and order.status == "pending_payment":
                     order.status = "payment_failed"
                     logger.warning(
@@ -125,16 +165,11 @@ async def payment_webhook(
                         )
                     )
                 if new_status == "approved":
-                    store = None
-                    if order.store_id:
-                        store = (
-                            await db.execute(select(Store).where(Store.id == order.store_id))
-                        ).scalar_one_or_none()
                     await emit_commerce_event(
                         db,
                         event="payment.approved",
                         store_id=order.store_id,
-                        tenant_id=store.tenant_id if store else None,
+                        tenant_id=store.tenant_id,
                         aggregate_type="payment",
                         aggregate_id=payment.id,
                         payload={"order_id": str(order.id), "provider": provider},

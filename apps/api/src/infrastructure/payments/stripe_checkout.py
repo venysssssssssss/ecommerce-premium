@@ -67,6 +67,8 @@ class StripeCheckoutProvider(PaymentProvider):
     the redirect URL. Also usable for SaaS subscription billing.
     """
 
+    provider_name = "stripe"
+
     def __init__(self, store: Any | None = None) -> None:
         self._base_url: str = "https://api.stripe.com/v1"
 
@@ -271,14 +273,16 @@ class StripeCheckoutProvider(PaymentProvider):
 
 
 
-def verify_stripe_webhook(payload: str, signature: str) -> bool:
+def verify_stripe_webhook(
+    payload: str, signature: str, *, secret: str | None = None
+) -> bool:
     """Verify Stripe webhook signature.
 
     Signature header: t=<timestamp>,v1=<signature>
     Uses STRIPE_WEBHOOK_SECRET for verification.
     """
-    secret = settings.stripe_webhook_secret
+    secret = settings.stripe_webhook_secret if secret is None else secret
     if not secret:
-        return True  # Not configured, accept all (dev mode)
+        return False
 
     return _verify_stripe_signature(payload, signature, secret)

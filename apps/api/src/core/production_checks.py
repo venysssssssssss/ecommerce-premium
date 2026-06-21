@@ -32,7 +32,9 @@ def validate_production_settings(settings: Settings) -> None:
         return
 
     # API secret key
-    if settings.api_secret_key == DEFAULT_API_SECRET:
+    if settings.api_secret_key == DEFAULT_API_SECRET or settings.api_secret_key.startswith(
+        "change-me"
+    ):
         errors.append("API_SECRET_KEY is still the default dev value")
     elif len(settings.api_secret_key) < 32:
         errors.append(
@@ -45,17 +47,37 @@ def validate_production_settings(settings: Settings) -> None:
         errors.append("POSTGRES_PASSWORD is still the default value")
 
     # MinIO
-    if settings.minio_secret_key == DEFAULT_MINIO_PASSWORD:
+    if settings.minio_secret_key == DEFAULT_MINIO_PASSWORD or settings.minio_secret_key.startswith(
+        "change-me"
+    ):
         errors.append("MINIO_ROOT_PASSWORD is still the default value")
 
     # Meilisearch
-    if settings.meili_master_key == DEFAULT_MEILI_KEY:
+    if settings.meili_master_key == DEFAULT_MEILI_KEY or settings.meili_master_key.startswith(
+        "change-me"
+    ):
         errors.append("MEILI_MASTER_KEY is still the default value")
 
     # Payment provider (when fake is the only option, block in prod)
     payment_provider = getattr(settings, "payment_provider", "fake")
     if payment_provider == "fake":
         errors.append("PAYMENT_PROVIDER=fake is not allowed in production/staging")
+    elif payment_provider == "stripe":
+        if not settings.stripe_secret_key:
+            errors.append("STRIPE_SECRET_KEY is required when PAYMENT_PROVIDER=stripe")
+        if not settings.stripe_webhook_secret:
+            errors.append("STRIPE_WEBHOOK_SECRET is required when PAYMENT_PROVIDER=stripe")
+    elif payment_provider == "mercado_pago":
+        if not settings.mercado_pago_access_token:
+            errors.append(
+                "MERCADO_PAGO_ACCESS_TOKEN is required when PAYMENT_PROVIDER=mercado_pago"
+            )
+        if not settings.mercado_pago_webhook_secret:
+            errors.append(
+                "MERCADO_PAGO_WEBHOOK_SECRET is required when PAYMENT_PROVIDER=mercado_pago"
+            )
+    else:
+        errors.append(f"PAYMENT_PROVIDER={payment_provider} is not supported")
 
     # Redis validation
     redis_url = settings.redis_url

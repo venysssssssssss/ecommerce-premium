@@ -561,6 +561,9 @@ class StockReservation(Base):
         UUID(as_uuid=True), ForeignKey("product_variants.id"), index=True
     )
     cart_id: Mapped[_uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    order_id: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("orders.id"), nullable=True, index=True
+    )
     quantity: Mapped[int] = mapped_column(Integer, default=0)
     reserved_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
@@ -726,6 +729,7 @@ class OrderPayment(Base):
         UUID(as_uuid=True), ForeignKey("orders.id"), index=True
     )
     method: Mapped[str] = mapped_column(String(50))
+    provider: Mapped[str] = mapped_column(String(50), default="fake", index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     status: Mapped[str] = mapped_column(String(50), default="pending")
     external_id: Mapped[str] = mapped_column(String(255), default="")

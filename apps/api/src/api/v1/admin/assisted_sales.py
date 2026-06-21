@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from urllib.parse import quote, urlparse
@@ -25,6 +25,7 @@ from apps.api.src.infrastructure.db.models import (
     OrderStatusHistory,
     Product,
     ProductVariant,
+    StockReservation,
     Store,
 )
 from apps.api.src.infrastructure.payments.factory import get_payment_provider
@@ -200,6 +201,15 @@ async def create_assisted_sale(
             quantity=requested_item.quantity,
             product_name=product_name,
         )
+        db.add(
+            StockReservation(
+                id=uuid4(),
+                order_id=order_id,
+                variant_id=variant.id,
+                quantity=requested_item.quantity,
+                expires_at=datetime.now(UTC) + timedelta(minutes=30),
+            )
+        )
 
         unit_price = variant.promotional_price or variant.price
         total_price = unit_price * Decimal(requested_item.quantity)
@@ -260,7 +270,7 @@ async def create_assisted_sale(
             )
         )
 
-    provider = get_payment_provider(store)
+    provider = get_payment_provider(store, method="pix")
     payment_result = await provider.create_payment(
         order_id=str(order.id),
         amount=subtotal,
@@ -281,6 +291,7 @@ async def create_assisted_sale(
         id=uuid4(),
         order_id=order.id,
         method="pix",
+        provider=provider.provider_name,
         amount=subtotal,
         status=payment_result.status,
         external_id=payment_result.provider_id,
