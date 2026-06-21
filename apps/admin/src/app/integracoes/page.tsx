@@ -90,12 +90,14 @@ export default function IntegracoesPage() {
   const [stripeKey, setStripeKey] = useState('');
   const [stripeKeyVisible, setStripeKeyVisible] = useState(false);
   const [stripeSim, setStripeSim] = useState(true);
+  const [stripeWebhookSecret, setStripeWebhookSecret] = useState('');
 
   // Mercado Pago
   const [mpEnabled, setMpEnabled] = useState(false);
   const [mpToken, setMpToken] = useState('');
   const [mpTokenVisible, setMpTokenVisible] = useState(false);
   const [mpPublicKey, setMpPublicKey] = useState('');
+  const [mpWebhookSecret, setMpWebhookSecret] = useState('');
   const [mpPixKey, setMpPixKey] = useState('');
   const [mpPixKeyType, setMpPixKeyType] = useState('random');
 
@@ -123,9 +125,11 @@ export default function IntegracoesPage() {
       setStripeEnabled(!!s.card_gateway_enabled);
       setStripeKey(s.card_gateway_api_key || '');
       setStripeSim(s.simulation_mode !== false);
+      setStripeWebhookSecret(s.stripe_webhook_secret || '');
       setMpEnabled(!!s.mercado_pago_enabled);
       setMpToken(s.mercado_pago_access_token || '');
       setMpPublicKey(s.mercado_pago_public_key || '');
+      setMpWebhookSecret(s.mercado_pago_webhook_secret || '');
       setMpPixKey(s.pix_key || '');
       setMpPixKeyType(s.pix_key_type || 'random');
       setSmtpHost(s.smtp_host || '');
@@ -160,10 +164,10 @@ export default function IntegracoesPage() {
   }
 
   function handleSaveStripe() {
-    saveSettings.mutate({ card_gateway_enabled: stripeEnabled, card_gateway_api_key: stripeKey, simulation_mode: stripeSim });
+    saveSettings.mutate({ card_gateway_enabled: stripeEnabled, card_gateway_api_key: stripeKey, stripe_webhook_secret: stripeWebhookSecret, simulation_mode: stripeSim });
   }
   function handleSaveMercadoPago() {
-    saveSettings.mutate({ mercado_pago_enabled: mpEnabled, mercado_pago_access_token: mpToken, mercado_pago_public_key: mpPublicKey, pix_key: mpPixKey, pix_key_type: mpPixKeyType });
+    saveSettings.mutate({ mercado_pago_enabled: mpEnabled, mercado_pago_access_token: mpToken, mercado_pago_public_key: mpPublicKey, mercado_pago_webhook_secret: mpWebhookSecret, pix_key: mpPixKey, pix_key_type: mpPixKeyType });
   }
   function handleSaveSmtp() {
     saveSettings.mutate({ smtp_host: smtpHost, smtp_port: Number(smtpPort), smtp_user: smtpUser, smtp_password: smtpPass, smtp_from_email: smtpFromEmail, smtp_from_name: smtpFromName });
@@ -390,6 +394,10 @@ export default function IntegracoesPage() {
                         </button>
                       </div>
                     </div>
+                    <div>
+                      <label className="block text-xs text-ink-500 mb-1">Webhook Secret</label>
+                      <input type="password" value={stripeWebhookSecret} onChange={(e) => setStripeWebhookSecret(e.target.value)} placeholder="whsec_..." className="input-admin w-full font-mono text-xs" />
+                    </div>
                     <div className="flex items-center justify-between border-t border-ink-200 pt-4">
                       <div><p className="text-sm font-semibold">Modo Sandbox</p></div>
                       <label className="relative inline-flex items-center cursor-pointer">
@@ -436,6 +444,10 @@ export default function IntegracoesPage() {
                     <div>
                       <label className="block text-xs text-ink-500 mb-1">Public Key</label>
                       <input type="text" value={mpPublicKey} onChange={(e) => setMpPublicKey(e.target.value)} placeholder="APP_USR-..." className="input-admin w-full font-mono text-xs" />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-ink-500 mb-1">Webhook Secret</label>
+                      <input type="password" value={mpWebhookSecret} onChange={(e) => setMpWebhookSecret(e.target.value)} className="input-admin w-full font-mono text-xs" />
                     </div>
                     <div className="border-t border-ink-200 pt-3 mt-3">
                       <p className="text-xs font-semibold text-green-700 mb-2">Dados Pix da Loja</p>

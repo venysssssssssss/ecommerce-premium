@@ -328,6 +328,42 @@ def test_verify_mp_signature_invalid() -> None:
     assert _verify_mp_signature('{"test":1}', "bad_sig", "secret") is False
 
 
+def test_verify_mp_webhook_uses_explicit_store_secret() -> None:
+    import hashlib
+    import hmac
+
+    from apps.api.src.infrastructure.payments.mercado_pago import verify_mp_webhook
+
+    payload = '{"action":"payment.updated"}'
+    secret = "store-mp-secret"
+    signature = hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
+
+    assert verify_mp_webhook(payload, signature, secret=secret) is True
+    assert verify_mp_webhook(payload, signature, secret="") is False
+
+
+def test_verify_mp_webhook_structured_signature() -> None:
+    import hashlib
+    import hmac
+
+    from apps.api.src.infrastructure.payments.mercado_pago import verify_mp_webhook
+
+    secret = "store-mp-secret"
+    data_id = "PaymentABC"
+    request_id = "request-123"
+    timestamp = "1712345678"
+    manifest = f"id:{data_id.lower()};request-id:{request_id};ts:{timestamp};"
+    digest = hmac.new(secret.encode(), manifest.encode(), hashlib.sha256).hexdigest()
+
+    assert verify_mp_webhook(
+        "{}",
+        f"ts={timestamp},v1={digest}",
+        secret=secret,
+        request_id=request_id,
+        data_id=data_id,
+    ) is True
+
+
 def test_verify_stripe_signature_valid() -> None:
     """Valid Stripe signature passes verification."""
     import hashlib
@@ -364,3 +400,22 @@ def test_verify_stripe_signature_expired() -> None:
     sig = hmac.new(secret.encode(), signed.encode(), hashlib.sha256).hexdigest()
 
     assert _verify_stripe_signature(payload, f"t={ts},v1={sig}", secret) is False
+
+
+def test_verify_stripe_webhook_uses_explicit_store_secret() -> None:
+    import hashlib
+    import hmac
+    import time
+
+    from apps.api.src.infrastructure.payments.stripe_checkout import verify_stripe_webhook
+
+    payload = '{"type":"checkout.session.completed"}'
+    secret = "store-whsec"
+    timestamp = int(time.time())
+    signature = hmac.new(
+        secret.encode(), f"{timestamp}.{payload}".encode(), hashlib.sha256
+    ).hexdigest()
+    header = f"t={timestamp},v1={signature}"
+
+    assert verify_stripe_webhook(payload, header, secret=secret) is True
+    assert verify_stripe_webhook(payload, header, secret="") is False

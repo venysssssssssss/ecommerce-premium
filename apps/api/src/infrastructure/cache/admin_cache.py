@@ -43,8 +43,9 @@ class AdminCache:
 
     # ── Key builders ──────────────────────────────────────────────────
 
-    def _dashboard_key(self, store_id: str) -> str:
-        return f"admin:dashboard:{store_id}"
+    def _dashboard_key(self, store_id: str, scope: str | None = None) -> str:
+        suffix = f":{scope}" if scope else ""
+        return f"admin:dashboard:{store_id}{suffix}"
 
     def _category_tree_key(self, store_id: str) -> str:
         return f"admin:category_tree:{store_id}"
@@ -78,14 +79,26 @@ class AdminCache:
 
     # ── Dashboard KPIs ────────────────────────────────────────────────
 
-    async def get_dashboard(self, store_id: str) -> dict | None:
-        return await self._get(self._dashboard_key(store_id))
+    async def get_dashboard(self, store_id: str, scope: str | None = None) -> dict | None:
+        return await self._get(self._dashboard_key(store_id, scope))
 
-    async def set_dashboard(self, store_id: str, data: dict) -> None:
-        await self._set(self._dashboard_key(store_id), data, TTL_DASHBOARD)
+    async def set_dashboard(self, store_id: str, data: dict, scope: str | None = None) -> None:
+        await self._set(self._dashboard_key(store_id, scope), data, TTL_DASHBOARD)
 
     async def invalidate_dashboard(self, store_id: str) -> None:
-        await self.invalidate(self._dashboard_key(store_id))
+        try:
+            r = await self._get_client()
+            prefix = self._dashboard_key(store_id)
+            batch: list[str] = []
+            async for key in r.scan_iter(match=f"{prefix}*"):
+                batch.append(key)
+                if len(batch) >= 50:
+                    await r.delete(*batch)
+                    batch.clear()
+            if batch:
+                await r.delete(*batch)
+        except Exception:
+            pass
 
     # ── Category tree ─────────────────────────────────────────────────
 

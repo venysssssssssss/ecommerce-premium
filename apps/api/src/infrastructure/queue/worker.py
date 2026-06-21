@@ -5,7 +5,7 @@ from typing import Any
 
 from arq.connections import RedisSettings
 from arq.cron import cron
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from apps.api.src.core.config import settings
@@ -18,15 +18,22 @@ worker_session = async_sessionmaker(worker_engine, class_=AsyncSession, expire_o
 async def process_outbox_events(ctx: dict[str, Any]) -> None:
     """Process pending outbox events."""
     from apps.api.src.core.logging import get_logger
+    from apps.api.src.domain.notifications import NotificationEvent
     from apps.api.src.infrastructure.db.models import OutboxEvent
 
     logger = get_logger(__name__)
     logger.info("worker_process_outbox_start")
+    notification_event_types = {event.value for event in NotificationEvent}
 
     try:
         async with worker_session() as session:
             result = await session.execute(
-                select(OutboxEvent).where(OutboxEvent.status == "pending").limit(50)
+                select(OutboxEvent)
+                .where(
+                    OutboxEvent.status == "pending",
+                    OutboxEvent.event_type.not_in(notification_event_types),
+                )
+                .limit(50)
             )
             events = result.scalars().all()
 
@@ -186,36 +193,18 @@ async def process_notifications(ctx: dict[str, Any]) -> None:
 
 async def release_expired_reservations(ctx: dict[str, Any]) -> None:
     """Release expired stock reservations."""
-    from datetime import UTC, datetime
-
     from apps.api.src.core.logging import get_logger
-    from apps.api.src.infrastructure.db.models import (
-        InventoryLevel,
-        StockReservation,
+    from apps.api.src.infrastructure.services.stock_reservations import (
+        release_expired_reservations as release_reservations,
     )
 
     logger = get_logger(__name__)
 
     try:
         async with worker_session() as session:
-            result = await session.execute(
-                select(StockReservation).where(StockReservation.expires_at < datetime.now(UTC))
-            )
-            expired = result.scalars().all()
-
-            for reservation in expired:
-                # Release stock
-                await session.execute(
-                    update(InventoryLevel)
-                    .where(InventoryLevel.variant_id == reservation.variant_id)
-                    .values(
-                        reserved_quantity=(InventoryLevel.reserved_quantity - reservation.quantity)
-                    )
-                )
-                await session.delete(reservation)
-
+            released = await release_reservations(session)
             await session.commit()
-            logger.info("worker_release_reservations", count=len(expired))
+            logger.info("worker_release_reservations", count=released)
     except Exception as e:
         logger.error("worker_release_reservations_failed", error=str(e))
 

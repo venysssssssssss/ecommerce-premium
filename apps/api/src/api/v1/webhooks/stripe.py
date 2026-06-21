@@ -57,15 +57,23 @@ def _get_plan_slug_from_price_id(price_id: str | None) -> str | None:
         return None
     if price_id == settings.stripe_price_starter or "starter" in price_id.lower():
         return "starter"
-    elif price_id == settings.stripe_price_pro or "growth" in price_id.lower() or "pro" in price_id.lower():
+    elif (
+        price_id == settings.stripe_price_pro
+        or "growth" in price_id.lower()
+        or "pro" in price_id.lower()
+    ):
         return "growth"
-    elif price_id == settings.stripe_price_premium or "scale" in price_id.lower() or "premium" in price_id.lower():
+    elif (
+        price_id == settings.stripe_price_premium
+        or "scale" in price_id.lower()
+        or "premium" in price_id.lower()
+    ):
         return "scale"
     return None
 
 
 async def _recalculate_entitlements(db: AsyncSession, subscription: Subscription) -> None:
-    """Recalculate and update the entitlements for the given subscription based on the plan limits."""
+    """Recalculate subscription entitlements from current plan limits."""
     from apps.api.src.domain.entitlements import get_dynamic_current_value, get_tenant_limits
 
     limits = await get_tenant_limits(db, subscription.tenant_id)
@@ -218,6 +226,7 @@ async def _update_order_payment(
             id=uuid4(),
             order_id=order.id,
             method="card",
+            provider="stripe",
             amount=order.total,
             status=status,
             external_id=external_id,
@@ -232,6 +241,11 @@ async def _update_order_payment(
 
     if status == "approved":
         payment.paid_at = datetime.now(UTC)
+        from apps.api.src.infrastructure.services.stock_reservations import (
+            consume_order_reservations,
+        )
+
+        await consume_order_reservations(db, order.id)
 
     # Update order status
     old_order_status = order.status
