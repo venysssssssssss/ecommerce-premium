@@ -14,6 +14,8 @@ from apps.api.src.api.v1.dependencies.auth import require_auth, require_permissi
 from apps.api.src.core.database import get_db
 from apps.api.src.core.error_messages import error_response
 from apps.api.src.core.idempotency import check_idempotency, store_idempotency
+from apps.api.src.domain.events.outbox import emit_event
+from apps.api.src.domain.notifications import NotificationEvent
 from apps.api.src.infrastructure.db.models import (
     AuditLog,
     Order,
@@ -238,8 +240,32 @@ async def update_order_status(
         note=body.note,
     )
     db.add(history)
-    await db.commit()
 
+    # Notify the customer on shipping/cancellation transitions.
+    if old_status != body.status and body.status in ("shipped", "canceled"):
+        base_payload = {
+            "order_id": str(order.id),
+            "order_number": order.order_number,
+            "customer_name": order.customer_name,
+            "customer_email": order.customer_email,
+            "customer_phone": order.customer_phone,
+            "total": float(order.total),
+        }
+        if body.status == "shipped":
+            event_type = NotificationEvent.ORDER_SHIPPED.value
+            base_payload["tracking_code"] = order.tracking_code or ""
+        else:
+            event_type = NotificationEvent.ORDER_CANCELED.value
+            base_payload["cancel_reason"] = body.reason or body.note or "—"
+        await emit_event(
+            session=db,
+            aggregate_type="order",
+            aggregate_id=str(order.id),
+            event_type=event_type,
+            payload=base_payload,
+        )
+
+    await db.commit()
 
     return {
         "data": {

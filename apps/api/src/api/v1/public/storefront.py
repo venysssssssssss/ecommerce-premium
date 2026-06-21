@@ -16,6 +16,22 @@ from apps.api.src.infrastructure.db.models import Store, Subscription
 router = APIRouter()
 
 
+@router.get("/cep/{cep}")
+async def lookup_cep(cep: str) -> dict[str, Any]:
+    """Server-side CEP lookup (address pre-fill / freight)."""
+    from apps.api.src.infrastructure.shipping import get_cep_lookup, normalize_cep
+
+    try:
+        normalize_cep(cep)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="CEP inválido") from None
+
+    address = await get_cep_lookup().lookup(cep)
+    if address is None:
+        raise HTTPException(status_code=404, detail="CEP não encontrado")
+    return {"data": address.as_dict()}
+
+
 def _storefront_payload(store: Store, subscription: Subscription | None = None) -> dict[str, Any]:
     try:
         raw_settings = json.loads(store.settings) if store.settings else {}

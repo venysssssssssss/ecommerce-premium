@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_permission, require_store
+from apps.api.src.core.config import settings
 from apps.api.src.core.database import get_db
 from apps.api.src.infrastructure.db.models import AdminNotification, NotificationTemplate, Store
 
@@ -107,6 +108,61 @@ class TemplateUpdate(BaseModel):
     subject: str | None = None
     body: str | None = None
     is_active: bool | None = None
+
+
+class TestSendRequest(BaseModel):
+    event_type: str = "order_created"
+    recipient: str
+    channel: str = "email"
+
+
+@router.post("/notifications/test-send")
+async def test_send_notification(
+    body: TestSendRequest,
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    """Dispatch a real template to a test address through NotificationService."""
+    from apps.api.src.domain.notifications import (
+        ChannelRouter,
+        EmailChannel,
+        NotificationChannel,
+        NotificationService,
+        WhatsAppChannel,
+    )
+
+    channel = (
+        NotificationChannel.WHATSAPP
+        if body.channel.lower() == "whatsapp"
+        else NotificationChannel.EMAIL
+    )
+    router_ = ChannelRouter(
+        adapters={
+            NotificationChannel.EMAIL: EmailChannel(),
+            NotificationChannel.WHATSAPP: WhatsAppChannel(),
+        }
+    )
+    service = NotificationService(router=router_)
+
+    sample_context = {
+        "customer_name": "Cliente Teste",
+        "order_number": "TESTE-0001",
+        "total": "199,90",
+        "payment_method": "pix",
+        "items_summary": "1x Produto Demonstração",
+        "delivery_estimate": "3 dias úteis",
+        "tracking_url": f"{settings.storefront_app_url}/minha-conta",
+        "tracking_code": "BR123456789",
+        "carrier": "Correios",
+        "store_name": store.name,
+        "whatsapp_opt_in": channel == NotificationChannel.WHATSAPP,
+    }
+    results = await service.send_notification(
+        event_type=body.event_type,
+        recipient=body.recipient,
+        context=sample_context,
+        channels=[channel],
+    )
+    return {"data": {"sent": bool(results.get(channel)), "channel": channel.value}}
 
 
 @router.get("/notification-templates")

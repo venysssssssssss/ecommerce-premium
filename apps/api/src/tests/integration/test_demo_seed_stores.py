@@ -15,6 +15,7 @@ from apps.api.src.infrastructure.db.models import (
     Store,
     User,
 )
+from apps.api.src.domain.stores.schemas import PRESET_TOKENS
 from apps.api.src.scripts.seed import DEMO_STORE_SPECS, seed_demo_stores
 
 
@@ -41,6 +42,11 @@ async def test_seed_demo_stores_creates_three_ready_demo_stores(
         ).scalar_one()
         settings = json.loads(store.settings)
         assert settings["theme"]["template"] == spec["template"]
+        # Each store carries its template's canonical accent (visually distinct).
+        assert (
+            settings["theme"]["tokens"]["accent"]
+            == PRESET_TOKENS[spec["template"]]["accent"]
+        )
         assert settings["merch"]["whatsapp"] == {
             "enabled": True,
             "number": spec["whatsapp"],
@@ -83,3 +89,12 @@ async def test_seed_demo_stores_creates_three_ready_demo_stores(
         assert order_count == 3
         assert opt_in_count == 3
         assert flash_pix.eligible_product_ids
+
+    # The three demo stores must not share an accent (multi-template differentiation).
+    accents = set()
+    for spec in DEMO_STORE_SPECS:
+        store = (
+            await db_session.execute(select(Store).where(Store.slug == spec["slug"]))
+        ).scalar_one()
+        accents.add(json.loads(store.settings)["theme"]["tokens"]["accent"])
+    assert len(accents) == len(DEMO_STORE_SPECS)

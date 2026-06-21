@@ -788,6 +788,8 @@ class Cart(Base):
     subtotal: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
     discount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
     shipping_cost: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
+    shipping_days: Mapped[int] = mapped_column(Integer, default=0)
+    shipping_service: Mapped[str] = mapped_column(String(100), default="")
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
     coupon_code: Mapped[str] = mapped_column(String(100), default="")
     created_at: Mapped[datetime] = mapped_column(

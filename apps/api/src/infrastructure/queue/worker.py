@@ -209,6 +209,21 @@ async def release_expired_reservations(ctx: dict[str, Any]) -> None:
         logger.error("worker_release_reservations_failed", error=str(e))
 
 
+async def reindex_search(ctx: dict[str, Any]) -> None:
+    """Full rebuild of the product search index (safety net for drift)."""
+    from apps.api.src.core.logging import get_logger
+    from apps.api.src.infrastructure.search import reindex_all
+
+    logger = get_logger(__name__)
+
+    try:
+        async with worker_session() as session:
+            count = await reindex_all(session)
+            logger.info("worker_reindex_search", count=count)
+    except Exception as e:
+        logger.error("worker_reindex_search_failed", error=str(e))
+
+
 async def startup(ctx: dict[str, Any]) -> None:
     from apps.api.src.core.logging import get_logger
 
@@ -230,6 +245,7 @@ class WorkerSettings:
         process_notifications,
         cleanup_expired_carts,
         release_expired_reservations,
+        reindex_search,
     ]
     on_startup = startup
     on_shutdown = shutdown
@@ -246,4 +262,5 @@ class WorkerSettings:
             name="release_expired_reservations",
             minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55},
         ),
+        cron(reindex_search, name="reindex_search", hour={3}, minute={30}),
     ]
