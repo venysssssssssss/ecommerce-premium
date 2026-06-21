@@ -321,7 +321,7 @@
 
 /* collapsible field group */
 .auth .collapse { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .5s var(--ease-out), opacity .4s var(--ease-soft); }
-.auth .collapse.open { max-height: 480px; opacity: 1; }
+.auth .collapse.open { max-height: 960px; opacity: 1; }
 .auth .collapse > .collapse-inner { min-height: 0; }
 
 /* row: remember + forgot */
