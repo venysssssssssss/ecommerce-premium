@@ -115,7 +115,7 @@ export function DropdownMenu({ trigger, items, align = 'left' }: DropdownMenuPro
           ref={menuRef}
           role="menu"
           onKeyDown={handleKeyDown}
-          className={`absolute z-[150] mt-1 min-w-[180px] bg-white border border-[var(--border)] rounded-xl shadow-lg py-1 animate-[scaleIn_0.15s_ease-out] ${
+          className={`admin-surface absolute z-[150] mt-1 min-w-[180px] max-w-[calc(100vw-2rem)] border border-[var(--border)] rounded-xl shadow-lg py-1 animate-[scaleIn_0.15s_ease-out] ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >

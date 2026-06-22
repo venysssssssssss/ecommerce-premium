@@ -43,14 +43,14 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   return (
     <RouteGuard>
-      <div className="flex h-screen bg-ink-50">
+      <div className="flex min-h-dvh bg-[var(--bg-tint)]">
         <Sidebar />
         <MobileSidebar items={visibleItems} />
 
-        <main id="main-content" className="flex-1 overflow-auto" role="main" aria-live="polite">
+        <main id="main-content" className="min-w-0 overflow-x-hidden flex-1 overflow-y-auto" role="main" aria-live="polite">
           <EmailVerificationBanner />
           <Topbar />
-          <div className="p-4 md:p-6">
+          <div data-testid="admin-content" className="admin-content mx-auto w-full p-4 md:p-6">
             {children}
           </div>
         </main>

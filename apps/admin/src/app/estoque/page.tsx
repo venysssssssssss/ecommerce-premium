@@ -206,8 +206,8 @@ export default function EstoquePage() {
 
       {/* Adjust Modal */}
       {adjusting && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => { if (!adjustMutation.isPending) setAdjusting(null); }}>
-          <div className="card-admin p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
+        <div className="admin-overlay" onClick={() => { if (!adjustMutation.isPending) setAdjusting(null); }}>
+          <div className="admin-dialog card-admin p-6 max-w-md" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">Ajustar Estoque</h2>
             <div className="space-y-4">
               <div className="flex items-center gap-2 p-3 bg-ink-50 rounded-xl">
@@ -292,8 +292,8 @@ export default function EstoquePage() {
 
       {/* History Panel */}
       {historyItem && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setHistoryItem(null)}>
-          <div className="card-admin p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="admin-overlay" onClick={() => setHistoryItem(null)}>
+          <div className="admin-dialog card-admin p-6 max-w-lg" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold">Historico de Ajustes</h2>
               <button onClick={() => setHistoryItem(null)} className="p-1 text-ink-500 hover:text-ink-950"><X className="h-5 w-5" /></button>

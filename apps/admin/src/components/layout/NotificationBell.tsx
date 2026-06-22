@@ -78,7 +78,10 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-xl animate-[scaleIn_0.2s_ease-out]">
+        <div
+          data-testid="notification-panel"
+          className="admin-surface absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[var(--border)] shadow-xl animate-[scaleIn_0.2s_ease-out]"
+        >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-ink-200 px-4 py-3">
             <h3 className="text-sm font-semibold">Notificacoes</h3>

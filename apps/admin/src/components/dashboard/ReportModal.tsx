@@ -115,7 +115,7 @@ export function ReportModal({ data, onClose }: ReportModalProps) {
       aria-label="Gerar relatorio"
     >
       <div
-        className="bg-white border border-ink-200 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-[scaleIn_0.25s_ease-out]"
+        className="admin-dialog border border-[var(--border)] rounded-2xl max-w-2xl animate-[scaleIn_0.25s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

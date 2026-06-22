@@ -110,11 +110,11 @@ export function Topbar() {
     .join('') || 'FS';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-ink-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/88">
-      <div className="flex h-16 items-center justify-between gap-3 px-4 pl-16 md:px-6 md:pl-6">
+    <header className="admin-surface sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur">
+      <div className="flex h-16 items-center justify-between gap-3 px-4 pl-16 lg:px-6 lg:pl-6">
         <div className="min-w-0">
           <p className="eyebrow hidden sm:block">Admin FastShopping</p>
-          <h1 className="truncate font-display text-[22px] font-bold tracking-[-0.03em] text-ink-950">
+          <h1 className="truncate font-display text-[22px] font-bold tracking-[-0.03em] text-[var(--text)]">
             {title}
           </h1>
         </div>

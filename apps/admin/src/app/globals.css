@@ -60,6 +60,7 @@
   --shadow-sm: 0 1px 2px rgba(10,10,11,.05);
   --shadow-md: 0 4px 16px rgba(10,10,11,.06);
   --shadow-lg: 0 24px 60px rgba(10,10,11,.10);
+  --admin-content-max: 1600px;
 }
 
 :root[data-theme="dark"] {
@@ -120,9 +121,37 @@ body {
   box-shadow: var(--shadow-md);
 }
 
+.admin-content {
+  max-width: var(--admin-content-max);
+}
+
+.admin-surface {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.admin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--ink-950) 28%, transparent);
+}
+
+.admin-dialog {
+  width: 100%;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+}
+
 /* ── Inputs ───────────────────────────────────────────────── */
 .input-admin {
-  background: var(--white);
+  background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
   padding: 10px 13px;
@@ -325,10 +354,11 @@ body {
 /* ── Mobile responsive ────────────────────────────────────── */
 .mobile-hamburger { display: none; }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .mobile-hamburger { display: flex; }
-  .flex.h-screen > aside:first-child { transform: translateX(-100%); }
-  .flex.h-screen > main { padding: 56px 16px 16px; }
+}
+
+@media (max-width: 767px) {
   .card-admin .overflow-x-auto { -webkit-overflow-scrolling: touch; }
   .grid.grid-cols-1.md\:grid-cols-2 { grid-template-columns: 1fr; }
   .flex.gap-4 > .w-72 { width: 260px; }
@@ -347,10 +377,6 @@ body {
     align-items: center;
     justify-content: center;
   }
-}
-
-@media (min-width: 768px) and (max-width: 1023px) {
-  .flex.h-screen > aside:first-child { width: 220px; }
 }
 
 /* ── A11y enhancements ────────────────────────────────────── */

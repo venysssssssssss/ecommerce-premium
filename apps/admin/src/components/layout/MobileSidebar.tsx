@@ -68,7 +68,7 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="mobile-hamburger fixed top-3 left-3 z-[90] rounded-md border border-ink-200 bg-white p-2 text-ink-600 shadow-sm transition-colors hover:text-ink-950 md:hidden"
+        className="mobile-hamburger admin-surface fixed top-3 left-3 z-[90] rounded-md border border-[var(--border)] p-2 text-[var(--text-soft)] shadow-sm transition-colors hover:text-[var(--text)] lg:hidden"
         aria-label="Abrir menu"
       >
         <Menu className="h-5 w-5" strokeWidth={1.6} />
@@ -76,7 +76,7 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
 
       {open && (
         <div
-          className="fixed inset-0 z-[95] bg-ink-950/28 backdrop-blur-sm transition-opacity duration-300 md:hidden"
+          className="fixed inset-0 z-[95] bg-ink-950/28 backdrop-blur-sm transition-opacity duration-300 lg:hidden"
           onClick={() => setOpen(false)}
           aria-hidden="true"
           style={{ opacity: 1 - Math.min(dragY / 300, 1) }}
@@ -85,7 +85,7 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
 
       <aside
         ref={sheetRef}
-        className={`fixed inset-x-0 bottom-0 z-[100] flex max-h-[85vh] flex-col rounded-t-[28px] bg-white shadow-2xl transition-transform duration-300 ease-out md:hidden ${
+        className={`admin-surface fixed inset-x-0 bottom-0 z-[100] flex max-h-[85vh] flex-col rounded-t-[28px] shadow-2xl transition-transform duration-300 ease-out lg:hidden ${
           open ? 'translate-y-0' : 'translate-y-full'
         }`}
         style={{ transform: open && dragY > 0 ? `translateY(${dragY}px)` : undefined }}
