@@ -163,8 +163,8 @@ export default function MarcasPage() {
 
       {/* Create/Edit Modal */}
       {(showCreate || editing) && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
-          <div className="card-admin p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="admin-overlay" onClick={() => { setShowCreate(false); setEditing(null); }}>
+          <div className="admin-dialog card-admin p-6 max-w-lg" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Marca' : 'Nova Marca'}</h2>
             {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
             <form onSubmit={handleSubmit} className="space-y-4">

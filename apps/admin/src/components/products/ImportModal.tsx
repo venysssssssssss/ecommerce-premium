@@ -103,8 +103,8 @@ export function ImportModal({ onClose, onImport }: ImportModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/28 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Importar produtos via CSV">
-      <div className="card-admin w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6 animate-fadeIn">
+    <div className="admin-overlay backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Importar produtos via CSV">
+      <div className="admin-dialog card-admin max-w-2xl p-6 animate-fadeIn">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold">Importar Produtos (CSV)</h2>

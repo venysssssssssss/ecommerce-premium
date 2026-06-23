@@ -85,6 +85,12 @@ class Settings(BaseSettings):
     admin_app_url: str = "http://localhost:3001/admin"
     storefront_app_url: str = "http://localhost:3000"
 
+    # Shipping
+    shipping_provider: str = "fake"  # fake | melhor_envio
+    shipping_origin_cep: str = "01001-000"
+    melhor_envio_token: str = ""
+    melhor_envio_sandbox: bool = True
+
     # ── OAuth social login ──
     oauth_enabled: bool = False
     google_client_id: str = ""

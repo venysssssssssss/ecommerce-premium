@@ -48,6 +48,13 @@ function LoginInner() {
   const [magicSent, setMagicSent] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
 
+  // Sync mode when the URL ?mode= resolves after hydration or client-side
+  // navigation (e.g. /cadastro → /login?mode=register). useState only seeds the
+  // first render, so without this the register form would stay collapsed.
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
   useEffect(() => {
     const t = setTimeout(() => emailRef.current?.focus(), 600);
     trackAuthEvent('auth_view', { surface: 'storefront', mode: initialMode });

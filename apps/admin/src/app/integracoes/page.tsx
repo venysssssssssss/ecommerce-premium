@@ -372,7 +372,7 @@ export default function IntegracoesPage() {
             {/* Config Modals — keeping existing modal patterns */}
             {activeModal === 'stripe' && (
               <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4">
-                <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
+                <div className="admin-dialog border border-[var(--border)] rounded-xl p-6 max-w-md shadow-2xl">
                   <div className="flex justify-between items-center mb-6">
                     <h3 className="text-lg font-bold text-green-700">Configurar Stripe</h3>
                     <button onClick={() => setActiveModal(null)} className="text-ink-500 hover:text-ink-950"><X className="h-5 w-5" /></button>
@@ -419,7 +419,7 @@ export default function IntegracoesPage() {
             {/* Other modals follow same pattern, condensed */}
             {activeModal === 'mercadopago' && (
               <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4">
-                <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
+                <div className="admin-dialog border border-[var(--border)] rounded-xl p-6 max-w-md shadow-2xl">
                   <div className="flex justify-between items-center mb-6">
                     <h3 className="text-lg font-bold text-green-700">Configurar Mercado Pago</h3>
                     <button onClick={() => setActiveModal(null)} className="text-ink-500 hover:text-ink-950"><X className="h-5 w-5" /></button>
@@ -481,7 +481,7 @@ export default function IntegracoesPage() {
 
             {activeModal === 'email' && (
               <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4">
-                <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
+                <div className="admin-dialog border border-[var(--border)] rounded-xl p-6 max-w-md shadow-2xl">
                   <div className="flex justify-between items-center mb-6">
                     <h3 className="text-lg font-bold text-green-700">Configurar SMTP</h3>
                     <button onClick={() => setActiveModal(null)} className="text-ink-500 hover:text-ink-950"><X className="h-5 w-5" /></button>
@@ -533,7 +533,7 @@ export default function IntegracoesPage() {
 
             {activeModal === 'whatsapp' && (
               <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4">
-                <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
+                <div className="admin-dialog border border-[var(--border)] rounded-xl p-6 max-w-md shadow-2xl">
                   <div className="flex justify-between items-center mb-6">
                     <h3 className="text-lg font-bold text-green-700">Configurar WhatsApp</h3>
                     <button onClick={() => setActiveModal(null)} className="text-ink-500 hover:text-ink-950"><X className="h-5 w-5" /></button>
@@ -749,7 +749,7 @@ export default function IntegracoesPage() {
         {/* Revealed secret modal */}
         {revealedSecret && (
           <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4">
-            <div className="bg-white border border-accent/40 rounded-xl p-6 w-full max-w-lg">
+            <div className="admin-dialog border border-accent/40 rounded-xl p-6 max-w-lg">
               <h3 className="text-base font-bold mb-2 text-green-700">{revealedSecret.label}</h3>
               <p className="text-xs text-ink-500 mb-4">Esta chave aparece apenas uma vez. Copie e guarde em local seguro.</p>
               <div className="flex items-center gap-2 bg-ink-50 border border-ink-200 rounded-lg px-3 py-3 mb-4">

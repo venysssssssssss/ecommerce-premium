@@ -92,7 +92,14 @@
   max-width: 38ch; text-wrap: pretty;
 }
 
-.auth .brand-mid { display: flex; flex-direction: column; gap: 26px; }
+.auth .brand-mid {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+  min-height: 0;
+}
 
 .auth .glasscard {
   position: relative;
@@ -320,8 +327,8 @@
 .auth .strength-meta .hint { font-size: 11px; color: var(--auth-text-faint); }
 
 /* collapsible field group */
-.auth .collapse { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .5s var(--ease-out), opacity .4s var(--ease-soft); }
-.auth .collapse.open { max-height: 960px; opacity: 1; }
+.auth .collapse { max-height: 0; overflow: hidden; opacity: 0; visibility: hidden; transition: max-height .5s var(--ease-out), opacity .4s var(--ease-soft), visibility 0s linear .5s; }
+.auth .collapse.open { max-height: 960px; opacity: 1; visibility: visible; transition: max-height .5s var(--ease-out), opacity .4s var(--ease-soft), visibility 0s; }
 .auth .collapse > .collapse-inner { min-height: 0; }
 
 /* row: remember + forgot */

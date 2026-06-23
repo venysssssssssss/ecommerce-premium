@@ -108,7 +108,7 @@ export function ConfirmModal({
     >
       <div
         ref={modalRef}
-        className="bg-white border border-ink-200 p-6 w-full flex flex-col h-full rounded-none sm:h-auto sm:max-h-[85vh] sm:rounded-t-2xl md:rounded-xl md:max-w-md animate-[slideUp_0.2s_ease-out] md:animate-[scaleIn_0.2s_ease-out]"
+        className="admin-surface border border-[var(--border)] p-6 w-full flex flex-col h-full rounded-none sm:h-auto sm:max-h-[85vh] sm:rounded-t-2xl md:rounded-xl md:max-w-md animate-[slideUp_0.2s_ease-out] md:animate-[scaleIn_0.2s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3 mb-4">

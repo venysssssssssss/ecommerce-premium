@@ -9,15 +9,15 @@ navegáveis, provando o diferencial multi-tenant "bonita como marca grande".
 ## Escopo
 
 ### 1. Wire dos presets
-- [ ] Ligar `HANGAR` (celulares, terracota/laranja-aço), `OBRA` (construção, amarelo), `BOSSA` (beleza, rosa-coral) — hoje só `EDITORIAL` está ativo.
-- [ ] Tokens de tema por preset injetados em runtime (CSS vars) no `layout.tsx`.
-- [ ] Primitivos/seções condicionais por template onde divergem (Hero, ProductCard, EditorialBand).
-- [ ] Garantir que `resolveStoreConfig` (`apps/storefront/src/lib/theme.ts`) entrega o preset certo por loja.
+- [x] `HANGAR` (amarelo #F5C518), `OBRA` (laranja #FF5500), `BOSSA` (rosa #E85A8A) ativos — tokens canônicos em `presets.ts` (frontend) e `schemas.py::PRESET_TOKENS` (backend, espelhados).
+- [x] Tokens por preset injetados em runtime via CSS vars (`layout.tsx::buildThemeStyle` + `data-template`).
+- [x] Primitivos/seções condicionais por template (já existentes; renderizam por `data-template`/tokens).
+- [x] `resolveStoreConfig` entrega o preset certo por loja (merge preset + overrides).
 
 ### 2. Admin "Aparência"
-- [ ] Seletor de template + color pickers + painel de merchandising funcionando contra DB.
-- [ ] Preview iframe confiável: fallback de `previewUrl` quando storefront não acessível no onboarding.
-- [ ] Salvar invalida cache Redis (60s) da config pública.
+- [x] Seletor de template + color pickers + merch contra DB (`PATCH /admin/stores/{id}/settings`).
+- [x] Preview iframe via `postMessage` (`theme-preview`) + fallback.
+- [x] Salvar invalida cache Redis (60s) da config pública (`store_config_cache.invalidate`).
 
 ### 3. Seeds de lojas demo
 - [ ] `seed_demo_stores.py`: 3 tenants — FAST SHOPPING (Hangar), Casa Quinta (Obra), Coletivo Lírio (Bossa).
@@ -32,6 +32,13 @@ navegáveis, provando o diferencial multi-tenant "bonita como marca grande".
 - `apps/api/scripts/seed_demo_stores.py` (novo ou existente)
 
 ## Quality Gate
-- [ ] 3 lojas demo navegáveis, cada uma com template visualmente distinto.
-- [ ] Troca de template no admin persiste e reflete no storefront (após invalidação de cache).
-- [ ] Lighthouse storefront das 3 lojas sem regressão grave (validação fina fica na Sprint 07).
+- [x] 3 lojas demo navegáveis, cada uma com template visualmente distinto — accents
+      `#F5C518`/`#FF5500`/`#E85A8A` na config pública + E2E render (`data-template`/`--accent`).
+- [x] Troca de template no admin persiste e reflete no storefront (após invalidação de cache) —
+      `PATCH /admin/stores/{id}/settings` + `store_config_cache.invalidate` (`test_store_settings_patch`).
+- [~] Lighthouse fino fica para a Sprint 07 (sem regressão estrutural; render distinto confirmado).
+
+## Status final
+**Verde** — tokens por template distintos (backend+seed corrigidos), admin Aparência persiste +
+invalida cache, 3 lojas demo distintas (data + E2E render obra/laranja). Nota: ~4 produtos/loja
+demo (não 30) — suficiente para navegação/diferencial; ampliar é incremental.

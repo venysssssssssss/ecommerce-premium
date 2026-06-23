@@ -12,7 +12,10 @@ from uuid import uuid4
 
 from apps.api.src.core.config import settings
 from apps.api.src.domain.plans import ensure_default_plans
-from apps.api.src.domain.stores.schemas import DEFAULT_STORE_SETTINGS
+from apps.api.src.domain.stores.schemas import (
+    DEFAULT_STORE_SETTINGS,
+    theme_config_for_template,
+)
 from apps.api.src.infrastructure.db.models import (
     Brand,
     Category,
@@ -200,9 +203,10 @@ def _scoped_slug(store_slug: str, slug: str) -> str:
 
 def build_demo_store_settings(spec: dict[str, Any]) -> str:
     settings = deepcopy(DEFAULT_STORE_SETTINGS.model_dump(mode="json"))
-    settings["theme"]["template"] = spec["template"]
-    settings["theme"]["wordmark"] = spec["name"]
-    settings["theme"]["voice"] = "industrial" if spec["template"] == "obra" else "comercial"
+    # Populate the theme with the template's canonical preset tokens/fonts so each
+    # demo store renders a visually distinct theme (not the hangar default).
+    theme = theme_config_for_template(spec["template"], spec["name"]).model_dump(mode="json")
+    settings["theme"] = theme
     settings["merch"]["featured_categories"] = [
         _scoped_slug(spec["slug"], category["slug"]) for category in spec["categories"][:3]
     ]

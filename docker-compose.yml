@@ -157,8 +157,8 @@ services:
     container_name: fastshopping-grafana
     restart: unless-stopped
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
       GF_INSTALL_PLUGINS: ""
     ports:
       - "${GRAFANA_PORT:-3030}:3000"
@@ -233,7 +233,7 @@ services:
       - ./apps/api/src:/app/apps/api/src:ro
       - ./apps/api/alembic:/app/apps/api/alembic:ro
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "8001:8000"
     healthcheck:
       test:
         [
@@ -327,7 +327,7 @@ services:
       NEXT_PUBLIC_API_URL: /api/v1
       API_URL: http://api:8000
     ports:
-      - "3001:3001"
+      - "3011:3001"
     security_opt:
       - no-new-privileges:true
     healthcheck:

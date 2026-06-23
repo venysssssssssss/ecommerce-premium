@@ -19,7 +19,7 @@ async def search_products(
     per_page: int = Query(20, ge=1, le=100),
     store: Store = Depends(require_public_store),
 ) -> dict:
-    store_filter = f"store_id = {store.id}"
+    store_filter = f'store_id = "{store.id}"'
     try:
         client = Client(settings.meili_host, settings.meili_master_key)
         index = client.index("products")

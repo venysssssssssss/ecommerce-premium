@@ -107,7 +107,7 @@ export function ToastContainer() {
 
   return (
     <div
-      className="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none"
+      className="fixed inset-x-4 top-4 z-[9999] flex w-auto max-w-sm flex-col gap-2 pointer-events-none sm:left-auto sm:w-full"
       role="region"
       aria-live="polite"
       aria-label="Notificações"

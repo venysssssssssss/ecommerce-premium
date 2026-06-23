@@ -204,8 +204,8 @@ export default function PermissoesPage() {
 
         {/* Reset to defaults diff modal */}
         {resetTarget && (
-          <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4">
-            <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-2xl">
+          <div className="admin-overlay">
+            <div className="admin-dialog border border-[var(--border)] rounded-xl p-6 max-w-2xl shadow-2xl">
               <h3 className="text-lg font-bold mb-2">Restaurar permissoes padrao</h3>
               <p className="text-sm text-ink-500 mb-4">
                 O papel <strong>{ROLE_LABELS[resetTarget]}</strong> sera restaurado para as permissoes padrao. As seguintes alteracoes serao perdidas:

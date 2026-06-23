@@ -163,10 +163,10 @@ test.describe('Sprint 4 Storefront Features', () => {
 
     // Register a new customer
     await page.goto('/cadastro');
-    await page.getByPlaceholder(/seu nome completo/i).fill('João Cliente E2E');
-    await page.getByPlaceholder(/seu@email\.com/i).fill(email);
-    await page.getByPlaceholder(/\(11\) 99999-9999/i).fill('11966666666');
-    await page.getByPlaceholder(/mínimo 8 caracteres/i).fill(password);
+    await page.locator('#name').fill('João Cliente E2E');
+    await page.locator('#email').fill(email);
+    await page.locator('#phone').fill('11966666666');
+    await page.locator('#password').fill(password);
 
     await page.getByRole('button', { name: /criar conta/i }).click();
 

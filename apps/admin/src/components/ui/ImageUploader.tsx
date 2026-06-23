@@ -469,7 +469,7 @@ export default function ImageUploader({
           <p className="label-field">
             Imagens ({images.length}) — arraste para reordenar
           </p>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {images.map((img, i) => (
               <div
                 key={img.id}

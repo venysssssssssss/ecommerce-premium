@@ -78,7 +78,7 @@ export function Drawer({ open, onClose, title, width = '500px', children }: Draw
       {/* Panel */}
       <div
         ref={drawerRef}
-        className="fixed md:absolute bg-white shadow-2xl flex flex-col inset-0 w-full h-full sm:top-auto sm:bottom-0 sm:h-auto sm:max-h-[85vh] sm:rounded-t-2xl md:inset-auto md:right-0 md:top-0 md:h-full md:w-[var(--drawer-width)] md:rounded-none animate-[slideUp_0.3s_ease-out] md:animate-[slideIn_0.3s_ease-out]"
+        className="admin-surface fixed md:absolute shadow-2xl flex flex-col inset-0 w-full h-full sm:top-auto sm:bottom-0 sm:h-auto sm:max-h-[85vh] sm:rounded-t-2xl md:inset-auto md:right-0 md:top-0 md:h-full md:w-[var(--drawer-width)] md:rounded-none animate-[slideUp_0.3s_ease-out] md:animate-[slideIn_0.3s_ease-out]"
         style={{ '--drawer-width': width, maxWidth: '100vw' } as React.CSSProperties}
       >
         {/* Header */}

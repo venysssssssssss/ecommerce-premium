@@ -58,7 +58,7 @@ export function StoreSwitcher({ collapsed = false, compact = false }: StoreSwitc
     <div className={compact ? 'relative' : 'relative px-4 py-2'} ref={ref}>
       <button
         onClick={() => stores.length > 1 && setOpen(!open)}
-        className={`flex items-center gap-2 rounded-pill border border-ink-200 bg-white text-sm text-ink-700 transition-colors hover:border-ink-300 hover:bg-ink-50 ${compact ? 'max-w-48 px-3 py-1.5 shadow-sm' : 'w-full px-3 py-2'}`}
+        className={`admin-surface flex items-center gap-2 rounded-pill border border-[var(--border)] text-sm text-[var(--text-soft)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-tint)] ${compact ? 'max-w-48 px-3 py-1.5 shadow-sm' : 'w-full px-3 py-2'}`}
       >
         <Store className="h-4 w-4 shrink-0 text-green-700" strokeWidth={1.6} />
         <span className="truncate">{activeStore?.name || FastShoppingBrand.name}</span>
@@ -67,7 +67,7 @@ export function StoreSwitcher({ collapsed = false, compact = false }: StoreSwitc
         )}
       </button>
       {open && stores.length > 1 && (
-        <div className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-lg border border-ink-200 bg-white shadow-lg">
+        <div className="admin-surface absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-lg border border-[var(--border)] shadow-lg">
           {stores.map((store: StoreInfo) => (
             <button
               key={store.slug}
