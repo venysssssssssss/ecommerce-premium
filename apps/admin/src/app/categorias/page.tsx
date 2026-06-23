@@ -249,8 +249,8 @@ export default function CategoriasPage() {
 
       {/* Create/Edit Modal */}
       {(showCreate || editing) && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
-          <div className="card-admin p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="admin-overlay" onClick={() => { setShowCreate(false); setEditing(null); }}>
+          <div className="admin-dialog card-admin p-6 max-w-lg" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Categoria' : 'Nova Categoria'}</h2>
             {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -320,8 +320,8 @@ export default function CategoriasPage() {
 
       {/* Delete blocked modal - cascading warning */}
       {deleteError && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setDeleteError(null)}>
-          <div className="card-admin p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
+        <div className="admin-overlay" onClick={() => setDeleteError(null)}>
+          <div className="admin-dialog card-admin p-6 max-w-md" onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2 mb-3">
               <div className="p-2 rounded-full bg-[var(--warning-tint)]">
                 <Info className="h-5 w-5 text-[var(--warning)]" />

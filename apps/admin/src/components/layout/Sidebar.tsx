@@ -20,10 +20,11 @@ export function Sidebar() {
 
   return (
     <aside
-      className="hidden md:flex w-[248px] bg-white border-r border-ink-200 flex-col shrink-0"
+      className="admin-surface hidden lg:flex w-[248px] border-r border-[var(--border)] flex-col shrink-0"
       role="navigation"
       aria-label="Menu principal"
       data-tour="sidebar"
+      data-testid="desktop-sidebar"
     >
       <div className="h-16 flex items-center justify-between px-5 border-b border-ink-200">
         <Logo size="md" />

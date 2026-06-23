@@ -36,7 +36,7 @@ export function TenantBadge({ collapsed = false }: TenantBadgeProps) {
 
   return (
     <div
-      className={`inline-flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2.5 py-1 text-[10px] font-semibold shadow-sm ${statusColor}`}
+      className={`admin-surface inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-2.5 py-1 text-[10px] font-semibold shadow-sm ${statusColor}`}
     >
       <Crown className="h-3 w-3" strokeWidth={1.6} />
       {plan}

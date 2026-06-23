@@ -29,13 +29,13 @@ export function RefundModal({
 }: RefundModalProps) {
   return (
     <div
-      className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-[60]"
+      className="admin-overlay"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Confirmar reembolso"
     >
-      <div className="card-admin p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+      <div className="admin-dialog card-admin p-6 max-w-md" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-lg font-bold mb-4">Confirmar Reembolso</h2>
         <p className="text-sm text-ink-500 mb-4">
           Pedido: <span className="font-mono text-ink-950">{orderNumber}</span>

@@ -44,6 +44,11 @@ describe('SkeletonCards', () => {
     const cards = screen.getByTestId('skeleton-cards').children;
     expect(cards.length).toBe(4);
   });
+
+  it('uses a statically generated desktop column class', () => {
+    render(<SkeletonCards columns={4} />);
+    expect(screen.getByTestId('skeleton-cards')).toHaveClass('lg:grid-cols-4');
+  });
 });
 
 // ── SkeletonForm ─────────────────────────────────────────────

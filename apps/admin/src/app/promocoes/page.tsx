@@ -240,8 +240,8 @@ export default function PromocoesPage() {
 
       {/* Flash Pix Modal */}
       {showFlashPix && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setShowFlashPix(false)}>
-          <div className="card-admin p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="admin-overlay" onClick={() => setShowFlashPix(false)}>
+          <div className="admin-dialog card-admin p-6 max-w-xl" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-2 flex items-center gap-2"><Zap className="h-5 w-5 text-green-700" /> Campanha Pix Relampago</h2>
             <p className="text-sm text-ink-500 mb-4">Escolha produtos, desconto e duracao. A campanha gera link e mensagem WhatsApp.</p>
             {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
@@ -338,8 +338,8 @@ export default function PromocoesPage() {
 
       {/* Create/Edit Modal */}
       {(showCreate || editing) && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => { setShowCreate(false); setEditing(null); }}>
-          <div className="card-admin p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="admin-overlay" onClick={() => { setShowCreate(false); setEditing(null); }}>
+          <div className="admin-dialog card-admin p-6 max-w-2xl" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">{editing ? 'Editar Promocao' : 'Nova Promocao'}</h2>
             {error && <div className="bg-[var(--danger-tint)] border border-[var(--danger)]/20 text-[var(--danger)] text-sm p-3 rounded-lg mb-4">{error}</div>}
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -456,7 +456,7 @@ export default function PromocoesPage() {
 
       {/* Preview Modal */}
       {preview && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50" onClick={() => setPreview(null)}>
+        <div className="admin-overlay" onClick={() => setPreview(null)}>
           <div className="card-admin p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold mb-4">Simulacao de Desconto</h2>
             <div className="space-y-2 mb-4">

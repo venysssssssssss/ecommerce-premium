@@ -53,7 +53,7 @@ export function HelpMenu() {
 
       {isOpen && (
         <div
-          className="absolute bottom-6 right-0 z-50 mb-2 w-52 origin-bottom-right rounded-lg border border-ink-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5"
+          className="admin-surface absolute bottom-6 right-0 z-50 mb-2 w-52 max-w-[calc(100vw-2rem)] origin-bottom-right rounded-lg border border-[var(--border)] p-1.5 shadow-lg ring-1 ring-black/5"
           role="menu"
           aria-orientation="vertical"
         >

@@ -45,9 +45,16 @@ export interface SkeletonCardProps {
 }
 
 export function SkeletonCards({ count = 6, columns = 3 }: SkeletonCardProps) {
+  const desktopColumns = {
+    1: 'lg:grid-cols-1',
+    2: 'lg:grid-cols-2',
+    3: 'lg:grid-cols-3',
+    4: 'lg:grid-cols-4',
+  }[columns] ?? 'lg:grid-cols-3';
+
   return (
     <div
-      className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-${columns} gap-4`}
+      className={`grid grid-cols-1 md:grid-cols-2 ${desktopColumns} gap-4`}
       data-testid="skeleton-cards"
     >
       {Array.from({ length: count }).map((_, i) => (

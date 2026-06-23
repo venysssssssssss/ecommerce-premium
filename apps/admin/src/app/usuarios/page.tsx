@@ -255,8 +255,8 @@ export default function UsuariosPage() {
 
       {/* Invite Modal */}
       {showInvite && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50">
-          <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
+        <div className="admin-overlay">
+          <div className="admin-dialog border border-[var(--border)] rounded-xl p-6 max-w-md shadow-2xl">
             <h3 className="text-lg font-bold mb-4">Convidar Usuario</h3>
             <form onSubmit={handleInvite} className="space-y-4">
               <div>
@@ -314,8 +314,8 @@ export default function UsuariosPage() {
 
       {/* Remove Confirmation */}
       {removeId && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50">
-          <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
+        <div className="admin-overlay">
+          <div className="admin-dialog border border-[var(--border)] rounded-xl p-6 max-w-md shadow-2xl">
             <h3 className="text-lg font-bold mb-1">Remover Usuario</h3>
             <p className="text-sm text-ink-500 mb-4">Tem certeza que deseja remover este usuario da loja?</p>
             <div className="flex gap-3 justify-end">

@@ -204,7 +204,7 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-start justify-center pt-[15vh]"
+      className="fixed inset-0 z-[200] flex items-start justify-center px-4 pt-[15vh]"
       onClick={() => setOpen(false)}
       role="dialog"
       aria-modal="true"
@@ -215,7 +215,8 @@ export function CommandPalette() {
 
       {/* Palette */}
       <div
-        className="relative w-full max-w-xl bg-white border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden"
+        data-testid="command-palette-panel"
+        className="admin-surface relative mx-4 w-full max-w-[calc(100vw-2rem)] sm:max-w-xl border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'paletteIn 0.15s ease-out' }}
       >

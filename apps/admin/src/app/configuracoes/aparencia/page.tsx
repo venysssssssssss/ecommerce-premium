@@ -378,8 +378,8 @@ export default function AparenciaPage() {
 
       {/* Visual Diff Modal */}
       {showDiff && originalSettings && (
-        <div className="fixed inset-0 bg-ink-950/28 flex items-center justify-center z-50 p-4">
-          <div className="bg-white border border-ink-200 rounded-xl p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-2xl">
+        <div className="admin-overlay">
+          <div className="admin-dialog border border-[var(--border)] rounded-xl p-6 max-w-2xl shadow-2xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold">Diferencas antes de salvar</h3>
               <div className="flex items-center gap-2">
@@ -748,7 +748,7 @@ export default function AparenciaPage() {
             key={previewKey}
             title="Preview da storefront"
             src={previewUrl}
-            className="h-[720px] w-full bg-white"
+            className="h-[min(720px,calc(100dvh-8rem))] min-h-[480px] w-full bg-white"
           />
         </aside>
       </div>
