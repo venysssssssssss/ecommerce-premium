@@ -6,7 +6,7 @@ test.describe('Store Switcher', () => {
     await loginAs(page);
     await goToAdmin(page, '/');
     await waitForContent(page);
-    await expect(page.locator('text=Thuram Cell').first()).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('text=FAST SHOPPING').first()).toBeVisible({ timeout: 5000 });
   });
 
   test('store switcher is in sidebar', async ({ page }) => {

@@ -28,7 +28,7 @@ export function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0">
             <span className="text-xl font-bold tracking-tight">
-              <span className="text-gold">THURAM</span>
+              <span className="text-gold">FAST SHOPPING</span>
               <span className="text-premium-text">CELL</span>
             </span>
           </Link>

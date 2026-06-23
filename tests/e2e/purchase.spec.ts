@@ -76,10 +76,10 @@ test.describe('Basic Purchase Flow', () => {
     // Note: cartId is stored in Zustand persisted state; need to set localStorage before navigating
     // For e2e tests, we can set cartId via page.evaluate
     await page.evaluate((id) => {
-      const stored = localStorage.getItem('thuram-cart');
+      const stored = localStorage.getItem('fastshopping-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };
-      localStorage.setItem('thuram-cart', JSON.stringify(parsed));
+      localStorage.setItem('fastshopping-cart', JSON.stringify(parsed));
     }, cartId);
 
     // Reload to pick up the cartId
@@ -109,10 +109,10 @@ test.describe('Basic Purchase Flow', () => {
 
     // Seed the persisted cart id before the app boots (correct origin)
     await page.addInitScript((id) => {
-      const stored = localStorage.getItem('thuram-cart');
+      const stored = localStorage.getItem('fastshopping-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };
-      localStorage.setItem('thuram-cart', JSON.stringify(parsed));
+      localStorage.setItem('fastshopping-cart', JSON.stringify(parsed));
     }, cartId);
 
     await page.goto('/carrinho');

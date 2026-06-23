@@ -12,7 +12,7 @@ DOCKER_COMPOSE ?= docker compose
 # Setup
 # ============================================================
 setup:
-	@echo "🔧 Setting up Thuram Cell..."
+	@echo "🔧 Setting up FAST SHOPPING..."
 	@test -f .env || cp .env.example .env
 	@test -d $(API_VENV) || python3 -m venv $(API_VENV)
 	@$(API_BIN)/pip install -e "$(API_DIR)[dev]"

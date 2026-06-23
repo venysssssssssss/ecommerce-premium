@@ -1,14 +1,14 @@
 {
   "dashboard": {
-    "title": "Thuram Cell - Overview",
-    "uid": "thuram-overview",
+    "title": "FAST SHOPPING - Overview",
+    "uid": "fastshopping-overview",
     "panels": [
       {
         "title": "Orders per minute",
         "type": "graph",
         "targets": [
           {
-            "expr": "rate(http_requests_total{service=\"thuram-api\",path=~\"/api/v1/checkout/.*/complete\"}[5m])",
+            "expr": "rate(http_requests_total{service=\"fastshopping-api\",path=~\"/api/v1/checkout/.*/complete\"}[5m])",
             "legendFormat": "Checkouts"
           }
         ]

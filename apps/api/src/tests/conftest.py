@@ -15,15 +15,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 db_host = "localhost"
 try:
     import socket
-    socket.gethostbyname("thuram-postgres")
-    db_host = "thuram-postgres"
+    socket.gethostbyname("fastshopping-postgres")
+    db_host = "fastshopping-postgres"
 except socket.gaierror:
     db_host = "localhost"
 
 os.environ["ENVIRONMENT"] = "test"
 os.environ.setdefault(
     "DATABASE_URL",
-    f"postgresql+asyncpg://thuram:thuram_secret_2026@{db_host}:5432/thuram_cell",
+    f"postgresql+asyncpg://fastshopping:fastshopping_secret_2026@{db_host}:5432/fastshopping",
 )
 os.environ.setdefault("API_SECRET_KEY", "test-secret-key-for-unit-tests-32chars")
 

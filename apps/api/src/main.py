@@ -37,7 +37,7 @@ async def lifespan(app: FastAPI) -> Any:
 
     validate_production_settings(settings)
 
-    logger.info("thuram_api_started", version="0.1.0", environment=settings.environment)
+    logger.info("fastshopping_api_started", version="0.1.0", environment=settings.environment)
     yield
 
     # Graceful shutdown: drain by closing shared resources so a SIGTERM/preStop
@@ -54,14 +54,14 @@ async def lifespan(app: FastAPI) -> Any:
     except Exception as exc:  # noqa: BLE001
         logger.warning("engine_dispose_failed", error=str(exc))
 
-    logger.info("thuram_api_shutdown")
+    logger.info("fastshopping_api_shutdown")
 
 
 _docs_enabled = _os.getenv("ENVIRONMENT", "development") != "production"
 
 app = FastAPI(
-    title="Thuram Cell API",
-    description="Premium Ecommerce API for Thuram Cell",
+    title="FAST SHOPPING API",
+    description="Premium Ecommerce API for FAST SHOPPING",
     version="0.1.0",
     docs_url="/docs" if _docs_enabled else None,
     redoc_url="/redoc" if _docs_enabled else None,
@@ -266,7 +266,7 @@ async def app_exception_handler(request: Request, exc: AppException) -> JSONResp
 # Health / Metrics
 @app.get("/health", tags=["health"])
 async def health_check() -> dict[str, Any]:
-    status: dict[str, Any] = {"status": "healthy", "service": "thuram-cell-api", "checks": {}}
+    status: dict[str, Any] = {"status": "healthy", "service": "fast-shopping-api", "checks": {}}
 
     # DB
     try:

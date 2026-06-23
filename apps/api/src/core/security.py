@@ -484,7 +484,7 @@ def build_user_data_export(
         },
         "lgpd_rights": {
             "right_of_access": "You are receiving this data per LGPD Art. 18",
-            "right_of_deletion": "Contact contato@thuramcell.com.br to request deletion",
+            "right_of_deletion": "Contact contato@fastshopping.com.br to request deletion",
             "right_of_correction": "Contact support to correct any inaccurate data",
         },
     }

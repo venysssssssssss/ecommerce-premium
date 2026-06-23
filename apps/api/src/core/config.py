@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001", "http://localhost"]
 
     # Database
-    database_url: str = "postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell"
+    database_url: str = "postgresql+asyncpg://fastshopping:fastshopping_secret_2026@localhost:5432/fastshopping"
     db_pool_size: int = 20
     db_max_overflow: int = 10
     db_pool_recycle: int = 1800  # recycle connections after 30 min (avoid stale)
@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     minio_endpoint: str = "localhost:9000"
     minio_access_key: str = "minioadmin"
     minio_secret_key: str = "minioadmin_secret_2026"
-    minio_bucket: str = "thuram-media"
+    minio_bucket: str = "fastshopping-media"
     minio_use_ssl: bool = False
     minio_public_url: str = "http://localhost:9000"
 
@@ -54,11 +54,11 @@ class Settings(BaseSettings):
     mailpit_smtp_port: int = 1025
 
     # Store defaults
-    store_name: str = "Thuram Cell"
-    store_slug: str = "thuram-cell"
+    store_name: str = "FAST SHOPPING"
+    store_slug: str = "fast-shopping"
 
     # Admin defaults
-    admin_email: str = "admin@thuramcell.com.br"
+    admin_email: str = "admin@fastshopping.com.br"
     admin_password: str = "Admin@2026!"
 
     # OpenTelemetry

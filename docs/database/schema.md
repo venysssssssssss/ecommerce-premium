@@ -2,13 +2,13 @@
 
 Banco principal: PostgreSQL 16.
 
-Schema da aplicação: **`thuram`**. Não procure tabelas em `public`.
+Banco local padrão: **`fastshopping`**. As tabelas são criadas no schema ativo do PostgreSQL; no setup padrão, isso é `public`.
 
 ## Como inspecionar local
 
 ```bash
-docker exec thuram-postgres psql -U thuram -d thuram_cell -c "\dt thuram.*"
-docker exec thuram-postgres psql -U thuram -d thuram_cell -c "select version_num from thuram.alembic_version;"
+docker exec fastshopping-postgres psql -U fastshopping -d fastshopping -c "\dt public.*"
+docker exec fastshopping-postgres psql -U fastshopping -d fastshopping -c "select version_num from alembic_version;"
 ```
 
 ## Migrações
@@ -33,7 +33,7 @@ make migrate
 make seed
 ```
 
-`make seed` é destrutivo para o schema local porque chama `reset-db-schema` antes de carregar dados demo.
+`make seed` é destrutivo para o banco/schema local configurado porque chama `reset-db-schema` antes de carregar dados demo.
 
 ## Tabelas por domínio
 
@@ -114,9 +114,9 @@ Script: `apps/api/src/scripts/seed.py`.
 
 Cria:
 
-- admin local `admin@thuramcell.com.br` / `Admin@2026!`;
+- admin local `admin@fastshopping.com.br` / `Admin@2026!`;
 - planos default;
-- loja principal `thuram-cell`;
+- loja principal `fast-shopping`;
 - demos `demo-celulares-assistencia`, `demo-materiais-obra`, `demo-bossa-presentes`;
 - categorias, marcas, produtos, variantes, estoque, clientes, pedidos e campanhas demo.
 

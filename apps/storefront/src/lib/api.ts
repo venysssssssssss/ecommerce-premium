@@ -1,5 +1,5 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
-const STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || 'thuram-cell';
+const STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || 'fast-shopping';
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | undefined>;
@@ -8,7 +8,7 @@ interface RequestOptions extends RequestInit {
 function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    const stored = localStorage.getItem('thuram-auth');
+    const stored = localStorage.getItem('fastshopping-auth');
     if (stored) {
       const parsed = JSON.parse(stored);
       return parsed?.state?.token || null;

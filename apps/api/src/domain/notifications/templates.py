@@ -74,7 +74,7 @@ DEFAULT_TEMPLATES: list[NotificationTemplate] = [
         template_id="order_created_email",
         channel=NotificationChannel.EMAIL,
         event_type=NotificationEvent.ORDER_CREATED,
-        subject_template="[Thuram Cell] Pedido #{order_number} recebido!",
+        subject_template="[FAST SHOPPING] Pedido #{order_number} recebido!",
         body_template=(
             "Olá {customer_name},\n\n"
             "Seu pedido #{order_number} foi recebido e está aguardando pagamento.\n\n"
@@ -85,7 +85,7 @@ DEFAULT_TEMPLATES: list[NotificationTemplate] = [
             "Prazo de entrega: {delivery_estimate}\n\n"
             "Acompanhe seu pedido: {tracking_url}\n\n"
             "Atenciosamente,\n"
-            "Equipe Thuram Cell"
+            "Equipe FAST SHOPPING"
         ),
     ),
     NotificationTemplate(
@@ -106,7 +106,7 @@ DEFAULT_TEMPLATES: list[NotificationTemplate] = [
         template_id="order_paid_email",
         channel=NotificationChannel.EMAIL,
         event_type=NotificationEvent.ORDER_PAID,
-        subject_template="[Thuram Cell] Pagamento confirmado - Pedido #{order_number}",
+        subject_template="[FAST SHOPPING] Pagamento confirmado - Pedido #{order_number}",
         body_template=(
             "Olá {customer_name},\n\n"
             "O pagamento do pedido #{order_number} foi confirmado.\n\n"
@@ -114,7 +114,7 @@ DEFAULT_TEMPLATES: list[NotificationTemplate] = [
             "Prazo de entrega: {delivery_estimate}\n\n"
             "Acompanhe: {tracking_url}\n\n"
             "Atenciosamente,\n"
-            "Equipe Thuram Cell"
+            "Equipe FAST SHOPPING"
         ),
     ),
     NotificationTemplate(
@@ -134,7 +134,7 @@ DEFAULT_TEMPLATES: list[NotificationTemplate] = [
         template_id="order_shipped_email",
         channel=NotificationChannel.EMAIL,
         event_type=NotificationEvent.ORDER_SHIPPED,
-        subject_template="[Thuram Cell] Seu pedido #{order_number} foi enviado!",
+        subject_template="[FAST SHOPPING] Seu pedido #{order_number} foi enviado!",
         body_template=(
             "Olá {customer_name},\n\n"
             "Seu pedido #{order_number} foi enviado!\n\n"
@@ -143,7 +143,7 @@ DEFAULT_TEMPLATES: list[NotificationTemplate] = [
             "Previsão de entrega: {delivery_estimate}\n\n"
             "Acompanhe: {tracking_url}\n\n"
             "Atenciosamente,\n"
-            "Equipe Thuram Cell"
+            "Equipe FAST SHOPPING"
         ),
     ),
     NotificationTemplate(
@@ -164,7 +164,7 @@ DEFAULT_TEMPLATES: list[NotificationTemplate] = [
         template_id="order_canceled_email",
         channel=NotificationChannel.EMAIL,
         event_type=NotificationEvent.ORDER_CANCELED,
-        subject_template="[Thuram Cell] Pedido #{order_number} cancelado",
+        subject_template="[FAST SHOPPING] Pedido #{order_number} cancelado",
         body_template=(
             "Olá {customer_name},\n\n"
             "O pedido #{order_number} foi cancelado.\n"
@@ -172,7 +172,7 @@ DEFAULT_TEMPLATES: list[NotificationTemplate] = [
             "Se o pagamento já foi realizado, o estorno será processado em até 7 dias úteis.\n\n"
             "Qualquer dúvida, entre em contato conosco.\n\n"
             "Atenciosamente,\n"
-            "Equipe Thuram Cell"
+            "Equipe FAST SHOPPING"
         ),
     ),
     NotificationTemplate(
@@ -191,16 +191,16 @@ DEFAULT_TEMPLATES: list[NotificationTemplate] = [
         template_id="welcome_email",
         channel=NotificationChannel.EMAIL,
         event_type="welcome_new_customer",
-        subject_template="Bem-vindo(a) à Thuram Cell, {customer_name}!",
+        subject_template="Bem-vindo(a) à FAST SHOPPING, {customer_name}!",
         body_template=(
             "Olá {customer_name},\n\n"
-            "Seja bem-vindo(a) à Thuram Cell!\n\n"
+            "Seja bem-vindo(a) à FAST SHOPPING!\n\n"
             "Aqui você encontra celulares, acessórios e eletrônicos com os melhores preços "
             "e entrega rápida para todo o Brasil.\n\n"
             "Aproveite {discount_coupon} na sua primeira compra com o cupom: *{coupon_code}*\n\n"
             "Acesse: {store_url}\n\n"
             "Atenciosamente,\n"
-            "Equipe Thuram Cell"
+            "Equipe FAST SHOPPING"
         ),
     ),
     NotificationTemplate(
@@ -209,7 +209,7 @@ DEFAULT_TEMPLATES: list[NotificationTemplate] = [
         event_type="welcome_new_customer",
         subject_template="",
         body_template=(
-            "🎉 *Bem-vindo(a) à Thuram Cell, {customer_name}!*\n\n"
+            "🎉 *Bem-vindo(a) à FAST SHOPPING, {customer_name}!*\n\n"
             "Celulares e acessórios com os melhores preços.\n"
             "Use o cupom *{coupon_code}* na primeira compra!\n\n"
             "👉 {store_url}"

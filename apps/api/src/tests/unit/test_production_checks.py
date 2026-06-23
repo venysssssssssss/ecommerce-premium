@@ -50,7 +50,7 @@ class TestValidateProductionSettings:
         settings = Settings(
             environment="production",
             api_secret_key="a-strong-32-char-secret-key-here!!",
-            database_url="postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/db",
+            database_url="postgresql+asyncpg://fastshopping:fastshopping_secret_2026@localhost:5432/db",
             minio_secret_key="strong_minio_pass_2026!",
             meili_master_key="strong_meili_key_2026!",
             payment_provider="mercado_pago",

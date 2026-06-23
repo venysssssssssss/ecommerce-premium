@@ -1,7 +1,7 @@
 [project]
-name = "thuram-cell-api"
+name = "fast-shopping-api"
 version = "0.1.0"
-description = "Thuram Cell Ecommerce API"
+description = "FAST SHOPPING Ecommerce API"
 requires-python = ">=3.12"
 license = {text = "MIT"}
 

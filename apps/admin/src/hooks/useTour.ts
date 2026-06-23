@@ -171,14 +171,14 @@ export const useTourStore = create<TourState>((set, get) => ({
   initUser: async (userId: string) => {
     set({ userId, loading: true });
     // Local storage cache fallback
-    const local = localStorage.getItem('thuram_tours_completed');
+    const local = localStorage.getItem('fastshopping_tours_completed');
     let completed: string[] = local ? JSON.parse(local) : [];
 
     try {
       const res = await getUserPreferences(userId);
       if (res.data && res.data.completedTours) {
         completed = res.data.completedTours;
-        localStorage.setItem('thuram_tours_completed', JSON.stringify(completed));
+        localStorage.setItem('fastshopping_tours_completed', JSON.stringify(completed));
       }
     } catch (e) {
       console.warn('Failed to load user preferences', e);
@@ -233,7 +233,7 @@ export const useTourStore = create<TourState>((set, get) => ({
       isTourVisible: false,
     });
 
-    localStorage.setItem('thuram_tours_completed', JSON.stringify(newCompleted));
+    localStorage.setItem('fastshopping_tours_completed', JSON.stringify(newCompleted));
 
     if (userId) {
       try {

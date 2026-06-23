@@ -1,4 +1,4 @@
--- Thuram Cell — Database Initialization
+-- FAST SHOPPING — Database Initialization
 -- =========================================
 
 -- Extensions
@@ -9,5 +9,5 @@ CREATE EXTENSION IF NOT EXISTS "btree_gin";
 -- Set defaults
 SET timezone = 'America/Sao_Paulo';
 
--- Create schema for tenant isolation
-CREATE SCHEMA IF NOT EXISTS thuram;
+-- Application tables use the active PostgreSQL schema.
+-- In the default local/CI setup that is `public`.

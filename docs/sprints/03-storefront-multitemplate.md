@@ -20,9 +20,9 @@ navegáveis, provando o diferencial multi-tenant "bonita como marca grande".
 - [x] Salvar invalida cache Redis (60s) da config pública (`store_config_cache.invalidate`).
 
 ### 3. Seeds de lojas demo
-- [x] `seed_demo_stores` (em `scripts/seed.py`): Conecta Cell (hangar), Obra Fácil (obra), Bossa (bossa).
-- [x] Produtos com imagens, categorias, estoque, pedidos demo e flash-pix por loja.
-- [x] Cada loja resolve seu template por slug; tokens distintos confirmados na config pública.
+- [ ] `seed_demo_stores.py`: 3 tenants — FAST SHOPPING (Hangar), Casa Quinta (Obra), Coletivo Lírio (Bossa).
+- [ ] 30 produtos por loja com imagens, categorias e estoque.
+- [ ] Cada loja com subdomínio/slug resolvendo seu template.
 
 ## Arquivos-alvo
 - `apps/storefront/src/lib/theme.ts`, `presets.ts`, `app/layout.tsx`, `globals.css`, `tailwind.config.ts`

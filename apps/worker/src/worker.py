@@ -1,4 +1,4 @@
-"""Worker entrypoint for Thuram Cell.
+"""Worker entrypoint for FAST SHOPPING.
 
 This module re-exports the worker settings from the API infrastructure layer
 so the Arq worker can be started with: arq apps.worker.src.worker.WorkerSettings

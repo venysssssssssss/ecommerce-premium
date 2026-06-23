@@ -23,7 +23,7 @@ const payload: StoreSettingsPayload = {
       body: 'Space Grotesk',
       mono: 'IBM Plex Mono',
     },
-    wordmark: 'Thuram Cell',
+    wordmark: 'FAST SHOPPING',
     voice: 'comercial',
   },
   merch: {
@@ -38,8 +38,8 @@ const payload: StoreSettingsPayload = {
 describe('store settings API helpers', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('thuram_admin_token', 'token-123');
-    localStorage.setItem('thuram_admin_store_slug', 'demo');
+    localStorage.setItem('fastshopping_admin_token', 'token-123');
+    localStorage.setItem('fastshopping_admin_store_slug', 'demo');
     vi.restoreAllMocks();
   });
 

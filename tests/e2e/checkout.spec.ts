@@ -43,10 +43,10 @@ test.describe('Checkout PIX Flow', () => {
 
     // Seed cartId before the app boots (correct origin)
     await page.addInitScript((id) => {
-      const stored = localStorage.getItem('thuram-cart');
+      const stored = localStorage.getItem('fastshopping-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };
-      localStorage.setItem('thuram-cart', JSON.stringify(parsed));
+      localStorage.setItem('fastshopping-cart', JSON.stringify(parsed));
     }, cartId);
 
     // Navigate to checkout
@@ -119,10 +119,10 @@ test.describe('Checkout PIX Flow', () => {
     });
 
     await page.addInitScript((id) => {
-      const stored = localStorage.getItem('thuram-cart');
+      const stored = localStorage.getItem('fastshopping-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };
-      localStorage.setItem('thuram-cart', JSON.stringify(parsed));
+      localStorage.setItem('fastshopping-cart', JSON.stringify(parsed));
     }, cartId);
 
     await page.goto(`/checkout/${cartId}`);
@@ -163,10 +163,10 @@ test.describe('Checkout PIX Flow', () => {
     });
 
     await page.addInitScript((id) => {
-      const stored = localStorage.getItem('thuram-cart');
+      const stored = localStorage.getItem('fastshopping-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };
-      localStorage.setItem('thuram-cart', JSON.stringify(parsed));
+      localStorage.setItem('fastshopping-cart', JSON.stringify(parsed));
     }, cartId);
 
     await page.goto(`/checkout/${cartId}`);

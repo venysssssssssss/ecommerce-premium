@@ -45,7 +45,7 @@ describe('design storefront api', () => {
     await api.post(`/checkout/${cartId}/start`, {
       customer: {
         name: 'Cliente Demo',
-        email: 'demo@thuramcell.com',
+        email: 'demo@fastshopping.com',
         phone: '11999999999',
         document: '52998224725',
       },

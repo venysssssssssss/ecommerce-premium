@@ -28,7 +28,7 @@ def setup_sentry() -> None:
     sentry_sdk.init(
         dsn=settings.sentry_dsn,
         environment=settings.environment,
-        release="thuram-cell-api@0.1.0",
+        release="fast-shopping-api@0.1.0",
         traces_sample_rate=settings.sentry_traces_sample_rate,
         profiles_sample_rate=settings.sentry_profiles_sample_rate,
         integrations=[StarletteIntegration(), FastApiIntegration()],

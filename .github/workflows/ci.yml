@@ -27,12 +27,12 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: thuram
-          POSTGRES_PASSWORD: thuram_ci
-          POSTGRES_DB: thuram_cell_test
+          POSTGRES_USER: fastshopping
+          POSTGRES_PASSWORD: fastshopping_ci
+          POSTGRES_DB: fastshopping_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U thuram -d thuram_cell_test"
+          --health-cmd "pg_isready -U fastshopping -d fastshopping_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -49,7 +49,7 @@ jobs:
         env:
           ENVIRONMENT: test
           API_SECRET_KEY: test-secret-key-for-ci-32chars
-          DATABASE_URL: postgresql+asyncpg://thuram:thuram_ci@localhost:5432/thuram_cell_test
+          DATABASE_URL: postgresql+asyncpg://fastshopping:fastshopping_ci@localhost:5432/fastshopping_test
         run: python -m pytest apps/api/src/tests/unit/ -q --tb=short
 
   frontend-storefront:
@@ -88,12 +88,12 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: thuram
-          POSTGRES_PASSWORD: thuram_ci
-          POSTGRES_DB: thuram_cell_test
+          POSTGRES_USER: fastshopping
+          POSTGRES_PASSWORD: fastshopping_ci
+          POSTGRES_DB: fastshopping_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U thuram -d thuram_cell_test"
+          --health-cmd "pg_isready -U fastshopping -d fastshopping_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -108,7 +108,7 @@ jobs:
         env:
           ENVIRONMENT: test
           API_SECRET_KEY: test-secret-key-for-ci-32chars
-          DATABASE_URL: postgresql+asyncpg://thuram:thuram_ci@localhost:5432/thuram_cell_test
+          DATABASE_URL: postgresql+asyncpg://fastshopping:fastshopping_ci@localhost:5432/fastshopping_test
           PYTHONPATH: ${{ github.workspace }}
         run: |
           cd apps/api
@@ -119,6 +119,6 @@ jobs:
         env:
           ENVIRONMENT: test
           API_SECRET_KEY: test-secret-key-for-ci-32chars
-          DATABASE_URL: postgresql+asyncpg://thuram:thuram_ci@localhost:5432/thuram_cell_test
+          DATABASE_URL: postgresql+asyncpg://fastshopping:fastshopping_ci@localhost:5432/fastshopping_test
           PYTHONPATH: ${{ github.workspace }}
         run: python apps/api/src/tests/e2e/test_e2e.py

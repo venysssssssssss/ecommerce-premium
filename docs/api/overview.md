@@ -69,7 +69,7 @@ sequenceDiagram
     participant Storefront
     participant API
     participant TenantResolver
-    participant DB as PostgreSQL thuram
+    participant DB as PostgreSQL fastshopping
 
     Storefront->>API: GET /api/v1/public/products<br/>X-Store-Slug: demo-bossa-presentes
     API->>TenantResolver: resolve slug

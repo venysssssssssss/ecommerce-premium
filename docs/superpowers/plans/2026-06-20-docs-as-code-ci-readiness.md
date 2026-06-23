@@ -135,7 +135,7 @@ README must include:
   - expected stores and admin credentials.
 - Validation commands.
 - Docs index links.
-- Troubleshooting for schema `thuram` and test DB reset behavior.
+- Troubleshooting for schema `fastshopping` and test DB reset behavior.
 
 - [ ] **Step 2: Add docs index**
 
@@ -176,7 +176,7 @@ README must include:
 
 `docs/database/schema.md` must include:
 
-- Schema `thuram`.
+- Schema `fastshopping`.
 - SQLAlchemy model table list from `models.py`.
 - ERD Mermaid by domains.
 - Migration flow.

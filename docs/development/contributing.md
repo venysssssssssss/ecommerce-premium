@@ -24,8 +24,8 @@ Use Conventional Commits quando possível:
 ## Contratos que não devem ser quebrados sem discussão
 
 - Prefixo API `/api/v1`.
-- Schema PostgreSQL `thuram`.
-- Seed local com admin `admin@thuramcell.com.br`.
+- Schema PostgreSQL `fastshopping`.
+- Seed local com admin `admin@fastshopping.com.br`.
 - Root npm lockfile `package-lock.json`.
 - Produção com docs públicas desabilitadas.
 - Multi-tenancy por store/tenant/membership.

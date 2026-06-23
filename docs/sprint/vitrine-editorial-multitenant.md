@@ -17,7 +17,7 @@ A storefront atual (`apps/storefront`) tem tema gold/dark hardcoded em `globals.
 
 | Template | Vertical | Paper | Ink | Accent | Display | Body | Mono |
 |---|---|---|---|---|---|---|---|
-| **Hangar** | celulares (Thuram Cell) | `#0F0F11` (dark) | `#E8E5DE` | terracota/laranja-aço | Space Grotesk | Space Grotesk | IBM Plex Mono |
+| **Hangar** | celulares (FAST SHOPPING) | `#0F0F11` (dark) | `#E8E5DE` | terracota/laranja-aço | Space Grotesk | Space Grotesk | IBM Plex Mono |
 | **Obra** | tintas/construção (Casa Quinta) | `#F2EFE8` | `#0B0B0B` | amarelo-construção | Anton | IBM Plex Sans | IBM Plex Mono |
 | **Bossa** | beleza/cabelo (Coletivo Lírio) | `#FBF7F0` | `#1B1916` | rosa-coral | DM Serif Display | DM Sans | DM Mono |
 
@@ -52,7 +52,7 @@ A storefront atual (`apps/storefront`) tem tema gold/dark hardcoded em `globals.
       "body":    "Geist",
       "mono":    "JetBrains Mono"
     },
-    "wordmark": "Thuram Cell",
+    "wordmark": "FAST SHOPPING",
     "voice":    "comercial" | "industrial" | "editorial"
   },
   "merch": {
@@ -195,13 +195,13 @@ Cache: Redis 60s, key = store:config:<slug>
 
 1. `apps/api/src/scripts/seed_demo_stores.py` (novo script independente do seed atual):
    - Cria 3 tenants/stores:
-     - **Thuram Cell** (slug `thuram-cell`, template `hangar`)
+     - **FAST SHOPPING** (slug `fast-shopping`, template `hangar`)
      - **Casa Quinta** (slug `casa-quinta`, template `obra`)
      - **Coletivo Lírio** (slug `coletivo-lirio`, template `bossa`)
    - Cada store: 4 categorias + 12 produtos com SKU, lote, foto placeholder (`picsum.photos`).
    - Cada store: `Store.settings` populado com preset correto + ajustes de merch.
 2. Catálogos por vertical:
-   - Thuram: iPhone 15 Pro Max, Galaxy A55, capas MagSafe, JBL Wave Buds, etc.
+   - FAST SHOPPING: iPhone 15 Pro Max, Galaxy A55, capas MagSafe, JBL Wave Buds, etc.
    - Casa Quinta: tintas Suvinil/Coral, massa corrida, rolos, pincéis.
    - Coletivo Lírio: shampoo, máscara capilar, batom, esmalte, perfume.
 3. Reviews fictícios (3 por produto) com texto editorial coerente com cada voz.

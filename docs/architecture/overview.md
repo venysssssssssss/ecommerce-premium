@@ -1,13 +1,13 @@
 # Arquitetura
 
-Thuram Cell / FastShopping usa arquitetura headless commerce multi-app, com backend FastAPI, apps Next.js e serviços de dados em Docker/infra.
+FAST SHOPPING / FastShopping usa arquitetura headless commerce multi-app, com backend FastAPI, apps Next.js e serviços de dados em Docker/infra.
 
 ## Princípios
 
 - Domínio isolado de frameworks quando possível.
 - API versionada em `/api/v1`.
 - Multi-tenant por tenant/store e membership.
-- App tables no schema PostgreSQL `thuram`.
+- Banco PostgreSQL padrão `fastshopping`; tabelas no schema ativo (`public` no setup local/CI padrão).
 - Jobs assíncronos via Redis/Arq.
 - Docs-as-code e OpenAPI gerado.
 - Produção desabilita docs públicas e valida secrets no startup.
@@ -22,7 +22,7 @@ flowchart TB
     payment[Mercado Pago / Stripe]
     email[Email / WhatsApp / Telegram providers]
 
-    system[FastShopping / Thuram Cell Ecommerce]
+    system[FastShopping / FAST SHOPPING Ecommerce]
 
     customer -->|Compra produtos| system
     merchant -->|Administra loja| system
@@ -47,7 +47,7 @@ flowchart LR
     end
 
     subgraph Data
-      postgres[(PostgreSQL 16<br/>schema thuram)]
+      postgres[(PostgreSQL 16<br/>database fastshopping)]
       redis[(Redis 7<br/>cache + queue)]
       minio[(MinIO<br/>media objects)]
       meili[(Meilisearch<br/>catalog search)]
@@ -189,19 +189,19 @@ flowchart LR
 flowchart TB
     subgraph docker-compose
       caddy[Caddy 80/443]
-      api[thuram-api 8000]
-      worker[thuram-worker]
-      storefront[thuram-storefront 3000]
-      admin[thuram-admin 3001]
-      postgres[thuram-postgres 5432]
-      redis[thuram-redis 6379]
-      minio[thuram-minio 9050/9051]
-      meili[thuram-meilisearch 7700]
-      mailpit[thuram-mailpit 1025/8025]
-      prometheus[thuram-prometheus 9090]
-      grafana[thuram-grafana 3030]
-      loki[thuram-loki 3100]
-      tempo[thuram-tempo 3200/4317]
+      api[fastshopping-api 8000]
+      worker[fastshopping-worker]
+      storefront[fastshopping-storefront 3000]
+      admin[fastshopping-admin 3001]
+      postgres[fastshopping-postgres 5432]
+      redis[fastshopping-redis 6379]
+      minio[fastshopping-minio 9050/9051]
+      meili[fastshopping-meilisearch 7700]
+      mailpit[fastshopping-mailpit 1025/8025]
+      prometheus[fastshopping-prometheus 9090]
+      grafana[fastshopping-grafana 3030]
+      loki[fastshopping-loki 3100]
+      tempo[fastshopping-tempo 3200/4317]
     end
 
     caddy --> storefront

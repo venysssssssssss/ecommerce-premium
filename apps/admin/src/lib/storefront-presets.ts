@@ -38,7 +38,7 @@ const hangarTheme: ThemeConfigPayload = {
     body: 'Space Grotesk',
     mono: 'IBM Plex Mono',
   },
-  wordmark: 'Thuram Cell',
+  wordmark: 'FAST SHOPPING',
   voice: 'comercial',
 };
 

@@ -40,7 +40,7 @@ export const useCartStore = create<CartState>()(
       },
     }),
     {
-      name: 'thuram-cart',
+      name: 'fastshopping-cart',
       partialize: (state) => ({ cartId: state.cartId }),
     }
   )

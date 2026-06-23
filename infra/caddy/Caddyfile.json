@@ -2,7 +2,7 @@
   "apps": {
     "http": {
       "servers": {
-        "thuram": {
+        "fastshopping": {
           "listen": [":80"],
           "routes": [
             {

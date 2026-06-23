@@ -13,8 +13,8 @@ test.describe('Promotions', () => {
   });
 
   test('shows seeded promotions in table', async ({ page }) => {
-    // Seed has: THURAM10, FRETEGRATIS, CELULAR15, THURAM5
-    await expect(page.getByText('THURAM10').or(page.getByText('FRETEGRATIS')).first()).toBeVisible({ timeout: 10000 });
+    // Seed has: FAST10, FRETEGRATIS, CELULAR15, FAST5
+    await expect(page.getByText('FAST10').or(page.getByText('FRETEGRATIS')).first()).toBeVisible({ timeout: 10000 });
   });
 
   test('table shows promotion details: type badge, coupon code, discount', async ({ page }) => {
@@ -28,10 +28,10 @@ test.describe('Promotions', () => {
 
   test('search filters the list', async ({ page }) => {
     const searchInput = page.getByPlaceholder('Buscar promoções...');
-    await searchInput.fill('THURAM10');
+    await searchInput.fill('FAST10');
     await page.waitForTimeout(500);
     // Should still show results
-    await expect(page.getByText('THURAM10')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('FAST10')).toBeVisible({ timeout: 5000 });
   });
 
   test('"Nova Promoção" button opens create modal', async ({ page }) => {
@@ -107,7 +107,7 @@ test.describe('Coupons', () => {
   });
 
   test('shows seeded coupons with coupon codes', async ({ page }) => {
-    // Seed coupons: THURAM10, FRETEGRATIS, CELULAR15, THURAM5
+    // Seed coupons: FAST10, FRETEGRATIS, CELULAR15, FAST5
     const couponCode = page.locator('code, .font-mono').first();
     await expect(couponCode).toBeVisible({ timeout: 10000 });
   });
@@ -115,7 +115,7 @@ test.describe('Coupons', () => {
   test('search input filters by code', async ({ page }) => {
     const searchInput = page.getByPlaceholder('Buscar por código...');
     await expect(searchInput).toBeVisible({ timeout: 5000 });
-    await searchInput.fill('THURAM');
+    await searchInput.fill('FAST');
     await page.waitForTimeout(500);
   });
 

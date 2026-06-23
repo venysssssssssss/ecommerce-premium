@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# Development Entrypoint — Thuram Cell API
+# Development Entrypoint — FAST SHOPPING API
 # ============================================================
 # Safe dev workflow:
 #   RESET_DB=true  → drop_all + recreate + migration + seed (fresh start)
@@ -8,9 +8,9 @@
 #   default         → migration only + start
 set -e
 
-DB="postgresql+asyncpg://${POSTGRES_USER:-thuram}:${POSTGRES_PASSWORD:-thuram_secret_2026}@postgres:5432/${POSTGRES_DB:-thuram_cell}"
+DB="postgresql+asyncpg://${POSTGRES_USER:-fastshopping}:${POSTGRES_PASSWORD:-fastshopping_secret_2026}@postgres:5432/${POSTGRES_DB:-fastshopping}"
 
-echo "=== Thuram Cell API (Development) ==="
+echo "=== FAST SHOPPING API (Development) ==="
 
 # --- Wait for PostgreSQL ---
 echo "Waiting for PostgreSQL..."
@@ -18,7 +18,7 @@ until python3 -c "
 import asyncio, asyncpg
 async def check():
     try:
-        c = await asyncpg.connect('postgresql://${POSTGRES_USER:-thuram}:${POSTGRES_PASSWORD:-thuram_secret_2026}@postgres:5432/${POSTGRES_DB:-thuram_cell}')
+        c = await asyncpg.connect('postgresql://${POSTGRES_USER:-fastshopping}:${POSTGRES_PASSWORD:-fastshopping_secret_2026}@postgres:5432/${POSTGRES_DB:-fastshopping}')
         await c.close()
     except Exception:
         exit(1)

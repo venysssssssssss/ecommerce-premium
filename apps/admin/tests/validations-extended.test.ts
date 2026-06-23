@@ -89,7 +89,7 @@ describe('promotionFormSchema', () => {
 describe('storeSettingsSchema', () => {
   it('validates correct settings', () => {
     const result = storeSettingsSchema.safeParse({
-      store_name: 'Thuram Cell',
+      store_name: 'FAST SHOPPING',
       currency: 'BRL',
       timezone: 'America/Sao_Paulo',
     });

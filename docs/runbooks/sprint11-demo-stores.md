@@ -11,7 +11,7 @@ make migrate
 make seed
 ```
 
-O `make seed` executa `apps/api/src/scripts/seed.py` e cria, além da loja padrão Thuram, três lojas de demonstração brasileiras:
+O `make seed` executa `apps/api/src/scripts/seed.py` e cria, além da loja padrão FAST SHOPPING, três lojas de demonstração brasileiras:
 
 | Vertical | Store slug | Template | WhatsApp |
 |---|---|---|---|
@@ -26,16 +26,16 @@ Cada demo nasce com categorias, produtos publicados, imagens primárias, estoque
 Para abrir uma vertical no storefront, rode o storefront com o slug desejado:
 
 ```bash
-NEXT_PUBLIC_STORE_SLUG=demo-celulares-assistencia npm run dev --workspace @thuram/storefront
-NEXT_PUBLIC_STORE_SLUG=demo-materiais-obra npm run dev --workspace @thuram/storefront
-NEXT_PUBLIC_STORE_SLUG=demo-bossa-presentes npm run dev --workspace @thuram/storefront
+NEXT_PUBLIC_STORE_SLUG=demo-celulares-assistencia npm run dev --workspace @fastshopping/storefront
+NEXT_PUBLIC_STORE_SLUG=demo-materiais-obra npm run dev --workspace @fastshopping/storefront
+NEXT_PUBLIC_STORE_SLUG=demo-bossa-presentes npm run dev --workspace @fastshopping/storefront
 ```
 
 Admin local:
 
 ```text
 URL: http://localhost:3001/admin
-Email: admin@thuramcell.com.br
+Email: admin@fastshopping.com.br
 Senha: Admin@2026!
 ```
 
@@ -64,7 +64,7 @@ No admin, selecione/troque o `X-Store-Slug` via contexto/localStorage conforme o
 - [ ] Carrinho abre CTA de compartilhamento WhatsApp.
 - [ ] Checkout Pix cria pedido sem duplicidade.
 - [ ] Command Center mostra ações ou estado vazio com próximo passo.
-- [ ] Grafana `Thuram Commerce - Funil de vendas` abre sem erro quando observability está de pé.
+- [ ] Grafana `FAST SHOPPING Commerce - Funil de vendas` abre sem erro quando observability está de pé.
 
 ## Validações automatizadas relacionadas
 

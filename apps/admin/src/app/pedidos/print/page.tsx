@@ -112,7 +112,7 @@ export default function OrderPrintPage() {
 
           <div className="flex justify-between items-start border-b-2 border-gray-200 pb-4 mb-6">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">THURAM CELL</h1>
+              <h1 className="text-2xl font-bold text-gray-900">FAST SHOPPING</h1>
               <p className="text-sm text-gray-500">Loja de Celulares e Acessorios</p>
             </div>
             <div className="text-right">
@@ -232,7 +232,7 @@ export default function OrderPrintPage() {
           `}</style>
 
           <div className="text-center mb-3 pt-2">
-            <p className="font-bold text-base">THURAM CELL</p>
+            <p className="font-bold text-base">FAST SHOPPING</p>
             <p className="text-xs">Loja de Celulares e Acessorios</p>
             <div className="border-t border-dashed border-gray-300 my-2" />
             <p className="font-bold">{order.order_number}</p>

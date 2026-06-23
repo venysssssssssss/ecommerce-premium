@@ -3,7 +3,7 @@ import type { Config } from 'tailwindcss';
 const config: Config = {
   content: [
     './src/**/*.{ts,tsx}',
-    './src/vendor/thuram-ui/**/*.{ts,tsx}',
+    './src/vendor/fastshopping-ui/**/*.{ts,tsx}',
   ],
   theme: {
     extend: {

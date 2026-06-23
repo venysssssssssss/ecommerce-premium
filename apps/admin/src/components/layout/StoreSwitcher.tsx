@@ -17,7 +17,7 @@ interface StoreInfo {
   slug: string;
 }
 
-const STORE_SLUG_KEY = 'thuram_admin_store_slug';
+const STORE_SLUG_KEY = 'fastshopping_admin_store_slug';
 
 export function StoreSwitcher({ collapsed = false, compact = false }: StoreSwitcherProps) {
   const { user } = useAuth();

@@ -9,14 +9,14 @@ test.describe('Sprint 4 Storefront Features', () => {
   test.beforeAll(async ({ request }) => {
     // Authenticate as Admin to seed a product
     const loginRes = await request.post(`${API_URL}/auth/login`, {
-      data: { email: 'admin@thuramcell.com.br', password: 'Admin@2026!' },
+      data: { email: 'admin@fastshopping.com.br', password: 'Admin@2026!' },
     });
     const loginBody = await loginRes.text();
     expect(loginRes.ok(), `Admin login failed: ${loginRes.status()} ${loginBody}`).toBeTruthy();
     const loginData = JSON.parse(loginBody);
     const token = loginData.access_token;
     expect(token, 'Admin login response did not include access_token').toBeTruthy();
-    const storeSlug = loginData.user?.stores?.[0]?.slug || 'thuram-cell';
+    const storeSlug = loginData.user?.stores?.[0]?.slug || 'fast-shopping';
 
     // Seed product via API
     const ts = Date.now();

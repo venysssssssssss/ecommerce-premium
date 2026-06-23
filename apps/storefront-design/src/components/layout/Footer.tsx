@@ -48,7 +48,7 @@ export function Footer() {
           {/* Store Info */}
           <div>
             <h3 className="text-lg font-bold mb-4">
-              <span className="text-gold">THURAM</span>
+              <span className="text-gold">FAST SHOPPING</span>
               <span className="text-premium-text">CELL</span>
             </h3>
             <p className="text-sm text-premium-muted leading-relaxed">
@@ -119,7 +119,7 @@ export function Footer() {
 
         <div className="mt-10 pt-6 border-t border-border text-center">
           <p className="text-xs text-premium-muted">
-            &copy; {new Date().getFullYear()} Thuram Cell. Todos os direitos reservados.
+            &copy; {new Date().getFullYear()} FAST SHOPPING. Todos os direitos reservados.
           </p>
         </div>
       </div>
