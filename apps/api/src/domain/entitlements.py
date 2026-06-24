@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
@@ -20,6 +20,43 @@ from apps.api.src.infrastructure.db.models import (
     Subscription,
     TenantMember,
 )
+
+# Days a past_due subscription keeps access before being suspended (dunning grace).
+BILLING_GRACE_DAYS = 7
+
+# Map short feature names to their canonical entitlement keys.
+_FEATURE_KEY_ALIASES = {
+    "products": "max_products",
+    "users": "max_users",
+    "stores": "max_stores",
+    "orders": "max_orders_month",
+}
+
+
+def _normalize_feature_key(feature_key: str) -> str:
+    if feature_key.startswith("max_"):
+        return feature_key
+    return _FEATURE_KEY_ALIASES.get(feature_key, feature_key)
+
+
+def account_block_reason(sub: Subscription) -> str | None:
+    """Return why an account is blocked from entitlement, or None if it is fine.
+
+    Drives dunning enforcement: an expired trial or a past_due subscription
+    beyond the grace window loses access until payment is resolved.
+    """
+    now = datetime.now(UTC)
+    if sub.status in ("suspended", "canceled", "expired"):
+        return "suspended"
+    if sub.status == "trialing" and sub.ends_at and sub.ends_at < now:
+        return "trial_expired"
+    if (
+        sub.status == "past_due"
+        and sub.ends_at
+        and now > sub.ends_at + timedelta(days=BILLING_GRACE_DAYS)
+    ):
+        return "payment_overdue"
+    return None
 
 
 async def get_tenant_limits(db: AsyncSession, tenant_id: UUID) -> dict[str, int]:
@@ -67,15 +104,21 @@ async def get_dynamic_current_value(db: AsyncSession, tenant_id: UUID, feature_k
         ).scalar() or 0
         return count
     elif feature_key == "max_products":
-        store_ids_q = select(Store.id).where(Store.tenant_id == tenant_id, Store.is_active.is_(True))
+        store_ids_q = select(Store.id).where(
+            Store.tenant_id == tenant_id, Store.is_active.is_(True)
+        )
         count = (
-            await db.execute(select(func.count(Product.id)).where(Product.store_id.in_(store_ids_q)))
+            await db.execute(
+                select(func.count(Product.id)).where(Product.store_id.in_(store_ids_q))
+            )
         ).scalar() or 0
         return count
     elif feature_key == "max_orders_month":
         now = datetime.now(UTC)
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        store_ids_q = select(Store.id).where(Store.tenant_id == tenant_id, Store.is_active.is_(True))
+        store_ids_q = select(Store.id).where(
+            Store.tenant_id == tenant_id, Store.is_active.is_(True)
+        )
         count = (
             await db.execute(
                 select(func.count(Order.id)).where(
@@ -89,12 +132,7 @@ async def get_dynamic_current_value(db: AsyncSession, tenant_id: UUID, feature_k
 
 
 async def check_entitlement(db: AsyncSession, tenant_id: UUID, feature_key: str) -> None:
-    clean_key = feature_key
-    if not clean_key.startswith("max_"):
-        if clean_key == "products": clean_key = "max_products"
-        elif clean_key == "users": clean_key = "max_users"
-        elif clean_key == "stores": clean_key = "max_stores"
-        elif clean_key == "orders": clean_key = "max_orders_month"
+    clean_key = _normalize_feature_key(feature_key)
 
     # Get active subscription
     sub = (
@@ -123,6 +161,19 @@ async def check_entitlement(db: AsyncSession, tenant_id: UUID, feature_key: str)
                     "message": "Nenhuma assinatura ativa encontrada para este inquilino.",
                 },
             )
+
+    # Dunning / lifecycle enforcement: expired trial or overdue past_due loses access.
+    block_reason = account_block_reason(sub)
+    if block_reason:
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "code": "ACCOUNT_SUSPENDED",
+                "reason": block_reason,
+                "feature": clean_key.replace("max_", ""),
+                "message": "Conta suspensa por pendência de pagamento. Regularize para continuar.",
+            },
+        )
 
     # Check Entitlement table first
     ent = (
@@ -168,18 +219,17 @@ async def check_entitlement(db: AsyncSession, tenant_id: UUID, feature_key: str)
                 "code": "LIMIT_REACHED",
                 "feature": clean_key.replace("max_", ""),
                 "limit": max_value,
-                "message": f"Limite de {clean_key.replace('max_', '')} do plano atingido. Faça upgrade.",
+                "message": (
+                    f"Limite de {clean_key.replace('max_', '')} do plano atingido. Faça upgrade."
+                ),
             },
         )
 
 
-async def increment_usage(db: AsyncSession, tenant_id: UUID, feature_key: str, value: int = 1) -> None:
-    clean_key = feature_key
-    if not clean_key.startswith("max_"):
-        if clean_key == "products": clean_key = "max_products"
-        elif clean_key == "users": clean_key = "max_users"
-        elif clean_key == "stores": clean_key = "max_stores"
-        elif clean_key == "orders": clean_key = "max_orders_month"
+async def increment_usage(
+    db: AsyncSession, tenant_id: UUID, feature_key: str, value: int = 1
+) -> None:
+    clean_key = _normalize_feature_key(feature_key)
 
     sub = (
         await db.execute(

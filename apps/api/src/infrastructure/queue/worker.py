@@ -209,6 +209,21 @@ async def release_expired_reservations(ctx: dict[str, Any]) -> None:
         logger.error("worker_release_reservations_failed", error=str(e))
 
 
+async def suspend_overdue_accounts(ctx: dict[str, Any]) -> None:
+    """Dunning sweep: suspend expired trials and past_due subscriptions past grace."""
+    from apps.api.src.core.logging import get_logger
+    from apps.api.src.domain.billing import suspend_overdue_accounts as suspend_accounts
+
+    logger = get_logger(__name__)
+
+    try:
+        async with worker_session() as session:
+            count = await suspend_accounts(session)
+            logger.info("worker_suspend_overdue_accounts", count=count)
+    except Exception as e:
+        logger.error("worker_suspend_overdue_accounts_failed", error=str(e))
+
+
 async def reindex_search(ctx: dict[str, Any]) -> None:
     """Full rebuild of the product search index (safety net for drift)."""
     from apps.api.src.core.logging import get_logger
@@ -245,6 +260,7 @@ class WorkerSettings:
         process_notifications,
         cleanup_expired_carts,
         release_expired_reservations,
+        suspend_overdue_accounts,
         reindex_search,
     ]
     on_startup = startup
@@ -263,4 +279,5 @@ class WorkerSettings:
             minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55},
         ),
         cron(reindex_search, name="reindex_search", hour={3}, minute={30}),
+        cron(suspend_overdue_accounts, name="suspend_overdue_accounts", hour={2}, minute={0}),
     ]
