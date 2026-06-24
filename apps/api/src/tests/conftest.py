@@ -23,7 +23,7 @@ except socket.gaierror:
 os.environ["ENVIRONMENT"] = "test"
 os.environ.setdefault(
     "DATABASE_URL",
-    f"postgresql+asyncpg://fastshopping:fastshopping_secret_2026@{db_host}:5432/fastshopping",
+    f"postgresql+asyncpg://fastshopping:fastshopping_secret_2026@{db_host}:5432/fastshopping_ci_rebrand",
 )
 os.environ.setdefault("API_SECRET_KEY", "test-secret-key-for-unit-tests-32chars")
 
