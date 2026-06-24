@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     sentry_traces_sample_rate: float = 0.1
     sentry_profiles_sample_rate: float = 0.0
 
+    # /metrics bearer token (open when empty, e.g. local dev; set in prod to block abuse)
+    metrics_token: str = ""
+
     # Payments
     payment_provider: str = "fake"  # fake | mercado_pago | stripe
 
