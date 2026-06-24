@@ -89,7 +89,10 @@ async def _fetch_daily_revenue(
         WHERE store_id = :store_id
           AND created_at >= :start_dt
           AND created_at < :end_dt
-          AND status IN ('paid', 'confirmed', 'picking', 'ready_for_pickup', 'shipped', 'out_for_delivery', 'delivered')
+          AND status IN (
+              'paid', 'confirmed', 'picking', 'ready_for_pickup',
+              'shipped', 'out_for_delivery', 'delivered'
+          )
         GROUP BY date_trunc('day', created_at)::date
         ORDER BY date_trunc('day', created_at)::date
     """)
@@ -110,7 +113,11 @@ def _build_revenue_series(
 ) -> list[dict[str, Any]]:
     series = []
     for current_day in _dashboard_date_range(start_date, end_date):
-        source_day = current_day - timedelta(days=offset_days) if align_to_current_window else current_day
+        source_day = (
+            current_day - timedelta(days=offset_days)
+            if align_to_current_window
+            else current_day
+        )
         revenue, orders = totals.get(source_day, (0.0, 0))
         series.append(
             {
@@ -323,7 +330,10 @@ async def get_dashboard(
             WHERE o.store_id = :store_id
               AND o.created_at >= :start_dt
               AND o.created_at < :end_dt
-              AND o.status IN ('paid', 'confirmed', 'picking', 'ready_for_pickup', 'shipped', 'out_for_delivery', 'delivered')
+              AND o.status IN (
+                  'paid', 'confirmed', 'picking', 'ready_for_pickup',
+                  'shipped', 'out_for_delivery', 'delivered'
+              )
             GROUP BY oi.product_name
             ORDER BY revenue DESC
             LIMIT 8
@@ -392,14 +402,19 @@ async def get_dashboard(
         insights.append({
             "id": "abc-leader",
             "title": "Curva ABC: proteger campeão",
-            "body": f"{leader['name']} lidera receita no período. Priorize estoque e destaque na home.",
+            "body": (
+                f"{leader['name']} lidera receita no período. Priorize estoque e destaque na home."
+            ),
             "tone": "opportunity",
         })
     if best_hour:
         insights.append({
             "id": "best-hour",
             "title": "Melhor janela comercial",
-            "body": f"Maior tração às {best_hour['hour']:02d}h. Programe campanha Pix perto desse horário.",
+            "body": (
+                f"Maior tração às {best_hour['hour']:02d}h. "
+                "Programe campanha Pix perto desse horário."
+            ),
             "tone": "info",
         })
     if kpis["pending_orders"] > 0:

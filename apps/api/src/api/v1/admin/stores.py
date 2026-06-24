@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import random
 import re
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -24,12 +24,24 @@ from apps.api.src.core.database import get_db
 from apps.api.src.domain.entitlements import check_store_limit, increment_usage
 from apps.api.src.domain.stores.schemas import StoreSettings, parse_store_settings
 from apps.api.src.infrastructure.cache.store_config import store_config_cache
-from apps.api.src.infrastructure.db.models import AuditLog, Order, Product, Store, TenantMember, User
+from apps.api.src.infrastructure.db.models import (
+    AuditLog,
+    Order,
+    Product,
+    Store,
+    TenantMember,
+    User,
+)
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 
 
-def _serialize_store(s: Store, products_count: int = 0, orders_count: int = 0, last_order_at: datetime | None = None) -> dict[str, Any]:
+def _serialize_store(
+    s: Store,
+    products_count: int = 0,
+    orders_count: int = 0,
+    last_order_at: datetime | None = None,
+) -> dict[str, Any]:
     return {
         "id": str(s.id),
         "tenant_id": str(s.tenant_id),

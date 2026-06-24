@@ -95,6 +95,10 @@ def validate_production_settings(settings: Settings) -> None:
     if not has_pass:
         errors.append("Redis has no authentication password configured in production/staging")
 
+    # /metrics must be token-protected in prod (no anonymous scraping of internals)
+    if not getattr(settings, "metrics_token", ""):
+        errors.append("METRICS_TOKEN is required in production/staging to protect /metrics")
+
     if errors:
         msg = "Production configuration errors:\n  - " + "\n  - ".join(errors)
         raise ProductionError(msg)

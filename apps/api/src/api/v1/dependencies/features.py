@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from fastapi import Depends, HTTPException
 from sqlalchemy import select
@@ -42,7 +42,7 @@ async def get_plan_features(db: AsyncSession, tenant_id) -> dict[str, Any]:
         return {}
 
     try:
-        return json.loads(subscription.plan.features)
+        return cast("dict[str, Any]", json.loads(subscription.plan.features))
     except json.JSONDecodeError:
         return {}
 

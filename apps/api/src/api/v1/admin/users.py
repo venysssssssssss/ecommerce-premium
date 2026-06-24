@@ -116,21 +116,27 @@ class InviteBody(BaseModel):
     name: str = ""
 
 
-@router.post("/invite")
-async def invite_user(
-    body: InviteBody,
-    db: AsyncSession = Depends(get_db),
-    store: Store = Depends(require_store),
-    current_user: User = Depends(require_auth),
+async def _provision_invite(
+    db: AsyncSession,
+    store: Store,
+    current_user: User,
+    email: str,
+    role: str,
+    name: str,
 ) -> dict[str, Any]:
+    """Create user/member/invite rows for one invite. No commit, no email.
+
+    Returns data needed to send the invite email after the caller commits.
+    Raises HTTPException (limit/conflict) so callers can report per-row.
+    """
     import secrets
     from datetime import UTC, datetime, timedelta
 
-    from apps.api.src.domain.entitlements import check_user_limit
+    from apps.api.src.domain.entitlements import check_user_limit, increment_usage
 
     await check_user_limit(db, store.tenant_id)
 
-    existing = (await db.execute(select(User).where(User.email == body.email))).scalar_one_or_none()
+    existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
     temp_password = secrets.token_urlsafe(12)
 
     if existing:
@@ -148,69 +154,137 @@ async def invite_user(
     else:
         user = User(
             id=uuid4(),
-            name=body.name or body.email.split("@")[0],
-            email=body.email,
+            name=name or email.split("@")[0],
+            email=email,
             hashed_password=bcrypt.hashpw(temp_password.encode(), bcrypt.gensalt()).decode(),
-            role=body.role,
+            role=role,
             is_admin=False,
             is_active=True,
         )
         db.add(user)
         await db.flush()
 
-    member = TenantMember(
-        id=uuid4(),
-        tenant_id=store.tenant_id,
-        user_id=user.id,
-        role=body.role,
+    db.add(
+        TenantMember(
+            id=uuid4(),
+            tenant_id=store.tenant_id,
+            user_id=user.id,
+            role=role,
+        )
     )
-    db.add(member)
-    await db.flush()
 
     invite_token = secrets.token_urlsafe(32)
     expires = datetime.now(UTC) + timedelta(days=7)
     invite = InviteToken(
         id=uuid4(),
         tenant_id=store.tenant_id,
-        email=body.email,
-        role=body.role,
+        email=email,
+        role=role,
         token=invite_token,
         invited_by=current_user.id,
         expires_at=expires,
     )
     db.add(invite)
-    from apps.api.src.domain.entitlements import increment_usage
     await increment_usage(db, store.tenant_id, "max_users")
-    await db.commit()
+    await db.flush()
 
-    # Send invite email using dynamic SMTP configurations from store settings
+    return {
+        "invite_id": str(invite.id),
+        "token": invite_token,
+        "user_id": str(user.id),
+        "email": email,
+        "role": role,
+        "expires_at": expires.isoformat(),
+        "temp_password": temp_password,
+    }
+
+
+async def _send_invite_email(
+    store: Store, email: str, role: str, token: str, temp_password: str
+) -> None:
     from apps.api.src.core.config import settings
     from apps.api.src.domain.notifications.channels import EmailChannel
 
-    email_channel = EmailChannel()
-    invite_url = f"{settings.admin_app_url}/auth/accept-invite?token={invite_token}"
+    invite_url = f"{settings.admin_app_url}/auth/accept-invite?token={token}"
     email_body = (
-        f"Olá!\n\nVocê foi convidado para participar da loja {store.name} como {body.role}.\n"
+        f"Olá!\n\nVocê foi convidado para participar da loja {store.name} como {role}.\n"
         f"Use o link abaixo para concluir seu cadastro:\n\n{invite_url}\n\n"
         f"Sua senha temporária é: {temp_password}\n\nSeja bem-vindo!"
     )
-    await email_channel.send(
-        to=body.email,
+    await EmailChannel().send(
+        to=email,
         subject=f"Convite para a loja {store.name}",
         body=email_body,
-        metadata={"store": store}
+        metadata={"store": store},
     )
 
-    return {
-        "data": {
-            "invite_id": str(invite.id),
-            "token": invite_token,
-            "user_id": str(user.id),
-            "email": body.email,
-            "role": body.role,
-            "expires_at": expires.isoformat(),
-        }
-    }
+
+@router.post("/invite")
+async def invite_user(
+    body: InviteBody,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
+) -> dict[str, Any]:
+    result = await _provision_invite(db, store, current_user, body.email, body.role, body.name)
+    temp_password = result.pop("temp_password")
+    await db.commit()
+    await _send_invite_email(store, result["email"], result["role"], result["token"], temp_password)
+    return {"data": result}
+
+
+class BulkInviteBody(BaseModel):
+    csv: str
+
+
+@router.post("/invite/bulk")
+async def bulk_invite_users(
+    body: BulkInviteBody,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
+) -> dict[str, Any]:
+    """Invite many users from CSV text (columns: email[,role][,name]); one row per invite.
+
+    Partial success: valid rows are committed; failures reported per-row in `errors`.
+    """
+    # ponytail: bcrypt per row, fine for low-volume invites; batch hashing if it ever matters.
+    import csv as _csv
+    import io
+
+    reader = _csv.DictReader(io.StringIO(body.csv.strip()))
+    invited: list[dict[str, Any]] = []
+    errors: list[str] = []
+    pending: list[tuple[str, str, str, str]] = []  # email, role, token, temp_password
+    seen: set[str] = set()
+
+    for i, row in enumerate(reader):
+        email = (row.get("email") or "").strip().lower()
+        role = (row.get("role") or "support").strip() or "support"
+        name = (row.get("name") or "").strip()
+        if not email:
+            errors.append(f"Linha {i + 1}: email obrigatório")
+            continue
+        if email in seen:
+            errors.append(f"Linha {i + 1}: email '{email}' duplicado no arquivo")
+            continue
+        seen.add(email)
+        try:
+            result = await _provision_invite(db, store, current_user, email, role, name)
+        except HTTPException as exc:
+            errors.append(f"Linha {i + 1}: {email} — {exc.detail}")
+            continue
+        pending.append((email, role, result["token"], result.pop("temp_password")))
+        invited.append(result)
+
+    await db.commit()
+    for email, role, token, temp_password in pending:
+        try:
+            await _send_invite_email(store, email, role, token, temp_password)
+        except Exception:
+            pass
+
+    return {"data": {"invited": len(invited), "invites": invited, "errors": errors}}
 
 
 @router.get("/invites")

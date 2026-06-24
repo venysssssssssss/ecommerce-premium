@@ -12,6 +12,8 @@
 - [ ] `API_CORS_ORIGINS` lists only real HTTPS origins (no `localhost`).
 - [ ] `API_DEBUG=false`, `MINIO_USE_SSL=true`, `MINIO_PUBLIC_URL` = CDN/HTTPS.
 - [ ] Payment provider set (`mercado_pago` | `stripe`) with live keys + webhook secrets.
+- [ ] `METRICS_TOKEN` set (random, ≥ 16 chars) — required in prod; protects `/metrics` from
+      anonymous scraping. Configure Prometheus with `Authorization: Bearer $METRICS_TOKEN`.
 - [ ] (Optional) `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` set; `SENTRY_AUTH_TOKEN` for source-map upload.
 
 ## 2. Infrastructure

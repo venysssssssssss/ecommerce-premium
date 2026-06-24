@@ -1,14 +1,19 @@
 from __future__ import annotations
 
 import json
-from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
 from apps.api.src.core.security import verify_email_verification_token
-from apps.api.src.infrastructure.db.models import Store, Tenant, TenantMember, User, Subscription, Plan
+from apps.api.src.infrastructure.db.models import (
+    Store,
+    Subscription,
+    Tenant,
+    TenantMember,
+    User,
+)
 
 
 @pytest.mark.asyncio
@@ -59,15 +64,21 @@ async def test_admin_registration_flow(
     assert data["user"]["email_verified_at"] is None
 
     # Check database records
-    user = (await db_session.execute(select(User).where(User.email == "lojista@teste.com"))).scalar_one_or_none()
+    user = (
+        await db_session.execute(select(User).where(User.email == "lojista@teste.com"))
+    ).scalar_one_or_none()
     assert user is not None
     assert user.is_admin is True
 
-    tenant = (await db_session.execute(select(Tenant).where(Tenant.name == "Minha Loja"))).scalar_one_or_none()
+    tenant = (
+        await db_session.execute(select(Tenant).where(Tenant.name == "Minha Loja"))
+    ).scalar_one_or_none()
     assert tenant is not None
     assert tenant.slug == "minha-loja"
 
-    store = (await db_session.execute(select(Store).where(Store.tenant_id == tenant.id))).scalar_one_or_none()
+    store = (
+        await db_session.execute(select(Store).where(Store.tenant_id == tenant.id))
+    ).scalar_one_or_none()
     assert store is not None
     assert store.name == "Minha Loja"
     assert store.slug == "minha-loja"
@@ -75,7 +86,9 @@ async def test_admin_registration_flow(
     assert store_settings["theme"]["wordmark"] == "Minha Loja"
 
     member = (await db_session.execute(
-        select(TenantMember).where(TenantMember.tenant_id == tenant.id, TenantMember.user_id == user.id)
+        select(TenantMember).where(
+            TenantMember.tenant_id == tenant.id, TenantMember.user_id == user.id
+        )
     )).scalar_one_or_none()
     assert member is not None
     assert member.role == "owner"

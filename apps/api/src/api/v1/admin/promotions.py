@@ -33,6 +33,8 @@ class PromotionCreate(BaseModel):
     eligible_category_ids: str = ""
     eligible_product_ids: str = ""
     eligible_brand_ids: str = ""
+    eligible_segment: str = ""  # customer segment key (e.g. vip, new, recurring)
+    eligible_states: str = ""  # comma/JSON list of UF codes (region targeting)
 
 
 class PromotionUpdate(BaseModel):
@@ -44,6 +46,8 @@ class PromotionUpdate(BaseModel):
     eligible_category_ids: str | None = None
     eligible_product_ids: str | None = None
     eligible_brand_ids: str | None = None
+    eligible_segment: str | None = None
+    eligible_states: str | None = None
 
 
 @router.get("", dependencies=[Depends(require_permission("manage_promotions"))])
@@ -124,6 +128,8 @@ async def create_promotion(
         eligible_category_ids=body.eligible_category_ids,
         eligible_product_ids=body.eligible_product_ids,
         eligible_brand_ids=body.eligible_brand_ids,
+        eligible_segment=body.eligible_segment,
+        eligible_states=body.eligible_states,
     )
     db.add(promo)
     await db.commit()
@@ -166,6 +172,10 @@ async def update_promotion(
         promo.eligible_product_ids = body.eligible_product_ids
     if body.eligible_brand_ids is not None:
         promo.eligible_brand_ids = body.eligible_brand_ids
+    if body.eligible_segment is not None:
+        promo.eligible_segment = body.eligible_segment
+    if body.eligible_states is not None:
+        promo.eligible_states = body.eligible_states
 
     await db.commit()
     return {"data": {"id": str(promo.id), "updated": True}}

@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from apps.api.src.core.config import settings
 from apps.api.src.domain.plans import ensure_default_plans
-from apps.api.src.infrastructure.db.models import Entitlement, Plan, Subscription, Tenant, Store
+from apps.api.src.infrastructure.db.models import Entitlement, Plan, Store, Subscription, Tenant
 from apps.api.src.main import app
 
 
@@ -45,7 +45,7 @@ async def test_stripe_webhook_flow(db_session, monkeypatch) -> None:
         slug="webhook-tenant",
     )
     db_session.add(tenant)
-    
+
     store = Store(
         id=uuid4(),
         tenant_id=tenant_id,
@@ -59,7 +59,9 @@ async def test_stripe_webhook_flow(db_session, monkeypatch) -> None:
     # 2. Mock a checkout.session.completed event to activate subscription
     stripe_sub_id = "sub_mock123"
     checkout_payload = {
-        "id": "evt_checkout_completed",
+        # Unique per run: idempotency is persisted in Redis (48h TTL), so a static
+        # id makes the test fail on re-run with {"status": "duplicate"}.
+        "id": f"evt_checkout_completed_{uuid4().hex}",
         "type": "checkout.session.completed",
         "data": {
             "object": {
@@ -118,7 +120,7 @@ async def test_stripe_webhook_flow(db_session, monkeypatch) -> None:
         monkeypatch.setattr(settings, "stripe_price_pro", "price_pro_123")
 
         update_payload = {
-            "id": "evt_sub_updated",
+            "id": f"evt_sub_updated_{uuid4().hex}",
             "type": "customer.subscription.updated",
             "data": {
                 "object": {
@@ -143,7 +145,7 @@ async def test_stripe_webhook_flow(db_session, monkeypatch) -> None:
             headers={"stripe-signature": "mock-sig"},
         )
         assert response.status_code == 200
-        
+
         # Refresh subscription and verify plan upgrade
         await db_session.refresh(sub)
         plan_result = await db_session.execute(select(Plan).where(Plan.id == sub.plan_id))
@@ -164,7 +166,7 @@ async def test_stripe_webhook_flow(db_session, monkeypatch) -> None:
         # 5. Test invoice.paid to renew the subscription and set ends_at
         future_timestamp = int((datetime.now(UTC) + timedelta(days=30)).timestamp())
         invoice_paid_payload = {
-            "id": "evt_invoice_paid",
+            "id": f"evt_invoice_paid_{uuid4().hex}",
             "type": "invoice.paid",
             "data": {
                 "object": {
@@ -197,7 +199,7 @@ async def test_stripe_webhook_flow(db_session, monkeypatch) -> None:
 
         # 6. Test invoice.payment_failed to set status to past_due
         invoice_failed_payload = {
-            "id": "evt_invoice_failed",
+            "id": f"evt_invoice_failed_{uuid4().hex}",
             "type": "invoice.payment_failed",
             "data": {
                 "object": {
@@ -218,7 +220,7 @@ async def test_stripe_webhook_flow(db_session, monkeypatch) -> None:
 
         # 7. Test customer.subscription.deleted to cancel subscription
         sub_deleted_payload = {
-            "id": "evt_sub_deleted",
+            "id": f"evt_sub_deleted_{uuid4().hex}",
             "type": "customer.subscription.deleted",
             "data": {
                 "object": {

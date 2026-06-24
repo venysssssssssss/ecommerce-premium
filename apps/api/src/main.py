@@ -7,11 +7,10 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.middleware.base import BaseHTTPMiddleware
 
 from apps.api.src.api.v1.router import api_router
 from apps.api.src.core.config import settings
@@ -103,7 +102,7 @@ class CSRFTokenMiddleware:
                 return
 
             has_csrf_header = False
-            for k, v in scope.get("headers", []):
+            for k, _v in scope.get("headers", []):
                 if k in (b"x-requested-with", b"x-csrf-token"):
                     has_csrf_header = True
                     break
@@ -332,8 +331,22 @@ async def health_deep() -> dict[str, Any]:
 
 
 @app.get("/metrics", tags=["observability"])
-async def metrics() -> Any:
+async def metrics(request: Request) -> Any:
+    import secrets
+
     from prometheus_client import REGISTRY
+
+    # Protect against abusive scraping: require a bearer token when configured.
+    expected = settings.metrics_token
+    if expected:
+        auth = request.headers.get("authorization", "")
+        token = (
+            auth[len("Bearer ") :].strip()
+            if auth.startswith("Bearer ")
+            else request.query_params.get("token", "")
+        )
+        if not secrets.compare_digest(token, expected):
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
 
     return JSONResponse(
         content=generate_latest(REGISTRY).decode(),

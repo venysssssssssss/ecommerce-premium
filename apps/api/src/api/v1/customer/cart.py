@@ -320,7 +320,8 @@ async def _cart_package_weight(items: list[CartItem], db: AsyncSession) -> int:
         weights = {vid: (w or 0) for vid, w in rows.all()}
     total = 0
     for item in items:
-        unit = weights.get(item.variant_id, 0) or _DEFAULT_ITEM_WEIGHT_G
+        vid = item.variant_id
+        unit = (weights.get(vid, 0) if vid is not None else 0) or _DEFAULT_ITEM_WEIGHT_G
         total += unit * max(item.quantity, 1)
     return max(total, _DEFAULT_ITEM_WEIGHT_G)
 

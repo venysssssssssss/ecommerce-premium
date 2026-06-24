@@ -99,19 +99,22 @@ def plan_payload(definition: dict) -> dict:
 
 
 async def ensure_default_plans(db: AsyncSession) -> dict[str, Plan]:
-    result = await db.execute(select(Plan).where(Plan.slug.in_([p["slug"] for p in DEFAULT_PLAN_DEFINITIONS])))
+    result = await db.execute(
+        select(Plan).where(Plan.slug.in_([p["slug"] for p in DEFAULT_PLAN_DEFINITIONS]))
+    )
     existing = {plan.slug: plan for plan in result.scalars().all()}
     plans: dict[str, Plan] = {}
     for definition in DEFAULT_PLAN_DEFINITIONS:
         payload = plan_payload(definition)
-        plan = existing.get(definition["slug"])
+        slug = str(definition["slug"])
+        plan = existing.get(slug)
         if plan is None:
             plan = Plan(**payload)
             db.add(plan)
         else:
             for key, value in payload.items():
                 setattr(plan, key, value)
-        plans[definition["slug"]] = plan
+        plans[slug] = plan
     await db.flush()
     return plans
 

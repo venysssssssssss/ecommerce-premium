@@ -415,7 +415,7 @@ async def get_tenant_detail(
         for s in tenant.stores
     ]
 
-    settings = {}
+    settings: dict[str, Any] = {}
     try:
         settings = json.loads(tenant.settings) if tenant.settings else {}
     except json.JSONDecodeError:
@@ -495,7 +495,7 @@ async def update_tenant(
     await db.commit()
     await db.refresh(tenant)
 
-    settings = {}
+    settings: dict[str, Any] = {}
     try:
         settings = json.loads(tenant.settings) if tenant.settings else {}
     except json.JSONDecodeError:

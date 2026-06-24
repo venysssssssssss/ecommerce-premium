@@ -16,7 +16,7 @@ from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import _require_store_access_proxy, require_auth
@@ -121,7 +121,11 @@ async def test_test_send_endpoint_dispatches_whatsapp(
     ) as client:
         resp = await client.post(
             "/api/v1/admin/notifications/test-send",
-            json={"event_type": "order_created", "recipient": "5511999990000", "channel": "whatsapp"},
+            json={
+                "event_type": "order_created",
+                "recipient": "5511999990000",
+                "channel": "whatsapp",
+            },
         )
     assert resp.status_code == 200, resp.text
     data = resp.json()["data"]

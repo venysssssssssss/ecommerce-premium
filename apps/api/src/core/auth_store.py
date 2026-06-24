@@ -8,7 +8,7 @@ strict statelessness for availability — production should always have Redis.
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import Any, cast
 
 from apps.api.src.core.config import settings
 
@@ -103,7 +103,7 @@ async def consume_reset_token(token: str) -> str | None:
     try:
         r = await _get_client()
         key = f"{_RESET_PREFIX}{token}"
-        user_id = await r.get(key)
+        user_id = cast("str | None", await r.get(key))
         if user_id is not None:
             await r.delete(key)
         return user_id
@@ -125,7 +125,9 @@ async def consume_reset_token(token: str) -> str | None:
 OAUTH_STATE_TTL_SECONDS = 600  # 10 min
 
 
-async def store_oauth_state(state: str, payload: str, ttl_seconds: int = OAUTH_STATE_TTL_SECONDS) -> None:
+async def store_oauth_state(
+    state: str, payload: str, ttl_seconds: int = OAUTH_STATE_TTL_SECONDS
+) -> None:
     ttl = max(1, int(ttl_seconds))
     try:
         r = await _get_client()
@@ -141,7 +143,7 @@ async def consume_oauth_state(state: str) -> str | None:
     try:
         r = await _get_client()
         key = f"{_STATE_PREFIX}{state}"
-        payload = await r.get(key)
+        payload = cast("str | None", await r.get(key))
         if payload is not None:
             await r.delete(key)
         return payload

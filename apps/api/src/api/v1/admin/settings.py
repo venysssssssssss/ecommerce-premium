@@ -399,3 +399,92 @@ async def test_email_connection(
         return {"data": {"ok": True, "message": "Conexão SMTP estabelecida com sucesso!"}}
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Erro SMTP: {str(exc)}") from exc
+
+
+# ============================================================
+# Custom domain verification (CNAME/TXT)
+# ============================================================
+
+_VERIFY_PREFIX = "_fastshopping-verify"
+_CNAME_TARGET = "stores.fastshopping.com.br"
+
+
+class DomainSet(BaseModel):
+    domain: str
+
+
+def _normalize_domain(raw: str) -> str:
+    domain = raw.strip().lower()
+    for p in ("https://", "http://"):
+        domain = domain.removeprefix(p)
+    return domain.rstrip("/")
+
+
+def _domain_status(store: Store) -> dict[str, Any]:
+    return {
+        "domain": store.domain or "",
+        "verified": store.domain_verified,
+        "txt_record": {
+            "name": f"{_VERIFY_PREFIX}.{store.domain}" if store.domain else "",
+            "value": store.domain_verify_token or "",
+        },
+        "cname_record": {
+            "name": store.domain or "",
+            "value": _CNAME_TARGET,
+        },
+    }
+
+
+@router.get("/domain")
+async def get_domain(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    return {"data": _domain_status(store)}
+
+
+@router.post("/domain")
+async def set_domain(
+    body: DomainSet,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    import secrets
+
+    store.domain = _normalize_domain(body.domain)
+    store.domain_verified = False
+    if not store.domain_verify_token:
+        store.domain_verify_token = secrets.token_hex(16)
+    await db.commit()
+    return {"data": _domain_status(store)}
+
+
+@router.post("/domain/verify")
+async def verify_domain(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    """Resolve the TXT record and confirm it carries our verification token."""
+    if not store.domain:
+        raise HTTPException(status_code=400, detail="Nenhum domínio configurado.")
+    if not store.domain_verify_token:
+        raise HTTPException(status_code=400, detail="Token de verificação ausente.")
+
+    record_name = f"{_VERIFY_PREFIX}.{store.domain}"
+    found = False
+    error = ""
+    try:
+        import dns.resolver
+
+        answers = dns.resolver.resolve(record_name, "TXT")
+        for rdata in answers:
+            txt = b"".join(getattr(rdata, "strings", [])).decode() or str(rdata).strip('"')
+            if store.domain_verify_token in txt:
+                found = True
+                break
+    except Exception as exc:
+        error = str(exc)
+
+    store.domain_verified = found
+    await db.commit()
+    return {"data": {"verified": found, "record": record_name, "error": error}}

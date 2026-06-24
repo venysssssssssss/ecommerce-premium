@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,7 +42,7 @@ async def check_idempotency(
     existing = result.scalar_one_or_none()
     if existing:
         try:
-            return json.loads(existing.response)
+            return cast("dict[str, Any]", json.loads(existing.response))
         except (json.JSONDecodeError, TypeError):
             return None
     return None
