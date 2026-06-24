@@ -174,10 +174,10 @@ def theme_config_for_template(template: str, wordmark: str) -> ThemeConfig:
     fonts = PRESET_FONTS.get(template, PRESET_FONTS["hangar"])
     return ThemeConfig(
         template=template,  # type: ignore[arg-type]
-        tokens=ThemeTokens(**tokens),
+        tokens=ThemeTokens(**tokens),  # type: ignore[arg-type]
         fonts=ThemeFonts(**fonts),
         wordmark=wordmark,
-        voice=PRESET_VOICE.get(template, "comercial"),
+        voice=PRESET_VOICE.get(template, "comercial"),  # type: ignore[arg-type]
     )
 
 

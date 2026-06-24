@@ -52,7 +52,8 @@ class FakePaymentProvider(PaymentProvider):
         a real provider. ``provider_id`` is read from ``id`` or ``data.id`` so the
         payload shape mirrors the real Mercado Pago / Stripe handlers.
         """
-        data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        raw_data = payload.get("data")
+        data = raw_data if isinstance(raw_data, dict) else {}
         provider_id = str(payload.get("id") or data.get("id") or "")
         status = str(payload.get("status") or payload.get("action") or "pending").lower()
         if status in ("approved", "paid", "succeeded", "success"):

@@ -18,7 +18,6 @@ from apps.api.src.domain.commerce_events import emit_commerce_event
 from apps.api.src.domain.inventory.service import get_stock_for_variants
 from apps.api.src.infrastructure.cache.admin_cache import admin_cache
 from apps.api.src.infrastructure.cache.catalog import catalog_cache
-from apps.api.src.infrastructure.search import index_product, remove_product
 from apps.api.src.infrastructure.db.models import (
     AuditLog,
     InventoryLevel,
@@ -29,6 +28,7 @@ from apps.api.src.infrastructure.db.models import (
     StockLocation,
     Store,
 )
+from apps.api.src.infrastructure.search import index_product, remove_product
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 

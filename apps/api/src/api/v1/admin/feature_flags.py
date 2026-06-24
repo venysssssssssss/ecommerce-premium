@@ -73,7 +73,6 @@ async def upsert_feature_flag(
     rules_json = json.dumps(body.rules, ensure_ascii=False)
 
     if existing:
-        old_enabled = existing.enabled
         existing.enabled = body.enabled
         existing.rules = rules_json
         action = "feature_flag.updated"

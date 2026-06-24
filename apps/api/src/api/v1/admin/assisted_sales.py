@@ -161,7 +161,7 @@ async def _reserve_stock(
     )
     stock = stock_result.scalar_one_or_none()
     available = stock.available_quantity if stock else 0
-    if available < quantity:
+    if stock is None or available < quantity:
         raise HTTPException(
             status_code=409,
             detail=f"Estoque insuficiente para {product_name}. Disponível: {available}",

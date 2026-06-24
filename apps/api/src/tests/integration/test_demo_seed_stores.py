@@ -5,6 +5,7 @@ import json
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.api.src.domain.stores.schemas import PRESET_TOKENS
 from apps.api.src.infrastructure.db.models import (
     Category,
     CustomerConsent,
@@ -15,7 +16,6 @@ from apps.api.src.infrastructure.db.models import (
     Store,
     User,
 )
-from apps.api.src.domain.stores.schemas import PRESET_TOKENS
 from apps.api.src.scripts.seed import DEMO_STORE_SPECS, seed_demo_stores
 
 

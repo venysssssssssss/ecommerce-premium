@@ -306,9 +306,12 @@ FASTSHOPPING_EMAIL_LAYOUT = """<!DOCTYPE html>
         <div class="header">
             <span class="brand">
                 <svg class="mark" viewBox="0 0 48 48" role="img" aria-label="FastShopping">
-                    <rect x="6" y="26" width="10" height="16" rx="5" transform="skewX(-13)" fill="#0A0A0B" />
-                    <rect x="19" y="17" width="10" height="25" rx="5" transform="skewX(-13)" fill="#0A0A0B" />
-                    <rect x="32" y="8" width="10" height="34" rx="5" transform="skewX(-13)" fill="#00E599" />
+                    <rect x="6" y="26" width="10" height="16" rx="5"
+                        transform="skewX(-13)" fill="#0A0A0B"/>
+                    <rect x="19" y="17" width="10" height="25" rx="5"
+                        transform="skewX(-13)" fill="#0A0A0B"/>
+                    <rect x="32" y="8" width="10" height="34" rx="5"
+                        transform="skewX(-13)" fill="#00E599"/>
                 </svg>
                 <span class="wordmark">Fast<strong>Shopping</strong></span>
             </span>
@@ -330,7 +333,9 @@ def render_email_html(content: str, store_name: str) -> str:
     """Render a text/markdown body inside the branded HTML email layout."""
     paragraphs = content.replace("\n\n", "</p><p>").replace("\n", "<br>")
     html_content = f"<p>{paragraphs}</p>"
-    return FASTSHOPPING_EMAIL_LAYOUT.replace("{{CONTENT}}", html_content).replace("{{STORE_NAME}}", store_name)
+    return FASTSHOPPING_EMAIL_LAYOUT.replace("{{CONTENT}}", html_content).replace(
+        "{{STORE_NAME}}", store_name
+    )
 
 
 @router.post("/message-templates/{key}/preview-email")
