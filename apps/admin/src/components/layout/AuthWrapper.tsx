@@ -48,8 +48,8 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
         <MobileSidebar items={visibleItems} />
 
         <main id="main-content" className="min-w-0 overflow-x-hidden flex-1 overflow-y-auto" role="main" aria-live="polite">
-          <EmailVerificationBanner />
           <Topbar />
+          <EmailVerificationBanner />
           <div data-testid="admin-content" className="admin-content mx-auto w-full p-4 md:p-6">
             {children}
           </div>

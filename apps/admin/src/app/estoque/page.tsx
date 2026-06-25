@@ -183,10 +183,10 @@ export default function EstoquePage() {
       {/* Filters */}
       <div className="flex flex-wrap gap-3 mb-6 items-center">
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
+          <Search className="input-leading-icon" />
           <input
             placeholder="Buscar por SKU ou nome..."
-            className="input-admin pl-10 w-full"
+            className="input-admin has-leading-icon w-full"
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
           />

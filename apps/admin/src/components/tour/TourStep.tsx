@@ -28,101 +28,132 @@ export function TourStep({
     transform: 'translate(-50%, -50%)',
   });
 
-  const arrowRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function calculatePosition() {
+      const padding = 16;
+      const gap = 12;
+      const viewWidth = window.innerWidth;
+      const viewHeight = window.innerHeight;
+      const isCompact = viewWidth < 640;
+      const popover = popoverRef.current;
+      const popoverWidth = Math.min(popover?.offsetWidth || 360, viewWidth - padding * 2);
+      const popoverHeight = Math.min(popover?.offsetHeight || 220, viewHeight - padding * 2);
+
+      const centerStyle = {
+        position: 'fixed' as const,
+        left: '50%',
+        top: '50%',
+        transform: 'translate(-50%, -50%)',
+        zIndex: 55,
+      };
+
       if (!step.target || step.target === 'body') {
-        setStyle({
-          position: 'fixed',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          zIndex: 55,
-        });
+        setStyle(centerStyle);
         return;
       }
 
       const el = document.querySelector(step.target);
       if (!el) {
-        // Fallback to center
-        setStyle({
-          position: 'fixed',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          zIndex: 55,
-        });
+        setStyle(centerStyle);
         return;
       }
 
       const rect = el.getBoundingClientRect();
       const placement = step.placement || 'bottom';
-      const gap = 12;
+
+      if (isCompact) {
+        setStyle({
+          position: 'fixed',
+          left: `${padding}px`,
+          right: `${padding}px`,
+          bottom: `${padding}px`,
+          top: 'auto',
+          transform: 'none',
+          zIndex: 55,
+        });
+        return;
+      }
 
       let top = 0;
       let left = 0;
-      let transform = '';
 
       switch (placement) {
         case 'top':
           left = rect.left + rect.width / 2;
-          top = rect.top - gap;
-          transform = 'translate(-50%, -100%)';
+          top = rect.top - gap - popoverHeight;
           break;
         case 'bottom':
           left = rect.left + rect.width / 2;
           top = rect.bottom + gap;
-          transform = 'translate(-50%, 0)';
           break;
         case 'left':
-          left = rect.left - gap;
+          left = rect.left - gap - popoverWidth;
           top = rect.top + rect.height / 2;
-          transform = 'translate(-100%, -50%)';
           break;
         case 'right':
           left = rect.right + gap;
           top = rect.top + rect.height / 2;
-          transform = 'translate(0, -50%)';
           break;
       }
 
-      // Safeguard against going off screen bounds (simple clamp)
-      const padding = 16;
-      const viewWidth = window.innerWidth;
-      const viewHeight = window.innerHeight;
+      if (placement === 'top' || placement === 'bottom') {
+        left -= popoverWidth / 2;
+      }
+      if (placement === 'left' || placement === 'right') {
+        top -= popoverHeight / 2;
+      }
 
-      // Estimated size adjustments if close to edges
-      if (left < padding) left = padding;
-      if (left > viewWidth - padding) left = viewWidth - padding;
-      if (top < padding) top = padding;
-      if (top > viewHeight - padding) top = viewHeight - padding;
+      if (top < padding && placement === 'top') {
+        top = rect.bottom + gap;
+      }
+      if (top + popoverHeight > viewHeight - padding && placement === 'bottom') {
+        top = rect.top - gap - popoverHeight;
+      }
+      if (left < padding && placement === 'left') {
+        left = rect.right + gap;
+      }
+      if (left + popoverWidth > viewWidth - padding && placement === 'right') {
+        left = rect.left - gap - popoverWidth;
+      }
+
+      left = Math.min(Math.max(left, padding), viewWidth - popoverWidth - padding);
+      top = Math.min(Math.max(top, padding), viewHeight - popoverHeight - padding);
 
       setStyle({
         position: 'fixed',
         left: `${left}px`,
         top: `${top}px`,
-        transform,
+        transform: 'none',
         zIndex: 55,
       });
     }
 
     calculatePosition();
 
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(calculatePosition) : null;
+    if (popoverRef.current) observer?.observe(popoverRef.current);
+
     // Recalculate on screen changes
     window.addEventListener('resize', calculatePosition);
     window.addEventListener('scroll', calculatePosition, true);
+    window.addEventListener('orientationchange', calculatePosition);
 
     return () => {
+      observer?.disconnect();
       window.removeEventListener('resize', calculatePosition);
       window.removeEventListener('scroll', calculatePosition, true);
+      window.removeEventListener('orientationchange', calculatePosition);
     };
   }, [step]);
 
   return (
     <div
+      ref={popoverRef}
       style={style}
-      className="w-[320px] rounded-xl border border-ink-200 bg-white p-5 shadow-xl transition-all duration-300 pointer-events-auto"
+      className="w-[min(360px,calc(100vw-32px))] max-w-[calc(100vw-32px)] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-xl border border-ink-200 bg-white p-5 shadow-xl transition-all duration-300 pointer-events-auto"
       role="dialog"
       aria-labelledby="tour-title"
       data-tour-step={stepIdx}

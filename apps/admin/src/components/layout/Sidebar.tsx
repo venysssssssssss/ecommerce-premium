@@ -3,9 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Command, LogOut } from 'lucide-react';
-import { TenantBadge } from './TenantBadge';
 import { UsageBar } from './UsageBar';
-import { NotificationBell } from './NotificationBell';
 import { StoreSwitcher } from './StoreSwitcher';
 import { useAuth } from '@/lib/auth';
 import { getNavItemsForRole } from '@/lib/nav';
@@ -26,12 +24,8 @@ export function Sidebar() {
       data-tour="sidebar"
       data-testid="desktop-sidebar"
     >
-      <div className="h-16 flex items-center justify-between px-5 border-b border-ink-200">
+      <div className="flex h-16 items-center border-b border-ink-200 px-5">
         <Logo size="md" />
-        <div className="flex items-center gap-2">
-          <NotificationBell />
-          <TenantBadge />
-        </div>
       </div>
 
       <div data-tour="store-switcher">

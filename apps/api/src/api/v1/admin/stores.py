@@ -99,8 +99,9 @@ async def list_user_stores(
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Return all stores the current user has access to via tenant membership."""
-    # Admin users see all active stores
-    if current_user.is_admin:
+    # Platform admins may inspect every store. Tenant owners/admins are also
+    # marked is_admin, so regular admin users must still be scoped by membership.
+    if current_user.role in {"super_admin", "platform_admin"}:
         result = await db.execute(
             select(Store).where(Store.is_active.is_(True)).order_by(Store.name)
         )

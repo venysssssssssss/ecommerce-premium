@@ -222,18 +222,18 @@ function ClientesPageContent() {
 
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="relative max-w-xs w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
+          <Search className="input-leading-icon" />
           <input
             placeholder="Buscar por nome, email ou telefone..."
-            className="input-admin pl-10 w-full"
+            className="input-admin has-leading-icon w-full"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
         </div>
         <div className="relative max-w-xs w-full">
-          <Filter className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
+          <Filter className="input-leading-icon" />
           <select
-            className="input-admin pl-10 w-full"
+            className="input-admin has-leading-icon w-full"
             value={segment === 'category' ? `category:${categoryId}` : segment}
             onChange={(event) => applySegment(event.target.value)}
           >

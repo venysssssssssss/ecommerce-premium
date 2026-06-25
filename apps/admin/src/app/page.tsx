@@ -26,19 +26,8 @@ import { GrowthActions, type GrowthAction } from '@/components/dashboard/GrowthA
 import { RevenueChart, type ChartDataPoint } from '@/components/dashboard/RevenueChart';
 import { QuickStats, type AlertsData } from '@/components/dashboard/QuickStats';
 import { RecentOrders } from '@/components/dashboard/RecentOrders';
-import { Sparkline } from '@/components/data/Sparkline';
 import { Badge } from '@/components/ui/Badge';
-import { CHART_COLORS, chartAxisTick, chartTooltipStyle } from '@/lib/chartTheme';
 import { useAutoRefresh, formatAutoRefresh } from '@/hooks/useAutoRefresh';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from 'recharts';
 
 // ── Helpers ──────────────────────────────────────────────────
 
@@ -76,6 +65,68 @@ function exportCSV(rows: Record<string, unknown>[], filename: string) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+function TopProductRankingItem({
+  product,
+  rank,
+  maxRevenue,
+}: {
+  product: { name: string; revenue: number; quantity: number; image_url?: string };
+  rank: number;
+  maxRevenue: number;
+}) {
+  const width = Math.max(5, (product.revenue / Math.max(maxRevenue, 1)) * 100);
+  const isLeader = rank === 0;
+
+  return (
+    <div
+      className={`group rounded-xl border p-3 transition-all hover:-translate-y-0.5 hover:shadow-md ${
+        isLeader
+          ? 'top-product-leader border-green-200 bg-gradient-to-r from-green-50 via-white to-white'
+          : 'border-ink-200 bg-white'
+      }`}
+      title={`${product.name} - ${formatCurrency(product.revenue)} - ${product.quantity} unidades`}
+    >
+      <div className="flex items-center gap-3">
+        <div
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+            isLeader ? 'bg-green-600 text-white' : 'bg-ink-100 text-ink-500'
+          }`}
+        >
+          #{rank + 1}
+        </div>
+        {product.image_url ? (
+          <img
+            src={product.image_url}
+            alt=""
+            className="h-10 w-10 shrink-0 rounded-lg border border-ink-100 object-cover"
+          />
+        ) : (
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-ink-100 bg-ink-50">
+            <Package className="h-4 w-4 text-ink-400" />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-ink-950">{product.name}</p>
+              <p className="mt-0.5 text-xs text-ink-500">{product.quantity} unidades vendidas</p>
+            </div>
+            <span className="shrink-0 text-sm font-bold text-green-700">
+              {formatCurrency(product.revenue)}
+            </span>
+          </div>
+          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-ink-100">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-green-600 to-[var(--accent)] transition-all group-hover:brightness-105"
+              style={{ width: `${width}%` }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // ── Main Dashboard Content ───────────────────────────────────
@@ -322,9 +373,9 @@ function DashboardContent() {
       </div>
 
       {/* ── Top Products ─────────────────────────────────────── */}
-      <div className="card-admin p-6 mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="flex items-center gap-2 font-display text-base font-bold text-ink-950">
+      <div className="card-admin p-4 sm:p-6 mb-6">
+        <div className="mb-4 flex items-start justify-between gap-3 sm:items-center">
+          <h3 className="flex min-w-0 items-center gap-2 font-display text-base font-bold text-ink-950">
             <Package className="h-4 w-4 text-green-700" /> Top Produtos ({period === '1' ? 'hoje' : `${period} dias`})
           </h3>
           <button
@@ -338,7 +389,7 @@ function DashboardContent() {
                 `top-produtos-${period}d.csv`,
               )
             }
-            className="p-1.5 text-ink-500 hover:text-green-700 transition-colors"
+            className="shrink-0 p-1.5 text-ink-500 hover:text-green-700 transition-colors"
             title="Exportar CSV"
           >
             <Download className="h-4 w-4" />
@@ -349,86 +400,16 @@ function DashboardContent() {
             Sem vendas no periodo
           </p>
         ) : (
-          <ResponsiveContainer width="100%" height={320}>
-            <BarChart
-              data={topProducts}
-              layout="vertical"
-              margin={{ left: 100, right: 20 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
-              <XAxis type="number" tick={chartAxisTick} />
-              <YAxis
-                dataKey="name"
-                type="category"
-                tick={(props: { x: number; y: number; payload: { value: string }; index: number }) => {
-                  const product = topProducts[props.index];
-                  return (
-                    <g transform={`translate(${props.x - 90},${props.y - 8})`}>
-                      {/* Thumbnail placeholder or image */}
-                      {product?.image_url ? (
-                        <image
-                          href={product.image_url}
-                          width={16}
-                          height={16}
-                          rx={4}
-                          style={{ clipPath: 'inset(0 round 4px)' }}
-                        />
-                      ) : (
-                        <rect
-                          width={16}
-                          height={16}
-                          rx={4}
-                          fill="var(--ink-200)"
-                        />
-                      )}
-                      <text
-                        x={22}
-                        y={12}
-                        fontSize={11}
-                        fill="var(--ink-600)"
-                        fontFamily="var(--font-sans)"
-                      >
-                        {props.payload.value}
-                      </text>
-                      {/* Sparkline */}
-                      {product?.sparkline && product.sparkline.length > 0 && (
-                        <g transform={`translate(${props.x + 80}, 0)`}>
-                          <foreignObject width={70} height={16}>
-                            <Sparkline
-                              data={product.sparkline}
-                              width={70}
-                              height={16}
-                              color="var(--green-600)"
-                              strokeWidth={1.2}
-                            />
-                          </foreignObject>
-                        </g>
-                      )}
-                    </g>
-                  );
-                }}
-                width={100}
+          <div data-testid="top-products-ranking" className="grid gap-3">
+            {topProducts.map((product, rank) => (
+              <TopProductRankingItem
+                key={`${product.name}-${rank}`}
+                product={product}
+                rank={rank}
+                maxRevenue={Math.max(...topProducts.map((item) => item.revenue), 1)}
               />
-              <Tooltip
-                contentStyle={chartTooltipStyle}
-                formatter={(value: number, key: string) =>
-                  key === 'revenue'
-                    ? [formatCurrency(value), 'Receita']
-                    : [value, 'Unidades']
-                }
-              />
-              <Bar
-                dataKey="revenue"
-                fill={CHART_COLORS.primary}
-                radius={[0, 4, 4, 0]}
-              />
-              <Bar
-                dataKey="quantity"
-                fill={CHART_COLORS.secondary}
-                radius={[0, 4, 4, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+            ))}
+          </div>
         )}
       </div>
 

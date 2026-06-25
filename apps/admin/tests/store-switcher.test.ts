@@ -11,12 +11,23 @@ interface StoreInfo {
   slug: string;
 }
 
+interface TenantUsage {
+  usage: { stores: number };
+  limits: { max_stores: number };
+}
+
 function resolveActiveStore(stores: StoreInfo[], activeSlug: string | null): StoreInfo | undefined {
   return stores.find((s) => s.slug === activeSlug) || stores[0];
 }
 
 function prepareSwitchStore(slug: string, storage: Map<string, string>): void {
   storage.set(STORE_SLUG_KEY, slug);
+}
+
+function canCreateStore(tenant?: TenantUsage): boolean {
+  if (!tenant) return false;
+  const maxStores = Number(tenant.limits.max_stores ?? 0);
+  return maxStores < 0 || tenant.usage.stores < maxStores;
 }
 
 describe('StoreSwitcher logic', () => {
@@ -70,6 +81,20 @@ describe('StoreSwitcher logic', () => {
 
     it('should show switcher for multiple stores', () => {
       expect(stores.length > 1).toBe(true);
+    });
+  });
+
+  describe('plan-aware creation logic', () => {
+    it('allows creating stores below the active plan limit', () => {
+      expect(canCreateStore({ usage: { stores: 1 }, limits: { max_stores: 3 } })).toBe(true);
+    });
+
+    it('blocks creating stores at the active plan limit', () => {
+      expect(canCreateStore({ usage: { stores: 1 }, limits: { max_stores: 1 } })).toBe(false);
+    });
+
+    it('allows creating stores for unlimited plans', () => {
+      expect(canCreateStore({ usage: { stores: 10 }, limits: { max_stores: -1 } })).toBe(true);
     });
   });
 });

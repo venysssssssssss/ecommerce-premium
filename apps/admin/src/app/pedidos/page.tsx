@@ -342,8 +342,8 @@ export default function AdminOrdersPage() {
         {/* Search + Date */}
         <div className="flex flex-wrap gap-3 items-center">
           <div className="relative max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
-            <input placeholder="Buscar cliente, email, pedido..." className="input-admin pl-10 w-full"
+            <Search className="input-leading-icon" />
+            <input placeholder="Buscar cliente, email, pedido..." className="input-admin has-leading-icon w-full"
               value={search} onChange={e => { setSearch(e.target.value); setPage(1); updateUrl({ search: e.target.value, page: '1' }); }} />
           </div>
 

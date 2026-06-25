@@ -209,8 +209,8 @@ export default function MarcasPage() {
       {/* Search + Filters */}
       <div className="flex flex-wrap gap-3 mb-6 items-center">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
-          <input placeholder="Buscar marcas..." className="input-admin pl-10 w-full" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+          <Search className="input-leading-icon" />
+          <input placeholder="Buscar marcas..." className="input-admin has-leading-icon w-full" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
         </div>
         <div className="flex gap-1 bg-white rounded-xl p-1">
           {(['all', 'active', 'inactive'] as const).map(f => (
