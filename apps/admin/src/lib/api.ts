@@ -165,7 +165,12 @@ async function apiRequest<T>(
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: 'Erro na requisição' }));
-    throw new Error(error.message || error.detail || `Erro ${response.status}`);
+    const detail = error.detail;
+    const message =
+      error.message ||
+      (typeof detail === 'string' ? detail : detail?.message) ||
+      `Erro ${response.status}`;
+    throw new Error(message);
   }
 
   return response.json();

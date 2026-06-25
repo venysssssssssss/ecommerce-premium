@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Command, LogOut } from 'lucide-react';
 import { UsageBar } from './UsageBar';
-import { NotificationBell } from './NotificationBell';
 import { StoreSwitcher } from './StoreSwitcher';
 import { useAuth } from '@/lib/auth';
 import { getNavItemsForRole } from '@/lib/nav';
@@ -25,9 +24,8 @@ export function Sidebar() {
       data-tour="sidebar"
       data-testid="desktop-sidebar"
     >
-      <div className="flex h-16 items-center justify-between gap-3 border-b border-ink-200 px-5">
+      <div className="flex h-16 items-center border-b border-ink-200 px-5">
         <Logo size="md" />
-        <NotificationBell />
       </div>
 
       <div data-tour="store-switcher">

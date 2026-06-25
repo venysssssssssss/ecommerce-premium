@@ -58,15 +58,15 @@ export function EmailVerificationBanner() {
 
   return (
     <div className="admin-content mx-auto w-full px-4 pt-4 md:px-6">
-      <div className="grid grid-cols-[auto,1fr] items-center gap-x-3 gap-y-3 rounded-xl border border-amber-500/20 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm sm:grid-cols-[auto,1fr,auto]">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100">
+      <div className="email-verification-banner grid grid-cols-[auto,1fr] items-center gap-x-3 gap-y-3 rounded-xl border border-amber-500/20 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm sm:grid-cols-[auto,1fr,auto]">
+        <div className="email-verification-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100">
           <AlertTriangle className="h-4 w-4 text-amber-600" />
         </div>
         <div className="min-w-0">
-          <span className="block leading-snug text-amber-950">
+          <span className="email-verification-title block leading-snug text-amber-950">
             Seu endereço de e-mail <strong>{user.email}</strong> não foi verificado.
           </span>
-          <span className="mt-0.5 block text-xs text-amber-700">
+          <span className="email-verification-copy mt-0.5 block text-xs text-amber-700">
             Confirme para liberar todos os avisos e recursos da conta.
           </span>
         </div>

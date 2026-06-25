@@ -83,7 +83,7 @@ function TopProductRankingItem({
     <div
       className={`group rounded-xl border p-3 transition-all hover:-translate-y-0.5 hover:shadow-md ${
         isLeader
-          ? 'border-green-200 bg-gradient-to-r from-green-50 via-white to-white'
+          ? 'top-product-leader border-green-200 bg-gradient-to-r from-green-50 via-white to-white'
           : 'border-ink-200 bg-white'
       }`}
       title={`${product.name} - ${formatCurrency(product.revenue)} - ${product.quantity} unidades`}
