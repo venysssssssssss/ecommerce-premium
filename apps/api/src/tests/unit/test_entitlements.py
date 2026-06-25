@@ -1,24 +1,20 @@
-import pytest
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+
+import pytest
 from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.domain.entitlements import (
-    get_tenant_limits,
-    get_dynamic_current_value,
     check_entitlement,
+    get_tenant_limits,
     increment_usage,
 )
 from apps.api.src.infrastructure.db.models import (
-    Tenant,
-    Store,
-    User,
-    TenantMember,
-    Subscription,
-    Plan,
     Entitlement,
+    Plan,
+    Subscription,
+    Tenant,
 )
 
 
@@ -112,9 +108,9 @@ async def test_lazy_monthly_reset(db_session: AsyncSession) -> None:
 
     # Run check_entitlement -> should lazily reset current_value to 0
     await check_entitlement(db_session, tenant.id, "max_orders_month")
-    
+
     # Reload and assert
     await db_session.refresh(ent)
-    
+
     assert ent.current_value == 0
     assert ent.updated_at.month == datetime.now(UTC).month

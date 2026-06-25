@@ -1,4 +1,4 @@
-# Thuram Cell — Ecommerce Premium
+# FAST SHOPPING — Ecommerce Premium
 
 Loja premium / plataforma FastShopping para celulares, acessórios, assistência técnica e demos SaaS multi-loja.
 
@@ -19,7 +19,7 @@ flowchart LR
     caddy --> storefront[Next.js Storefront :3000]
     caddy --> admin[Next.js Admin :3001]
     caddy --> api[FastAPI :8000]
-    api --> postgres[(PostgreSQL schema thuram)]
+    api --> postgres[(PostgreSQL database fastshopping)]
     api --> redis[(Redis cache / queue)]
     api --> minio[(MinIO media)]
     api --> meili[(Meilisearch)]
@@ -70,7 +70,7 @@ docker compose ps postgres
 make migrate
 ```
 
-As tabelas da aplicação ficam no schema PostgreSQL **`thuram`**, não em `public`.
+O banco local padrão é **`fastshopping`**; as tabelas são criadas no schema ativo do PostgreSQL (`public`, por padrão).
 
 ### 3. Resetar e seedar dados demo
 
@@ -83,13 +83,13 @@ make seed
 ### 4. Conferir tabelas e lojas seedadas
 
 ```bash
-docker exec thuram-postgres psql -U thuram -d thuram_cell -c "\dt thuram.*"
-docker exec thuram-postgres psql -U thuram -d thuram_cell -c "select slug, name from thuram.stores order by slug;"
+docker exec fastshopping-postgres psql -U fastshopping -d fastshopping -c "\dt public.*"
+docker exec fastshopping-postgres psql -U fastshopping -d fastshopping -c "select slug, name from stores order by slug;"
 ```
 
 Lojas esperadas após seed:
 
-- `thuram-cell` — loja principal.
+- `fast-shopping` — loja principal.
 - `demo-celulares-assistencia` — template Hangar.
 - `demo-materiais-obra` — template Obra.
 - `demo-bossa-presentes` — template Bossa.
@@ -98,7 +98,7 @@ Lojas esperadas após seed:
 
 | Superfície | URL | Usuário | Senha |
 |---|---|---|---|
-| Admin | http://localhost:3001/admin | `admin@thuramcell.com.br` | `Admin@2026!` |
+| Admin | http://localhost:3001/admin | `admin@fastshopping.com.br` | `Admin@2026!` |
 | API Docs dev | http://localhost:8000/docs | n/a | n/a |
 | Mailpit | http://localhost:8025 | n/a | n/a |
 | MinIO Console | http://localhost:9051 | `minioadmin` | `minioadmin_secret_2026` |
@@ -181,7 +181,8 @@ make seed
 
 ## Troubleshooting rápido
 
-- **`relation "stores" does not exist`**: confira schema `thuram`, não `public`.
+- **`relation "stores" does not exist`**: rode `make migrate` e confira o `DATABASE_URL` apontando para o banco local esperado.
+- **Seed usa valores inesperados**: atualize `.env` a partir de `.env.example` ou sobrescreva `ADMIN_EMAIL`, `STORE_NAME` e `STORE_SLUG` no comando.
 - **Admin não chama API**: confira `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1` em `apps/admin/.env` quando rodar fora do proxy.
 - **OpenAPI ausente em produção**: esperado. `ENVIRONMENT=production` desabilita `/docs`, `/redoc`, `/openapi.json`.
 - **`npm ci` dentro de app falha**: lockfile fica na raiz. Use `npm ci` na raiz e comandos `--workspace`.

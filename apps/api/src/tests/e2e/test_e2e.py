@@ -16,7 +16,7 @@ async def run_e2e() -> int:
     transport = ASGITransport(app=app)
     base = "http://test"
 
-    headers = {"X-Store-Slug": "thuram-cell", "X-Requested-With": "XMLHttpRequest"}
+    headers = {"X-Store-Slug": "fast-shopping", "X-Requested-With": "XMLHttpRequest"}
 
     async with AsyncClient(transport=transport, base_url=base, headers=headers) as c:
         failures = 0
@@ -36,7 +36,7 @@ async def run_e2e() -> int:
         # 0. Admin login for protected admin steps
         login_response = await c.post(
             "/api/v1/auth/login",
-            json={"email": "admin@thuramcell.com.br", "password": "Admin@2026!"},
+            json={"email": "admin@fastshopping.com.br", "password": "Admin@2026!"},
         )
         if login_response.status_code == 200:
             token = login_response.json().get("access_token", "")
@@ -125,7 +125,7 @@ async def run_e2e() -> int:
         step(6, "Apply coupon")
         r = await c.post(
             f"/api/v1/cart/{cart_id}/coupons",
-            json={"code": "THURAM10"},
+            json={"code": "FAST10"},
         )
         # May fail if subtotal < min, that's OK for E2E
         if r.status_code in (200, 400):
@@ -140,7 +140,7 @@ async def run_e2e() -> int:
             json={
                 "customer": {
                     "name": "E2E Test",
-                    "email": "e2e@thuramcell.com.br",
+                    "email": "e2e@fastshopping.com.br",
                     "phone": "5511999999999",
                 },
                 "shipping": {"method": "store_pickup"},
@@ -228,7 +228,7 @@ async def run_e2e() -> int:
 
 
 def main():
-    print("Thuram Cell — E2E Vertical Slice Test\n")
+    print("FAST SHOPPING — E2E Vertical Slice Test\n")
     result = asyncio.run(run_e2e())
     sys.exit(result)
 

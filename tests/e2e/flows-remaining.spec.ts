@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 
 const API = 'http://localhost:8000/api/v1';
-const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@thuramcell.com.br';
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@fastshopping.com.br';
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'Admin@2026!';
 
 async function firstVariant(request: APIRequestContext): Promise<{ slug: string; variantId: string } | null> {
@@ -19,10 +19,10 @@ async function seedCartWithItem(page: Page, request: APIRequestContext, variantI
   if (!cartId) return null;
   await request.post(`${API}/cart/${cartId}/items`, { data: { variant_id: variantId, quantity: 1 } });
   await page.addInitScript((id) => {
-    const stored = localStorage.getItem('thuram-cart');
+    const stored = localStorage.getItem('fastshopping-cart');
     const parsed = stored ? JSON.parse(stored) : {};
     parsed.state = { ...parsed.state, cartId: id };
-    localStorage.setItem('thuram-cart', JSON.stringify(parsed));
+    localStorage.setItem('fastshopping-cart', JSON.stringify(parsed));
   }, cartId);
   return cartId;
 }
@@ -86,7 +86,7 @@ test.describe('S4.1.1f — Customer account', () => {
   test('signup, see orders panel, edit profile', async ({ page }) => {
     test.skip(test.info().project.name !== 'chromium', 'Run once on chromium');
 
-    const email = `e2e+${Date.now()}@thuramcell.com.br`;
+    const email = `e2e+${Date.now()}@fastshopping.com.br`;
     await page.goto('/cadastro');
     await page.locator('#name').fill('Cliente E2E');
     await page.locator('#email').fill(email);

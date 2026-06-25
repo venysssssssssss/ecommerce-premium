@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 // ── Test the store switcher logic (pure unit tests) ─────────
 // The actual component depends on Next.js hooks, so we test the logic only
 
-const STORE_SLUG_KEY = 'thuram_admin_store_slug';
+const STORE_SLUG_KEY = 'fastshopping_admin_store_slug';
 
 interface StoreInfo {
   id: string;

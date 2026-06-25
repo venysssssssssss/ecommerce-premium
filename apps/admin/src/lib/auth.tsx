@@ -34,10 +34,10 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const AUTH_TOKEN_KEY = 'thuram_admin_token';
-const AUTH_REFRESH_KEY = 'thuram_admin_refresh_token';
-const AUTH_USER_KEY = 'thuram_admin_user';
-const AUTH_STORE_SLUG_KEY = 'thuram_admin_store_slug';
+const AUTH_TOKEN_KEY = 'fastshopping_admin_token';
+const AUTH_REFRESH_KEY = 'fastshopping_admin_refresh_token';
+const AUTH_USER_KEY = 'fastshopping_admin_user';
+const AUTH_STORE_SLUG_KEY = 'fastshopping_admin_store_slug';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 

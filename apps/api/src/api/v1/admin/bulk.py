@@ -93,14 +93,19 @@ async def import_products(
     created = 0
     errors: list[str] = []
 
-    # Pre-fetch all existing slugs in one query to avoid N+1
+    # Pre-fetch existing slugs and SKUs in batched queries to avoid N+1.
     new_slugs: set[str] = set()
     row_slugs: list[str] = []
+    row_skus: list[str] = []
+    new_skus: set[str] = set()
     for row in rows:
         name = row.get("name", "").strip()
         slug = row.get("slug", "").strip() or name.lower().replace(" ", "-")
+        sku = row.get("sku", "").strip() or slug.upper()
         row_slugs.append(slug)
+        row_skus.append(sku)
         new_slugs.add(slug)
+        new_skus.add(sku)
 
     existing_slugs: set[str] = set()
     if new_slugs:
@@ -110,6 +115,18 @@ async def import_products(
             )
         )
         existing_slugs = {r[0] for r in existing_result.all()}
+
+    existing_skus: set[str] = set()
+    if new_skus:
+        sku_result = await db.execute(
+            select(ProductVariant.sku)
+            .join(Product)
+            .where(ProductVariant.sku.in_(list(new_skus)), Product.store_id == store.id)
+        )
+        existing_skus = {r[0] for r in sku_result.all()}
+
+    # Track SKUs seen within this file to flag in-batch duplicates.
+    seen_skus: set[str] = set()
 
     # Batch add products and variants (commit every BATCH_SIZE rows)
     pending_products: list[Product] = []
@@ -126,6 +143,15 @@ async def import_products(
         if slug in existing_slugs:
             errors.append(f"Linha {i + 1}: slug '{slug}' ja existe")
             continue
+
+        sku = row_skus[i]
+        if sku in existing_skus:
+            errors.append(f"Linha {i + 1}: SKU '{sku}' ja existe no catalogo")
+            continue
+        if sku in seen_skus:
+            errors.append(f"Linha {i + 1}: SKU '{sku}' duplicado no arquivo")
+            continue
+        seen_skus.add(sku)
 
         price_str = row.get("price", "0")
         try:
@@ -147,7 +173,7 @@ async def import_products(
         variant = ProductVariant(
             id=uuid4(),
             product_id=product_id,
-            sku=row.get("sku", "") or slug.upper(),
+            sku=sku,
             name=name,
             price=price,
         )

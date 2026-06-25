@@ -1,8 +1,8 @@
-# SaaS Refactor — Thuram Cell Implementation Plan
+# SaaS Refactor — FAST SHOPPING Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Refactor Thuram Cell backend into a secure, performant, multi-tenant SaaS platform across 6 sequential phases.
+**Goal:** Refactor FAST SHOPPING backend into a secure, performant, multi-tenant SaaS platform across 6 sequential phases.
 
 **Architecture:** Monolith modular FastAPI with hexagonal boundaries. Routes → Services → Repositories → Models. Tenant-aware via `store_id` FK + repository filtering. Public catalog cached via Redis. Async Arq workers for outbox, cache invalidation, reservation expiry.
 
@@ -481,7 +481,7 @@ from apps.api.src.infrastructure.cache.catalog import catalog_cache
 
 @router.get("/products")
 async def list_products(...) -> dict[str, Any]:
-    store_slug = getattr(settings, 'store_slug', 'thuram-cell')
+    store_slug = getattr(settings, 'store_slug', 'fast-shopping')
     cache_filters = {"page": page, "per_page": per_page, "category_slug": category_slug, "brand_slug": brand_slug, "status": status, "featured": featured}
     
     # Try cache
@@ -877,7 +877,7 @@ git commit -m "feat: tenant-aware repository base class"
 **Files:**
 - Modify: `apps/api/src/scripts/seed.py`
 
-- [ ] **Step 1: Add seed for Thuram Cell tenant + admin plan**
+- [ ] **Step 1: Add seed for FAST SHOPPING tenant + admin plan**
 
 Read the existing seed first, then extend:
 ```python
@@ -888,33 +888,33 @@ async def seed_saas(db: AsyncSession) -> None:
         id=UUID("00000000-0000-0000-0000-000000000001"),
         name="Admin",
         slug="admin",
-        description="Unlimited access for Thuram Cell admin",
+        description="Unlimited access for FAST SHOPPING admin",
         features=json.dumps({"unlimited_products": True, "unlimited_stores": True, "rbac": True}),
     )
     db.add(admin_plan)
 
     # Tenant
-    thuram_tenant = Tenant(
+    fastshopping_tenant = Tenant(
         id=UUID("00000000-0000-0000-0000-000000000010"),
-        name="Thuram Cell",
-        slug="thuram-cell",
+        name="FAST SHOPPING",
+        slug="fast-shopping",
     )
-    db.add(thuram_tenant)
+    db.add(fastshopping_tenant)
 
     # Store
-    thuram_store = Store(
+    fastshopping_store = Store(
         id=UUID("00000000-0000-0000-0000-000000000020"),
-        tenant_id=thuram_tenant.id,
-        name="Thuram Cell",
-        slug="thuram-cell",
-        domain="thuramcell.com.br",
+        tenant_id=fastshopping_tenant.id,
+        name="FAST SHOPPING",
+        slug="fast-shopping",
+        domain="fastshopping.com.br",
     )
-    db.add(thuram_store)
+    db.add(fastshopping_store)
 
     # Subscription
     sub = Subscription(
         id=UUID("00000000-0000-0000-0000-000000000030"),
-        tenant_id=thuram_tenant.id,
+        tenant_id=fastshopping_tenant.id,
         plan_id=admin_plan.id,
         status="active",
     )
@@ -922,9 +922,9 @@ async def seed_saas(db: AsyncSession) -> None:
 
     # Feature flags
     flags = [
-        FeatureFlag(tenant_id=thuram_tenant.id, flag_key="meilisearch", enabled=True),
-        FeatureFlag(tenant_id=thuram_tenant.id, flag_key="cache", enabled=True),
-        FeatureFlag(tenant_id=thuram_tenant.id, flag_key="notifications", enabled=True),
+        FeatureFlag(tenant_id=fastshopping_tenant.id, flag_key="meilisearch", enabled=True),
+        FeatureFlag(tenant_id=fastshopping_tenant.id, flag_key="cache", enabled=True),
+        FeatureFlag(tenant_id=fastshopping_tenant.id, flag_key="notifications", enabled=True),
     ]
     for f in flags:
         db.add(f)
@@ -936,7 +936,7 @@ async def seed_saas(db: AsyncSession) -> None:
 
 ```bash
 git add apps/api/src/scripts/seed.py
-git commit -m "feat: seed Thuram Cell tenant, store, admin plan, and feature flags"
+git commit -m "feat: seed FAST SHOPPING tenant, store, admin plan, and feature flags"
 ```
 
 ### Task 3.5: Phase 3 verification
@@ -1697,7 +1697,7 @@ def setup_telemetry() -> None:
     from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-    resource = Resource.create({"service.name": "thuram-api"})
+    resource = Resource.create({"service.name": "fastshopping-api"})
     provider = TracerProvider(resource=resource)
 
     from apps.api.src.core.config import settings
@@ -1727,7 +1727,7 @@ git commit -m "feat: expanded Prometheus metrics — cache, outbox, latency buck
 ```python
 @app.get("/health")
 async def health_check() -> dict:
-    status = {"status": "healthy", "service": "thuram-cell-api", "checks": {}}
+    status = {"status": "healthy", "service": "fast-shopping-api", "checks": {}}
 
     # DB
     try:

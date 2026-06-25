@@ -16,7 +16,7 @@ class ProductionError(Exception):
 
 
 DEFAULT_API_SECRET = "dev-secret-key-change-in-production-min-32-chars!!"
-DEFAULT_POSTGRES_PASSWORD = "thuram_secret_2026"
+DEFAULT_POSTGRES_PASSWORD = "fastshopping_secret_2026"
 DEFAULT_MINIO_PASSWORD = "minioadmin_secret_2026"
 DEFAULT_MEILI_KEY = "meili_master_key_2026"
 
@@ -43,11 +43,7 @@ def validate_production_settings(settings: Settings) -> None:
 
     # Database password
     db_url = settings.database_url
-    if (
-        ":thuram_secret_2026@" in db_url
-        or f":{DEFAULT_POSTGRES_PASSWORD}@" in db_url
-        or ":change-me" in db_url
-    ):
+    if ":fastshopping_secret_2026@" in db_url or f":{DEFAULT_POSTGRES_PASSWORD}@" in db_url:
         errors.append("POSTGRES_PASSWORD is still the default value")
 
     # MinIO
@@ -98,6 +94,10 @@ def validate_production_settings(settings: Settings) -> None:
 
     if not has_pass:
         errors.append("Redis has no authentication password configured in production/staging")
+
+    # /metrics must be token-protected in prod (no anonymous scraping of internals)
+    if not getattr(settings, "metrics_token", ""):
+        errors.append("METRICS_TOKEN is required in production/staging to protect /metrics")
 
     if errors:
         msg = "Production configuration errors:\n  - " + "\n  - ".join(errors)

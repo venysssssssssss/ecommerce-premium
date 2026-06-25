@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -9,6 +10,20 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.infrastructure.db.models import Promotion
+
+
+def _parse_states(raw: str) -> set[str]:
+    """Parse eligible_states (JSON list or comma-separated) into a set of UF codes."""
+    raw = (raw or "").strip()
+    if not raw:
+        return set()
+    try:
+        data = json.loads(raw)
+        if isinstance(data, list):
+            return {str(s).strip().upper() for s in data if str(s).strip()}
+    except (ValueError, TypeError):
+        pass
+    return {s.strip().upper() for s in raw.split(",") if s.strip()}
 
 
 @dataclass
@@ -61,6 +76,8 @@ class PromotionEngine:
         cart: CartContext,
         db: AsyncSession,
         customer_id: str | None = None,
+        customer_segment: str | None = None,
+        customer_state: str | None = None,
     ) -> PromotionResult | None:
         """Validate a coupon code against current cart. Returns result or None if invalid."""
         # Find active promotion with this coupon
@@ -148,6 +165,30 @@ class PromotionEngine:
                     discount_amount=Decimal("0"),
                     applied=False,
                     reason="No products from eligible brands in cart",
+                )
+
+        # Check customer segment eligibility
+        if promotion.eligible_segment and (customer_segment or "") != promotion.eligible_segment:
+            return PromotionResult(
+                promotion_id=promotion.id,
+                promotion_name=promotion.name,
+                coupon_code=coupon_code,
+                discount_amount=Decimal("0"),
+                applied=False,
+                reason="Customer segment not eligible",
+            )
+
+        # Check region (state/UF) eligibility
+        if promotion.eligible_states:
+            allowed_states = _parse_states(promotion.eligible_states)
+            if allowed_states and (customer_state or "").strip().upper() not in allowed_states:
+                return PromotionResult(
+                    promotion_id=promotion.id,
+                    promotion_name=promotion.name,
+                    coupon_code=coupon_code,
+                    discount_amount=Decimal("0"),
+                    applied=False,
+                    reason="Region not eligible",
                 )
 
         # Calculate discount

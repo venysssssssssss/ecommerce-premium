@@ -12,7 +12,10 @@ from uuid import uuid4
 
 from apps.api.src.core.config import settings
 from apps.api.src.domain.plans import ensure_default_plans
-from apps.api.src.domain.stores.schemas import DEFAULT_STORE_SETTINGS
+from apps.api.src.domain.stores.schemas import (
+    DEFAULT_STORE_SETTINGS,
+    theme_config_for_template,
+)
 from apps.api.src.infrastructure.db.models import (
     Brand,
     Category,
@@ -200,9 +203,10 @@ def _scoped_slug(store_slug: str, slug: str) -> str:
 
 def build_demo_store_settings(spec: dict[str, Any]) -> str:
     settings = deepcopy(DEFAULT_STORE_SETTINGS.model_dump(mode="json"))
-    settings["theme"]["template"] = spec["template"]
-    settings["theme"]["wordmark"] = spec["name"]
-    settings["theme"]["voice"] = "industrial" if spec["template"] == "obra" else "comercial"
+    # Populate the theme with the template's canonical preset tokens/fonts so each
+    # demo store renders a visually distinct theme (not the hangar default).
+    theme = theme_config_for_template(spec["template"], spec["name"]).model_dump(mode="json")
+    settings["theme"] = theme
     settings["merch"]["featured_categories"] = [
         _scoped_slug(spec["slug"], category["slug"]) for category in spec["categories"][:3]
     ]
@@ -521,12 +525,12 @@ async def seed() -> None:
         table_names = ", ".join(Base.metadata.tables.keys())
         await session.execute(text(f"TRUNCATE {table_names} CASCADE"))
         await session.commit()
-        print("🌱 Seeding Thuram Cell database...")
+        print("🌱 Seeding FAST SHOPPING database...")
 
         # --- Admin User ---
         admin = User(
             id=uuid4(),
-            name="Admin Thuram",
+            name="Admin FAST SHOPPING",
             email=settings.admin_email,
             hashed_password="$2b$12$tNZXAw5Y0cgm/gvgBxxO2O0w7T2CNHu5FChhnLGlu83c0DmoZsKx.",  # Admin@2026!
             is_active=True,
@@ -556,13 +560,13 @@ async def seed() -> None:
         session.add(secondary_location)
 
         # --- SaaS: Tenant & Store (must be created before brands/categories for FK) ---
-        thuram_tenant = Tenant(
+        fastshopping_tenant = Tenant(
             id=uuid4(),
-            name="Thuram Cell",
-            slug="thuram-cell",
+            name="FAST SHOPPING",
+            slug="fast-shopping",
             is_active=True,
         )
-        session.add(thuram_tenant)
+        session.add(fastshopping_tenant)
         await session.flush()
 
         store_settings = DEFAULT_STORE_SETTINGS.model_dump(mode="json")
@@ -571,26 +575,26 @@ async def seed() -> None:
             "number": "+55 (11) 99999-9999",
         }
 
-        thuram_store = Store(
+        fastshopping_store = Store(
             id=uuid4(),
-            tenant_id=thuram_tenant.id,
-            name="Thuram Cell Store",
+            tenant_id=fastshopping_tenant.id,
+            name="FAST SHOPPING Store",
             slug=settings.store_slug,
-            domain="thuramcell.com.br",
+            domain="fastshopping.com.br",
             currency="BRL",
             timezone="America/Sao_Paulo",
             settings=json.dumps(store_settings),
             is_active=True,
         )
-        session.add(thuram_store)
+        session.add(fastshopping_store)
         await session.flush()  # ensure store row exists for FK references
-        print(f"  ✅ Tenant: {thuram_tenant.name} (slug: {thuram_tenant.slug})")
-        print(f"  ✅ Store: {thuram_store.name} (slug: {thuram_store.slug})")
+        print(f"  ✅ Tenant: {fastshopping_tenant.name} (slug: {fastshopping_tenant.slug})")
+        print(f"  ✅ Store: {fastshopping_store.name} (slug: {fastshopping_store.slug})")
 
         # --- Tenant Membership ---
         member = TenantMember(
             id=uuid4(),
-            tenant_id=thuram_tenant.id,
+            tenant_id=fastshopping_tenant.id,
             user_id=admin.id,
             role="owner",
             permissions="*",
@@ -599,8 +603,8 @@ async def seed() -> None:
         print("  ✅ TenantMember: admin as owner")
 
         # Backfill store_id on stock locations
-        main_location.store_id = thuram_store.id
-        secondary_location.store_id = thuram_store.id
+        main_location.store_id = fastshopping_store.id
+        secondary_location.store_id = fastshopping_store.id
         await session.flush()
 
         # --- Brands ---
@@ -615,7 +619,7 @@ async def seed() -> None:
         for name, slug, desc in brands_data:
             b = Brand(
                 id=uuid4(),
-                store_id=thuram_store.id,
+                store_id=fastshopping_store.id,
                 name=name,
                 slug=slug,
                 description=desc,
@@ -641,7 +645,7 @@ async def seed() -> None:
         for name, slug, desc, order in categories_data:
             c = Category(
                 id=uuid4(),
-                store_id=thuram_store.id,
+                store_id=fastshopping_store.id,
                 name=name,
                 slug=slug,
                 description=desc,
@@ -961,7 +965,7 @@ async def seed() -> None:
         for pdata in products_to_create:
             product = Product(
                 id=uuid4(),
-                store_id=thuram_store.id,
+                store_id=fastshopping_store.id,
                 name=pdata["name"],
                 slug=pdata["slug"],
                 short_description=pdata["short_description"],
@@ -1022,10 +1026,10 @@ async def seed() -> None:
         promotions_data = [
             {
                 "name": "Abertura - 10% OFF primeira compra",
-                "description": "Cupom de 10% de desconto para primeira compra na Thuram Cell",
+                "description": "Cupom de 10% de desconto para primeira compra na FAST SHOPPING",
                 "type": "percentage_discount",
                 "discount_value": 10.0,
-                "coupon_code": "THURAM10",
+                "coupon_code": "FAST10",
                 "starts_at": now,
                 "ends_at": now + timedelta(days=90),
                 "min_cart_total": 50.0,
@@ -1060,7 +1064,7 @@ async def seed() -> None:
                 "description": "5% de desconto em acessórios",
                 "type": "percentage_discount",
                 "discount_value": 5.0,
-                "coupon_code": "THURAM5",
+                "coupon_code": "FAST5",
                 "starts_at": now,
                 "ends_at": now + timedelta(days=60),
                 "min_cart_total": 0,
@@ -1071,7 +1075,7 @@ async def seed() -> None:
         for pdata in promotions_data:
             promo = Promotion(
                 id=uuid4(),
-                store_id=thuram_store.id,
+                store_id=fastshopping_store.id,
                 name=pdata["name"],
                 description=pdata["description"],
                 type=pdata["type"],
@@ -1099,7 +1103,7 @@ async def seed() -> None:
         # --- Subscription: demo tenant on Growth plan ---
         sub = Subscription(
             id=uuid4(),
-            tenant_id=thuram_tenant.id,
+            tenant_id=fastshopping_tenant.id,
             plan_id=plans["growth"].id,
             status="active",
             starts_at=datetime.now(UTC),
@@ -1139,7 +1143,7 @@ async def seed() -> None:
         for flag_key, enabled, rules in flags_data:
             ff = FeatureFlag(
                 id=uuid4(),
-                tenant_id=thuram_tenant.id,
+                tenant_id=fastshopping_tenant.id,
                 flag_key=flag_key,
                 enabled=enabled,
                 rules=rules,

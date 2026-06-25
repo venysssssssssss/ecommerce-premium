@@ -2,7 +2,7 @@
 
 ## Context
 
-Thuram Cell / FastShopping is a multi-app ecommerce monorepo:
+FAST SHOPPING / FastShopping is a multi-app ecommerce monorepo:
 
 - `apps/api`: FastAPI + SQLAlchemy + Alembic + PostgreSQL + Redis + worker queue.
 - `apps/storefront`: Next.js storefront.
@@ -102,7 +102,7 @@ Run local validation before final commit:
 - `npm test --workspace @fastshopping/storefront`
 - Workflow syntax inspection by reading YAML and matching commands to local commands.
 
-If Docker/integration/E2E are unsafe or destructive, document limits. Avoid running integration tests against shared local `thuram_cell` without explicit reset approval because fixtures drop tables.
+If Docker/integration/E2E are unsafe or destructive, document limits. Avoid running integration tests against shared local `fastshopping` without explicit reset approval because fixtures drop tables.
 
 ## Risks and mitigations
 

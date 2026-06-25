@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -14,12 +16,15 @@ from apps.api.src.api.v1.dependencies.auth import require_auth, require_permissi
 from apps.api.src.core.database import get_db
 from apps.api.src.core.error_messages import error_response
 from apps.api.src.core.idempotency import check_idempotency, store_idempotency
+from apps.api.src.domain.events.outbox import emit_event
+from apps.api.src.domain.notifications import NotificationEvent
 from apps.api.src.infrastructure.db.models import (
     AuditLog,
     Order,
     OrderAddress,
     OrderItem,
     OrderPayment,
+    OrderReturn,
     OrderStatusHistory,
     Product,
     ProductVariant,
@@ -238,8 +243,47 @@ async def update_order_status(
         note=body.note,
     )
     db.add(history)
-    await db.commit()
 
+    # Notify the customer on shipping/cancellation transitions.
+    if old_status != body.status and body.status in ("shipped", "canceled"):
+        base_payload = {
+            "order_id": str(order.id),
+            "order_number": order.order_number,
+            "customer_name": order.customer_name,
+            "customer_email": order.customer_email,
+            "customer_phone": order.customer_phone,
+            "total": float(order.total),
+        }
+        if body.status == "shipped":
+            event_type = NotificationEvent.ORDER_SHIPPED.value
+            base_payload["tracking_code"] = order.tracking_code or ""
+        else:
+            event_type = NotificationEvent.ORDER_CANCELED.value
+            base_payload["cancel_reason"] = body.reason or body.note or "—"
+        await emit_event(
+            session=db,
+            aggregate_type="order",
+            aggregate_id=str(order.id),
+            event_type=event_type,
+            payload=base_payload,
+        )
+
+    # Outbound store webhooks for any status change (best-effort, logged + retryable).
+    if old_status != body.status:
+        from apps.api.src.infrastructure.webhooks import dispatch_store_event
+
+        await dispatch_store_event(
+            db,
+            store.id,
+            f"order.{body.status}",
+            {
+                "order_id": str(order.id),
+                "order_number": order.order_number,
+                "status": body.status,
+            },
+        )
+
+    await db.commit()
 
     return {
         "data": {
@@ -411,12 +455,14 @@ async def create_order(
             action="order.created",
             entity_type="order",
             entity_id=str(order_id),
-            details={
-                "order_number": order_number,
-                "customer_name": body.customer_name,
-                "total": subtotal,
-                "status": "confirmed",
-            },
+            changes=json.dumps(
+                {
+                    "order_number": order_number,
+                    "customer_name": body.customer_name,
+                    "total": subtotal,
+                    "status": "confirmed",
+                }
+            ),
             created_at=datetime.now(UTC),
         )
     )
@@ -442,3 +488,209 @@ async def create_order(
         await db.commit()
 
     return result
+
+
+# ============================================================
+# RMA — Devolução / Reembolso
+# ============================================================
+
+_RETURN_STATUSES = {
+    "requested",
+    "approved",
+    "label_issued",
+    "received",
+    "refunded",
+    "rejected",
+}
+
+
+class ReturnItem(BaseModel):
+    item_id: str
+    quantity: int = 1
+
+
+class ReturnCreate(BaseModel):
+    items: list[ReturnItem] = []
+    reason: str = ""
+    refund_amount: float | None = None
+
+
+class ReturnUpdate(BaseModel):
+    status: str | None = None
+    tracking_code: str | None = None
+    label_url: str | None = None
+    note: str | None = None
+    refund_amount: float | None = None
+
+
+def _return_to_dict(r: OrderReturn) -> dict[str, Any]:
+    return {
+        "id": str(r.id),
+        "order_id": str(r.order_id),
+        "status": r.status,
+        "reason": r.reason,
+        "items": json.loads(r.items) if r.items else [],
+        "refund_amount": float(r.refund_amount),
+        "refund_status": r.refund_status,
+        "tracking_code": r.tracking_code or "",
+        "label_url": r.label_url or "",
+        "note": r.note or "",
+        "created_at": r.created_at.isoformat() if r.created_at else "",
+        "updated_at": r.updated_at.isoformat() if r.updated_at else "",
+        "resolved_at": r.resolved_at.isoformat() if r.resolved_at else None,
+    }
+
+
+async def _refund_order(db: AsyncSession, store: Store, order: Order, amount: float) -> bool:
+    """Refund approved payments of an order via its provider. Returns True if any succeeded."""
+    payments = (
+        await db.execute(
+            select(OrderPayment).where(
+                OrderPayment.order_id == order.id,
+                OrderPayment.status == "approved",
+            )
+        )
+    ).scalars().all()
+    any_ok = False
+    for p in payments:
+        try:
+            from apps.api.src.infrastructure.payments.factory import get_payment_provider
+
+            method = "card" if p.method in ("card", "credit_card", "stripe") else p.method
+            provider = get_payment_provider(store, method=method)
+            refund_value = Decimal(str(amount)) if amount > 0 else p.amount
+            if p.external_id:
+                ok = await provider.refund_payment(p.external_id, refund_value)
+            else:
+                ok = True  # simulation / no external charge
+            if ok:
+                p.status = "refunded"
+                any_ok = True
+        except Exception:
+            pass
+    return any_ok
+
+
+@router.post(
+    "/orders/{order_id}/returns", dependencies=[Depends(require_permission("manage_orders"))]
+)
+async def create_return(
+    order_id: str,
+    body: ReturnCreate,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    order = (
+        await db.execute(
+            select(Order)
+            .options(joinedload(Order.items))
+            .where(Order.id == UUID(order_id), Order.store_id == store.id)
+        )
+    ).unique().scalar_one_or_none()
+    if not order:
+        raise error_response("not_found.order", 404)
+
+    # Default refund = sum of selected line items, else full order total.
+    if body.refund_amount is not None:
+        refund_amount = body.refund_amount
+    elif body.items:
+        by_id = {str(i.id): i for i in order.items}
+        refund_amount = sum(
+            float(by_id[ri.item_id].unit_price) * ri.quantity
+            for ri in body.items
+            if ri.item_id in by_id
+        )
+    else:
+        refund_amount = float(order.total)
+
+    rma = OrderReturn(
+        id=uuid4(),
+        order_id=order.id,
+        store_id=store.id,
+        status="requested",
+        reason=body.reason,
+        items=json.dumps([i.model_dump() for i in body.items]),
+        refund_amount=refund_amount,
+    )
+    db.add(rma)
+    db.add(
+        AuditLog(
+            store_id=store.id,
+            user_id=None,
+            action="order.return_created",
+            entity_type="order_return",
+            entity_id=str(rma.id),
+            changes=json.dumps({"order_id": str(order.id), "refund_amount": refund_amount}),
+            created_at=datetime.now(UTC),
+        )
+    )
+    await db.commit()
+    return {"data": _return_to_dict(rma)}
+
+
+@router.get(
+    "/orders/{order_id}/returns", dependencies=[Depends(require_permission("manage_orders"))]
+)
+async def list_returns(
+    order_id: str,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    rows = (
+        await db.execute(
+            select(OrderReturn)
+            .where(OrderReturn.order_id == UUID(order_id), OrderReturn.store_id == store.id)
+            .order_by(OrderReturn.created_at.desc())
+        )
+    ).scalars().all()
+    return {"data": [_return_to_dict(r) for r in rows]}
+
+
+@router.patch(
+    "/orders/returns/{return_id}", dependencies=[Depends(require_permission("manage_orders"))]
+)
+async def update_return(
+    return_id: str,
+    body: ReturnUpdate,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    rma = (
+        await db.execute(
+            select(OrderReturn).where(
+                OrderReturn.id == UUID(return_id), OrderReturn.store_id == store.id
+            )
+        )
+    ).scalar_one_or_none()
+    if not rma:
+        raise error_response("not_found.order", 404)
+
+    if body.status is not None:
+        if body.status not in _RETURN_STATUSES:
+            raise error_response("validation.invalid_status", 422)
+        rma.status = body.status
+        if body.status in ("refunded", "rejected"):
+            rma.resolved_at = datetime.now(UTC)
+        if body.status == "refunded":
+            order = (
+                await db.execute(
+                    select(Order).where(Order.id == rma.order_id, Order.store_id == store.id)
+                )
+            ).scalar_one_or_none()
+            if order:
+                ok = await _refund_order(db, store, order, float(rma.refund_amount))
+                rma.refund_status = "completed" if ok else "failed"
+                if ok:
+                    order.status = "refunded"
+
+    if body.refund_amount is not None:
+        rma.refund_amount = Decimal(str(body.refund_amount))
+    if body.tracking_code is not None:
+        rma.tracking_code = body.tracking_code
+    if body.label_url is not None:
+        rma.label_url = body.label_url
+    if body.note is not None:
+        rma.note = body.note
+
+    await db.commit()
+    return {"data": _return_to_dict(rma)}

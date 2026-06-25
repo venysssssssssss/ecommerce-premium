@@ -1,4 +1,4 @@
-# 🚀 Sprint Produto Real — Thuram Cell SaaS
+# 🚀 Sprint Produto Real — FAST SHOPPING SaaS
 
 > **Objetivo**: Transformar admin + storefront em produto de mercado com valor ímpar.
 > **Duração**: 4 semanas (28 dias úteis)
@@ -643,7 +643,7 @@ graph TB
 > 5. Form de promoção enviava `eligible_*_ids` como array; API espera string CSV (422) — serialização corrigida.
 > 6. `checkout` storefront: `FormField` não era `forwardRef`, RHF não registrava inputs.
 >
-> ⚠️ Nota infra: pytest compartilha o banco `thuram_cell` (schema `thuram`) e dropa tabelas no teardown —
+> ⚠️ Nota infra: pytest compartilha o banco `fastshopping` (schema `fastshopping`) e dropa tabelas no teardown —
 > rodar `pytest` exige re-`alembic upgrade head` + `seed` antes de E2E. (DB de teste isolado fica como follow-up.)
 >
 > **Update (2026-05-31)** — Polish/observability fechados e provados:
@@ -767,7 +767,7 @@ graph TB
   - ⚠️ No-op sem DSN; vars em `.env.example` (raiz + admin + storefront)
 - [x] **S4.3.1d** — Grafana dashboards: API latency, error rate, active tenants
   - SP: 3 | AC: 1 dashboard com métricas essenciais
-  - ✅ `infra/grafana/dashboards/thuram-overview.json` + `infra/observability/grafana/dashboards/commerce-funnel.json`
+  - ✅ `infra/grafana/dashboards/fastshopping-overview.json` + `infra/observability/grafana/dashboards/commerce-funnel.json`
 
 #### S4.3.2 — Security Hardening
 - [x] **S4.3.2a** — Rate limiting: API endpoints (100 req/min per tenant)
@@ -786,7 +786,7 @@ graph TB
 #### S4.3.3 — Documentation + Deploy
 - [x] **S4.3.3a** — README atualizado: quick start, architecture, deploy guide
   - SP: 3 | AC: New dev can setup in <30min
-  - ✅ README: prerequisites, setup <30min, diagrama de arquitetura, testing, deploy, troubleshooting (schema `thuram`, pytest wipe, alembic PYTHONPATH)
+  - ✅ README: prerequisites, setup <30min, diagrama de arquitetura, testing, deploy, troubleshooting (schema `fastshopping`, pytest wipe, alembic PYTHONPATH)
 - [x] **S4.3.3b** — API documentation: OpenAPI/Swagger auto-generated
   - FastAPI já gera, verificar completude
   - SP: 2 | AC: All endpoints documented

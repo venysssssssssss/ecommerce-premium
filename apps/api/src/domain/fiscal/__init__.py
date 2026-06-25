@@ -12,11 +12,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class FiscalStatus(str, Enum):
+class FiscalStatus(StrEnum):
     PENDING = "pending"
     PROCESSING = "processing"
     AUTHORIZED = "authorized"
@@ -79,7 +79,9 @@ class StubFiscalProvider(FiscalProvider):
         return FiscalDocument(
             order_id=order_id,
             status=FiscalStatus.PENDING,
-            error_message="Nenhum provedor fiscal configurado. Configure um provedor para emitir NF-e.",
+            error_message=(
+                "Nenhum provedor fiscal configurado. Configure um provedor para emitir NF-e."
+            ),
             metadata={"provider": "stub"},
         )
 

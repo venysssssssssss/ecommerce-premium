@@ -12,7 +12,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import get_current_user
 from apps.api.src.core.database import get_db
-from apps.api.src.infrastructure.db.models import Product, Review, User
+from apps.api.src.infrastructure.db.models import (
+    Order,
+    OrderItem,
+    Product,
+    ProductVariant,
+    Review,
+    User,
+)
+
+# Order states that count as a completed purchase for review eligibility.
+_PURCHASED_STATUSES = ("paid", "confirmed", "shipped", "delivered")
 
 router = APIRouter()
 
@@ -101,6 +111,25 @@ async def create_review(
     product = (await db.execute(select(Product).where(Product.id == pid))).scalar_one_or_none()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
+
+    # Verified purchase: require a paid/fulfilled order with this product.
+    purchased = (
+        await db.execute(
+            select(Order.id)
+            .join(OrderItem, OrderItem.order_id == Order.id)
+            .join(ProductVariant, ProductVariant.id == OrderItem.variant_id)
+            .where(
+                ProductVariant.product_id == pid,
+                Order.customer_email == current_user.email,
+                Order.status.in_(_PURCHASED_STATUSES),
+            )
+            .limit(1)
+        )
+    ).first()
+    if not purchased:
+        raise HTTPException(
+            status_code=403, detail="Compre o produto antes de avaliá-lo."
+        )
 
     # Check unique constraint
     existing = (

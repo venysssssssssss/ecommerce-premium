@@ -50,7 +50,7 @@ class TestValidateProductionSettings:
         settings = Settings(
             environment="production",
             api_secret_key="a-strong-32-char-secret-key-here!!",
-            database_url="postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/db",
+            database_url="postgresql+asyncpg://fastshopping:fastshopping_secret_2026@localhost:5432/db",
             minio_secret_key="strong_minio_pass_2026!",
             meili_master_key="strong_meili_key_2026!",
             payment_provider="mercado_pago",
@@ -105,9 +105,26 @@ class TestValidateProductionSettings:
             stripe_secret_key="sk_live_valid",
             stripe_webhook_secret="whsec_valid",
             redis_url="redis://:strong_redis_pass@redis-prod:6379/0",
+            metrics_token="strong_metrics_token_2026!",
         )
         # Should not raise
         validate_production_settings(settings)
+
+    def test_production_rejects_missing_metrics_token(self) -> None:
+        settings = Settings(
+            environment="production",
+            api_secret_key="a-strong-32-char-secret-key-here!!",
+            database_url="postgresql+asyncpg://user:strong_pass@postgres-prod:5432/db",
+            minio_secret_key="strong_minio_pass_2026!",
+            meili_master_key="strong_meili_key_2026!",
+            payment_provider="stripe",
+            stripe_secret_key="sk_live_valid",
+            stripe_webhook_secret="whsec_valid",
+            redis_url="redis://:strong_redis_pass@redis-prod:6379/0",
+            metrics_token="",
+        )
+        with pytest.raises(ProductionError, match="METRICS_TOKEN"):
+            validate_production_settings(settings)
 
     @pytest.mark.parametrize("missing", ["stripe_secret_key", "stripe_webhook_secret"])
     def test_production_rejects_incomplete_stripe_configuration(self, missing: str) -> None:

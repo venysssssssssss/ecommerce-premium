@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Trash2, Plus, Minus, ShoppingCart, ArrowRight, Tag, PackageOpen, Truck, MessageCircle } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingCart, ArrowRight, Tag, PackageOpen, Truck, MessageCircle, Clock } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
 import { formatPrice } from '@/lib/format';
@@ -173,9 +173,29 @@ export default function CartPage() {
     );
   }
 
+  const expiryNotice = (() => {
+    if (!cart.expires_at) return null;
+    const expires = new Date(cart.expires_at);
+    if (Number.isNaN(expires.getTime())) return null;
+    const days = Math.max(0, Math.ceil((expires.getTime() - Date.now()) / 86_400_000));
+    const when = expires.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    return { days, when };
+  })();
+
   return (
     <div className="wrap py-8">
       <SectionHeader as="h1" eyebrow="Seu pedido" title="Carrinho" className="mb-6" />
+
+      {expiryNotice && (
+        <div className="mb-6 flex items-start gap-3 rounded-theme border border-hair bg-paper-2 p-3 text-sm text-ink-2">
+          <Clock className="h-4 w-4 shrink-0 mt-0.5 text-accent" aria-hidden="true" />
+          <p>
+            Reservamos seu carrinho até <strong className="text-ink">{expiryNotice.when}</strong>
+            {expiryNotice.days > 0 && ` (${expiryNotice.days} dia${expiryNotice.days === 1 ? '' : 's'})`}.
+            Finalize a compra antes para garantir os itens e o preço.
+          </p>
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-[1fr_360px] gap-8 items-start">
         {/* Left column — items */}

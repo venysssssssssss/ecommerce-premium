@@ -4,13 +4,13 @@ import { formatPrice } from '@/lib/format';
 
 // S4.2.3a — dynamic Open Graph image per product (1200x630 social card).
 export const runtime = 'nodejs';
-export const alt = 'Produto | Thuram Cell';
+export const alt = 'Produto | FAST SHOPPING';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 const API_BASE =
   process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
-const STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'thuram-cell';
+const STORE_SLUG = process.env.NEXT_PUBLIC_STORE_SLUG || process.env.STORE_SLUG || 'fast-shopping';
 
 async function loadProduct(slug: string): Promise<Product | null> {
   try {
@@ -58,7 +58,7 @@ export default async function ProductOgImage({ params }: { params: { slug: strin
             }}
           />
           <span style={{ fontSize: '32px', fontWeight: 700, letterSpacing: '0.04em' }}>
-            THURAM CELL
+            FAST SHOPPING
           </span>
         </div>
 

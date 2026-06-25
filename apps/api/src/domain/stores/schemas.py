@@ -120,7 +120,7 @@ DEFAULT_STORE_SETTINGS = StoreSettings(
             body="Space Grotesk",
             mono="IBM Plex Mono",
         ),
-        wordmark="Thuram Cell",
+        wordmark="FAST SHOPPING",
         voice="comercial",
     ),
     merch=MerchConfig(
@@ -131,6 +131,54 @@ DEFAULT_STORE_SETTINGS = StoreSettings(
         whatsapp=WhatsAppConfig(enabled=False, number=""),
     ),
 )
+
+
+# Canonical per-template tokens/fonts — mirror packages/ui/src/themes/presets.ts.
+# The storefront merges these with any per-store overrides; keeping them in sync
+# here ensures the public config API returns visually distinct themes per template.
+PRESET_TOKENS: dict[str, dict[str, object]] = {
+    "hangar": {
+        "paper": "#0E1014", "paper_2": "#14171C", "card": "#1A1E25",
+        "ink": "#E8E5DE", "ink_2": "#C0BCB2", "mute": "#6C6E74",
+        "accent": "#F5C518", "accent_soft": "#3D3520", "accent_ink": "#0E1014",
+        "alert": "#FF453A", "radius": 0, "paper_chroma": 0.02,
+    },
+    "obra": {
+        "paper": "#E8E4DC", "paper_2": "#D8D2C5", "card": "#F2EFE8",
+        "ink": "#0B0B0B", "ink_2": "#2A2725", "mute": "#5D5A55",
+        "accent": "#FF5500", "accent_soft": "#FFE0CC", "accent_ink": "#FFFFFF",
+        "alert": "#C12E1F", "radius": 0, "paper_chroma": 0.06,
+    },
+    "bossa": {
+        "paper": "#F4EFE8", "paper_2": "#ECE5D8", "card": "#FBF7F0",
+        "ink": "#1B1916", "ink_2": "#3D3A33", "mute": "#6E6960",
+        "accent": "#E85A8A", "accent_soft": "#F8D5E0", "accent_ink": "#FFFFFF",
+        "alert": "#C12E1F", "radius": 8, "paper_chroma": 0.03,
+    },
+}
+PRESET_FONTS: dict[str, dict[str, str]] = {
+    "hangar": {"display": "Space Grotesk", "body": "Space Grotesk", "mono": "IBM Plex Mono"},
+    "obra": {"display": "Anton", "body": "IBM Plex Sans", "mono": "IBM Plex Mono"},
+    "bossa": {"display": "DM Serif Display", "body": "DM Sans", "mono": "DM Mono"},
+}
+PRESET_VOICE: dict[str, str] = {
+    "hangar": "comercial",
+    "obra": "industrial",
+    "bossa": "editorial",
+}
+
+
+def theme_config_for_template(template: str, wordmark: str) -> ThemeConfig:
+    """Build a ThemeConfig populated with the canonical tokens for a template."""
+    tokens = PRESET_TOKENS.get(template, PRESET_TOKENS["hangar"])
+    fonts = PRESET_FONTS.get(template, PRESET_FONTS["hangar"])
+    return ThemeConfig(
+        template=template,  # type: ignore[arg-type]
+        tokens=ThemeTokens(**tokens),  # type: ignore[arg-type]
+        fonts=ThemeFonts(**fonts),
+        wordmark=wordmark,
+        voice=PRESET_VOICE.get(template, "comercial"),  # type: ignore[arg-type]
+    )
 
 
 def parse_store_settings(raw: object) -> StoreSettings:

@@ -277,7 +277,7 @@ async def customer_segments(
                 {
                     "id": str(row.id),
                     "name": row.name,
-                    "count": int(row.count or 0),
+                    "count": int(row._mapping["count"] or 0),
                     "href": f"/clientes?segment=category&category_id={row.id}",
                 }
                 for row in category_rows

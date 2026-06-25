@@ -145,12 +145,12 @@ export default function ProductDetailPage({
       <JsonLdProduct product={product} />
       <JsonLdBreadcrumb
         items={[
-          { name: 'Início', href: 'https://thuramcell.com.br' },
-          { name: 'Produtos', href: 'https://thuramcell.com.br/produtos' },
+          { name: 'Início', href: 'https://fastshopping.com.br' },
+          { name: 'Produtos', href: 'https://fastshopping.com.br/produtos' },
           ...(product.category
-            ? [{ name: product.category.name, href: `https://thuramcell.com.br/produtos?categoria=${product.category.slug}` }]
+            ? [{ name: product.category.name, href: `https://fastshopping.com.br/produtos?categoria=${product.category.slug}` }]
             : []),
-          { name: product.name, href: `https://thuramcell.com.br/produtos/${product.slug}` },
+          { name: product.name, href: `https://fastshopping.com.br/produtos/${product.slug}` },
         ]}
       />
 

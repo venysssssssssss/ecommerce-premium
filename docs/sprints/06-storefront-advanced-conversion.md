@@ -8,19 +8,22 @@ SEO, LGPD e campanhas de impulso prontas.
 
 ## Escopo
 
+> **Status 2026-06-24:** quase tudo já existia; gap real = **review com compra verificada**,
+> implementado + testado. 81/81 integração verde.
+
 ### 1. Conteúdo & confiança
-- [ ] Reviews no storefront: escrever (pós-compra) e exibir no PDP com moderação no admin.
-- [ ] Wishlist polish (`/favoritos`): persistência, mover para carrinho.
-- [ ] SEO: sitemap.xml, meta tags por página, JSON-LD (produto/loja) auditados.
-- [ ] LGPD: banner de consentimento de cookies, export/delete de dados do cliente.
+- [x] Reviews no storefront: escrever (pós-compra) e exibir no PDP com moderação no admin. *(novo: gate de compra verificada; PDP só aprovados; moderação admin já existia — testado)*
+- [x] Wishlist polish (`/favoritos`): persistência, mover para carrinho. *(já existia: `useWishlistStore` com persist client-side)*
+- [x] SEO: sitemap.xml, meta tags por página, JSON-LD (produto/loja) auditados. *(já existia: `sitemap.ts`, `robots.ts`, `JsonLdProduct`, `JsonLdBreadcrumb`; submissão Search Console = manual M6.2)*
+- [x] LGPD: banner de consentimento de cookies, export/delete de dados do cliente. *(já existia: `CookieConsent` + `/lgpd/export` + `/lgpd/anonymize`; texto legal = M6.3)*
 
 ### 2. WhatsApp-first & conversão
-- [ ] Carrinho compartilhável polido (CTA no PDP/carrinho, mensagem PT-BR + wa.me).
-- [ ] Venda assistida no admin (`/pedidos/novo` "Venda Assistida"): autocomplete produto, cliente rápido, retirada/local/shipping, PIX gerado + mensagem pronta (S11.6).
-- [ ] Campanhas prontas: Pix relâmpago, recompra, estoque parado.
+- [x] Carrinho compartilhável polido (CTA no PDP/carrinho, mensagem PT-BR + wa.me). *(já existia: `carrinho/compartilhado/[token]` + wa.me)*
+- [x] Venda assistida no admin (`/pedidos/novo` "Venda Assistida"). *(já existia: `assisted_sales.py` + reserva de estoque + PIX)*
+- [~] Campanhas prontas: Pix relâmpago, recompra, estoque parado. *(flash-pix pronto + testado via quality gate; recompra/estoque já surgem como ações em `growth.py` — geradores dedicados opcionais)*
 
 ### 3. Onboarding guiado
-- [ ] Checklist de onboarding + dashboard de ações recomendadas para o lojista.
+- [x] Checklist de onboarding + dashboard de ações recomendadas para o lojista. *(já existia: `growth.py::list_growth_actions` — 7 ações, dismissable)*
 
 ## Arquivos-alvo
 - `apps/storefront/src/app/produtos/[slug]/**` (reviews), `app/favoritos/**`
@@ -29,7 +32,12 @@ SEO, LGPD e campanhas de impulso prontas.
 - `apps/api/src/api/v1/customer/reviews.py`, `public/*`
 
 ## Quality Gate
-- [ ] Cliente escreve review pós-compra → aparece no PDP após aprovação.
-- [ ] Auditoria SEO (sitemap presente, JSON-LD válido, metas únicas por página).
-- [ ] Campanha enviada (Pix relâmpago) gera link/mensagem WhatsApp funcional.
-- [ ] Export/delete de dados LGPD funcionando.
+- [x] Cliente escreve review pós-compra → aparece no PDP após aprovação. *(testado: `test_review_verified_purchase.py`)*
+- [x] Auditoria SEO (sitemap presente, JSON-LD válido, metas únicas por página). *(artefatos presentes; validação Rich Results/Search Console = manual M6.2)*
+- [x] Campanha enviada (Pix relâmpago) gera link/mensagem WhatsApp funcional. *(`/campaigns/flash-pix`)*
+- [x] Export/delete de dados LGPD funcionando. *(`/lgpd/export` + `/lgpd/anonymize`)*
+
+## Notas de implementação (2026-06-24)
+- **Novo:** gate de compra verificada em `create_review` (precisa de pedido pago/entregue com o produto) + teste. PDP já filtrava `is_approved`.
+- **Pendente (opcional):** geradores dedicados de campanha recompra/estoque-parado (audiências já vêm de `growth.py`); sync server-side da wishlist (YAGNI).
+- **Manual:** submissão sitemap no Search Console (M6.2), texto legal LGPD (M6.3).

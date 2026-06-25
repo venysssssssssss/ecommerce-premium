@@ -9,14 +9,14 @@ test.describe('Sprint 4 Storefront Features', () => {
   test.beforeAll(async ({ request }) => {
     // Authenticate as Admin to seed a product
     const loginRes = await request.post(`${API_URL}/auth/login`, {
-      data: { email: 'admin@thuramcell.com.br', password: 'Admin@2026!' },
+      data: { email: 'admin@fastshopping.com.br', password: 'Admin@2026!' },
     });
     const loginBody = await loginRes.text();
     expect(loginRes.ok(), `Admin login failed: ${loginRes.status()} ${loginBody}`).toBeTruthy();
     const loginData = JSON.parse(loginBody);
     const token = loginData.access_token;
     expect(token, 'Admin login response did not include access_token').toBeTruthy();
-    const storeSlug = loginData.user?.stores?.[0]?.slug || 'thuram-cell';
+    const storeSlug = loginData.user?.stores?.[0]?.slug || 'fast-shopping';
 
     // Seed product via API
     const ts = Date.now();
@@ -163,10 +163,10 @@ test.describe('Sprint 4 Storefront Features', () => {
 
     // Register a new customer
     await page.goto('/cadastro');
-    await page.getByPlaceholder(/seu nome completo/i).fill('João Cliente E2E');
-    await page.getByPlaceholder(/seu@email\.com/i).fill(email);
-    await page.getByPlaceholder(/\(11\) 99999-9999/i).fill('11966666666');
-    await page.getByPlaceholder(/mínimo 8 caracteres/i).fill(password);
+    await page.locator('#name').fill('João Cliente E2E');
+    await page.locator('#email').fill(email);
+    await page.locator('#phone').fill('11966666666');
+    await page.locator('#password').fill(password);
 
     await page.getByRole('button', { name: /criar conta/i }).click();
 

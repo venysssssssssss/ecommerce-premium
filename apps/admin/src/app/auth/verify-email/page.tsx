@@ -45,12 +45,12 @@ function VerifyEmailForm() {
         if (isMounted) {
           setStatus('success');
           // Update user verified state in localStorage if logged in
-          const storedUser = localStorage.getItem('thuram_admin_user');
+          const storedUser = localStorage.getItem('fastshopping_admin_user');
           if (storedUser) {
             try {
               const parsed = JSON.parse(storedUser);
               parsed.email_verified_at = new Date().toISOString();
-              localStorage.setItem('thuram_admin_user', JSON.stringify(parsed));
+              localStorage.setItem('fastshopping_admin_user', JSON.stringify(parsed));
             } catch {}
           }
           // Attempt to refresh session context

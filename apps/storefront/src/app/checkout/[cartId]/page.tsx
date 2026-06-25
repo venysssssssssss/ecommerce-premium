@@ -2,7 +2,7 @@
 
 import { useState, useEffect, forwardRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   User,
@@ -30,6 +30,7 @@ import type {
   ApiResponse,
   Cart,
   CheckoutCompleteResponse,
+  ShippingOption,
 } from '@fastshopping/types';
 
 // ---- CPF/CNPJ Validation Helpers ----
@@ -225,6 +226,38 @@ export default function CheckoutPage({
 
   const zipCodeVal = shippingForm.watch('zip_code');
 
+  const queryClient = useQueryClient();
+  const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
+  const [selectedService, setSelectedService] = useState<string | null>(null);
+  const [freightLoading, setFreightLoading] = useState(false);
+  const [freightError, setFreightError] = useState('');
+
+  // Server-side freight quote: persists cost + prazo on the cart and updates totals.
+  const fetchFreight = async (service?: string) => {
+    const cleanCep = (zipCodeVal || '').replace(/\D/g, '');
+    if (cleanCep.length !== 8) return;
+    setFreightLoading(true);
+    setFreightError('');
+    try {
+      const res = await api.post<ApiResponse<Cart>>(`/cart/${params.cartId}/shipping`, {
+        zip_code: cleanCep,
+        ...(service ? { service } : {}),
+      });
+      const updated = res.data;
+      setShippingOptions(updated.shipping_options || []);
+      setSelectedService(updated.shipping_service || null);
+      // Reflect new shipping_cost/total in the cached cart.
+      queryClient.setQueryData<ApiResponse<Cart>>(['cart', params.cartId], (prev) =>
+        prev ? { ...prev, data: { ...prev.data, ...updated } } : prev,
+      );
+    } catch {
+      setFreightError('Não foi possível calcular o frete para este CEP.');
+      setShippingOptions([]);
+    } finally {
+      setFreightLoading(false);
+    }
+  };
+
   useEffect(() => {
     const cleanCep = (zipCodeVal || '').replace(/\D/g, '');
     if (cleanCep.length === 8) {
@@ -243,11 +276,18 @@ export default function CheckoutPage({
         }
       };
       fetchAddress();
+      if (shippingMethod === 'delivery') {
+        void fetchFreight();
+      }
     }
-  }, [zipCodeVal, shippingForm]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zipCodeVal, shippingMethod]);
 
   const handleShippingMethodChange = (method: 'store_pickup' | 'delivery') => {
     setShippingMethod(method);
+    setShippingOptions([]);
+    setSelectedService(null);
+    setFreightError('');
     shippingForm.reset({
       method,
       street: '',
@@ -546,6 +586,17 @@ export default function CheckoutPage({
             <span className="font-mono">-{formatPrice(cart.discount)}</span>
           </div>
         )}
+        {(cart.shipping_cost > 0 || (cart.shipping_days ?? 0) > 0) && (
+          <div className="flex justify-between text-sm py-1 text-ink-2">
+            <span>
+              Frete{cart.shipping_service ? ` (${cart.shipping_service})` : ''}
+              {(cart.shipping_days ?? 0) > 0 ? ` · ${cart.shipping_days} dias` : ''}
+            </span>
+            <span className="font-mono">
+              {cart.shipping_cost === 0 ? 'Grátis' : formatPrice(cart.shipping_cost)}
+            </span>
+          </div>
+        )}
         <div className="border-t border-hair pt-2 mt-2 flex justify-between items-baseline">
           <span className="font-bold text-ink">Total</span>
           <span className="display text-2xl text-accent">{formatPrice(cart.total)}</span>
@@ -702,6 +753,60 @@ export default function CheckoutPage({
                       {...shippingForm.register('zip_code')}
                       error={shippingForm.formState.errors.zip_code?.message}
                     />
+                  </div>
+                </div>
+
+                {/* Freight options (real quote by CEP) */}
+                <div className="border-t border-hair pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-sm font-semibold text-ink">Opções de frete</h3>
+                    {freightLoading && (
+                      <Loader2 className="h-4 w-4 animate-spin text-mute" aria-hidden="true" />
+                    )}
+                  </div>
+                  {freightError && (
+                    <p className="text-xs text-alert mb-2">{freightError}</p>
+                  )}
+                  {!freightLoading && !freightError && shippingOptions.length === 0 && (
+                    <p className="text-xs text-mute">
+                      Informe o CEP para calcular o frete e o prazo de entrega.
+                    </p>
+                  )}
+                  <div className="space-y-2">
+                    {shippingOptions.map((opt) => (
+                      <label
+                        key={opt.service}
+                        className={`flex items-center justify-between gap-3 p-3 rounded-theme border cursor-pointer transition-all ${
+                          selectedService === opt.service
+                            ? 'border-accent bg-accent/10'
+                            : 'border-hair bg-card hover:border-accent/50'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 text-sm text-ink">
+                          <input
+                            type="radio"
+                            name="shipping-option"
+                            value={opt.service}
+                            checked={selectedService === opt.service}
+                            onChange={() => {
+                              setSelectedService(opt.service);
+                              void fetchFreight(opt.service);
+                            }}
+                          />
+                          <span>
+                            <span className="font-medium">{opt.service}</span>
+                            <span className="text-mute"> · {opt.carrier}</span>
+                            <span className="block text-xs text-ink-2">
+                              {opt.days} dia{opt.days === 1 ? '' : 's'} útil
+                              {opt.days === 1 ? '' : 'eis'}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="font-mono text-sm text-ink">
+                          {opt.cost === 0 ? 'Grátis' : formatPrice(opt.cost)}
+                        </span>
+                      </label>
+                    ))}
                   </div>
                 </div>
               </div>

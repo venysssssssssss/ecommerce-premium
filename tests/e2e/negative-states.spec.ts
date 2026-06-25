@@ -17,7 +17,7 @@ test.describe('Negative States', () => {
 
   test('empty cart shows empty state with CTA', async ({ page }) => {
     // Clear any persisted cart before the app reads it
-    await page.addInitScript(() => localStorage.removeItem('thuram-cart'));
+    await page.addInitScript(() => localStorage.removeItem('fastshopping-cart'));
     await page.goto('/carrinho');
 
     // Should show empty state
@@ -53,10 +53,10 @@ test.describe('Negative States', () => {
 
     // Seed the persisted cart id before the app boots (correct origin)
     await page.addInitScript((id) => {
-      const stored = localStorage.getItem('thuram-cart');
+      const stored = localStorage.getItem('fastshopping-cart');
       const parsed = stored ? JSON.parse(stored) : {};
       parsed.state = { ...parsed.state, cartId: id };
-      localStorage.setItem('thuram-cart', JSON.stringify(parsed));
+      localStorage.setItem('fastshopping-cart', JSON.stringify(parsed));
     }, cartId);
 
     await page.goto('/carrinho');
@@ -76,7 +76,7 @@ test.describe('Negative States', () => {
     await page.goto('/');
 
     // Header links
-    const logo = page.getByRole('link', { name: /thuram/i }).first();
+    const logo = page.getByRole('link', { name: /fastshopping/i }).first();
     await expect(logo).toBeVisible();
 
     // Cart link in header

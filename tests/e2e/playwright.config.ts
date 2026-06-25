@@ -24,7 +24,7 @@ export default defineConfig({
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
     extraHTTPHeaders: {
-      'X-Store-Slug': process.env.NEXT_PUBLIC_STORE_SLUG || 'thuram-cell',
+      'X-Store-Slug': process.env.NEXT_PUBLIC_STORE_SLUG || 'fast-shopping',
     },
   },
   projects: [

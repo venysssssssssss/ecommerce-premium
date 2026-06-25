@@ -1,4 +1,4 @@
-# Production Deploy Checklist — Thuram Cell
+# Production Deploy Checklist — FAST SHOPPING
 
 > Goal: a repeatable, safe go-live. Work top to bottom; do not skip the pre-flight.
 
@@ -12,6 +12,8 @@
 - [ ] `API_CORS_ORIGINS` lists only real HTTPS origins (no `localhost`).
 - [ ] `API_DEBUG=false`, `MINIO_USE_SSL=true`, `MINIO_PUBLIC_URL` = CDN/HTTPS.
 - [ ] Payment provider set (`mercado_pago` | `stripe`) with live keys + webhook secrets.
+- [ ] `METRICS_TOKEN` set (random, ≥ 16 chars) — required in prod; protects `/metrics` from
+      anonymous scraping. Configure Prometheus with `Authorization: Bearer $METRICS_TOKEN`.
 - [ ] (Optional) `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` set; `SENTRY_AUTH_TOKEN` for source-map upload.
 
 ## 2. Infrastructure
@@ -44,9 +46,9 @@ docker compose exec api python -m src.scripts.seed --tenant-only   # or your pro
 
 ## 5. Backups & DR
 
-- [ ] Schedule `./scripts/backup.sh /var/backups/thuram` via cron (daily).
+- [ ] Schedule `./scripts/backup.sh /var/backups/fastshopping` via cron (daily).
 - [ ] Verify a restore at least once into a scratch DB:
-      `pg_restore -U thuram -d thuram_restore_test --clean < <dump>`.
+      `pg_restore -U fastshopping -d fastshopping_restore_test --clean < <dump>`.
 - [ ] Off-host copy of backups (object storage / different region).
 
 ## 6. Rollback
@@ -58,6 +60,6 @@ docker compose exec api python -m src.scripts.seed --tenant-only   # or your pro
 ---
 
 ### Notes
-- App tables live in Postgres schema **`thuram`** — backup/restore covers the whole DB so this is
-  transparent, but ad-hoc queries must target `thuram.*`.
+- App tables live in Postgres schema **`fastshopping`** — backup/restore covers the whole DB so this is
+  transparent, but ad-hoc queries must target the configured database/schema used by `DATABASE_URL`.
 - Compose mounts `infra/caddy/Caddyfile` (the `.json` variant is not used).

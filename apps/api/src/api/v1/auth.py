@@ -587,8 +587,10 @@ async def _oauth_callback(
     state = request.query_params.get("state")
     if request.method == "POST":
         form = await request.form()
-        code = code or (form.get("code") if isinstance(form.get("code"), str) else None)
-        state = state or (form.get("state") if isinstance(form.get("state"), str) else None)
+        form_code = form.get("code")
+        form_state = form.get("state")
+        code = code or (form_code if isinstance(form_code, str) else None)
+        state = state or (form_state if isinstance(form_state, str) else None)
 
     payload = await auth_store.consume_oauth_state(state or "")
     flow = payload.split(":", 1)[1] if payload and ":" in payload else "storefront"
@@ -766,10 +768,10 @@ async def accept_invite(
     ).scalar_one_or_none()
 
     if not invite:
-        return error_response("Invalid or already used invite token", 404)
+        raise error_response("Invalid or already used invite token", 404)
 
     if invite.expires_at < now:
-        return error_response("Invite token has expired", 410)
+        raise error_response("Invite token has expired", 410)
 
     # Check if user already exists
     existing_user = (
@@ -809,7 +811,7 @@ async def accept_invite(
     else:
         # Create new user
         if not body.password or len(body.password) < 8:
-            return error_response("Password must be at least 8 characters", 422)
+            raise error_response("Password must be at least 8 characters", 422)
 
         user = User(
             id=uuid4(),

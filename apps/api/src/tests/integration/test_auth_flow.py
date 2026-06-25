@@ -65,7 +65,9 @@ async def test_forgot_password_and_reset_password_flow(
 
     # 3. Call forgot-password endpoint
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        resp = await client.post("/api/v1/auth/forgot-password", json={"email": "john.doe@example.com"})
+        resp = await client.post(
+            "/api/v1/auth/forgot-password", json={"email": "john.doe@example.com"}
+        )
         assert resp.status_code == 200
         assert "recuperação" in resp.json()["message"]
 

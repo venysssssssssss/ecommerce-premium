@@ -52,8 +52,12 @@ _ERRORS: dict[str, str] = {
     # Conflict / business rules
     "conflict.slug_exists": "Já existe um registro com este slug.",
     "conflict.sku_exists": "Já existe uma variante com este SKU.",
-    "conflict.category_has_children": "Não é possível excluir categoria com subcategorias. Remova as categorias filhas primeiro.",
-    "conflict.category_has_products": "Não é possível excluir categoria com produtos associados. Reatribua os produtos primeiro.",
+    "conflict.category_has_children": (
+        "Não é possível excluir categoria com subcategorias. Remova as categorias filhas primeiro."
+    ),
+    "conflict.category_has_products": (
+        "Não é possível excluir categoria com produtos associados. Reatribua os produtos primeiro."
+    ),
 
     # Validation
     "validation.invalid_uuid": "Formato de ID inválido: {field}.",
@@ -63,7 +67,10 @@ _ERRORS: dict[str, str] = {
     "validation.invalid_price": "Preço inválido.",
     "validation.invalid_email": "Formato de e-mail inválido.",
     "validation.password_weak": "A senha deve ter no mínimo 8 caracteres.",
-    "auth.password_too_weak": "A senha é muito fraca. Deve ter pelo menos 8 caracteres, uma letra maiúscula, uma minúscula, um número e um caractere especial.",
+    "auth.password_too_weak": (
+        "A senha é muito fraca. Deve ter pelo menos 8 caracteres, uma letra maiúscula, "
+        "uma minúscula, um número e um caractere especial."
+    ),
 
     # Rate limiting
     "rate_limit.login": "Muitas tentativas de login. Aguarde 1 minuto.",
@@ -106,7 +113,12 @@ def _fmt(msg: str, **kwargs: Any) -> str:
     return msg.format(**kwargs)
 
 
-def error_response(code: str, status_code: int, details: dict[str, Any] | None = None, **fmt_kwargs: Any) -> HTTPException:
+def error_response(
+    code: str,
+    status_code: int,
+    details: dict[str, Any] | None = None,
+    **fmt_kwargs: Any,
+) -> HTTPException:
     """Build a standardized HTTPException with PT-BR error message.
 
     Args:
@@ -152,7 +164,9 @@ def raise_not_found(entity: str, entity_id: str = "") -> HTTPException:
 def raise_forbidden(permission: str = "") -> HTTPException:
     """Raise a 403 with PT-BR message."""
     if permission:
-        return error_response("auth.missing_permission", 403, {"permission": permission}, permission=permission)
+        return error_response(
+            "auth.missing_permission", 403, {"permission": permission}, permission=permission
+        )
     return error_response("auth.forbidden", 403)
 
 

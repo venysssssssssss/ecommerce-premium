@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001", "http://localhost"]
 
     # Database
-    database_url: str = "postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell"
+    database_url: str = "postgresql+asyncpg://fastshopping:fastshopping_secret_2026@localhost:5432/fastshopping"
     db_pool_size: int = 20
     db_max_overflow: int = 10
     db_pool_recycle: int = 1800  # recycle connections after 30 min (avoid stale)
@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     minio_endpoint: str = "localhost:9000"
     minio_access_key: str = "minioadmin"
     minio_secret_key: str = "minioadmin_secret_2026"
-    minio_bucket: str = "thuram-media"
+    minio_bucket: str = "fastshopping-media"
     minio_use_ssl: bool = False
     minio_public_url: str = "http://localhost:9000"
 
@@ -54,11 +54,11 @@ class Settings(BaseSettings):
     mailpit_smtp_port: int = 1025
 
     # Store defaults
-    store_name: str = "Thuram Cell"
-    store_slug: str = "thuram-cell"
+    store_name: str = "FAST SHOPPING"
+    store_slug: str = "fast-shopping"
 
     # Admin defaults
-    admin_email: str = "admin@thuramcell.com.br"
+    admin_email: str = "admin@fastshopping.com.br"
     admin_password: str = "Admin@2026!"
 
     # OpenTelemetry
@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     sentry_dsn: str = ""
     sentry_traces_sample_rate: float = 0.1
     sentry_profiles_sample_rate: float = 0.0
+
+    # /metrics bearer token (open when empty, e.g. local dev; set in prod to block abuse)
+    metrics_token: str = ""
 
     # Payments
     payment_provider: str = "fake"  # fake | mercado_pago | stripe
@@ -84,6 +87,12 @@ class Settings(BaseSettings):
     stripe_price_premium: str = ""
     admin_app_url: str = "http://localhost:3001/admin"
     storefront_app_url: str = "http://localhost:3000"
+
+    # Shipping
+    shipping_provider: str = "fake"  # fake | melhor_envio
+    shipping_origin_cep: str = "01001-000"
+    melhor_envio_token: str = ""
+    melhor_envio_sandbox: bool = True
 
     # ── OAuth social login ──
     oauth_enabled: bool = False

@@ -11,7 +11,7 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 from apps.api.src.core.config import settings
 
-_resource = Resource.create({SERVICE_NAME: "thuram-cell-api"})
+_resource = Resource.create({SERVICE_NAME: "fast-shopping-api"})
 
 
 def setup_telemetry() -> None:

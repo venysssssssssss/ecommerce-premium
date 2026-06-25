@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-const AUTH_TOKEN_KEY = 'thuram_admin_token';
-const AUTH_REFRESH_KEY = 'thuram_admin_refresh_token';
+const AUTH_TOKEN_KEY = 'fastshopping_admin_token';
+const AUTH_REFRESH_KEY = 'fastshopping_admin_refresh_token';
 
 /** Receives OAuth/magic-link tokens in the URL fragment and persists them. */
 export default function AuthCallbackPage() {

@@ -7,11 +7,10 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.middleware.base import BaseHTTPMiddleware
 
 from apps.api.src.api.v1.router import api_router
 from apps.api.src.core.config import settings
@@ -37,7 +36,7 @@ async def lifespan(app: FastAPI) -> Any:
 
     validate_production_settings(settings)
 
-    logger.info("thuram_api_started", version="0.1.0", environment=settings.environment)
+    logger.info("fastshopping_api_started", version="0.1.0", environment=settings.environment)
     yield
 
     # Graceful shutdown: drain by closing shared resources so a SIGTERM/preStop
@@ -54,14 +53,14 @@ async def lifespan(app: FastAPI) -> Any:
     except Exception as exc:  # noqa: BLE001
         logger.warning("engine_dispose_failed", error=str(exc))
 
-    logger.info("thuram_api_shutdown")
+    logger.info("fastshopping_api_shutdown")
 
 
 _docs_enabled = _os.getenv("ENVIRONMENT", "development") != "production"
 
 app = FastAPI(
-    title="Thuram Cell API",
-    description="Premium Ecommerce API for Thuram Cell",
+    title="FAST SHOPPING API",
+    description="Premium Ecommerce API for FAST SHOPPING",
     version="0.1.0",
     docs_url="/docs" if _docs_enabled else None,
     redoc_url="/redoc" if _docs_enabled else None,
@@ -103,7 +102,7 @@ class CSRFTokenMiddleware:
                 return
 
             has_csrf_header = False
-            for k, v in scope.get("headers", []):
+            for k, _v in scope.get("headers", []):
                 if k in (b"x-requested-with", b"x-csrf-token"):
                     has_csrf_header = True
                     break
@@ -266,7 +265,7 @@ async def app_exception_handler(request: Request, exc: AppException) -> JSONResp
 # Health / Metrics
 @app.get("/health", tags=["health"])
 async def health_check() -> dict[str, Any]:
-    status: dict[str, Any] = {"status": "healthy", "service": "thuram-cell-api", "checks": {}}
+    status: dict[str, Any] = {"status": "healthy", "service": "fast-shopping-api", "checks": {}}
 
     # DB
     try:
@@ -332,8 +331,22 @@ async def health_deep() -> dict[str, Any]:
 
 
 @app.get("/metrics", tags=["observability"])
-async def metrics() -> Any:
+async def metrics(request: Request) -> Any:
+    import secrets
+
     from prometheus_client import REGISTRY
+
+    # Protect against abusive scraping: require a bearer token when configured.
+    expected = settings.metrics_token
+    if expected:
+        auth = request.headers.get("authorization", "")
+        token = (
+            auth[len("Bearer ") :].strip()
+            if auth.startswith("Bearer ")
+            else request.query_params.get("token", "")
+        )
+        if not secrets.compare_digest(token, expected):
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
 
     return JSONResponse(
         content=generate_latest(REGISTRY).decode(),

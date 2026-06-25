@@ -67,17 +67,17 @@ export interface StoreSettingsResponse {
 
 function getToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('thuram_admin_token');
+  return localStorage.getItem('fastshopping_admin_token');
 }
 
 function getRefreshToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('thuram_admin_refresh_token');
+  return localStorage.getItem('fastshopping_admin_refresh_token');
 }
 
 function getStoreSlug(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('thuram_admin_store_slug');
+  return localStorage.getItem('fastshopping_admin_store_slug');
 }
 
 function buildUrl(endpoint: string, params?: Record<string, unknown>): string {
@@ -108,9 +108,9 @@ async function tryRefreshToken(): Promise<boolean> {
     });
     if (!res.ok) return false;
     const data = await res.json();
-    localStorage.setItem('thuram_admin_token', data.access_token);
-    localStorage.setItem('thuram_admin_refresh_token', data.refresh_token);
-    localStorage.setItem('thuram_admin_user', JSON.stringify(data.user));
+    localStorage.setItem('fastshopping_admin_token', data.access_token);
+    localStorage.setItem('fastshopping_admin_refresh_token', data.refresh_token);
+    localStorage.setItem('fastshopping_admin_user', JSON.stringify(data.user));
     return true;
   } catch {
     return false;
@@ -154,9 +154,9 @@ async function apiRequest<T>(
     if (refreshed) {
       return apiRequest<T>(endpoint, { headers: optionHeaders, ...rest, _retry: true });
     }
-    localStorage.removeItem('thuram_admin_token');
-    localStorage.removeItem('thuram_admin_refresh_token');
-    localStorage.removeItem('thuram_admin_user');
+    localStorage.removeItem('fastshopping_admin_token');
+    localStorage.removeItem('fastshopping_admin_refresh_token');
+    localStorage.removeItem('fastshopping_admin_user');
     if (typeof window !== 'undefined') {
       window.location.href = '/admin/login';
     }

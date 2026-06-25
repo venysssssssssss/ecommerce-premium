@@ -48,7 +48,7 @@ test.describe('Admin Registration', () => {
     await registerTab.click();
 
     await page.getByLabel(/nome/i).first().fill('Test User');
-    await page.getByLabel(/e-?mail/i).fill('admin@thuramcell.com.br');
+    await page.getByLabel(/e-?mail/i).fill('admin@fastshopping.com.br');
     await page.getByLabel(/senha/i).first().fill('SecureP@ss2026!');
     await page.getByLabel(/nome da loja/i).fill('Duplicate Store');
 

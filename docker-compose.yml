@@ -4,7 +4,7 @@ services:
   # ============================================================
   caddy:
     image: caddy:2.8-alpine
-    container_name: thuram-caddy
+    container_name: fastshopping-caddy
     restart: unless-stopped
     ports:
       - "80:80"
@@ -14,9 +14,7 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     networks:
-      - thuram-net
-    dns:
-      - 127.0.0.11
+      - fastshopping-net
     depends_on:
       api:
         condition: service_started
@@ -30,31 +28,31 @@ services:
   # ============================================================
   postgres:
     image: postgres:16-alpine
-    container_name: thuram-postgres
+    container_name: fastshopping-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-thuram}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: ${POSTGRES_DB:-thuram_cell}
+      POSTGRES_USER: ${POSTGRES_USER:-fastshopping}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fastshopping_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-fastshopping}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-thuram}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fastshopping}"]
       interval: 5s
       timeout: 5s
       retries: 5
     networks:
-      - thuram-net
+      - fastshopping-net
 
   # ============================================================
   # Redis
   # ============================================================
   redis:
     image: redis:7-alpine
-    container_name: thuram-redis
+    container_name: fastshopping-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
@@ -66,14 +64,14 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - thuram-net
+      - fastshopping-net
 
   # ============================================================
   # MinIO — Object Storage (S3-compatible)
   # ============================================================
   minio:
     image: minio/minio:latest
-    container_name: thuram-minio
+    container_name: fastshopping-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -90,14 +88,14 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - thuram-net
+      - fastshopping-net
 
   # ============================================================
   # Meilisearch — Search Engine
   # ============================================================
   meilisearch:
     image: getmeili/meilisearch:v1.9
-    container_name: thuram-meilisearch
+    container_name: fastshopping-meilisearch
     restart: unless-stopped
     environment:
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?Set MEILI_MASTER_KEY in .env}
@@ -112,14 +110,14 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - thuram-net
+      - fastshopping-net
 
   # ============================================================
   # Mailpit — Dev Email & SMTP
   # ============================================================
   mailpit:
     image: axllent/mailpit:latest
-    container_name: thuram-mailpit
+    container_name: fastshopping-mailpit
     restart: unless-stopped
     ports:
       - "${MAILPIT_SMTP_PORT:-1025}:1025"
@@ -130,14 +128,14 @@ services:
     volumes:
       - mailpit_data:/data
     networks:
-      - thuram-net
+      - fastshopping-net
 
   # ============================================================
   # Prometheus — Metrics
   # ============================================================
   prometheus:
     image: prom/prometheus:latest
-    container_name: thuram-prometheus
+    container_name: fastshopping-prometheus
     restart: unless-stopped
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -149,18 +147,18 @@ services:
       - ./infra/observability/prometheus/commerce-alerts.yml:/etc/prometheus/commerce-alerts.yml:ro
       - prometheus_data:/prometheus
     networks:
-      - thuram-net
+      - fastshopping-net
 
   # ============================================================
   # Grafana — Dashboards
   # ============================================================
   grafana:
     image: grafana/grafana:latest
-    container_name: thuram-grafana
+    container_name: fastshopping-grafana
     restart: unless-stopped
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
       GF_INSTALL_PLUGINS: ""
     ports:
       - "${GRAFANA_PORT:-3030}:3000"
@@ -172,14 +170,14 @@ services:
       - prometheus
       - loki
     networks:
-      - thuram-net
+      - fastshopping-net
 
   # ============================================================
   # Loki — Log Aggregation
   # ============================================================
   loki:
     image: grafana/loki:latest
-    container_name: thuram-loki
+    container_name: fastshopping-loki
     restart: unless-stopped
     command: -config.file=/etc/loki/local-config.yaml
     ports:
@@ -187,14 +185,14 @@ services:
     volumes:
       - loki_data:/loki
     networks:
-      - thuram-net
+      - fastshopping-net
 
   # ============================================================
   # Tempo — Distributed Tracing
   # ============================================================
   tempo:
     image: grafana/tempo:2.4.2
-    container_name: thuram-tempo
+    container_name: fastshopping-tempo
     restart: unless-stopped
     command: ["-config.file=/etc/tempo/tempo.yaml"]
     volumes:
@@ -204,7 +202,7 @@ services:
       - "${TEMPO_PORT:-3200}:3200"
       - "4317:4317"  # OTLP gRPC
     networks:
-      - thuram-net
+      - fastshopping-net
 
   # ============================================================
   # API — Backend FastAPI
@@ -213,19 +211,19 @@ services:
     build:
       context: .
       dockerfile: infra/compose/Dockerfile.api
-    container_name: thuram-api
+    container_name: fastshopping-api
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-thuram}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: ${POSTGRES_DB:-thuram_cell}
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-thuram}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-thuram_cell}
+      POSTGRES_USER: ${POSTGRES_USER:-fastshopping}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fastshopping_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-fastshopping}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-fastshopping}:${POSTGRES_PASSWORD:-fastshopping_secret_2026}@postgres:5432/${POSTGRES_DB:-fastshopping}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       REDIS_QUEUE_URL: ${REDIS_QUEUE_URL:-redis://redis:6379/2}
       MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio:9000}
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
-      MINIO_BUCKET: ${MINIO_BUCKET:-thuram-media}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin_secret_2026}
+      MINIO_BUCKET: ${MINIO_BUCKET:-fastshopping-media}
       MEILI_HOST: ${MEILI_HOST:-http://meilisearch:7700}
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?Set MEILI_MASTER_KEY in .env}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tempo:4317}
@@ -261,9 +259,7 @@ services:
       meilisearch:
         condition: service_healthy
     networks:
-      - thuram-net
-    dns:
-      - 127.0.0.11
+      - fastshopping-net
 
   # ============================================================
   # Worker — Async Tasks (Arq)
@@ -272,10 +268,10 @@ services:
     build:
       context: .
       dockerfile: infra/compose/Dockerfile.worker
-    container_name: thuram-worker
+    container_name: fastshopping-worker
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-thuram}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-thuram_cell}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-fastshopping}:${POSTGRES_PASSWORD:-fastshopping_secret_2026}@postgres:5432/${POSTGRES_DB:-fastshopping}
       REDIS_URL: ${REDIS_QUEUE_URL:-redis://redis:6379/2}
       REDIS_QUEUE_URL: ${REDIS_QUEUE_URL:-redis://redis:6379/2}
       MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio:9000}
@@ -292,9 +288,7 @@ services:
     security_opt:
       - no-new-privileges:true
     networks:
-      - thuram-net
-    dns:
-      - 127.0.0.11
+      - fastshopping-net
 
   # ============================================================
   # Storefront — Next.js
@@ -303,12 +297,14 @@ services:
     build:
       context: .
       dockerfile: infra/compose/Dockerfile.storefront
-    container_name: thuram-storefront
+    container_name: fastshopping-storefront
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: /api/v1
       API_INTERNAL_URL: http://api:8000/api/v1
-      NEXT_PUBLIC_STORE_SLUG: ${STORE_SLUG:-thuram-cell}
+      NEXT_PUBLIC_STORE_SLUG: ${STORE_SLUG:-fast-shopping}
+    ports:
+      - "3000:3000"
     security_opt:
       - no-new-privileges:true
     healthcheck:
@@ -322,17 +318,13 @@ services:
       retries: 12
       start_period: 20s
     networks:
-      - thuram-net
-    dns:
-      - 127.0.0.11
-    ports:
-      - "3010:3000"
+      - fastshopping-net
 
   admin:
     build:
       context: .
       dockerfile: infra/compose/Dockerfile.admin
-    container_name: thuram-admin
+    container_name: fastshopping-admin
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: /api/v1
@@ -352,9 +344,7 @@ services:
       retries: 12
       start_period: 20s
     networks:
-      - thuram-net
-    dns:
-      - 127.0.0.11
+      - fastshopping-net
 
 volumes:
   caddy_data:
@@ -370,5 +360,5 @@ volumes:
   tempo_data:
 
 networks:
-  thuram-net:
+  fastshopping-net:
     driver: bridge

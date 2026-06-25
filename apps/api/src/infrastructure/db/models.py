@@ -133,6 +133,8 @@ class Store(Base):
     name: Mapped[str] = mapped_column(String(255))
     slug: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     domain: Mapped[str] = mapped_column(String(255), default="")
+    domain_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    domain_verify_token: Mapped[str] = mapped_column(String(64), default="")
     currency: Mapped[str] = mapped_column(String(3), default="BRL")
     timezone: Mapped[str] = mapped_column(String(50), default="America/Sao_Paulo")
     settings: Mapped[str] = mapped_column(Text, default="{}")
@@ -767,6 +769,43 @@ class OrderStatusHistory(Base):
     order: Mapped[Order] = relationship(back_populates="status_history")
 
 
+class OrderReturn(Base):
+    """RMA: return/refund request lifecycle for an order.
+
+    Status flow: requested -> approved -> label_issued -> received -> refunded
+    (or rejected). `items` is a JSON-encoded list of {item_id, quantity}.
+    """
+
+    __tablename__ = "order_returns"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    order_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("orders.id"), index=True
+    )
+    store_id: Mapped[_uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True, index=True
+    )
+    status: Mapped[str] = mapped_column(String(30), default="requested", index=True)
+    reason: Mapped[str] = mapped_column(Text, default="")
+    items: Mapped[str] = mapped_column(Text, default="")  # JSON list of {item_id, quantity}
+    refund_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
+    refund_status: Mapped[str] = mapped_column(String(30), default="pending")
+    tracking_code: Mapped[str] = mapped_column(String(100), default="")
+    label_url: Mapped[str] = mapped_column(String(1000), default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 # ============================================================
 # Cart
 # ============================================================
@@ -788,6 +827,8 @@ class Cart(Base):
     subtotal: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
     discount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
     shipping_cost: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
+    shipping_days: Mapped[int] = mapped_column(Integer, default=0)
+    shipping_service: Mapped[str] = mapped_column(String(100), default="")
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
     coupon_code: Mapped[str] = mapped_column(String(100), default="")
     created_at: Mapped[datetime] = mapped_column(
@@ -990,6 +1031,8 @@ class Promotion(Base):
     eligible_product_ids: Mapped[str] = mapped_column(Text, default="")
     eligible_category_ids: Mapped[str] = mapped_column(Text, default="")
     eligible_brand_ids: Mapped[str] = mapped_column(Text, default="")
+    eligible_segment: Mapped[str] = mapped_column(String(50), default="")
+    eligible_states: Mapped[str] = mapped_column(Text, default="")  # JSON list of UF codes
     coupon_code: Mapped[str] = mapped_column(String(100), default="", index=True)
     usage_count: Mapped[int] = mapped_column(Integer, default=0)
     created_by: Mapped[_uuid.UUID | None] = mapped_column(
@@ -1086,6 +1129,34 @@ class WebhookConfig(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class WebhookDelivery(Base):
+    """Log of one outbound webhook delivery attempt (inspector + retry)."""
+
+    __tablename__ = "webhook_deliveries"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    webhook_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("webhook_configs.id"), index=True
+    )
+    store_id: Mapped[_uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True)
+    event_type: Mapped[str] = mapped_column(String(100), index=True)
+    payload: Mapped[str] = mapped_column(Text, default="")
+    status_code: Mapped[int] = mapped_column(Integer, default=0)
+    ok: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=1)
+    last_error: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
     )
 
 

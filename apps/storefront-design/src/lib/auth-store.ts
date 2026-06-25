@@ -62,7 +62,7 @@ export const useAuthStore = create<AuthState>()(
       },
     }),
     {
-      name: 'thuram-auth',
+      name: 'fastshopping-auth',
       partialize: (state) => ({
         token: state.token,
         user: state.user,

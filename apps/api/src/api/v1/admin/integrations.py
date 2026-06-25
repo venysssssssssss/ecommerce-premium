@@ -16,7 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.api.src.api.v1.dependencies.auth import require_permission, require_store
 from apps.api.src.core.database import get_db
 from apps.api.src.core.security import sign_webhook_payload
-from apps.api.src.infrastructure.db.models import ApiKey, Store, WebhookConfig
+from apps.api.src.infrastructure.db.models import (
+    ApiKey,
+    Store,
+    WebhookConfig,
+    WebhookDelivery,
+)
 
 router = APIRouter(dependencies=[Depends(require_permission("manage_settings"))])
 
@@ -161,11 +166,97 @@ async def test_webhook(
             resp = await client.post(
                 wh.url,
                 content=payload,
-                headers={"X-Thuram-Signature": signature, "Content-Type": "application/json"},
+                headers={"X-Fast-Shopping-Signature": signature, "Content-Type": "application/json"},
             )
         return {"data": {"status_code": resp.status_code, "ok": resp.is_success}}
     except Exception as exc:
         return {"data": {"ok": False, "error": str(exc)}}
+
+
+def _delivery_to_dict(d: WebhookDelivery) -> dict[str, Any]:
+    return {
+        "id": str(d.id),
+        "webhook_id": str(d.webhook_id),
+        "event_type": d.event_type,
+        "payload": d.payload,
+        "status_code": d.status_code,
+        "ok": d.ok,
+        "attempts": d.attempts,
+        "last_error": d.last_error or "",
+        "created_at": d.created_at.isoformat() if d.created_at else "",
+        "updated_at": d.updated_at.isoformat() if d.updated_at else "",
+    }
+
+
+@router.get("/webhooks/{webhook_id}/deliveries")
+async def list_webhook_deliveries(
+    webhook_id: str,
+    limit: int = 50,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    """Inspector: recent delivery attempts (payload + status) for a webhook."""
+    from uuid import UUID
+
+    rows = (
+        await db.execute(
+            select(WebhookDelivery)
+            .where(
+                WebhookDelivery.webhook_id == UUID(webhook_id),
+                WebhookDelivery.store_id == store.id,
+            )
+            .order_by(WebhookDelivery.created_at.desc())
+            .limit(min(limit, 200))
+        )
+    ).scalars().all()
+    return {"data": [_delivery_to_dict(d) for d in rows]}
+
+
+@router.post("/webhooks/deliveries/{delivery_id}/retry")
+async def retry_webhook_delivery(
+    delivery_id: str,
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    """Re-send a recorded delivery (retry queue)."""
+    from uuid import UUID
+
+    from apps.api.src.infrastructure.webhooks import retry_delivery
+
+    delivery = (
+        await db.execute(
+            select(WebhookDelivery).where(
+                WebhookDelivery.id == UUID(delivery_id),
+                WebhookDelivery.store_id == store.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not delivery:
+        raise HTTPException(status_code=404, detail="Delivery not found")
+
+    webhook = (
+        await db.execute(
+            select(WebhookConfig).where(WebhookConfig.id == delivery.webhook_id)
+        )
+    ).scalar_one_or_none()
+    if not webhook:
+        raise HTTPException(status_code=404, detail="Webhook not found")
+
+    await retry_delivery(db, delivery, webhook)
+    await db.commit()
+    return {"data": _delivery_to_dict(delivery)}
+
+
+@router.post("/search/reindex")
+async def reindex_search(
+    db: AsyncSession = Depends(get_db),
+    store: Store = Depends(require_store),
+) -> dict[str, Any]:
+    """Rebuild the search index for this store's products (on demand)."""
+    from apps.api.src.infrastructure.search import reindex_all
+
+    count = await reindex_all(db, store_id=store.id)
+    return {"data": {"reindexed": count}}
 
 
 @router.get("/api-keys")

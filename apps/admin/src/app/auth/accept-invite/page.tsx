@@ -6,9 +6,9 @@ import { AuthShell, AuthField, PasswordField, SubmitButton, FormBanner } from '@
 import { api } from '@/lib/api';
 import { AdminBrand } from '../../login/_brand';
 
-const AUTH_TOKEN_KEY = 'thuram_admin_token';
-const AUTH_REFRESH_KEY = 'thuram_admin_refresh_token';
-const AUTH_USER_KEY = 'thuram_admin_user';
+const AUTH_TOKEN_KEY = 'fastshopping_admin_token';
+const AUTH_REFRESH_KEY = 'fastshopping_admin_refresh_token';
+const AUTH_USER_KEY = 'fastshopping_admin_user';
 
 function AcceptInviteForm() {
   const router = useRouter();

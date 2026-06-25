@@ -18,6 +18,8 @@ from apps.api.src.core.database import get_db
 from apps.api.src.core.logging import get_logger
 from apps.api.src.core.security import decrypt_value
 from apps.api.src.domain.commerce_events import emit_commerce_event
+from apps.api.src.domain.events.outbox import emit_event
+from apps.api.src.domain.notifications import NotificationEvent
 from apps.api.src.infrastructure.db.models import Order, OrderPayment, OrderStatusHistory, Store
 from apps.api.src.infrastructure.payments.base import PaymentProvider, PaymentResult
 from apps.api.src.infrastructure.payments.factory import get_provider_by_name
@@ -173,6 +175,22 @@ async def payment_webhook(
                         aggregate_type="payment",
                         aggregate_id=payment.id,
                         payload={"order_id": str(order.id), "provider": provider},
+                    )
+                    # Notify the customer that payment was confirmed (email/WhatsApp).
+                    await emit_event(
+                        session=db,
+                        aggregate_type="order",
+                        aggregate_id=str(order.id),
+                        event_type=NotificationEvent.ORDER_PAID.value,
+                        payload={
+                            "order_id": str(order.id),
+                            "order_number": order.order_number,
+                            "customer_name": order.customer_name,
+                            "customer_email": order.customer_email,
+                            "customer_phone": order.customer_phone,
+                            "total": float(order.total),
+                            "payment_method": provider,
+                        },
                     )
             await db.commit()
 

@@ -13,7 +13,7 @@ import {
 } from '@fastshopping/ui';
 import { AdminBrand } from './_brand';
 
-const REMEMBER_EMAIL_KEY = 'thuram_admin_remember_email';
+const REMEMBER_EMAIL_KEY = 'fastshopping_admin_remember_email';
 const LOCKOUT_DURATION = 30_000; // 30 seconds
 const MAX_FAILS = 5;
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';

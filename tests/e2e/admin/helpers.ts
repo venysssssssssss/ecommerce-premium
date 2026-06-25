@@ -1,7 +1,7 @@
 import { APIRequestContext, BrowserContext, Page, request } from '@playwright/test';
 
 const API_URL = process.env.API_URL || 'http://localhost:8000/api/v1';
-const TEST_EMAIL = 'admin@thuramcell.com.br';
+const TEST_EMAIL = 'admin@fastshopping.com.br';
 const TEST_PASSWORD = 'Admin@2026!';
 
 interface AuthState {
@@ -47,17 +47,17 @@ export async function loginAs(page: Page, role: 'admin' | 'manager' | 'viewer' =
   const token = loginData.access_token;
   const refreshToken = loginData.refresh_token || '';
   const user = loginData.user || {};
-  const stores = user.stores || [{ id: 'default', name: 'Thuram Cell', slug: 'thuram-cell' }];
-  const storeSlug = stores[0]?.slug || 'thuram-cell';
+  const stores = user.stores || [{ id: 'default', name: 'FAST SHOPPING', slug: 'fast-shopping' }];
+  const storeSlug = stores[0]?.slug || 'fast-shopping';
 
   // Set localStorage BEFORE navigating so AuthProvider reads it on mount.
   // addInitScript runs before any page JavaScript, so AuthProvider will find the tokens.
   await page.addInitScript(
     ({ token, refreshToken, user, storeSlug }) => {
-      localStorage.setItem('thuram_admin_token', token);
-      if (refreshToken) localStorage.setItem('thuram_admin_refresh_token', refreshToken);
-      localStorage.setItem('thuram_admin_user', JSON.stringify(user));
-      localStorage.setItem('thuram_admin_store_slug', storeSlug);
+      localStorage.setItem('fastshopping_admin_token', token);
+      if (refreshToken) localStorage.setItem('fastshopping_admin_refresh_token', refreshToken);
+      localStorage.setItem('fastshopping_admin_user', JSON.stringify(user));
+      localStorage.setItem('fastshopping_admin_store_slug', storeSlug);
     },
     { token, refreshToken, user, storeSlug }
   );
@@ -96,9 +96,9 @@ export async function waitForContent(page: Page) {
  */
 export async function clearAuth(page: Page) {
   await page.evaluate(() => {
-    localStorage.removeItem('thuram_admin_token');
-    localStorage.removeItem('thuram_admin_user');
-    localStorage.removeItem('thuram_admin_store_slug');
+    localStorage.removeItem('fastshopping_admin_token');
+    localStorage.removeItem('fastshopping_admin_user');
+    localStorage.removeItem('fastshopping_admin_store_slug');
   });
 }
 

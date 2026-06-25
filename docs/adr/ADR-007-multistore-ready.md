@@ -5,7 +5,7 @@
 
 ## Context
 
-The system should be replicable for other stores (multi-tenant). Currently only Thuram Cell, but architecture must support future expansion.
+The system should be replicable for other stores (multi-tenant). Currently only FAST SHOPPING, but architecture must support future expansion.
 
 ## Decision
 

@@ -4,7 +4,7 @@
 
 **Goal:** Create a separate design-only storefront app that preserves the existing storefront UI stack while replacing backend integrations with local mocks.
 
-**Architecture:** Copy the current `apps/storefront` app into `apps/storefront-design`, internalize the shared `@thuram/ui` and `@thuram/types` source it depends on, then replace live API/network usage with local mock-backed adapters and server-safe mock catalog helpers.
+**Architecture:** Copy the current `apps/storefront` app into `apps/storefront-design`, internalize the shared `@fastshopping/ui` and `@fastshopping/types` source it depends on, then replace live API/network usage with local mock-backed adapters and server-safe mock catalog helpers.
 
 **Tech Stack:** Next.js 14 App Router, React 18, Tailwind CSS, React Query, Zustand, Vitest, TypeScript
 
@@ -13,8 +13,8 @@
 ## File Structure
 
 - New app root: `apps/storefront-design/`
-- Localized shared types: `apps/storefront-design/src/vendor/thuram-types/index.ts`
-- Localized shared UI: `apps/storefront-design/src/vendor/thuram-ui/*`
+- Localized shared types: `apps/storefront-design/src/vendor/fastshopping-types/index.ts`
+- Localized shared UI: `apps/storefront-design/src/vendor/fastshopping-ui/*`
 - Mock data/services: `apps/storefront-design/src/mocks/*`
 - Patched runtime adapter: `apps/storefront-design/src/lib/api.ts`
 - Updated server pages/layout metadata: `apps/storefront-design/src/app/**/*`
@@ -30,16 +30,16 @@
 - Modify: `apps/storefront-design/next.config.js`
 
 - [ ] Copy `apps/storefront` to `apps/storefront-design`
-- [ ] Rename the package to `@thuram/storefront-design`
+- [ ] Rename the package to `@fastshopping/storefront-design`
 - [ ] Keep the same scripts, but move the design app dev/start port away from the current storefront
-- [ ] Repoint TypeScript/Vitest path aliases for `@thuram/types` and `@thuram/ui` to local vendored files
+- [ ] Repoint TypeScript/Vitest path aliases for `@fastshopping/types` and `@fastshopping/ui` to local vendored files
 - [ ] Remove backend rewrite dependency from `next.config.js`
 
 ## Task 2: Internalize shared UI and shared types
 
 **Files:**
-- Create: `apps/storefront-design/src/vendor/thuram-types/index.ts`
-- Create: `apps/storefront-design/src/vendor/thuram-ui/*`
+- Create: `apps/storefront-design/src/vendor/fastshopping-types/index.ts`
+- Create: `apps/storefront-design/src/vendor/fastshopping-ui/*`
 - Modify: `apps/storefront-design/tailwind.config.ts`
 
 - [ ] Copy the current `packages/types/src/index.ts` into the extracted app

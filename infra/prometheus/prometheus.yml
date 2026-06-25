@@ -3,12 +3,12 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  - job_name: "thuram-api"
+  - job_name: "fastshopping-api"
     metrics_path: /metrics
     static_configs:
       - targets: ["api:8000"]
         labels:
-          service: "thuram-api"
+          service: "fastshopping-api"
 
   - job_name: "postgres"
     static_configs:
