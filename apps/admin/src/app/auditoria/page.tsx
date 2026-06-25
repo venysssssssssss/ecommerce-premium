@@ -187,9 +187,9 @@ export default function AuditoriaPage() {
           <div className="flex-1 min-w-[200px]">
             <label className="block text-xs text-ink-500 mb-1">Buscar por usuario</label>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
+              <Search className="input-leading-icon" />
               <input type="text" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                placeholder="Nome ou email..." className="input-admin w-full pl-10" />
+                placeholder="Nome ou email..." className="input-admin has-leading-icon w-full" />
             </div>
           </div>
 

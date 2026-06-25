@@ -146,9 +146,9 @@ export default function UsuariosPage() {
       )}
 
       <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
+        <Search className="input-leading-icon" />
         <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por nome ou email..." className="input-admin w-full pl-10" />
+          placeholder="Buscar por nome ou email..." className="input-admin has-leading-icon w-full" />
       </div>
 
       {isLoading && <Skeleton className="h-64" />}

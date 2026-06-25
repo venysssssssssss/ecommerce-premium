@@ -57,33 +57,38 @@ export function EmailVerificationBanner() {
   };
 
   return (
-    <div className="w-full bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 text-sm text-amber-800 dark:text-amber-300">
-      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-          <span>
+    <div className="admin-content mx-auto w-full px-4 pt-4 md:px-6">
+      <div className="grid grid-cols-[auto,1fr] items-center gap-x-3 gap-y-3 rounded-xl border border-amber-500/20 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm sm:grid-cols-[auto,1fr,auto]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
+        </div>
+        <div className="min-w-0">
+          <span className="block leading-snug text-amber-950">
             Seu endereço de e-mail <strong>{user.email}</strong> não foi verificado.
           </span>
+          <span className="mt-0.5 block text-xs text-amber-700">
+            Confirme para liberar todos os avisos e recursos da conta.
+          </span>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="col-span-2 flex w-full flex-col gap-2 sm:col-span-1 sm:w-auto sm:flex-row sm:items-center sm:justify-end sm:gap-3">
           {sent ? (
-            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
-              <CheckCircle2 className="h-4 w-4" />
+            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium sm:whitespace-nowrap">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
               E-mail de verificação enviado!
             </span>
           ) : error ? (
-            <span className="text-red-500 font-medium">{error}</span>
+            <span className="font-medium text-red-500 sm:whitespace-nowrap">{error}</span>
           ) : null}
 
           <button
             onClick={handleResend}
             disabled={loading || cooldown > 0}
-            className="flex items-center gap-1.5 px-3 py-1 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-medium rounded text-xs transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex min-h-10 w-full justify-center sm:w-auto items-center gap-1.5 rounded-lg bg-amber-500 px-3 text-xs font-semibold text-white transition duration-150 hover:bg-amber-600 active:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50 sm:whitespace-nowrap"
           >
             {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
             ) : (
-              <Mail className="h-3.5 w-3.5" />
+              <Mail className="h-3.5 w-3.5 shrink-0" />
             )}
             {cooldown > 0 ? `Aguarde ${cooldown}s` : 'Reenviar verificação'}
           </button>

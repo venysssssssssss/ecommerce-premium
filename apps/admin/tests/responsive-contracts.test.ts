@@ -44,4 +44,70 @@ describe('admin responsive contracts', () => {
     expect(css).toContain('max-height: calc(100dvh - 2rem)');
     expect(css).toContain('background: var(--surface)');
   });
+
+  it('keeps topbar status UI aligned and search inputs clear of icons', () => {
+    const css = src('src/app/globals.css');
+    const banner = src('src/components/layout/EmailVerificationBanner.tsx');
+    const tenantBadge = src('src/components/layout/TenantBadge.tsx');
+    const orders = src('src/app/pedidos/page.tsx');
+
+    expect(css).toContain('.input-admin.has-leading-icon');
+    expect(css).toContain('padding-left: 2.75rem');
+    expect(css).toContain('.input-leading-icon');
+    expect(css).toContain('pointer-events: none');
+
+    expect(banner).toContain('admin-content mx-auto');
+    expect(banner).toContain('rounded-xl border border-amber-500/20');
+    expect(banner).toContain('Confirme para liberar');
+    expect(banner).toContain('grid-cols-[auto,1fr]');
+    expect(banner).toContain('sm:grid-cols-[auto,1fr,auto]');
+    expect(banner).toContain('w-full justify-center sm:w-auto');
+
+    expect(tenantBadge).toContain('h-9');
+    expect(tenantBadge).toContain('shrink-0');
+    expect(tenantBadge).toContain('whitespace-nowrap');
+
+    expect(orders).toContain('input-leading-icon');
+    expect(orders).toContain('has-leading-icon');
+  });
+
+  it('keeps dashboard charts responsive on narrow screens', () => {
+    const dashboard = src('src/app/page.tsx');
+    const revenueChart = src('src/components/dashboard/RevenueChart.tsx');
+
+    expect(dashboard).toContain('data-testid="top-products-ranking"');
+    expect(dashboard).toContain('TopProductRankingItem');
+    expect(dashboard).toContain('min-w-0 flex-1');
+
+    expect(revenueChart).toContain('flex-col gap-3 sm:flex-row');
+    expect(revenueChart).toContain('min-h-11');
+    expect(revenueChart).toContain('whitespace-nowrap');
+    expect(revenueChart).toContain('shrink-0');
+  });
+
+  it('uses a polished top-products ranking and keeps plan status out of sidebar header', () => {
+    const dashboard = src('src/app/page.tsx');
+    const sidebar = src('src/components/layout/Sidebar.tsx');
+    const tenantBadge = src('src/components/layout/TenantBadge.tsx');
+
+    expect(dashboard).toContain('rank === 0');
+    expect(dashboard).toContain('bg-gradient-to-r');
+    expect(dashboard).not.toContain('ResponsiveContainer width="100%" height="100%"');
+
+    expect(sidebar).not.toContain('data-testid="sidebar-plan-status"');
+    expect(sidebar).not.toContain('<TenantBadge variant="sidebar" />');
+    expect(sidebar).not.toContain('<TenantBadge />');
+
+    expect(tenantBadge).toContain("variant?: 'default' | 'sidebar'");
+    expect(tenantBadge).toContain("variant === 'sidebar'");
+    expect(tenantBadge).toContain('max-w-full');
+  });
+
+  it('does not auto-start tours again after a refresh', () => {
+    const provider = src('src/components/tour/TourProvider.tsx');
+
+    expect(provider).toContain("TOUR_AUTOSTARTED_KEY = 'thuram_tours_autostarted'");
+    expect(provider).toContain('markTourAutostarted(tourId)');
+    expect(provider).toContain('autostartedTours.includes(tourId)');
+  });
 });

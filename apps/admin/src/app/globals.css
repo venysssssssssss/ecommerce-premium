@@ -166,6 +166,21 @@ body {
   box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.25), 0 0 8px rgba(0, 229, 153, 0.1);
 }
 .input-admin::placeholder { color: var(--text-faint); }
+.input-admin.has-leading-icon {
+  padding-left: 2.75rem;
+}
+.input-leading-icon {
+  pointer-events: none;
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  z-index: 1;
+  height: 1rem;
+  width: 1rem;
+  flex-shrink: 0;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+}
 
 /* ── Buttons ──────────────────────────────────────────────── */
 .btn-primary,
@@ -365,6 +380,7 @@ body {
   .flex.flex-wrap.gap-3 { gap: 8px; }
   .flex.flex-wrap.gap-3 > .relative.max-w-xs { max-width: 100%; flex: 1; }
   .input-admin,
+  .input-admin.has-leading-icon,
   .btn-ghost, .btn-outline,
   .btn-dark, .btn-admin,
   .btn-primary, .btn-gold,

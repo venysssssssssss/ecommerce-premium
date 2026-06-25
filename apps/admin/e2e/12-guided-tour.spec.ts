@@ -1,5 +1,23 @@
 import { test, expect, ADMIN_EMAIL, ADMIN_PASSWORD } from './fixtures';
 
+async function expectTourStepWithinViewport(page: import('@playwright/test').Page) {
+  const step = page.locator('[data-tour-step]').first();
+  await expect(step).toBeVisible({ timeout: 20_000 });
+
+  const box = await step.boundingBox();
+  const viewport = page.viewportSize();
+
+  expect(box, 'tour popover should have a bounding box').not.toBeNull();
+  expect(viewport, 'viewport should be set').not.toBeNull();
+
+  if (!box || !viewport) return;
+
+  expect(box.x).toBeGreaterThanOrEqual(8);
+  expect(box.y).toBeGreaterThanOrEqual(8);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width - 8);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height - 8);
+}
+
 test.describe('Guided Tour flow', () => {
   test('first-access tour triggers, navigates, and skips', async ({ page }) => {
     // Clear debug log
@@ -232,4 +250,37 @@ test.describe('Guided Tour flow', () => {
     await step2.getByRole('button', { name: 'Começar' }).click();
     await expect(page.locator('[data-tour-step]')).not.toBeVisible();
   });
+
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 768, height: 1024 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`keeps first-access popovers inside ${viewport.width}x${viewport.height} viewport`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+
+      await page.route('**/admin/users/*/preferences', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: { completedTours: [] } }),
+        });
+      });
+
+      await page.addInitScript(() => {
+        localStorage.setItem('thuram-onboarding-dismissed', 'true');
+        localStorage.setItem('thuram_tours_completed', JSON.stringify([]));
+      });
+
+      await page.goto('/admin/login');
+      await page.getByLabel(/e-?mail/i).fill(ADMIN_EMAIL);
+      await page.getByLabel('Senha', { exact: true }).fill(ADMIN_PASSWORD);
+      await page.getByRole('button', { name: /entrar|login/i }).click();
+      await page.waitForURL((u) => !u.pathname.endsWith('/login'), { timeout: 30_000 });
+
+      await expectTourStepWithinViewport(page);
+      await page.locator('[data-tour-step]').first().getByRole('button', { name: 'Próximo' }).click();
+      await expectTourStepWithinViewport(page);
+    });
+  }
 });

@@ -130,26 +130,26 @@ export function RevenueChart({ chartData, prevRevenueByDay, period, hasData }: R
   const [compareMode, setCompareMode] = useState(false);
 
   return (
-    <div className="card-admin p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="flex items-center gap-2 font-display text-base font-bold text-ink-950">
+    <div className="card-admin p-4 sm:p-6">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h3 className="flex min-w-0 items-center gap-2 font-display text-base font-bold text-ink-950">
           <TrendingUp className="h-4 w-4 text-green-700" /> Receita ({period === '1' ? 'hoje' : `${period} dias`})
         </h3>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {/* Compare toggle */}
-          <label className="flex items-center gap-1.5 cursor-pointer select-none">
-            <span className="text-[10px] text-ink-400">Comparar</span>
+          <label className="flex min-h-11 shrink-0 cursor-pointer select-none items-center gap-2 rounded-full border border-ink-200 bg-white px-3 text-xs font-semibold text-ink-500 shadow-sm">
+            <span className="whitespace-nowrap">Comparar</span>
             <button
+              type="button"
               onClick={() => setCompareMode((v) => !v)}
-              className={`relative w-8 h-4 rounded-full transition-colors ${
+              className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
                 compareMode ? 'bg-accent' : 'bg-ink-300'
               }`}
               aria-label="Comparar com periodo anterior"
+              aria-pressed={compareMode}
             >
               <span
-                className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform ${
-                  compareMode ? 'left-4.5' : 'left-0.5'
-                }`}
+                className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform"
                 style={{
                   transform: compareMode ? 'translateX(16px)' : 'translateX(0)',
                 }}
@@ -169,7 +169,7 @@ export function RevenueChart({ chartData, prevRevenueByDay, period, hasData }: R
                 `receita-${period}d.csv`,
               )
             }
-            className="p-1.5 text-ink-500 hover:text-green-700 transition-colors"
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-ink-500 transition-colors hover:bg-ink-50 hover:text-green-700"
             title="Exportar CSV"
           >
             <Download className="h-4 w-4" />

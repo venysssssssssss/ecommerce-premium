@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 
 interface TenantBadgeProps {
   collapsed?: boolean;
+  variant?: 'default' | 'sidebar';
 }
 
 interface TenantData {
@@ -13,7 +14,7 @@ interface TenantData {
   subscription_status: string;
 }
 
-export function TenantBadge({ collapsed = false }: TenantBadgeProps) {
+export function TenantBadge({ collapsed = false, variant = 'default' }: TenantBadgeProps) {
   const { data } = useQuery({
     queryKey: ['tenant'],
     queryFn: () => api.get<{ data: TenantData }>('/admin/tenant'),
@@ -34,12 +35,24 @@ export function TenantBadge({ collapsed = false }: TenantBadgeProps) {
     );
   }
 
+  if (variant === 'sidebar') {
+    return (
+      <div
+        className={`admin-surface flex h-8 max-w-full items-center gap-2 rounded-lg border border-[var(--border)] px-2.5 text-[10.5px] font-semibold leading-none shadow-sm ${statusColor}`}
+        title={`Plano: ${plan}`}
+      >
+        <Crown className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
+        <span className="min-w-0 truncate">Plano {plan}</span>
+      </div>
+    );
+  }
+
   return (
     <div
-      className={`admin-surface inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-2.5 py-1 text-[10px] font-semibold shadow-sm ${statusColor}`}
+      className={`admin-surface inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-[var(--border)] px-3 text-[10px] font-semibold leading-none shadow-sm ${statusColor}`}
     >
-      <Crown className="h-3 w-3" strokeWidth={1.6} />
-      {plan}
+      <Crown className="h-3 w-3 shrink-0" strokeWidth={1.6} />
+      <span className="whitespace-nowrap">{plan}</span>
     </div>
   );
 }

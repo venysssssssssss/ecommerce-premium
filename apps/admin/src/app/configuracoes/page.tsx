@@ -442,9 +442,9 @@ export default function ConfiguracoesPage() {
               <div>
                 <label className={labelClass}>Timezone</label>
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-400" />
+                  <Search className="input-leading-icon" />
                   <input
-                    className={inputClass + ' pl-9'}
+                    className={inputClass + ' has-leading-icon'}
                     value={timezoneSearch}
                     onChange={(e) => setTimezoneSearch(e.target.value)}
                     placeholder="Buscar timezone..."
