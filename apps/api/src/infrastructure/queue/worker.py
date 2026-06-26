@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from apps.api.src.core.config import settings
+from apps.api.src.domain.notifications import NotificationChannel, NotificationService
 
 # Database engine for worker
 worker_engine = create_async_engine(settings.database_url)
@@ -96,11 +97,7 @@ async def process_notifications(ctx: dict[str, Any]) -> None:
     import json
 
     from apps.api.src.core.logging import get_logger
-    from apps.api.src.domain.notifications import (
-        NotificationChannel,
-        NotificationEvent,
-        NotificationService,
-    )
+    from apps.api.src.domain.notifications import NotificationEvent
     from apps.api.src.infrastructure.db.models import OutboxEvent
 
     logger = get_logger(__name__)
@@ -148,6 +145,10 @@ async def process_notifications(ctx: dict[str, Any]) -> None:
                     if payload.get("customer_phone"):
                         channels.append(NotificationChannel.WHATSAPP)
 
+                    store = await _load_store_for_notification(session, payload)
+                    if store is not None:
+                        payload["store"] = store
+
                     results = await service.send_notification(
                         event_type=event.event_type,
                         recipient=recipient,
@@ -189,6 +190,26 @@ async def process_notifications(ctx: dict[str, Any]) -> None:
     except Exception as exc:
         logger.error("worker_notifications_batch_failed", error=str(exc))
         raise
+
+
+async def _load_store_for_notification(
+    session: AsyncSession, payload: dict[str, Any]
+) -> Any | None:
+    """Load store config used by SMTP and template metadata."""
+    from uuid import UUID
+
+    from apps.api.src.infrastructure.db.models import Store
+
+    raw_store_id = payload.get("store_id")
+    if not raw_store_id:
+        return None
+
+    try:
+        store_id = UUID(str(raw_store_id))
+    except ValueError:
+        return None
+
+    return await session.get(Store, store_id)
 
 
 async def release_expired_reservations(ctx: dict[str, Any]) -> None:

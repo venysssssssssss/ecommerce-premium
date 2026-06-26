@@ -274,7 +274,7 @@ export default function IntegracoesPage() {
       desc: 'Integracao focada no mercado brasileiro, com Pix e boletos.',
     },
     {
-      type: 'smtp' as const,
+      type: 'email' as const,
       icon: Mail, label: 'SMTP E-mail',
       enabled: !!smtpHost,
       desc: 'Envio de e-mails transacionais com servidor SMTP proprio.',

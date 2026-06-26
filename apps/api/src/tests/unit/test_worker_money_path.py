@@ -47,3 +47,22 @@ async def test_generic_outbox_worker_does_not_process_notification_events(
     refreshed = result.scalar_one()
     assert refreshed.status == "pending"
     assert refreshed.retry_count == 0
+
+
+@pytest.mark.asyncio
+async def test_notification_worker_loads_store_from_payload_store_id() -> None:
+    store_id = uuid4()
+    expected_store = object()
+
+    class _Session:
+        async def get(self, model, pk):
+            self.model = model
+            self.pk = pk
+            return expected_store
+
+    session = _Session()
+
+    store = await worker._load_store_for_notification(session, {"store_id": str(store_id)})
+
+    assert store is expected_store
+    assert session.pk == store_id

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { useAuth } from '@/lib/auth';
 import { usePathname } from 'next/navigation';
 import { useTour, useTourStore, type TourId } from '@/hooks/useTour';
@@ -46,6 +46,13 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     loading,
   } = useTour();
 
+  const maybeStartTour = useCallback((tourId: TourId) => {
+    const autostartedTours = getAutostartedTours();
+    if (completedTours.includes(tourId) || autostartedTours.includes(tourId)) return;
+    markTourAutostarted(tourId);
+    startTour(tourId);
+  }, [completedTours, startTour]);
+
   // Load completed tours from server preferences on auth success
   useEffect(() => {
     if (user?.id) {
@@ -56,13 +63,6 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   // Auto-start tours if not completed
   useEffect(() => {
     if (user?.id && !loading && !activeTour) {
-      const autostartedTours = getAutostartedTours();
-      const maybeStartTour = (tourId: TourId) => {
-        if (completedTours.includes(tourId) || autostartedTours.includes(tourId)) return;
-        markTourAutostarted(tourId);
-        startTour(tourId);
-      };
-
       if (pathname === '/') {
         maybeStartTour('first-access');
       } else if (pathname === '/produtos/novo') {
@@ -70,10 +70,29 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       } else if (pathname === '/pedidos') {
         maybeStartTour('manage-order');
       } else if (pathname === '/configuracoes') {
-        maybeStartTour('configure-payment');
+        const settingsTab = new URLSearchParams(window.location.search).get('tab');
+        maybeStartTour(settingsTab === 'email' ? 'configure-email' : 'configure-payment');
       }
     }
-  }, [user?.id, loading, activeTour, pathname, completedTours, startTour]);
+  }, [user?.id, loading, activeTour, pathname, maybeStartTour]);
+
+  useEffect(() => {
+    if (!user?.id || loading || activeTour || pathname !== '/configuracoes') return;
+
+    function handleSettingsTabChange(event: Event) {
+      const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab;
+      if (tab === 'email') {
+        window.setTimeout(() => maybeStartTour('configure-email'), 100);
+      } else if (tab === 'payment') {
+        window.setTimeout(() => maybeStartTour('configure-payment'), 100);
+      }
+    }
+
+    window.addEventListener('thuram-settings-tab-change', handleSettingsTabChange);
+    return () => {
+      window.removeEventListener('thuram-settings-tab-change', handleSettingsTabChange);
+    };
+  }, [user?.id, loading, activeTour, pathname, maybeStartTour]);
 
   // Keyboard navigation support
   useEffect(() => {

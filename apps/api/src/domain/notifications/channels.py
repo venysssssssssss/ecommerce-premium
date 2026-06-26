@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import smtplib
 from abc import ABC, abstractmethod
+from email.utils import formataddr
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Any
@@ -37,7 +38,7 @@ class NotificationChannelAdapter(ABC):
 
 
 # ============================================================
-# Email Channel (SMTP via Mailpit in dev)
+# Email Channel (store SMTP, global SMTP fallback, Mailpit in dev)
 # ============================================================
 
 class EmailChannel(NotificationChannelAdapter):
@@ -49,9 +50,13 @@ class EmailChannel(NotificationChannelAdapter):
         port: int | None = None,
         from_address: str | None = None,
     ) -> None:
-        self.host = host or settings.mailpit_host
-        self.port = port or settings.mailpit_smtp_port
-        self.from_address = from_address or f"noreply@{settings.store_slug}.com.br"
+        self.host = host or settings.smtp_host or settings.mailpit_host
+        self.port = port or (settings.smtp_port if settings.smtp_host else settings.mailpit_smtp_port)
+        self.from_address = (
+            from_address
+            or settings.smtp_from_email
+            or f"noreply@{settings.store_slug}.com.br"
+        )
 
     async def send(
         self,
@@ -68,9 +73,11 @@ class EmailChannel(NotificationChannelAdapter):
             host = self.host
             port = self.port
             from_address = self.from_address
-            from_name = ""
-            user = ""
-            password = ""
+            from_name = settings.smtp_from_name
+            user = settings.smtp_user
+            password = settings.smtp_password
+            use_tls = settings.smtp_use_tls
+            use_ssl = settings.smtp_use_ssl
 
             store = metadata.get("store") if metadata else None
             if store:
@@ -81,13 +88,13 @@ class EmailChannel(NotificationChannelAdapter):
                 host = s_data.get("smtp_host") or host
                 port = int(s_data.get("smtp_port") or port)
                 from_address = s_data.get("smtp_from_email") or from_address
-                from_name = s_data.get("smtp_from_name") or ""
-                user = s_data.get("smtp_user") or ""
-                password = decrypt_value(s_data.get("smtp_password", ""))
+                from_name = s_data.get("smtp_from_name") or from_name
+                user = s_data.get("smtp_user") or user
+                password = decrypt_value(s_data.get("smtp_password", "")) or password
 
             msg = MIMEMultipart("alternative")
             if from_name:
-                msg["From"] = f"{from_name} <{from_address}>"
+                msg["From"] = formataddr((from_name, from_address))
             else:
                 msg["From"] = from_address
             msg["To"] = to
@@ -107,6 +114,8 @@ class EmailChannel(NotificationChannelAdapter):
                 from_address,
                 user,
                 password,
+                use_tls,
+                use_ssl,
             )
             logger.info(
                 "email_sent",
@@ -129,9 +138,12 @@ class EmailChannel(NotificationChannelAdapter):
         from_address: str,
         user: str = "",
         password: str = "",
+        use_tls: bool = True,
+        use_ssl: bool = False,
     ) -> None:
-        with smtplib.SMTP(host, port) as server:
-            if port == 587:
+        smtp_cls = smtplib.SMTP_SSL if use_ssl or port == 465 else smtplib.SMTP
+        with smtp_cls(host, port) as server:
+            if use_tls and not use_ssl and port != 465:
                 server.starttls()
             if user and password:
                 server.login(user, password)

@@ -487,6 +487,7 @@ async def complete_checkout(
         event_type=NotificationEvent.ORDER_CREATED.value,
         payload={
             "order_id": str(order.id),
+            "store_id": str(store.id),
             "order_number": order.order_number,
             "customer_email": order.customer_email,
             "customer_phone": order.customer_phone,

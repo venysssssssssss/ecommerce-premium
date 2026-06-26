@@ -11,6 +11,7 @@ import { useTheme } from '@fastshopping/ui';
 import { NotificationBell } from './NotificationBell';
 import { StoreSwitcher } from './StoreSwitcher';
 import { TenantBadge } from './TenantBadge';
+import { HelpMenu } from './HelpMenu';
 
 interface TenantData {
   subscription_status: string;
@@ -138,6 +139,7 @@ export function Topbar() {
           </div>
           <TenantBadge />
           <ThemeToggle />
+          <HelpMenu placement="down" />
           <NotificationBell />
           <div
             className="flex h-9 w-9 items-center justify-center rounded-full bg-ink-950 text-xs font-bold text-white shadow-sm"
