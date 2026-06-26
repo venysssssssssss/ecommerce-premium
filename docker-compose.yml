@@ -228,8 +228,8 @@ services:
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?Set MEILI_MASTER_KEY in .env}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tempo:4317}
       API_SECRET_KEY: ${API_SECRET_KEY:?Set API_SECRET_KEY in .env}
-      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3010","http://localhost:3011","http://localhost"]}
-      ADMIN_APP_URL: ${ADMIN_APP_URL:-http://localhost:3011/admin}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3010","http://localhost:3001","http://localhost"]}
+      ADMIN_APP_URL: ${ADMIN_APP_URL:-http://localhost:3001/admin}
       STOREFRONT_APP_URL: ${STOREFRONT_APP_URL:-http://localhost:3010}
       PYTHONPATH: /app
     volumes:
@@ -330,7 +330,7 @@ services:
       NEXT_PUBLIC_API_URL: /api/v1
       API_URL: http://api:8000
     ports:
-      - "3011:3001"
+      - "3001:3001"
     security_opt:
       - no-new-privileges:true
     healthcheck:

@@ -113,7 +113,7 @@ describe('admin responsive contracts', () => {
 
     expect(sidebar).not.toContain("import { NotificationBell }");
     expect(sidebar).not.toContain('<NotificationBell />');
-    expect(sidebar).toContain('flex h-16 items-center border-b');
+    expect(sidebar).toContain('flex h-16 items-center justify-center border-b');
 
     expect(css).toContain(':root[data-theme="dark"] .bg-white');
     expect(css).toContain(':root[data-theme="dark"] .text-ink-950');
@@ -130,5 +130,15 @@ describe('admin responsive contracts', () => {
     expect(provider).toContain("TOUR_AUTOSTARTED_KEY = 'thuram_tours_autostarted'");
     expect(provider).toContain('markTourAutostarted(tourId)');
     expect(provider).toContain('autostartedTours.includes(tourId)');
+  });
+
+  it('keeps the brand logo optically aligned in navigation headers', () => {
+    const logo = src('src/components/brand/Logo.tsx');
+    const sidebar = src('src/components/layout/Sidebar.tsx');
+
+    expect(logo).toContain("verticalAlign: 'middle'");
+    expect(logo).toContain("transform: 'translateY(-0.5px)'");
+    expect(sidebar).toContain('justify-center');
+    expect(sidebar).toContain('<Logo size="md" />');
   });
 });

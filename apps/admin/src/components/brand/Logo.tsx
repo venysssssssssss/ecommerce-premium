@@ -33,7 +33,7 @@ export function LogoMark({ size = 'md', mono = false }: { size?: LogoSize; mono?
       fill="none"
       aria-hidden="true"
       role="img"
-      style={{ display: 'block', flexShrink: 0 }}
+      style={{ display: 'block', flexShrink: 0, verticalAlign: 'middle' }}
     >
       <g transform="skewX(-13)">
         <rect x="3" y="19" width="7" height="11" rx="7" fill="currentColor" />
@@ -60,6 +60,7 @@ export function Logo({ size = 'md', mono = false, markOnly = false, className }:
             fontWeight: 800,
             fontSize: cfg.text,
             letterSpacing: '-0.02em',
+            transform: 'translateY(-0.5px)',
             color: 'var(--text, #0A0A0B)',
           }}
         >
