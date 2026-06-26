@@ -15,9 +15,11 @@ interface ProductCardProps {
   className?: string;
   /** 'grid' (default) renders a vertical card; 'list' a horizontal row. */
   layout?: 'grid' | 'list';
+  /** Eager-load + fetchPriority for above-the-fold cards (first row). LCP. */
+  priority?: boolean;
 }
 
-export function ProductCard({ product, className, layout = 'grid' }: ProductCardProps) {
+export function ProductCard({ product, className, layout = 'grid', priority = false }: ProductCardProps) {
   const [imgError, setImgError] = useState(false);
   const mainImage = product.images?.[0];
   const showImage = mainImage?.url && !imgError;
@@ -41,6 +43,7 @@ export function ProductCard({ product, className, layout = 'grid' }: ProductCard
               alt={mainImage!.alt_text || product.name}
               fill
               sizes="112px"
+              priority={priority}
               className="object-contain p-2 group-hover:scale-[1.03] transition-transform duration-500"
               onError={() => setImgError(true)}
             />
@@ -113,6 +116,7 @@ export function ProductCard({ product, className, layout = 'grid' }: ProductCard
             alt={mainImage!.alt_text || product.name}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 100vw"
+            priority={priority}
             className="object-contain p-4 group-hover:scale-[1.03] transition-transform duration-500"
             onError={() => setImgError(true)}
           />

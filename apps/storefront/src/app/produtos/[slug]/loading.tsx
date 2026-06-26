@@ -6,7 +6,7 @@ export default function ProductDetailLoading() {
       <Skeleton className="h-4 w-48 mb-8" />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
         <div>
-          <Skeleton className="aspect-square w-full rounded-2xl mb-4" />
+          <Skeleton className="aspect-[4/5] w-full rounded-theme mb-4" />
           <div className="flex gap-2">
             {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="w-20 h-20 rounded-xl" />
