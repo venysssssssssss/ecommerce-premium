@@ -25,18 +25,21 @@ import type { StoreConfig } from '@fastshopping/ui';
 import { ThemePreviewListener } from '@/components/ThemePreviewListener';
 
 // ─── Static font imports (all templates) ───
-// Only the active template's fonts will be referenced via CSS vars.
-// next/font handles subsetting + preload optimization.
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], display: 'swap', variable: '--next-space-grotesk' });
-const ibmPlexMono  = IBM_Plex_Mono({ weight: ['400','500','600'], subsets: ['latin'], display: 'swap', variable: '--next-ibm-plex-mono' });
-const anton        = Anton({ weight: '400', subsets: ['latin'], display: 'swap', variable: '--next-anton' });
-const ibmPlexSans  = IBM_Plex_Sans({ weight: ['400','500','600','700'], subsets: ['latin'], display: 'swap', variable: '--next-ibm-plex-sans' });
-const dmSerifDisplay = DM_Serif_Display({ weight: '400', subsets: ['latin'], display: 'swap', variable: '--next-dm-serif-display', style: ['normal','italic'] });
-const dmSans       = DM_Sans({ subsets: ['latin'], display: 'swap', variable: '--next-dm-sans' });
-const dmMono       = DM_Mono({ weight: ['400','500'], subsets: ['latin'], display: 'swap', variable: '--next-dm-mono' });
-const instrumentSerif = Instrument_Serif({ weight: '400', subsets: ['latin'], display: 'swap', variable: '--next-instrument-serif', style: ['normal','italic'] });
-const inter        = Inter({ subsets: ['latin'], display: 'swap', variable: '--next-inter' });
-const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--next-jetbrains-mono' });
+// Only the ACTIVE tenant template references 3 of these via CSS vars at runtime,
+// so preloading all 10 families would push ~10 render-blocking <link rel=preload>
+// the page never uses → LCP regression. preload:false keeps the @font-face but
+// defers the fetch until the active font is actually referenced (display:swap
+// covers the brief swap). The 3 in-use fonts still self-fetch on first paint.
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], display: 'swap', preload: false, variable: '--next-space-grotesk' });
+const ibmPlexMono  = IBM_Plex_Mono({ weight: ['400','500','600'], subsets: ['latin'], display: 'swap', preload: false, variable: '--next-ibm-plex-mono' });
+const anton        = Anton({ weight: '400', subsets: ['latin'], display: 'swap', preload: false, variable: '--next-anton' });
+const ibmPlexSans  = IBM_Plex_Sans({ weight: ['400','500','600','700'], subsets: ['latin'], display: 'swap', preload: false, variable: '--next-ibm-plex-sans' });
+const dmSerifDisplay = DM_Serif_Display({ weight: '400', subsets: ['latin'], display: 'swap', preload: false, variable: '--next-dm-serif-display', style: ['normal','italic'] });
+const dmSans       = DM_Sans({ subsets: ['latin'], display: 'swap', preload: false, variable: '--next-dm-sans' });
+const dmMono       = DM_Mono({ weight: ['400','500'], subsets: ['latin'], display: 'swap', preload: false, variable: '--next-dm-mono' });
+const instrumentSerif = Instrument_Serif({ weight: '400', subsets: ['latin'], display: 'swap', preload: false, variable: '--next-instrument-serif', style: ['normal','italic'] });
+const inter        = Inter({ subsets: ['latin'], display: 'swap', preload: false, variable: '--next-inter' });
+const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], display: 'swap', preload: false, variable: '--next-jetbrains-mono' });
 
 // ─── All font class names joined for <html> ───
 const allFontVars = [
