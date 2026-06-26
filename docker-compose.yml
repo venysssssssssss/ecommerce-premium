@@ -231,6 +231,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3010","http://localhost:3011","http://localhost"]}
       ADMIN_APP_URL: ${ADMIN_APP_URL:-http://localhost:3011/admin}
       STOREFRONT_APP_URL: ${STOREFRONT_APP_URL:-http://localhost:3010}
+      MAILPIT_HOST: ${MAILPIT_HOST:-mailpit}
       PYTHONPATH: /app
     volumes:
       - ./apps/api/src:/app/apps/api/src:ro
@@ -277,6 +278,7 @@ services:
       MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio:9000}
       MEILI_HOST: ${MEILI_HOST:-http://meilisearch:7700}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tempo:4317}
+      MAILPIT_HOST: ${MAILPIT_HOST:-mailpit}
     volumes:
       - ./apps/worker:/app/apps/worker:ro
       - ./apps/api/src:/app/apps/api/src:ro
