@@ -78,7 +78,8 @@ export default function ConfiguracoesPage() {
     setActiveTab(key);
     const params = new URLSearchParams(window.location.search);
     params.set('tab', key);
-    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
+    router.replace(`/configuracoes?${params.toString()}`, { scroll: false });
+    window.dispatchEvent(new CustomEvent('thuram-settings-tab-change', { detail: { tab: key } }));
   }
 
   // Transfer ownership states
@@ -376,6 +377,7 @@ export default function ConfiguracoesPage() {
           <button
             onClick={handleSave}
             disabled={saveMutation.isPending}
+            data-tour="settings-save-button"
             className={`inline-flex items-center gap-2 bg-accent text-ink-950 px-4 py-2 rounded-xl text-sm font-semibold hover:shadow-md transition-all disabled:opacity-50 relative ${dirty ? 'ring-2 ring-accent/50' : ''}`}
           >
             {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -909,101 +911,144 @@ export default function ConfiguracoesPage() {
 
       {/* Tab: E-mail */}
       {activeTab === 'email' && (
-        <div className="card-admin p-6">
-          <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-            <Mail className="h-4 w-4 text-green-700" /> Configuracao SMTP
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl">
-            <div>
-              <label className={labelClass}>Servidor SMTP</label>
-              <input className={inputClass} value={smtpHost} onChange={(e) => { setSmtpHost(e.target.value); markDirty(); }} placeholder="smtp.gmail.com" />
+        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr),minmax(280px,340px)]">
+          <div className="card-admin min-w-0 overflow-hidden" data-tour="smtp-settings-panel">
+            <div className="border-b border-ink-200 px-4 py-3 sm:px-5">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <Mail className="h-4 w-4 text-green-700" /> Configuracao SMTP
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs leading-5 text-ink-500">
+                Conecte o servidor de e-mail da loja para pedidos, convites e notificacoes automaticas.
+              </p>
             </div>
-            <div>
-              <label className={labelClass}>Porta</label>
-              <input className={inputClass} type="number" value={smtpPort} onChange={(e) => { setSmtpPort(e.target.value); markDirty(); }} />
-            </div>
-            <div>
-              <label className={labelClass}>Usuario</label>
-              <input className={inputClass} value={smtpUser} onChange={(e) => { setSmtpUser(e.target.value); markDirty(); }} placeholder="user@gmail.com" />
-            </div>
-            <div>
-              <label className={labelClass}>Senha</label>
-              <div className="relative">
-                <input
-                  className={inputClass + ' pr-10'}
-                  type={smtpPassVisible ? 'text' : 'password'}
-                  value={smtpPass}
-                  onChange={(e) => { setSmtpPass(e.target.value); markDirty(); }}
-                  placeholder="****"
-                />
+
+            <div className="space-y-5 p-4 sm:p-5">
+              <section className="min-w-0" data-tour="smtp-server">
+                <div className="mb-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-500">Servidor</h3>
+                  <p className="mt-1 text-xs text-ink-400">Use os dados fornecidos pelo provedor SMTP.</p>
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr),140px]">
+                  <div className="min-w-0">
+                    <label className={labelClass}>Servidor SMTP</label>
+                    <input className={inputClass} value={smtpHost} onChange={(e) => { setSmtpHost(e.target.value); markDirty(); }} placeholder="smtp.gmail.com" />
+                  </div>
+                  <div className="min-w-0">
+                    <label className={labelClass}>Porta</label>
+                    <input className={inputClass} type="number" value={smtpPort} onChange={(e) => { setSmtpPort(e.target.value); markDirty(); }} />
+                  </div>
+                </div>
+              </section>
+
+              <section className="min-w-0" data-tour="smtp-credentials">
+                <div className="mb-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-500">Credenciais</h3>
+                  <p className="mt-1 text-xs text-ink-400">Para Gmail e Workspace, use senha de app em vez da senha normal.</p>
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="min-w-0">
+                    <label className={labelClass}>Usuario</label>
+                    <input className={inputClass} value={smtpUser} onChange={(e) => { setSmtpUser(e.target.value); markDirty(); }} placeholder="user@gmail.com" />
+                  </div>
+                  <div className="min-w-0">
+                    <label className={labelClass}>Senha</label>
+                    <div className="relative">
+                      <input
+                        className={inputClass + ' pr-10'}
+                        type={smtpPassVisible ? 'text' : 'password'}
+                        value={smtpPass}
+                        onChange={(e) => { setSmtpPass(e.target.value); markDirty(); }}
+                        placeholder="****"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setSmtpPassVisible(!smtpPassVisible)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-ink-400 hover:text-ink-950"
+                        aria-label={smtpPassVisible ? 'Ocultar senha' : 'Revelar senha'}
+                      >
+                        {smtpPassVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="min-w-0" data-tour="smtp-sender">
+                <div className="mb-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-500">Remetente</h3>
+                  <p className="mt-1 text-xs text-ink-400">Configure como a loja aparece na caixa de entrada do cliente.</p>
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="min-w-0">
+                    <label className={labelClass}>E-mail do Remetente</label>
+                    <input className={inputClass} value={smtpFromEmail} onChange={(e) => { setSmtpFromEmail(e.target.value); markDirty(); }} placeholder="no-reply@loja.com" />
+                  </div>
+                  <div className="min-w-0">
+                    <label className={labelClass}>Nome do Remetente</label>
+                    <input className={inputClass} value={smtpFromName} onChange={(e) => { setSmtpFromName(e.target.value); markDirty(); }} placeholder="Minha Loja" />
+                  </div>
+                </div>
+              </section>
+
+              <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-ink-200 bg-ink-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink-900">Teste a conexao depois de salvar</p>
+                  <p className="mt-1 text-xs text-ink-500">O teste usa as credenciais gravadas no banco da loja.</p>
+                </div>
                 <button
-                  type="button"
-                  onClick={() => setSmtpPassVisible(!smtpPassVisible)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-ink-400 hover:text-ink-950"
-                  aria-label={smtpPassVisible ? 'Ocultar senha' : 'Revelar senha'}
+                  onClick={() => testConnection('email')}
+                  disabled={smtpTest.status === 'loading'}
+                  data-tour="smtp-test-button"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2 text-sm font-semibold transition-colors hover:border-accent disabled:opacity-50 sm:w-auto sm:shrink-0"
                 >
-                  {smtpPassVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {smtpTest.status === 'loading' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" />
+                  )}
+                  Testar Conexao
                 </button>
               </div>
-            </div>
-            <div>
-              <label className={labelClass}>E-mail do Remetente</label>
-              <input className={inputClass} value={smtpFromEmail} onChange={(e) => { setSmtpFromEmail(e.target.value); markDirty(); }} placeholder="no-reply@loja.com" />
-            </div>
-            <div>
-              <label className={labelClass}>Nome do Remetente</label>
-              <input className={inputClass} value={smtpFromName} onChange={(e) => { setSmtpFromName(e.target.value); markDirty(); }} placeholder="Minha Loja" />
-            </div>
-          </div>
 
-          {/* SMTP Test + preview */}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => testConnection('email')}
-              disabled={smtpTest.status === 'loading'}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-ink-200 hover:border-accent disabled:opacity-50 transition-colors"
-            >
-              {smtpTest.status === 'loading' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="h-4 w-4" />
+              {smtpTest.status !== 'idle' && (
+                <div className={`text-xs flex items-start gap-2 p-3 rounded-lg ${
+                  smtpTest.status === 'success' ? 'bg-green-50 text-green-700 border border-green-200' :
+                  smtpTest.status === 'error' ? 'bg-red-50 text-[var(--danger)] border border-red-200' :
+                  'bg-ink-50 text-ink-500 border border-ink-200'
+                }`}>
+                  {smtpTest.status === 'success' ? <CheckCircle className="h-4 w-4 shrink-0" /> :
+                   smtpTest.status === 'error' ? <XCircle className="h-4 w-4 shrink-0" /> :
+                   <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
+                  <div className="min-w-0">
+                    <p>{smtpTest.message}</p>
+                    {smtpTest.status === 'success' && (
+                      <p className="mt-1 text-[10px] text-ink-400">Um e-mail de teste sera enviado para {smtpFromEmail || 'o endereco configurado'}</p>
+                    )}
+                  </div>
+                </div>
               )}
-              Testar Conexao
-            </button>
-          </div>
-          {smtpTest.status !== 'idle' && (
-            <div className={`mt-3 text-xs flex items-center gap-2 p-3 rounded-lg ${
-              smtpTest.status === 'success' ? 'bg-green-50 text-green-700 border border-green-200' :
-              smtpTest.status === 'error' ? 'bg-red-50 text-[var(--danger)] border border-red-200' :
-              'bg-ink-50 text-ink-500 border border-ink-200'
-            }`}>
-              {smtpTest.status === 'success' ? <CheckCircle className="h-4 w-4" /> :
-               smtpTest.status === 'error' ? <XCircle className="h-4 w-4" /> :
-               <Loader2 className="h-4 w-4 animate-spin" />}
-              <div>
-                {smtpTest.message}
-                {smtpTest.status === 'success' && (
-                  <p className="mt-1 text-[10px] text-ink-400">Um e-mail de teste sera enviado para {smtpFromEmail || 'o endereco configurado'}</p>
-                )}
-              </div>
             </div>
-          )}
+          </div>
 
-          {/* Template preview */}
-          {smtpHost && (
-            <div className="mt-6 p-4 rounded-lg border border-ink-200 bg-ink-50">
-              <p className="text-xs font-semibold text-ink-500 mb-3 uppercase tracking-wider">Preview do template de e-mail</p>
-              <div className="bg-white border border-ink-200 rounded-lg p-4 text-sm space-y-2">
-                <p className="text-xs text-ink-400 border-b border-ink-200 pb-2">
-                  <strong>De:</strong> {smtpFromName || 'Loja'} &lt;{smtpFromEmail || 'no-reply@loja.com'}&gt;<br />
-                  <strong>Assunto:</strong> Seu pedido #1234 foi confirmado
-                </p>
+          <aside className="card-admin min-w-0 h-fit p-4 sm:p-5" data-tour="smtp-template-preview">
+            <p className="text-xs font-semibold text-ink-500 mb-3 uppercase tracking-wider">Preview do e-mail</p>
+            <div className="rounded-lg border border-ink-200 bg-white p-4 text-sm shadow-sm">
+              <p className="break-words border-b border-ink-200 pb-3 text-xs leading-5 text-ink-400">
+                <strong>De:</strong> {smtpFromName || 'Loja'} &lt;{smtpFromEmail || 'no-reply@loja.com'}&gt;<br />
+                <strong>Assunto:</strong> Seu pedido #1234 foi confirmado
+              </p>
+              <div className="space-y-2 pt-3 text-ink-700">
                 <p>Ola, <strong>{'{{customer_name}}'}</strong>!</p>
                 <p>Seu pedido <strong>{'#{{order_number}}'}</strong> foi confirmado e esta sendo preparado.</p>
-                <p className="text-xs text-ink-400">Enviado via {smtpHost}:{smtpPort}</p>
+                <p className="break-words text-xs text-ink-400">Enviado via {smtpHost || 'smtp.exemplo.com'}:{smtpPort || '587'}</p>
               </div>
             </div>
-          )}
+            {!smtpHost && (
+              <p className="mt-3 rounded-lg bg-ink-50 p-3 text-xs leading-5 text-ink-500">
+                Preencha o servidor SMTP para ativar o envio real pela loja. Enquanto isso, o ambiente local usa Mailpit.
+              </p>
+            )}
+          </aside>
         </div>
       )}
     </div>

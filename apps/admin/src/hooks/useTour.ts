@@ -10,7 +10,12 @@ export interface TourStepConfig {
   placement?: 'top' | 'bottom' | 'left' | 'right';
 }
 
-export type TourId = 'first-access' | 'create-product' | 'manage-order' | 'configure-payment';
+export type TourId =
+  | 'first-access'
+  | 'create-product'
+  | 'manage-order'
+  | 'configure-payment'
+  | 'configure-email';
 
 interface TourState {
   activeTour: TourId | null;
@@ -154,6 +159,50 @@ const TOUR_CONFIGS: Record<TourId, TourStepConfig[]> = {
       target: '[data-tour="payment-test"]',
       title: 'Testar Integração',
       content: 'Valide se a conexão com o provedor está ativa enviando uma transação simulada.',
+      placement: 'top',
+    },
+  ],
+  'configure-email': [
+    {
+      target: '[data-tour="smtp-settings-panel"]',
+      title: 'Configurar SMTP',
+      content: 'Nesta aba voce conecta o servidor de e-mail da loja para enviar mensagens automaticas com o remetente correto.',
+      placement: 'bottom',
+    },
+    {
+      target: '[data-tour="smtp-server"]',
+      title: 'Servidor e Porta',
+      content: 'Informe o host SMTP e a porta fornecidos pelo seu provedor. A porta mais comum para envio autenticado e 587.',
+      placement: 'bottom',
+    },
+    {
+      target: '[data-tour="smtp-credentials"]',
+      title: 'Credenciais',
+      content: 'Use o usuario SMTP e uma senha de app quando o provedor exigir autenticacao em duas etapas.',
+      placement: 'bottom',
+    },
+    {
+      target: '[data-tour="smtp-sender"]',
+      title: 'Remetente',
+      content: 'Defina o e-mail e o nome que seus clientes vao ver nos pedidos, convites e notificacoes.',
+      placement: 'top',
+    },
+    {
+      target: '[data-tour="settings-save-button"]',
+      title: 'Salvar Antes de Testar',
+      content: 'Salve as alteracoes para gravar as credenciais criptografadas antes de testar a conexao.',
+      placement: 'bottom',
+    },
+    {
+      target: '[data-tour="smtp-test-button"]',
+      title: 'Testar Conexao',
+      content: 'Depois de salvar, valide se o painel consegue se conectar ao SMTP configurado.',
+      placement: 'top',
+    },
+    {
+      target: '[data-tour="smtp-template-preview"]',
+      title: 'Preview',
+      content: 'Use o preview para conferir o remetente e a aparencia basica dos e-mails automaticos.',
       placement: 'top',
     },
   ],

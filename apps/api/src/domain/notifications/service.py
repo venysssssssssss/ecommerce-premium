@@ -87,9 +87,11 @@ class NotificationService:
                     channel=ch,
                 )
 
-            results.update(
-                await self._router.send([ch], recipient, subject, body, {"event_type": event_type})
-            )
+            metadata = {"event_type": event_type}
+            if context.get("store") is not None:
+                metadata["store"] = context["store"]
+
+            results.update(await self._router.send([ch], recipient, subject, body, metadata))
 
         return results
 

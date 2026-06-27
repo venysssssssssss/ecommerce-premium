@@ -2,11 +2,11 @@
 
 ## Contexto
 
-Correcoes aplicadas no admin em `http://127.0.0.1:3011/admin` para resolver problemas visuais e de responsividade reportados no dashboard, sidebar, buscas, notificacoes e tutorial guiado.
+Correcoes aplicadas no admin em `http://127.0.0.1:3001/admin` para resolver problemas visuais e de responsividade reportados no dashboard, sidebar, buscas, notificacoes e tutorial guiado.
 
 ## Correcoes aplicadas
 
-- Ajuste de login/admin na porta `3011`, incluindo variaveis de CORS e URLs do admin/storefront em `.env.example` e `docker-compose.yml`.
+- Ajuste de login/admin na porta `3001`, incluindo variaveis de CORS e URLs do admin/storefront em `.env.example` e `docker-compose.yml`.
 - Remocao da tag do plano ao lado da logo na sidebar.
 - Reposicionamento da notificacao de email nao confirmado para uma area alinhada ao conteudo, abaixo do topo, com melhor espacamento e comportamento responsivo.
 - Ajuste dos pop-ups do tutorial para respeitar o tamanho da tela em desktop e mobile.
@@ -41,7 +41,7 @@ rtk npm run test --workspace @fastshopping/admin -- tests/responsive-contracts.t
 rtk npm run typecheck --workspace @fastshopping/admin
 rtk docker compose up -d --build --no-deps admin
 rtk docker compose ps admin
-rtk curl -sS -I http://127.0.0.1:3011/admin
+rtk curl -sS -I http://127.0.0.1:3001/admin
 ```
 
 Resultado:
@@ -49,7 +49,7 @@ Resultado:
 - Testes de contrato responsivo e sidebar passaram.
 - Typecheck do admin passou.
 - Container `thuram-admin` subiu como `healthy`.
-- `http://127.0.0.1:3011/admin` respondeu `200 OK`.
+- `http://127.0.0.1:3001/admin` respondeu `200 OK`.
 
 ## Observacao
 

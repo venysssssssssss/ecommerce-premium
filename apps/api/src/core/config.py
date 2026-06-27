@@ -53,6 +53,16 @@ class Settings(BaseSettings):
     mailpit_host: str = "localhost"
     mailpit_smtp_port: int = 1025
 
+    # SMTP fallback for production email delivery
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    smtp_from_name: str = ""
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+
     # Store defaults
     store_name: str = "FAST SHOPPING"
     store_slug: str = "fast-shopping"

@@ -113,7 +113,7 @@ describe('admin responsive contracts', () => {
 
     expect(sidebar).not.toContain("import { NotificationBell }");
     expect(sidebar).not.toContain('<NotificationBell />');
-    expect(sidebar).toContain('flex h-16 items-center border-b');
+    expect(sidebar).toContain('flex h-16 items-center justify-center border-b');
 
     expect(css).toContain(':root[data-theme="dark"] .bg-white');
     expect(css).toContain(':root[data-theme="dark"] .text-ink-950');
@@ -130,5 +130,69 @@ describe('admin responsive contracts', () => {
     expect(provider).toContain("TOUR_AUTOSTARTED_KEY = 'thuram_tours_autostarted'");
     expect(provider).toContain('markTourAutostarted(tourId)');
     expect(provider).toContain('autostartedTours.includes(tourId)');
+  });
+
+  it('exposes a guided SMTP tour for the settings email tab', () => {
+    const provider = src('src/components/tour/TourProvider.tsx');
+    const tour = src('src/hooks/useTour.ts');
+    const help = src('src/components/layout/HelpMenu.tsx');
+    const topbar = src('src/components/layout/Topbar.tsx');
+    const settingsPage = src('src/app/configuracoes/page.tsx');
+    const integrationsPage = src('src/app/integracoes/page.tsx');
+
+    expect(tour).toContain("'configure-email'");
+    expect(tour).toContain('smtp-settings-panel');
+    expect(tour).toContain('smtp-test-button');
+    expect(provider).toContain("new URLSearchParams(window.location.search).get('tab')");
+    expect(provider).toContain("'configure-email' : 'configure-payment'");
+    expect(provider).toContain("window.addEventListener('thuram-settings-tab-change'");
+    expect(provider).toContain("window.setTimeout(() => maybeStartTour('configure-email'), 100)");
+    expect(help).toContain("id: 'configure-email'");
+    expect(help).toContain('Configurar E-mail/SMTP');
+    expect(help).toContain("href: '/configuracoes?tab=email'");
+    expect(help).toContain('window.setTimeout(() => startTour(tour.id), 300)');
+    expect(topbar).toContain("import { HelpMenu } from './HelpMenu'");
+    expect(topbar).toContain('<HelpMenu placement="down" />');
+
+    expect(settingsPage).toContain('data-tour="smtp-settings-panel"');
+    expect(settingsPage).toContain('data-tour="smtp-credentials"');
+    expect(settingsPage).toContain('data-tour="smtp-sender"');
+    expect(settingsPage).toContain('data-tour="settings-save-button"');
+    expect(settingsPage).toContain('data-tour="smtp-test-button"');
+    expect(settingsPage).toContain('data-tour="smtp-template-preview"');
+    expect(settingsPage).toContain('grid min-w-0 gap-4');
+    expect(settingsPage).toContain('minmax(280px,340px)');
+    expect(settingsPage).toContain('space-y-5 p-4 sm:p-5');
+    expect(settingsPage).toContain('w-full items-center justify-center');
+    expect(settingsPage).toContain('sm:w-auto sm:shrink-0');
+    expect(settingsPage).toContain("window.dispatchEvent(new CustomEvent('thuram-settings-tab-change'");
+
+    expect(integrationsPage).toContain("type: 'email' as const");
+    expect(integrationsPage).toContain("activeModal === 'email'");
+    expect(integrationsPage).not.toContain("type: 'smtp' as const");
+  });
+
+  it('repositions tour popovers after target scrolling settles', () => {
+    const tourStep = src('src/components/tour/TourStep.tsx');
+
+    expect(tourStep).toContain('const repositionTimer = window.setTimeout(calculatePosition, 350)');
+    expect(tourStep).toContain('window.clearTimeout(repositionTimer)');
+  });
+
+  it('keeps the brand logo optically aligned in navigation headers', () => {
+    const logo = src('src/components/brand/Logo.tsx');
+    const sidebar = src('src/components/layout/Sidebar.tsx');
+
+    expect(logo).toContain("verticalAlign: 'middle'");
+    expect(logo).toContain("transform: 'translateY(-0.5px)'");
+    expect(sidebar).toContain('justify-center');
+    expect(sidebar).toContain('<Logo size="md" />');
+  });
+
+  it('keeps settings tabs on the basePath-safe settings route', () => {
+    const settingsPage = src('src/app/configuracoes/page.tsx');
+
+    expect(settingsPage).toContain("router.replace(`/configuracoes?${params.toString()}`");
+    expect(settingsPage).not.toContain('window.location.pathname');
   });
 });

@@ -24,7 +24,7 @@ export function Sidebar() {
       data-tour="sidebar"
       data-testid="desktop-sidebar"
     >
-      <div className="flex h-16 items-center border-b border-ink-200 px-5">
+      <div className="flex h-16 items-center justify-center border-b border-ink-200">
         <Logo size="md" />
       </div>
 

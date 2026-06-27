@@ -131,6 +131,7 @@ export function TourStep({
     }
 
     calculatePosition();
+    const repositionTimer = window.setTimeout(calculatePosition, 350);
 
     const observer =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(calculatePosition) : null;
@@ -142,6 +143,7 @@ export function TourStep({
     window.addEventListener('orientationchange', calculatePosition);
 
     return () => {
+      window.clearTimeout(repositionTimer);
       observer?.disconnect();
       window.removeEventListener('resize', calculatePosition);
       window.removeEventListener('scroll', calculatePosition, true);

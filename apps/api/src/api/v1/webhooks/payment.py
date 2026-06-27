@@ -184,6 +184,7 @@ async def payment_webhook(
                         event_type=NotificationEvent.ORDER_PAID.value,
                         payload={
                             "order_id": str(order.id),
+                            "store_id": str(store.id),
                             "order_number": order.order_number,
                             "customer_name": order.customer_name,
                             "customer_email": order.customer_email,

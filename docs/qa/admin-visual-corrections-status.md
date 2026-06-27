@@ -47,8 +47,8 @@ painel administrativo sem mudar sua identidade visual.
 - `python3 -m py_compile` no backend alterado: aprovado.
 - Build de producao Next.js: aprovado.
 - Container `thuram-api`: healthy.
-- Container `thuram-admin`: healthy na porta `3011`.
-- `http://127.0.0.1:3011/admin`: `200 OK`.
+- Container `thuram-admin`: healthy na porta `3001`.
+- `http://127.0.0.1:3001/admin`: `200 OK`.
 
 ## Pendente
 
