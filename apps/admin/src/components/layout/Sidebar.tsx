@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Command, LogOut } from 'lucide-react';
+import { Command, Lock, LogOut } from 'lucide-react';
 import { UsageBar } from './UsageBar';
 import { StoreSwitcher } from './StoreSwitcher';
 import { useAuth } from '@/lib/auth';
 import { getNavItemsForRole } from '@/lib/nav';
+import { usePlanAccess } from '@/hooks/usePlanAccess';
 import { FastShoppingBrand } from '@fastshopping/ui';
 import { Logo } from '@/components/brand/Logo';
 import { HelpMenu } from './HelpMenu';
@@ -14,6 +15,7 @@ import { HelpMenu } from './HelpMenu';
 export function Sidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { canUse, openPlanBlock } = usePlanAccess();
   const visibleItems = getNavItemsForRole(user?.role);
 
   return (
@@ -25,7 +27,9 @@ export function Sidebar() {
       data-testid="desktop-sidebar"
     >
       <div className="flex h-16 items-center justify-center border-b border-ink-200">
-        <Logo size="md" />
+        <Link href="/" aria-label="Ir para Dashboard">
+          <Logo size="md" />
+        </Link>
       </div>
 
       <div data-tour="store-switcher">
@@ -46,8 +50,31 @@ export function Sidebar() {
       </button>
 
       <nav className="flex-1 px-3 py-3 overflow-y-auto" aria-label="Navegação admin">
-        {visibleItems.map(({ label, href, icon: Icon, shortcut }) => {
+        {visibleItems.map(({ label, href, icon: Icon, shortcut, planFeature, planReason }) => {
           const isActive = pathname === href || (href !== '/' && pathname.startsWith(href));
+          const locked = !canUse(planFeature);
+          const className = `flex items-center gap-3 px-3 py-2.5 my-0.5 rounded-md text-[14.5px] font-medium transition-all duration-150 group ${
+            isActive
+              ? 'bg-white shadow-sm text-ink-950'
+              : locked
+                ? 'text-ink-300 cursor-not-allowed'
+                : 'text-ink-500 hover:text-ink-950 hover:bg-ink-50'
+          }`;
+          if (locked) {
+            return (
+              <button
+                key={href}
+                type="button"
+                onClick={() => openPlanBlock({ feature: planFeature, label, reason: planReason })}
+                className={`${className} w-full text-left`}
+                aria-disabled="true"
+              >
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
+                <span className="flex-1">{label}</span>
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            );
+          }
           return (
             <Link
               key={href}
@@ -58,11 +85,7 @@ export function Sidebar() {
                 href === '/configuracoes' ? 'nav-configuracoes' :
                 undefined
               }
-              className={`flex items-center gap-3 px-3 py-2.5 my-0.5 rounded-md text-[14.5px] font-medium transition-all duration-150 group ${
-                isActive
-                  ? 'bg-white shadow-sm text-ink-950'
-                  : 'text-ink-500 hover:text-ink-950 hover:bg-ink-50'
-              }`}
+              className={className}
               aria-current={isActive ? 'page' : undefined}
             >
               <Icon

@@ -56,6 +56,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
 /** Route → required permission */
 export const ROUTE_PERMISSIONS: Record<string, Permission> = {
   '/': 'dashboard',
+  '/perfil': 'dashboard',
+  '/plano': 'manage_settings',
   '/produtos': 'manage_products',
   '/produtos/novo': 'manage_products',
   '/categorias': 'manage_products',

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { Crown } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -29,30 +30,32 @@ export function TenantBadge({ collapsed = false, variant = 'default' }: TenantBa
 
   if (collapsed) {
     return (
-      <div className="flex justify-center py-1" title={`Plano: ${plan}`}>
+      <Link href="/plano" className="flex justify-center py-1" title={`Plano: ${plan}`}>
         <Crown className={`h-3.5 w-3.5 ${statusColor}`} strokeWidth={1.6} />
-      </div>
+      </Link>
     );
   }
 
   if (variant === 'sidebar') {
     return (
-      <div
-        className={`admin-surface flex h-8 max-w-full items-center gap-2 rounded-lg border border-[var(--border)] px-2.5 text-[10.5px] font-semibold leading-none shadow-sm ${statusColor}`}
+      <Link
+        href="/plano"
+        className={`admin-surface flex h-8 max-w-full items-center gap-2 rounded-lg border border-[var(--border)] px-2.5 text-[10.5px] font-semibold leading-none shadow-sm ${statusColor} hover:border-accent/50 transition-colors`}
         title={`Plano: ${plan}`}
       >
         <Crown className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
         <span className="min-w-0 truncate">Plano {plan}</span>
-      </div>
+      </Link>
     );
   }
 
   return (
-    <div
-      className={`admin-surface inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-[var(--border)] px-3 text-[10px] font-semibold leading-none shadow-sm ${statusColor}`}
+    <Link
+      href="/plano"
+      className={`admin-surface inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-[var(--border)] px-3 text-[10px] font-semibold leading-none shadow-sm ${statusColor} hover:border-accent/50 transition-colors`}
     >
       <Crown className="h-3 w-3 shrink-0" strokeWidth={1.6} />
       <span className="whitespace-nowrap">{plan}</span>
-    </div>
+    </Link>
   );
 }

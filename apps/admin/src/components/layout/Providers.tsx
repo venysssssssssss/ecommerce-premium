@@ -9,6 +9,7 @@ import { PermissionProvider, type Role } from '@/hooks/usePermission';
 import { HotkeysProvider } from '@/hooks/useHotkeys';
 import { CommandPalette } from '@/components/ui/CommandPalette';
 import { TourProvider } from '@/components/tour/TourProvider';
+import { PlanProvider } from '@/hooks/usePlanAccess';
 
 function PermissionScope({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -35,10 +36,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <PermissionScope>
           <ToastProvider>
             <HotkeysProvider>
-              <TourProvider>
-                {children}
-              </TourProvider>
-              <CommandPalette />
+              <PlanProvider>
+                <TourProvider>
+                  {children}
+                </TourProvider>
+                <CommandPalette />
+              </PlanProvider>
               <ToastContainer />
             </HotkeysProvider>
           </ToastProvider>

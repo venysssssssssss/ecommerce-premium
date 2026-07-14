@@ -57,10 +57,13 @@ export function StoreSwitcher({ collapsed = false, compact = false }: StoreSwitc
   });
 
   const stores: StoreInfo[] = storesQuery.data?.data || cachedStores;
-  const activeSlug = typeof window !== 'undefined' ? localStorage.getItem(STORE_SLUG_KEY) : null;
-  const activeStore = stores.find((s: StoreInfo) => s.slug === activeSlug) || stores[0];
-  const createAllowed = canCreateStore(tenantQuery.data?.data);
   const maxStores = tenantQuery.data?.data?.limits.max_stores;
+  const displayedStores = maxStores != null && maxStores >= 0
+    ? stores.slice(0, maxStores)
+    : stores;
+  const activeSlug = typeof window !== 'undefined' ? localStorage.getItem(STORE_SLUG_KEY) : null;
+  const activeStore = displayedStores.find((s: StoreInfo) => s.slug === activeSlug) || displayedStores[0] || stores[0];
+  const createAllowed = canCreateStore(tenantQuery.data?.data);
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -124,19 +127,19 @@ export function StoreSwitcher({ collapsed = false, compact = false }: StoreSwitc
   return (
     <div className={compact ? 'relative' : 'relative px-4 py-2'} ref={ref}>
       <button
-        onClick={() => (stores.length > 1 || createAllowed) && setOpen(!open)}
+        onClick={() => (displayedStores.length > 1 || createAllowed) && setOpen(!open)}
         className={`admin-surface flex items-center gap-2 rounded-pill border border-[var(--border)] text-sm text-[var(--text-soft)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-tint)] ${compact ? 'max-w-48 px-3 py-1.5 shadow-sm' : 'w-full px-3 py-2'}`}
         aria-label="Selecionar loja"
       >
         <Store className="h-4 w-4 shrink-0 text-green-700" strokeWidth={1.6} />
         <span className="truncate">{activeStore?.name || FastShoppingBrand.name}</span>
-        {(stores.length > 1 || createAllowed) && (
+        {(displayedStores.length > 1 || createAllowed) && (
           <ChevronDown className={`ml-auto h-3 w-3 text-ink-400 transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.6} />
         )}
       </button>
-      {open && (stores.length > 1 || createAllowed) && (
+      {open && (displayedStores.length > 1 || createAllowed) && (
         <div className="admin-surface absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-lg border border-[var(--border)] shadow-lg">
-          {stores.map((store: StoreInfo) => (
+          {displayedStores.map((store: StoreInfo) => (
             <button
               key={store.slug}
               onClick={() => switchStore(store.slug)}

@@ -19,6 +19,7 @@ interface User {
   is_admin: boolean;
   is_active: boolean;
   email_verified_at?: string | null;
+  avatar_url?: string | null;
   stores?: StoreInfo[];
 }
 
@@ -125,6 +126,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           is_admin: data.is_admin,
           is_active: data.is_active,
           email_verified_at: data.email_verified_at,
+          avatar_url: data.avatar_url,
           stores,
         };
         setToken(storedToken);
@@ -141,6 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           localStorage.removeItem(AUTH_REFRESH_KEY);
           localStorage.removeItem(AUTH_USER_KEY);
           localStorage.removeItem(AUTH_STORE_SLUG_KEY);
+          router.push('/login');
         }
       }
     } catch {
@@ -157,7 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [refreshSession]);
+  }, [refreshSession, router]);
 
   useEffect(() => {
     validateSession();

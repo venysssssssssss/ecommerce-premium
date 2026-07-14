@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_permission, require_store
+from apps.api.src.api.v1.dependencies.features import require_feature
 from apps.api.src.core.database import get_db
 from apps.api.src.core.security import sign_webhook_payload
 from apps.api.src.infrastructure.db.models import (
@@ -23,7 +24,9 @@ from apps.api.src.infrastructure.db.models import (
     WebhookDelivery,
 )
 
-router = APIRouter(dependencies=[Depends(require_permission("manage_settings"))])
+router = APIRouter(
+    dependencies=[Depends(require_permission("manage_settings")), Depends(require_feature("api"))]
+)
 
 
 class WebhookCreate(BaseModel):

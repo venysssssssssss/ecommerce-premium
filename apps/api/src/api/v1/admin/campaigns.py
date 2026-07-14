@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
+from apps.api.src.api.v1.dependencies.features import require_feature
 from apps.api.src.core.database import get_db
 from apps.api.src.domain.commerce_events import emit_commerce_event
 from apps.api.src.infrastructure.cache.catalog import catalog_cache
@@ -37,7 +38,7 @@ def _public_base_url(request: Request) -> str:
 
 @router.post(
     "/campaigns/flash-pix",
-    dependencies=[Depends(require_permission("manage_promotions"))],
+    dependencies=[Depends(require_permission("manage_promotions")), Depends(require_feature("coupons"))],
 )
 async def create_flash_pix_campaign(
     body: FlashPixCreate,

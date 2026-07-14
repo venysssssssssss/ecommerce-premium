@@ -196,13 +196,19 @@ export function BillingTab() {
   });
 
   const checkout = useMutation<
-    { data: { checkout_url: string } },
+    { data: { checkout_url?: string; sandbox?: boolean; plan_name?: string; message?: string } },
     Error,
     { plan_slug: string }
   >({
     mutationFn: (body) => api.post('/admin/billing/checkout', body),
     onSuccess: (res) => {
-      window.location.href = res.data.checkout_url;
+      if (res.data.sandbox) {
+        toast.success(res.data.message || `Plano alterado para ${res.data.plan_name} no sandbox.`);
+        tenantQuery.refetch();
+        plansQuery.refetch();
+      } else if (res.data.checkout_url) {
+        window.location.href = res.data.checkout_url;
+      }
     },
     onError: (err) => {
       toast.error(ptbrStripeError(err.message));
@@ -267,7 +273,7 @@ export function BillingTab() {
             {checkout.isPending ? (
               <span className="countdown-pulse">Carregando...</span>
             ) : (
-              <>Fazer upgrade <Sparkles className="h-4 w-4" /></>
+              <>{stripeUnavailable ? 'Ativar Scale no sandbox' : 'Fazer upgrade'} <Sparkles className="h-4 w-4" /></>
             )}
           </button>
         </div>
@@ -310,14 +316,16 @@ export function BillingTab() {
                 <Zap className="h-4 w-4" /> Ativar trial Growth
               </button>
             )}
-            <button
-              onClick={() => portal.mutate()}
-              disabled={portal.isPending}
-              className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2 text-sm font-semibold hover:border-accent disabled:opacity-50"
-            >
-              <CreditCard className="h-4 w-4" /> Gerenciar pagamento
-              <ExternalLink className="h-3 w-3" />
-            </button>
+            {!stripeUnavailable && (
+              <button
+                onClick={() => portal.mutate()}
+                disabled={portal.isPending}
+                className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2 text-sm font-semibold hover:border-accent disabled:opacity-50"
+              >
+                <CreditCard className="h-4 w-4" /> Gerenciar pagamento
+                <ExternalLink className="h-3 w-3" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -338,12 +346,11 @@ export function BillingTab() {
           <Sparkles className="h-4 w-4 text-green-700" /> Starter, Growth e Scale
         </h2>
 
-        {stripeUnavailable && (
-          <div className="mb-4 rounded-lg border border-[var(--warning)]/30 bg-[var(--warning-tint)] p-3 text-xs text-[var(--warning)] flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+        {(stripeUnavailable || checkout.data?.data?.sandbox) && (
+          <div className="mb-4 rounded-lg border border-[var(--accent)]/30 bg-green-50/50 p-3 text-xs text-green-700 flex items-start gap-2">
+            <Sparkles className="h-4 w-4 shrink-0 mt-0.5" />
             <span>
-              Stripe ainda nao esta configurado neste servidor. Defina
-              <code className="mx-1 font-mono">STRIPE_SECRET_KEY</code> para habilitar checkout e faturas.
+              Modo sandbox ativo. Stripe nao configurado — as alteracoes de plano sao simuladas localmente. As funcionalidades e limites sao liberados conforme o plano selecionado.
             </span>
           </div>
         )}
@@ -420,10 +427,12 @@ export function BillingTab() {
                     className={`w-full rounded-lg py-2.5 text-sm font-bold transition-all ${
                       isCurrent
                         ? 'cursor-default bg-ink-100 text-ink-500 border border-ink-200'
-                        : 'bg-accent text-ink-950 hover:shadow-lg hover:brightness-105 disabled:opacity-50'
+                        : stripeUnavailable
+                          ? 'bg-green-600 text-white hover:bg-green-700 disabled:opacity-50'
+                          : 'bg-accent text-ink-950 hover:shadow-lg hover:brightness-105 disabled:opacity-50'
                     }`}
                   >
-                    {isCurrent ? 'Plano atual' : 'Fazer upgrade'}
+                    {isCurrent ? 'Plano atual' : stripeUnavailable ? 'Ativar no sandbox' : 'Fazer upgrade'}
                   </button>
                 </div>
               );

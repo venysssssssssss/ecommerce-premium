@@ -9,11 +9,16 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
+from apps.api.src.api.v1.dependencies.features import require_feature
 from apps.api.src.core.database import get_db
 from apps.api.src.infrastructure.db.models import Promotion, Store
 
 router = APIRouter(
-    dependencies=[Depends(require_auth), Depends(require_permission("manage_promotions"))]
+    dependencies=[
+        Depends(require_auth),
+        Depends(require_permission("manage_promotions")),
+        Depends(require_feature("coupons")),
+    ]
 )
 
 

@@ -41,6 +41,7 @@ class User(Base):
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     role: Mapped[str] = mapped_column(String(50), default="customer")
     phone: Mapped[str] = mapped_column(String(20), default="")
+    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
     email_verified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

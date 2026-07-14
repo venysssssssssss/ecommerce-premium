@@ -3,11 +3,13 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
+import { getPlanGateForPath } from '@/lib/nav';
 import { canAccessRoute } from '@/lib/rbac';
+import { usePlanAccess } from '@/hooks/usePlanAccess';
 import {
   Search, LayoutDashboard, Package, FolderTree, Tag, Warehouse,
   ShoppingBag, Users, Settings, Star, FileText, Ticket, Shield,
-  Bell, BarChart3, Plug, ArrowRight, Command, Clock,
+  Bell, BarChart3, Plug, ArrowRight, Command, Clock, Gem, UserCircle,
 } from 'lucide-react';
 
 // ── Types ──────────────────────────────────────────────────────
@@ -72,6 +74,7 @@ function itemTypeIcon(id: string): React.ReactNode {
 export function CommandPalette() {
   const router = useRouter();
   const { user } = useAuth();
+  const { features, openPlanBlock } = usePlanAccess();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -113,34 +116,44 @@ export function CommandPalette() {
   }, [open]);
 
   const navigate = useCallback((path: string | undefined, id: string) => {
+    if (path) {
+      const gate = getPlanGateForPath(path, features);
+      if (gate) {
+        setOpen(false);
+        openPlanBlock({ feature: gate.planFeature, label: gate.label, reason: gate.planReason });
+        return;
+      }
+    }
     setOpen(false);
     const newRecents = [id, ...recents.filter((r) => r !== id)].slice(0, MAX_RECENTS);
     setRecents(newRecents);
     saveRecents(newRecents);
     if (path) router.push(path);
-  }, [router, recents]);
+  }, [features, openPlanBlock, router, recents]);
 
   // ── All items ──────────────────────────────────────────────
   const items: PaletteItem[] = useMemo(() => {
     const all: PaletteItem[] = [
     // Navigation
     { id: 'nav-dashboard', label: 'Dashboard', description: 'Visão geral da loja', icon: <LayoutDashboard className="h-4 w-4" />, action: () => navigate('/', 'nav-dashboard'), path: '/', section: 'Navegação', keywords: ['home', 'inicio', 'kpi'] },
+    { id: 'nav-perfil', label: 'Perfil', description: 'Minha conta e avatar', icon: <UserCircle className="h-4 w-4" />, action: () => navigate('/perfil', 'nav-perfil'), path: '/perfil', section: 'Navegação', keywords: ['conta', 'avatar', 'senha', 'profile'] },
     { id: 'nav-products', label: 'Produtos', description: 'Gerenciar catálogo', icon: <Package className="h-4 w-4" />, action: () => navigate('/produtos', 'nav-products'), path: '/produtos', section: 'Navegação', keywords: ['catalogo', 'itens'] },
     { id: 'nav-products-new', label: 'Novo Produto', description: 'Criar novo produto', icon: <Package className="h-4 w-4" />, action: () => navigate('/produtos/novo', 'nav-products-new'), path: '/produtos/novo', section: 'Ações', keywords: ['criar', 'adicionar', 'produto'] },
-    { id: 'nav-categories', label: 'Categorias', description: 'Árvore de categorias', icon: <FolderTree className="h-4 w-4" />, action: () => navigate('/categorias', 'nav-categories'), section: 'Navegação', keywords: ['arvore', 'organizar'] },
-    { id: 'nav-brands', label: 'Marcas', description: 'Gerenciar marcas', icon: <Tag className="h-4 w-4" />, action: () => navigate('/marcas', 'nav-brands'), section: 'Navegação', keywords: ['fabricantes'] },
-    { id: 'nav-inventory', label: 'Estoque', description: 'Controle de inventário', icon: <Warehouse className="h-4 w-4" />, action: () => navigate('/estoque', 'nav-inventory'), section: 'Navegação', keywords: ['inventario', 'quantidade'] },
-    { id: 'nav-orders', label: 'Pedidos', description: 'Kanban e lista de pedidos', icon: <ShoppingBag className="h-4 w-4" />, action: () => navigate('/pedidos', 'nav-orders'), section: 'Navegação', keywords: ['vendas', 'kanban'] },
-    { id: 'nav-promotions', label: 'Promoções', description: 'Campanhas de desconto', icon: <Ticket className="h-4 w-4" />, action: () => navigate('/promocoes', 'nav-promotions'), section: 'Navegação', keywords: ['descontos', 'campanha'] },
-    { id: 'nav-coupons', label: 'Cupons', description: 'Gerenciar cupons', icon: <Tag className="h-4 w-4" />, action: () => navigate('/cupons', 'nav-coupons'), section: 'Navegação', keywords: ['voucher', 'codigo'] },
-    { id: 'nav-customers', label: 'Clientes', description: 'Base de clientes', icon: <Users className="h-4 w-4" />, action: () => navigate('/clientes', 'nav-customers'), section: 'Navegação', keywords: ['usuarios', 'compradores'] },
-    { id: 'nav-reviews', label: 'Reviews', description: 'Avaliações de produtos', icon: <Star className="h-4 w-4" />, action: () => navigate('/reviews', 'nav-reviews'), section: 'Navegação', keywords: ['avaliacoes', 'estrelas'] },
-    { id: 'nav-reports', label: 'Relatórios', description: 'Métricas e análises', icon: <BarChart3 className="h-4 w-4" />, action: () => navigate('/relatorios', 'nav-reports'), section: 'Navegação', keywords: ['metricas', 'analytics'] },
-    { id: 'nav-integrations', label: 'Integrações', description: 'APIs e serviços', icon: <Plug className="h-4 w-4" />, action: () => navigate('/integracoes', 'nav-integrations'), section: 'Navegação', keywords: ['api', 'webhook'] },
-    { id: 'nav-notifications', label: 'Notificações', description: 'Alertas e mensagens', icon: <Bell className="h-4 w-4" />, action: () => navigate('/notificacoes', 'nav-notifications'), section: 'Navegação', keywords: ['alertas'] },
-    { id: 'nav-settings', label: 'Configurações', description: 'Ajustes da loja', icon: <Settings className="h-4 w-4" />, action: () => navigate('/configuracoes', 'nav-settings'), section: 'Navegação', keywords: ['ajustes', 'preferencias'] },
-    { id: 'nav-audit', label: 'Auditoria', description: 'Logs de atividade', icon: <FileText className="h-4 w-4" />, action: () => navigate('/auditoria', 'nav-audit'), section: 'Navegação', keywords: ['logs', 'atividade', 'historico'] },
-    { id: 'nav-users', label: 'Usuários', description: 'Gerenciar equipe', icon: <Users className="h-4 w-4" />, action: () => navigate('/usuarios', 'nav-users'), section: 'Navegação', keywords: ['equipe', 'admin'] },
+    { id: 'nav-categories', label: 'Categorias', description: 'Árvore de categorias', icon: <FolderTree className="h-4 w-4" />, action: () => navigate('/categorias', 'nav-categories'), path: '/categorias', section: 'Navegação', keywords: ['arvore', 'organizar'] },
+    { id: 'nav-brands', label: 'Marcas', description: 'Gerenciar marcas', icon: <Tag className="h-4 w-4" />, action: () => navigate('/marcas', 'nav-brands'), path: '/marcas', section: 'Navegação', keywords: ['fabricantes'] },
+    { id: 'nav-inventory', label: 'Estoque', description: 'Controle de inventário', icon: <Warehouse className="h-4 w-4" />, action: () => navigate('/estoque', 'nav-inventory'), path: '/estoque', section: 'Navegação', keywords: ['inventario', 'quantidade'] },
+    { id: 'nav-orders', label: 'Pedidos', description: 'Kanban e lista de pedidos', icon: <ShoppingBag className="h-4 w-4" />, action: () => navigate('/pedidos', 'nav-orders'), path: '/pedidos', section: 'Navegação', keywords: ['vendas', 'kanban'] },
+    { id: 'nav-promotions', label: 'Promoções', description: 'Campanhas de desconto', icon: <Ticket className="h-4 w-4" />, action: () => navigate('/promocoes', 'nav-promotions'), path: '/promocoes', section: 'Navegação', keywords: ['descontos', 'campanha'] },
+    { id: 'nav-coupons', label: 'Cupons', description: 'Gerenciar cupons', icon: <Tag className="h-4 w-4" />, action: () => navigate('/cupons', 'nav-coupons'), path: '/cupons', section: 'Navegação', keywords: ['voucher', 'codigo'] },
+    { id: 'nav-customers', label: 'Clientes', description: 'Base de clientes', icon: <Users className="h-4 w-4" />, action: () => navigate('/clientes', 'nav-customers'), path: '/clientes', section: 'Navegação', keywords: ['usuarios', 'compradores'] },
+    { id: 'nav-reviews', label: 'Reviews', description: 'Avaliações de produtos', icon: <Star className="h-4 w-4" />, action: () => navigate('/reviews', 'nav-reviews'), path: '/reviews', section: 'Navegação', keywords: ['avaliacoes', 'estrelas'] },
+    { id: 'nav-reports', label: 'Relatórios', description: 'Métricas e análises', icon: <BarChart3 className="h-4 w-4" />, action: () => navigate('/relatorios', 'nav-reports'), path: '/relatorios', section: 'Navegação', keywords: ['metricas', 'analytics'] },
+    { id: 'nav-integrations', label: 'Integrações', description: 'APIs e serviços', icon: <Plug className="h-4 w-4" />, action: () => navigate('/integracoes', 'nav-integrations'), path: '/integracoes', section: 'Navegação', keywords: ['api', 'webhook'] },
+    { id: 'nav-notifications', label: 'Notificações', description: 'Alertas e mensagens', icon: <Bell className="h-4 w-4" />, action: () => navigate('/notificacoes', 'nav-notifications'), path: '/notificacoes', section: 'Navegação', keywords: ['alertas'] },
+    { id: 'nav-plano', label: 'Plano', description: 'Planos e assinatura', icon: <Gem className="h-4 w-4" />, action: () => navigate('/plano', 'nav-plano'), path: '/plano', section: 'Navegação', keywords: ['assinatura', 'planos', 'faturamento'] },
+    { id: 'nav-settings', label: 'Configurações', description: 'Ajustes da loja', icon: <Settings className="h-4 w-4" />, action: () => navigate('/configuracoes', 'nav-settings'), path: '/configuracoes', section: 'Navegação', keywords: ['ajustes', 'preferencias'] },
+    { id: 'nav-audit', label: 'Auditoria', description: 'Logs de atividade', icon: <FileText className="h-4 w-4" />, action: () => navigate('/auditoria', 'nav-audit'), path: '/auditoria', section: 'Navegação', keywords: ['logs', 'atividade', 'historico'] },
+    { id: 'nav-users', label: 'Usuários', description: 'Gerenciar equipe', icon: <Users className="h-4 w-4" />, action: () => navigate('/usuarios', 'nav-users'), path: '/usuarios', section: 'Navegação', keywords: ['equipe', 'admin'] },
     { id: 'nav-permissions', label: 'Permissões', description: 'RBAC e roles', icon: <Shield className="h-4 w-4" />, action: () => navigate('/usuarios/permissoes', 'nav-permissions'), path: '/usuarios/permissoes', section: 'Navegação', keywords: ['roles', 'rbac', 'acesso'] },
   ];
     return all.filter(

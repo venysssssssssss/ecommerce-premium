@@ -20,6 +20,8 @@ interface TenantData {
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Dashboard',
+  '/perfil': 'Perfil',
+  '/plano': 'Plano',
   '/produtos': 'Produtos',
   '/pedidos': 'Pedidos',
   '/clientes': 'Clientes',
@@ -141,13 +143,18 @@ export function Topbar() {
           <ThemeToggle />
           <HelpMenu placement="down" />
           <NotificationBell />
-          <div
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-ink-950 text-xs font-bold text-white shadow-sm"
+          <Link
+            href="/perfil"
+            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-ink-950 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-80"
             aria-label={user?.name ? `Usuário ${user.name}` : 'Usuário'}
             title={user?.name || user?.email || 'Usuário'}
           >
-            {initials}
-          </div>
+            {user?.avatar_url ? (
+              <img src={user.avatar_url} alt="" className="h-full w-full object-cover" />
+            ) : (
+              initials
+            )}
+          </Link>
         </div>
       </div>
     </header>

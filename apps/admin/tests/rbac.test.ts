@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { can, canAccessRoute, isStaffRole, normalizeRole } from '@/lib/rbac';
-import { getNavItemsForRole } from '@/lib/nav';
+import { canUsePlanFeature, featureEnabled, getNavItemsForRole, getPlanGateForPath } from '@/lib/nav';
 
 describe('rbac', () => {
   it('owner has all permissions', () => {
@@ -43,5 +43,21 @@ describe('rbac', () => {
     const items = getNavItemsForRole('support');
     expect(items.some((i: { href: string }) => i.href === '/pedidos')).toBe(true);
     expect(items.some((i: { href: string }) => i.href === '/produtos')).toBe(false);
+  });
+
+  it('evaluates plan feature values consistently', () => {
+    expect(featureEnabled(true)).toBe(true);
+    expect(featureEnabled(1)).toBe(true);
+    expect(featureEnabled('true')).toBe(true);
+    expect(featureEnabled(false)).toBe(false);
+    expect(featureEnabled(0)).toBe(false);
+    expect(featureEnabled('false')).toBe(false);
+  });
+
+  it('keeps plan-gated routes blocked when the feature is unavailable', () => {
+    const features = { coupons: false, data_basic: true };
+    expect(canUsePlanFeature(features, 'coupons')).toBe(false);
+    expect(getPlanGateForPath('/promocoes', features)?.planFeature).toBe('coupons');
+    expect(getPlanGateForPath('/relatorios', features)).toBeNull();
   });
 });

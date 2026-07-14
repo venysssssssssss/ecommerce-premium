@@ -2,18 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { featureEnabled } from '@/lib/nav';
 
 interface TenantPlanFeatures {
   features?: Record<string, unknown>;
   plan_slug?: string;
   subscription_status?: string;
-}
-
-function featureEnabled(value: unknown): boolean {
-  if (value === true) return true;
-  if (typeof value === 'number') return value !== 0;
-  if (typeof value === 'string') return value.length > 0 && value !== 'false';
-  return false;
 }
 
 export function usePlanFeature(flag: string) {

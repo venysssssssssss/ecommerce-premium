@@ -149,7 +149,7 @@ async function apiRequest<T>(
   const isAuthEndpoint =
     endpoint.includes('/auth/login') || endpoint.includes('/auth/refresh');
 
-  if (response.status === 401 && !_retry && !isAuthEndpoint) {
+  if (token && response.status === 401 && !_retry && !isAuthEndpoint) {
     const refreshed = await tryRefreshToken();
     if (refreshed) {
       return apiRequest<T>(endpoint, { headers: optionHeaders, ...rest, _retry: true });
@@ -158,7 +158,7 @@ async function apiRequest<T>(
     localStorage.removeItem('fastshopping_admin_refresh_token');
     localStorage.removeItem('fastshopping_admin_user');
     if (typeof window !== 'undefined') {
-      window.location.href = '/admin/login';
+      window.location.href = '/login';
     }
     throw new Error('Sessão expirada. Faça login novamente.');
   }

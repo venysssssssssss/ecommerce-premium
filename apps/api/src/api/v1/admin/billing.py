@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_permission, require_store
@@ -16,7 +18,7 @@ from apps.api.src.core.database import get_db
 from apps.api.src.core.error_messages import error_response
 from apps.api.src.domain.plans import ensure_default_plans, ensure_trial_subscription
 from apps.api.src.infrastructure.cache.admin_cache import admin_cache
-from apps.api.src.infrastructure.db.models import Plan, Store, Tenant
+from apps.api.src.infrastructure.db.models import Entitlement, Plan, Store, Subscription, Tenant
 
 router = APIRouter(dependencies=[Depends(require_permission("manage_settings"))])
 
@@ -66,6 +68,52 @@ class CheckoutBody(BaseModel):
     plan_slug: str
 
 
+async def _sandbox_switch_plan(
+    db: AsyncSession,
+    tenant_id: UUID,
+    plan: Plan,
+) -> dict[str, Any]:
+    """Switch tenant subscription without Stripe (sandbox/dev mode)."""
+    sub = (
+        await db.execute(
+            select(Subscription)
+            .where(
+                Subscription.tenant_id == tenant_id,
+                Subscription.status.in_(["active", "trialing", "past_due"]),
+            )
+            .order_by(Subscription.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    now = datetime.now(UTC)
+    if sub:
+        sub.plan_id = plan.id
+        sub.status = "active"
+        sub.ends_at = None
+        await db.execute(
+            delete(Entitlement).where(Entitlement.subscription_id == sub.id)
+        )
+    else:
+        sub = Subscription(
+            tenant_id=tenant_id,
+            plan_id=plan.id,
+            status="active",
+            starts_at=now,
+            auto_renew=False,
+        )
+        db.add(sub)
+
+    await db.flush()
+
+    return {
+        "sandbox": True,
+        "plan_slug": plan.slug,
+        "plan_name": plan.name,
+        "message": f"Plano alterado para {plan.name} no ambiente sandbox.",
+    }
+
+
 @router.post("/billing/checkout")
 async def create_checkout(
     body: CheckoutBody,
@@ -74,6 +122,18 @@ async def create_checkout(
 ) -> dict[str, Any]:
     stripe = _stripe()
     if not stripe:
+        if settings.environment != "production":
+            plan = (
+                await db.execute(
+                    select(Plan).where(Plan.slug == body.plan_slug, Plan.is_active.is_(True))
+                )
+            ).scalar_one_or_none()
+            if not plan:
+                raise error_response("not_found.plan", 404)
+            result = await _sandbox_switch_plan(db, store.tenant_id, plan)
+            await db.commit()
+            await admin_cache.invalidate_plans()
+            return {"data": result}
         raise error_response("payment.stripe_not_configured", 503)
 
     plan = (

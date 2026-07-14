@@ -3,19 +3,15 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, LogOut } from 'lucide-react';
+import { Menu, X, LogOut, Lock } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { FastShoppingBrand } from '@fastshopping/ui';
 import { Logo } from '@/components/brand/Logo';
-
-interface MobileNavItem {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
-}
+import type { NavItem } from '@/lib/nav';
+import { usePlanAccess } from '@/hooks/usePlanAccess';
 
 interface MobileSidebarProps {
-  items: MobileNavItem[];
+  items: NavItem[];
 }
 
 export function MobileSidebar({ items }: MobileSidebarProps) {
@@ -23,6 +19,7 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
   const [dragY, setDragY] = useState(0);
   const pathname = usePathname();
   const { logout } = useAuth();
+  const { canUse, openPlanBlock } = usePlanAccess();
   
   const sheetRef = useRef<HTMLElement>(null);
   const startY = useRef(0);
@@ -102,7 +99,9 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
         </div>
         
         <div className="flex h-12 items-center justify-between border-b border-ink-100 px-6 pb-2">
-          <Logo size="md" />
+          <Link href="/" aria-label="Ir para Dashboard">
+            <Logo size="md" />
+          </Link>
           <button
             onClick={() => setOpen(false)}
             className="rounded-full p-1.5 text-ink-400 bg-ink-50 transition-colors hover:bg-ink-100 hover:text-ink-950"
@@ -113,17 +112,36 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-4 py-4">
-          {items.map(({ label, href, icon: Icon }) => {
+          {items.map(({ label, href, icon: Icon, planFeature, planReason }) => {
             const isActive = pathname === href || (href !== '/' && pathname.startsWith(href));
+            const locked = !canUse(planFeature);
+            const className = `my-1 flex min-h-[48px] w-full items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-medium transition-all duration-150 ${
+              isActive
+                ? 'bg-ink-50 text-ink-950'
+                : locked
+                  ? 'text-ink-300'
+                  : 'text-ink-500 hover:bg-ink-50 hover:text-ink-950'
+            }`;
+            if (locked) {
+              return (
+                <button
+                  key={href}
+                  type="button"
+                  onClick={() => openPlanBlock({ feature: planFeature, label, reason: planReason })}
+                  className={className}
+                  aria-disabled="true"
+                >
+                  <Icon className="h-[20px] w-[20px]" />
+                  <span className="flex-1 text-left">{label}</span>
+                  <Lock className="h-4 w-4" />
+                </button>
+              );
+            }
             return (
               <Link
                 key={href}
                 href={href}
-                className={`my-1 flex min-h-[48px] items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-medium transition-all duration-150 ${
-                  isActive
-                    ? 'bg-ink-50 text-ink-950'
-                    : 'text-ink-500 hover:bg-ink-50 hover:text-ink-950'
-                }`}
+                className={className}
                 aria-current={isActive ? 'page' : undefined}
               >
                 <Icon

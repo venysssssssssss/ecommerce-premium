@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
+from apps.api.src.api.v1.dependencies.features import get_plan_features
 from apps.api.src.core.database import get_db
 from apps.api.src.core.security import decrypt_value, encrypt_value
 from apps.api.src.infrastructure.db.models import Store
@@ -44,6 +45,16 @@ def payment_settings_errors(settings_data: dict[str, Any]) -> list[str]:
         if not settings_data.get("mercado_pago_webhook_secret"):
             errors.append("Mercado Pago webhook secret is required")
     return errors
+
+
+def _feature_enabled(value: Any) -> bool:
+    if value is True:
+        return True
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return bool(value) and value.lower() != "false"
+    return False
 
 router = APIRouter(
     dependencies=[Depends(require_auth), Depends(require_permission("manage_settings"))]
@@ -140,6 +151,19 @@ async def update_settings(
     store: Store = Depends(require_store),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
+    whatsapp_fields = {"whatsapp_enabled", "whatsapp_number", "whatsapp_notifications", "whatsapp_webhook_url"}
+    if body.model_fields_set & whatsapp_fields:
+        features = await get_plan_features(db, store.tenant_id)
+        if not _feature_enabled(features.get("whatsapp")):
+            raise HTTPException(
+                status_code=402,
+                detail={
+                    "code": "UPGRADE_REQUIRED",
+                    "feature": "whatsapp",
+                    "message": "Recurso indisponível no plano atual. Faça upgrade.",
+                },
+            )
+
     try:
         current_settings = json.loads(store.settings) if store.settings else {}
     except json.JSONDecodeError:

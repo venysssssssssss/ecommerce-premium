@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from apps.api.src.api.v1.dependencies.auth import require_auth, require_permission, require_store
+from apps.api.src.api.v1.dependencies.features import require_feature
 from apps.api.src.core.database import get_db
 from apps.api.src.core.error_messages import error_response
 from apps.api.src.infrastructure.db.models import Product, ProductVariant, Store
@@ -28,6 +29,7 @@ _IMPORT_BATCH_SIZE = 100
 
 @router.get("/products/export")
 async def export_products(
+    _: None = Depends(require_feature("export")),
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
 ) -> StreamingResponse:

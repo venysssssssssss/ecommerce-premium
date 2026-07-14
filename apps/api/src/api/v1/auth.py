@@ -94,6 +94,7 @@ class MeResponse(BaseModel):
     tenant_role: str | None = None
     is_admin: bool
     is_active: bool
+    avatar_url: str | None = None
     email_verified_at: datetime | None = None
     stores: list[MeStoreResponse] = []
 
@@ -304,6 +305,7 @@ async def me(
         tenant_role=tenant_role,
         is_admin=current_user.is_admin,
         is_active=current_user.is_active,
+        avatar_url=current_user.avatar_url,
         email_verified_at=current_user.email_verified_at,
         stores=stores,
     )
