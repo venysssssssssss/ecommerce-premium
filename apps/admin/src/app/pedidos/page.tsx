@@ -310,12 +310,12 @@ export default function AdminOrdersPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
         <div>
           <h1 className="text-2xl font-bold">Pedidos</h1>
           <p className="text-ink-500 text-sm">{meta?.total ?? orders.length} pedidos</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Link href="/pedidos/novo" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-accent text-ink-950 hover:bg-accent/90 transition-colors">
             <ShoppingBag className="h-4 w-4" /> Venda assistida
           </Link>

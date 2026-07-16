@@ -75,6 +75,21 @@
   --accent:        var(--green-500);
   --accent-press:  var(--green-600);
   --accent-text:   var(--green-300);
+
+  --green-50:  color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --green-100: color-mix(in srgb, var(--accent) 28%, var(--surface));
+  --green-700: var(--accent-text);
+  --ink-50:    #10161D;
+  --ink-100:   #1A212B;
+  --ink-200:   var(--border);
+  --ink-300:   var(--border-strong);
+  --ink-400:   var(--text-faint);
+  --ink-500:   var(--text-soft);
+  --ink-600:   var(--text-soft);
+  --ink-700:   var(--text);
+  --ink-900:   var(--text);
+  --ink-950:   var(--text);
+
   --danger-tint:   #3B1111;
   --warning-tint:  #3A250B;
 
@@ -197,6 +212,51 @@ body {
 :root[data-theme="dark"] .hover\:text-ink-700:hover,
 :root[data-theme="dark"] .hover\:text-ink-600:hover {
   color: var(--text) !important;
+}
+
+/* Gradient stop bridges for dark mode */
+:root[data-theme="dark"] .to-white {
+  --tw-gradient-to: var(--surface) !important;
+}
+:root[data-theme="dark"] .via-white {
+  --tw-gradient-via: var(--surface) !important;
+}
+:root[data-theme="dark"] .from-green-50 {
+  --tw-gradient-from: color-mix(in srgb, var(--accent) 16%, var(--surface)) !important;
+}
+
+/* Catch bg-green-50 with opacity modifiers (e.g. bg-green-50/50) */
+:root[data-theme="dark"] [class*="bg-green-50/"] {
+  background-color: color-mix(in srgb, var(--accent) 16%, var(--surface)) !important;
+}
+
+/* Catch from-green-50 with opacity modifiers (e.g. from-green-50/40) */
+:root[data-theme="dark"] [class*="from-green-50/"] {
+  --tw-gradient-from: color-mix(in srgb, var(--accent) 16%, var(--surface)) !important;
+}
+
+:root[data-theme="dark"] .bg-blue-50 {
+  background-color: color-mix(in srgb, #3B82F6 14%, var(--surface)) !important;
+}
+
+:root[data-theme="dark"] .text-blue-700 {
+  color: #93C5FD !important;
+}
+
+:root[data-theme="dark"] .border-blue-200 {
+  border-color: rgba(59, 130, 246, .28) !important;
+}
+
+:root[data-theme="dark"] .bg-purple-50 {
+  background-color: color-mix(in srgb, #A855F7 14%, var(--surface)) !important;
+}
+
+:root[data-theme="dark"] .text-purple-700 {
+  color: #D8B4FE !important;
+}
+
+:root[data-theme="dark"] .border-purple-200 {
+  border-color: rgba(168, 85, 247, .28) !important;
 }
 
 :root[data-theme="dark"] .top-product-leader {

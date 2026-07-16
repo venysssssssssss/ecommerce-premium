@@ -13,107 +13,101 @@ interface FunnelChartProps {
   data: FunnelStage[];
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  pending_payment: '#E08A1E',
-  paid: 'var(--ink-300)',
-  confirmed: 'var(--accent)',
-  picking: 'var(--ink-500)',
-  shipped: 'var(--ink-700)',
-  delivered: 'var(--green-700)',
-  canceled: 'var(--danger)',
-};
-
-const STATUS_GRADIENTS: Record<string, [string, string]> = {
-  pending_payment: ['#E08A1E', '#F6C45D'],
-  paid: ['var(--ink-300)', 'var(--ink-200)'],
-  confirmed: ['var(--green-700)', 'var(--accent)'],
-  picking: ['var(--ink-600)', 'var(--ink-400)'],
-  shipped: ['var(--ink-700)', 'var(--ink-500)'],
-  delivered: ['var(--green-700)', 'var(--green-300)'],
-  canceled: ['#C0392B', '#E56B61'],
-};
-
-/**
- * SVG funnel visualization with fill animation and conversion percentages.
- */
 export function FunnelChart({ data }: FunnelChartProps) {
   const total = data.length > 0 ? data[0]?.count ?? 1 : 1;
 
   const stages = useMemo(() => {
     return data.map((f, i) => ({
       ...f,
+      pct: (f.count / total) * 100,
       conversionPct:
         i === 0 ? 100 : data[i - 1] ? ((f.count / (data[i - 1].count || 1)) * 100) : 0,
     }));
   }, [data]);
 
-  const barHeight = 40;
-  const gap = 8;
-  const totalHeight = stages.length * (barHeight + gap);
-  const maxWidth = 100;
+  const height = stages.length * 56;
+  const maxWidth = 280;
 
   return (
     <div className="card-admin p-6">
       <h3 className="mb-4 flex items-center gap-2 font-display text-base font-bold text-ink-950">
-        <ShoppingBag className="h-4 w-4 text-green-700" strokeWidth={1.6} />{' '}
+        <ShoppingBag className="h-4 w-4 text-green-700" strokeWidth={1.6} />
         Funil de Pedidos
       </h3>
 
       {stages.length === 0 ? (
         <p className="py-8 text-center text-sm text-ink-500">Sem dados</p>
       ) : (
-        <div className="space-y-1">
-          {stages.map((f, i) => {
-            const widthPct = Math.max((f.count / total) * maxWidth, 5);
-            const [left, right] = STATUS_GRADIENTS[f.stage] ?? ['var(--ink-300)', 'var(--ink-200)'];
+        <div className="flex flex-col items-center">
+          <svg
+            width="100%"
+            viewBox={`0 0 ${maxWidth} ${height}`}
+            className="max-w-[320px]"
+          >
+            <defs>
+              <linearGradient id="funnelGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="var(--green-700)" stopOpacity="0.6" />
+              </linearGradient>
+            </defs>
 
-            return (
-              <div key={f.stage} className="relative">
-                <div className="flex items-center justify-between mb-1 px-1">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: STATUS_COLORS[f.stage] ?? 'var(--ink-300)' }}
-                    />
-                    <span className="text-sm text-ink-500">{f.label}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-ink-400">
-                      {f.conversionPct.toFixed(1)}%
-                    </span>
-                    <span className="text-sm font-semibold text-ink-950 tabular-nums w-8 text-right">
-                      {f.count}
-                    </span>
-                  </div>
-                </div>
+            {stages.map((f, i) => {
+              const y = i * 56;
+              const w = maxWidth * (f.pct / 100);
+              const x = (maxWidth - w) / 2;
 
-                {/* Funnel bar */}
-                <div className="h-9 rounded-lg overflow-hidden bg-ink-100 relative">
-                  {/* Animated fill bar */}
-                  <div
-                    className="h-full rounded-lg transition-all duration-700 ease-out animate-[slideIn_0.6s_ease-out]"
-                    style={{
-                      width: `${widthPct}%`,
-                      background: `linear-gradient(90deg, ${left}, ${right})`,
-                      opacity: 0.85,
-                      animationDelay: `${i * 100}ms`,
-                      animationFillMode: 'backwards',
-                    }}
+              return (
+                <g key={f.stage}>
+                  <path
+                    d={(() => {
+                      const nextPct = i < stages.length - 1 ? stages[i + 1].pct / 100 : f.pct / 100;
+                      const nw = maxWidth * nextPct;
+                      const nx = (maxWidth - nw) / 2;
+                      const gap = 2;
+                      return [
+                        `M${x},${y}`,
+                        `L${x + w},${y}`,
+                        `L${nx + nw},${y + 52 - gap}`,
+                        `L${nx},${y + 52 - gap}`,
+                        'Z',
+                      ].join(' ');
+                    })()}
+                    fill={i === 0 ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 60%, var(--surface))'}
+                    opacity={1 - i * 0.08}
+                    className="transition-all duration-500"
                   />
-                </div>
-              </div>
-            );
-          })}
 
-          {/* Conversion total */}
+                  <text
+                    x={maxWidth / 2}
+                    y={y + 24}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill="var(--ink-950)"
+                    className="text-xs font-bold"
+                  >
+                    {f.label}
+                  </text>
+
+                  <text
+                    x={maxWidth / 2}
+                    y={y + 40}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill="var(--ink-600)"
+                    className="text-[10px]"
+                  >
+                    {f.count.toLocaleString()} ({f.conversionPct.toFixed(1)}%)
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
           {stages.length >= 2 && (
-            <div className="mt-3 pt-3 border-t border-ink-200 flex items-center justify-between text-xs text-ink-400">
-              <span>Visitantes &#8594; Pagos</span>
-              <span className="font-semibold text-ink-950">
-                {data.length > 0 && data[data.length - 1]
-                  ? ((data[data.length - 1].count / total) * 100).toFixed(1)
-                  : '0.0'}
-                %
+            <div className="mt-3 pt-3 border-t border-ink-200 w-full flex items-center justify-between text-xs text-ink-500">
+              <span>Conversao total</span>
+              <span className="font-semibold text-ink-950 tabular-nums">
+                {((data[data.length - 1].count / total) * 100).toFixed(1)}%
               </span>
             </div>
           )}

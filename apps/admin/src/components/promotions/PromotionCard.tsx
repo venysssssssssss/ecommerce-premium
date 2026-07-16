@@ -23,31 +23,31 @@ export interface Promotion {
 const TYPE_CONFIG: Record<string, { label: string; color: string; icon: React.ComponentType<{ className?: string }>; tint: string; border: string }> = {
   percentage_discount: {
     label: 'Desconto %',
-    color: 'var(--green-700)',
+    color: 'var(--accent-text)',
     icon: Percent,
-    tint: 'rgba(139,92,246,0.08)',
-    border: 'rgba(139,92,246,0.2)',
+    tint: 'color-mix(in srgb, var(--accent) 8%, transparent)',
+    border: 'color-mix(in srgb, var(--accent) 20%, transparent)',
   },
   fixed_discount: {
     label: 'Valor Fixo',
-    color: '#2563EB',
+    color: '#3B82F6',
     icon: Tag,
-    tint: 'rgba(37,99,235,0.08)',
-    border: 'rgba(37,99,235,0.2)',
+    tint: 'color-mix(in srgb, #3B82F6 8%, transparent)',
+    border: 'color-mix(in srgb, #3B82F6 20%, transparent)',
   },
   free_shipping: {
     label: 'Frete Grátis',
-    color: 'var(--green-700)',
+    color: 'var(--accent-text)',
     icon: Truck,
-    tint: 'rgba(0,135,92,0.08)',
-    border: 'rgba(0,135,92,0.2)',
+    tint: 'color-mix(in srgb, var(--accent) 8%, transparent)',
+    border: 'color-mix(in srgb, var(--accent) 20%, transparent)',
   },
   buy_x_get_y: {
     label: 'Compre X Leve Y',
-    color: '#E08A1E',
+    color: 'var(--warning)',
     icon: Gift,
-    tint: 'rgba(224,138,30,0.08)',
-    border: 'rgba(224,138,30,0.2)',
+    tint: 'color-mix(in srgb, var(--warning) 8%, transparent)',
+    border: 'color-mix(in srgb, var(--warning) 20%, transparent)',
   },
 };
 
@@ -85,7 +85,7 @@ export function PromotionCard({ promotion: p, onEdit, onDelete, onPreview }: Pro
     <div
       className="card-admin p-5 hover:shadow-md transition-all duration-200 group cursor-pointer"
       style={{
-        background: `linear-gradient(135deg, var(--white) 0%, ${config.tint} 100%)`,
+        background: `linear-gradient(135deg, var(--surface) 0%, ${config.tint} 100%)`,
         borderColor: config.border,
       }}
     >
@@ -146,7 +146,7 @@ export function PromotionCard({ promotion: p, onEdit, onDelete, onPreview }: Pro
       {/* Meta */}
       <div className="flex flex-wrap items-center gap-2 mb-3">
         {p.coupon_code && (
-          <code className="text-xs font-mono bg-white border border-ink-200 rounded px-2 py-0.5 text-green-700">
+          <code className="text-xs font-mono bg-ink-50 border border-ink-200 rounded px-2 py-0.5 text-green-700">
             {p.coupon_code}
           </code>
         )}

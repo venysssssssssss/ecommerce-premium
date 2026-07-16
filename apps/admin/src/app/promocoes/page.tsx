@@ -200,12 +200,12 @@ export default function PromocoesPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
         <div>
           <h1 className="text-2xl font-bold">Promocoes</h1>
           <p className="text-ink-500 text-sm">{total} promocoes</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <button
             onClick={() => { setViewMode(viewMode === 'cards' ? 'table' : 'cards'); }}
             className="inline-flex items-center gap-2 border border-ink-200 text-ink-500 px-4 py-2 rounded-xl text-sm font-medium hover:text-ink-950 transition-all"
@@ -504,9 +504,9 @@ export default function PromocoesPage() {
       ) : (
         /* Table view fallback */
         <div className="card-admin overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
+          <div className="overflow-x-hidden md:overflow-x-auto">
+            <table className="w-full block md:table">
+              <thead className="hidden md:table-header-group">
                 <tr className="border-b border-ink-200 text-left">
                   <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Nome</th>
                   <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Tipo</th>
@@ -517,17 +517,36 @@ export default function PromocoesPage() {
                   <th className="px-4 py-3 text-xs font-medium text-ink-500 uppercase">Acoes</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="block md:table-row-group">
                 {promotions.map(p => (
-                  <tr key={p.id} className="border-b border-ink-200 hover:bg-ink-50 transition-colors">
-                    <td className="px-4 py-3"><p className="font-medium">{p.name}</p><p className="text-xs text-ink-500">{p.description}</p></td>
-                    <td className="px-4 py-3"><span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">{p.type}</span></td>
-                    <td className="px-4 py-3"><code className="text-sm font-mono text-green-700">{p.coupon_code || '-'}</code></td>
-                    <td className="px-4 py-3 text-sm">{p.type === 'percentage_discount' ? `${p.discount_value}%` : `R$ ${p.discount_value.toFixed(2)}`}</td>
-                    <td className="px-4 py-3 text-sm">{p.usage_count}{p.usage_limit_total > 0 ? ` / ${p.usage_limit_total}` : ''}</td>
-                    <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full ${p.is_active ? 'bg-green-50 text-green-700' : 'bg-[var(--danger-tint)] text-[var(--danger)]'}`}>{p.is_active ? 'Ativo' : 'Inativo'}</span></td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-1">
+                  <tr key={p.id} className="block md:table-row mb-4 md:mb-0 border border-ink-200 md:border-0 md:border-b md:border-ink-200 rounded-lg md:rounded-none p-4 md:p-0 bg-white md:bg-transparent shadow-sm md:shadow-none text-sm hover:bg-ink-50 transition-colors">
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Nome</div>
+                      <div className="text-right md:text-left"><p className="font-medium">{p.name}</p><p className="text-xs text-ink-500">{p.description}</p></div>
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Tipo</div>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">{p.type}</span>
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Cupom</div>
+                      <code className="text-sm font-mono text-green-700">{p.coupon_code || '-'}</code>
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Desconto</div>
+                      <span>{p.type === 'percentage_discount' ? `${p.discount_value}%` : `R$ ${p.discount_value.toFixed(2)}`}</span>
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Usos</div>
+                      <span>{p.usage_count}{p.usage_limit_total > 0 ? ` / ${p.usage_limit_total}` : ''}</span>
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Status</div>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${p.is_active ? 'bg-green-50 text-green-700' : 'bg-[var(--danger-tint)] text-[var(--danger)]'}`}>{p.is_active ? 'Ativo' : 'Inativo'}</span>
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 last:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Acoes</div>
+                      <div className="flex gap-1 justify-end md:justify-start">
                         <button onClick={() => startEdit(p)} className="p-1.5 text-ink-500 hover:text-green-700"><Pencil className="h-4 w-4" /></button>
                         <button onClick={() => { if (confirm('Excluir promocao?')) deleteMutation.mutate(p.id); }} className="p-1.5 text-ink-500 hover:text-[var(--danger)]"><Trash2 className="h-4 w-4" /></button>
                         <button onClick={() => { setEditing(p); calculatePreview(p); }} className="p-1.5 text-ink-500 hover:text-green-700"><Eye className="h-4 w-4" /></button>

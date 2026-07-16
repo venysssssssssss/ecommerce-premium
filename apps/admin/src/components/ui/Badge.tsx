@@ -6,12 +6,12 @@ export type BadgeVariant = 'accent' | 'dark' | 'danger' | 'warning' | 'info' | '
 export type BadgeSize = 'sm' | 'md';
 
 const VARIANT_STYLES: Record<BadgeVariant, string> = {
-  accent: 'bg-[var(--green-50)] text-[var(--accent-text)]',
+  accent: 'bg-green-50 text-green-700',
   dark: 'bg-[var(--ink-950)] text-[var(--white)]',
   danger: 'bg-[var(--danger-tint)] text-[var(--danger)]',
   warning: 'bg-[var(--warning-tint)] text-[var(--warning)]',
   info: 'bg-blue-50 text-blue-700',
-  neutral: 'bg-[var(--ink-100)] text-[var(--text-soft)]',
+  neutral: 'bg-ink-100 text-ink-500',
 };
 
 const SIZE_STYLES: Record<BadgeSize, string> = {

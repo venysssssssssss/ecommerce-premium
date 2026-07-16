@@ -149,13 +149,13 @@ export default function AuditoriaPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Auditoria</h1>
           <p className="text-ink-500 text-sm mt-1">Registro de acoes administrativas no sistema</p>
         </div>
         {/* View toggle + export */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <div className="flex rounded-lg border border-ink-200 overflow-hidden">
             <button onClick={() => setViewMode('table')}
               className={`px-3 py-1.5 text-xs font-semibold transition-colors ${viewMode === 'table' ? 'bg-accent text-ink-950' : 'bg-white text-ink-500'}`}>
@@ -273,9 +273,9 @@ export default function AuditoriaPage() {
       {/* Table view */}
       {!isLoading && viewMode === 'table' && entries.length > 0 && (
         <div className="card-admin overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-white border-b border-ink-200">
+          <div className="overflow-x-hidden md:overflow-x-auto">
+            <table className="w-full text-sm block md:table">
+              <thead className="hidden md:table-header-group bg-white border-b border-ink-200">
                 <tr>
                   <th className="text-left px-4 py-3 font-medium text-ink-500">Data/Hora</th>
                   <th className="text-left px-4 py-3 font-medium text-ink-500">Usuario</th>
@@ -284,57 +284,68 @@ export default function AuditoriaPage() {
                   <th className="text-left px-4 py-3 font-medium text-ink-500 w-12"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink-200">
+              <tbody className="block md:table-row-group divide-y divide-ink-200">
                 {entries.map((entry) => (
-                  <>
-                    <tr key={entry.id} onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
-                      className="hover:bg-white transition cursor-pointer">
-                      <td className="px-4 py-3 text-ink-500 whitespace-nowrap text-xs">
-                        {new Date(entry.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}
-                      </td>
-                      <td className="px-4 py-3">
+                  <tr key={entry.id} onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
+                    className="block md:table-row mb-4 md:mb-0 border border-ink-200 md:border-0 rounded-lg md:rounded-none p-4 md:p-0 bg-white md:bg-transparent shadow-sm md:shadow-none hover:bg-ink-50 transition cursor-pointer">
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 text-ink-500 text-xs">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Data/Hora</div>
+                      {new Date(entry.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Usuario</div>
+                      <div className="text-right md:text-left">
                         <div className="font-medium">{entry.user_name}</div>
                         <div className="text-xs text-ink-400">{entry.user_email}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={entry.action === 'DELETE' ? 'danger' : entry.action === 'CREATE' ? 'accent' : entry.action === 'LOGIN' ? 'info' : 'neutral'}>
-                          {entry.action}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-ink-500 capitalize text-xs">{entry.entity_type}</td>
-                      <td className="px-4 py-3 text-ink-400">
-                        {expandedId === entry.id ? '▲' : '▼'}
-                      </td>
-                    </tr>
-                    {expandedId === entry.id && (
-                      <tr key={`${entry.id}-detail`} className="bg-ink-50">
-                        <td colSpan={5} className="px-6 py-4">
-                          <div className="space-y-2 text-xs">
-                            <div>
-                              <span className="text-ink-400">ID da Entidade: </span>
-                              <code className="font-mono text-ink-950 bg-white px-1.5 py-0.5 rounded">{entry.entity_id}</code>
-                            </div>
-                            <div>
-                              <span className="text-ink-400">IP: </span>
-                              <code className="font-mono text-ink-500">{entry.ip_address}</code>
-                            </div>
-                            {entry.details && (
-                              <div>
-                                <span className="text-ink-400">Detalhes (JSON):</span>
-                                <pre className="mt-1 text-[11px] font-mono text-ink-600 bg-white p-3 rounded border border-ink-200 overflow-x-auto max-h-40">
-                                  {JSON.stringify(entry.details, null, 2)}
-                                </pre>
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </>
+                      </div>
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Acao</div>
+                      <Badge variant={entry.action === 'DELETE' ? 'danger' : entry.action === 'CREATE' ? 'accent' : entry.action === 'LOGIN' ? 'info' : 'neutral'}>
+                        {entry.action}
+                      </Badge>
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 text-ink-500 capitalize text-xs">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Entidade</div>
+                      {entry.entity_type}
+                    </td>
+                    <td className="flex md:table-cell items-center justify-between px-0 md:px-4 py-2 md:py-3 border-b border-ink-100 md:border-0 last:border-0 text-ink-400">
+                      <div className="md:hidden font-medium text-ink-500 mr-4">Detalhes</div>
+                      {expandedId === entry.id ? '▲' : '▼'}
+                    </td>
+                  </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
+          {/* Expanded detail rows - now rendered inline */}
+          {!isLoading && viewMode === 'table' && expandedId && (
+            <div className="px-4 md:px-6 py-4 bg-ink-50 border-t border-ink-200">
+              {(() => {
+                const entry = entries.find(e => e.id === expandedId);
+                if (!entry) return null;
+                return (
+                  <div className="space-y-2 text-xs">
+                    <div className="flex flex-wrap gap-x-6 gap-y-1">
+                      <span className="text-ink-400">ID da Entidade: </span>
+                      <code className="font-mono text-ink-950 bg-white px-1.5 py-0.5 rounded">{entry.entity_id}</code>
+                      <span className="text-ink-400 ml-4">IP: </span>
+                      <code className="font-mono text-ink-500">{entry.ip_address}</code>
+                    </div>
+                    {entry.details && (
+                      <div>
+                        <span className="text-ink-400">Detalhes (JSON):</span>
+                        <pre className="mt-1 text-[11px] font-mono text-ink-600 bg-white p-3 rounded border border-ink-200 overflow-x-auto max-h-40">
+                          {JSON.stringify(entry.details, null, 2)}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
 
           {/* Pagination */}
           {totalPages > 1 && (

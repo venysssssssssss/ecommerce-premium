@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001", "http://localhost"]
 
     # Database
-    database_url: str = "postgresql+asyncpg://fastshopping:fastshopping_secret_2026@localhost:5432/fastshopping"
+    database_url: str = "postgresql+asyncpg://thuram:thuram_secret_2026@localhost:5432/thuram_cell"
     db_pool_size: int = 20
     db_max_overflow: int = 10
     db_pool_recycle: int = 1800  # recycle connections after 30 min (avoid stale)
