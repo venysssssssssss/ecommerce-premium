@@ -128,14 +128,14 @@ def _user_to_response(user: User, role: str | None = None) -> UserResponse:
         name=user.name,
         email=user.email,
         role=role or user.role,
-        is_admin=user.is_admin,
+        is_admin=user.is_platform_admin,
         is_active=user.is_active,
         email_verified_at=user.email_verified_at,
     )
 
 
 async def _resolve_effective_role(user: User, db: AsyncSession) -> str:
-    if user.is_admin:
+    if user.is_platform_admin:
         return "admin"
     result = await db.execute(select(TenantMember).where(TenantMember.user_id == user.id).limit(1))
     member = result.scalar_one_or_none()
@@ -145,7 +145,7 @@ async def _resolve_effective_role(user: User, db: AsyncSession) -> str:
 
 
 async def _get_user_stores(user: User, db: AsyncSession) -> list[MeStoreResponse]:
-    if user.is_admin:
+    if user.is_platform_admin:
         result = await db.execute(
             select(Store).where(Store.is_active.is_(True)).order_by(Store.name)
         )
@@ -190,12 +190,20 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> Login
 
     effective_role = await _resolve_effective_role(user, db)
 
-    if body.scope != "storefront" and not user.is_admin and not is_staff_role(effective_role):
+    if (
+        body.scope != "storefront"
+        and not user.is_platform_admin
+        and not is_staff_role(effective_role)
+    ):
         raise error_response("auth.access_denied", 403)
 
     access_token = create_access_token(
         subject=str(user.id),
-        extra_claims={"email": user.email, "is_admin": user.is_admin, "role": effective_role},
+        extra_claims={
+            "email": user.email,
+            "is_admin": user.is_platform_admin,
+            "role": effective_role,
+        },
     )
     refresh_token = create_refresh_token(subject=str(user.id))
 
@@ -230,7 +238,11 @@ async def refresh_token(
     effective_role = await _resolve_effective_role(user, db)
     access_token = create_access_token(
         subject=str(user.id),
-        extra_claims={"email": user.email, "is_admin": user.is_admin, "role": effective_role},
+        extra_claims={
+            "email": user.email,
+            "is_admin": user.is_platform_admin,
+            "role": effective_role,
+        },
     )
     new_refresh = create_refresh_token(subject=str(user.id))
     await auth_store.revoke_jti(jti, _ttl_until(claims.get("exp")))
@@ -302,7 +314,7 @@ async def me(
         email=current_user.email,
         role=effective_role,
         tenant_role=tenant_role,
-        is_admin=current_user.is_admin,
+        is_admin=current_user.is_platform_admin,
         is_active=current_user.is_active,
         email_verified_at=current_user.email_verified_at,
         stores=stores,
@@ -331,7 +343,7 @@ async def forgot_password(
 
         # Resolve Store associated with the user for SMTP config/metadata
         store = None
-        if user.is_admin:
+        if user.is_platform_admin:
             store_res = await db.execute(select(Store).where(Store.is_active.is_(True)).limit(1))
             store = store_res.scalar_one_or_none()
         else:
@@ -461,7 +473,11 @@ async def _issue_tokens(user: User, db: AsyncSession) -> tuple[str, str, str]:
     effective_role = await _resolve_effective_role(user, db)
     access = create_access_token(
         subject=str(user.id),
-        extra_claims={"email": user.email, "is_admin": user.is_admin, "role": effective_role},
+        extra_claims={
+            "email": user.email,
+            "is_admin": user.is_platform_admin,
+            "role": effective_role,
+        },
     )
     refresh = create_refresh_token(subject=str(user.id))
     return access, refresh, effective_role
@@ -821,7 +837,7 @@ async def accept_invite(
                 body.password.encode("utf-8"), bcrypt.gensalt()
             ).decode("utf-8"),
             role=invite.role,
-            is_admin=invite.role in ("admin", "owner"),
+            is_admin=False,  # tenant role comes from TenantMember, never the platform flag
             is_active=True,
             email_verified_at=now,  # Verified via invite
         )
@@ -965,7 +981,6 @@ async def register_admin(
         email=body.email,
         hashed_password=hash_password(body.password),
         role="owner",
-        is_admin=True,
         is_active=True,
         email_verified_at=None,
     )
@@ -1054,7 +1069,7 @@ async def register_admin(
 
     access_token = create_access_token(
         subject=str(user.id),
-        extra_claims={"email": user.email, "is_admin": user.is_admin, "role": "owner"},
+        extra_claims={"email": user.email, "is_admin": user.is_platform_admin, "role": "owner"},
     )
     refresh_token = create_refresh_token(subject=str(user.id))
 

@@ -334,6 +334,7 @@ async def seed_demo_stores(session: AsyncSession, admin: User) -> None:
             variant = ProductVariant(
                 id=uuid4(),
                 product_id=product.id,
+                store_id=store.id,
                 sku=f"{spec['slug'][:10].upper()}-{product_data['key'][:18].upper()}",
                 name=product_data["name"],
                 condition="new",
@@ -535,29 +536,11 @@ async def seed() -> None:
             hashed_password="$2b$12$tNZXAw5Y0cgm/gvgBxxO2O0w7T2CNHu5FChhnLGlu83c0DmoZsKx.",  # Admin@2026!
             is_active=True,
             is_admin=True,
+            is_platform_admin=True,
             role="admin",
         )
         session.add(admin)
         print(f"  ✅ Admin user: {settings.admin_email} / Admin@2026!")
-
-        # --- Stock Location ---
-        main_location = StockLocation(
-            id=uuid4(),
-            name="Loja Principal",
-            code="MAIN",
-            store_id=None,  # assigned after SaaS block
-            is_active=True,
-        )
-        session.add(main_location)
-
-        secondary_location = StockLocation(
-            id=uuid4(),
-            name="Depósito",
-            code="DEPO",
-            store_id=None,
-            is_active=True,
-        )
-        session.add(secondary_location)
 
         # --- SaaS: Tenant & Store (must be created before brands/categories for FK) ---
         fastshopping_tenant = Tenant(
@@ -602,9 +585,24 @@ async def seed() -> None:
         session.add(member)
         print("  ✅ TenantMember: admin as owner")
 
-        # Backfill store_id on stock locations
-        main_location.store_id = fastshopping_store.id
-        secondary_location.store_id = fastshopping_store.id
+        # --- Stock Locations (store_id NOT NULL → create after Store flush) ---
+        main_location = StockLocation(
+            id=uuid4(),
+            name="Loja Principal",
+            code="MAIN",
+            store_id=fastshopping_store.id,
+            is_active=True,
+        )
+        session.add(main_location)
+
+        secondary_location = StockLocation(
+            id=uuid4(),
+            name="Depósito",
+            code="DEPO",
+            store_id=fastshopping_store.id,
+            is_active=True,
+        )
+        session.add(secondary_location)
         await session.flush()
 
         # --- Brands ---
@@ -993,6 +991,7 @@ async def seed() -> None:
                 variant = ProductVariant(
                     id=uuid4(),
                     product_id=product.id,
+                    store_id=fastshopping_store.id,
                     sku=vdata["sku"],
                     name=vdata["name"],
                     color=vdata.get("color", ""),

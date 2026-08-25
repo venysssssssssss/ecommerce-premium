@@ -7,6 +7,7 @@ import { useCartStore } from '@/lib/store';
 import { useWishlistStore } from '@/lib/wishlist-store';
 import { useStoreConfig } from '@/components/layout/Providers';
 import { SearchOverlay } from '@/components/layout/SearchOverlay';
+import { CartAnnouncer } from '@/components/layout/CartAnnouncer';
 
 export function Header() {
   const config = useStoreConfig();
@@ -53,7 +54,7 @@ export function Header() {
               aria-label="Buscar produtos"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
-              <span>Buscar produtos...</span>
+              <span>Buscar produtos…</span>
             </button>
 
             {/* Right Actions */}
@@ -70,7 +71,7 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="md:hidden p-1 text-ink hover:text-accent transition-colors"
+                className="md:hidden p-2.5 -m-1 text-ink hover:text-accent transition-colors"
                 aria-label="Buscar"
               >
                 <Search className="h-5 w-5" aria-hidden="true" />
@@ -79,7 +80,7 @@ export function Header() {
               {/* Wishlist */}
               <Link
                 href="/favoritos"
-                className="relative p-1 text-ink hover:text-accent transition-colors"
+                className="relative p-2.5 -m-1.5 text-ink hover:text-accent transition-colors"
                 aria-label={`Favoritos${wishlistCount > 0 ? `, ${wishlistCount}` : ''}`}
               >
                 <Heart className="h-5 w-5" aria-hidden="true" />
@@ -93,7 +94,7 @@ export function Header() {
               {/* Cart */}
               <Link
                 href="/carrinho"
-                className="relative p-1 text-ink hover:text-accent transition-colors"
+                className="relative p-2.5 -m-1.5 text-ink hover:text-accent transition-colors"
                 aria-label={`Carrinho${itemCount > 0 ? `, ${itemCount} ${itemCount === 1 ? 'item' : 'itens'}` : ' vazio'}`}
               >
                 <ShoppingCart className="h-5 w-5" aria-hidden="true" />
@@ -106,7 +107,7 @@ export function Header() {
 
               {/* Mobile menu toggle */}
               <button
-                className="md:hidden p-1 text-ink"
+                className="md:hidden p-2.5 -m-1 text-ink hover:text-accent transition-colors"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
               >
@@ -167,6 +168,7 @@ export function Header() {
         </div>
       )}
 
+      <CartAnnouncer />
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>
   );

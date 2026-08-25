@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { Heart, Trash2, ArrowRight } from 'lucide-react';
 import { useWishlistStore } from '@/lib/wishlist-store';
 import { Button } from '@/components/ui/button';
@@ -48,7 +49,14 @@ export default function WishlistPage() {
               className="h-24 w-24 shrink-0 bg-paper-2 rounded-theme overflow-hidden flex items-center justify-center"
             >
               {item.image_url ? (
-                <img src={item.image_url} alt={item.name} className="w-full h-full object-contain p-2" />
+                <Image
+                  sizes="96px"
+                  src={item.image_url}
+                  alt={item.name}
+                  width={96}
+                  height={96}
+                  className="w-full h-full object-contain p-2"
+                />
               ) : (
                 <Heart className="h-8 w-8 text-mute/30" />
               )}

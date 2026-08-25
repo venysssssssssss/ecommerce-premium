@@ -36,7 +36,7 @@ async def require_store_access(
     if current_store is None:
         raise HTTPException(status_code=400, detail="X-Store-Slug header is required")
 
-    if current_user.is_admin:
+    if current_user.is_platform_admin:
         return current_store
 
     member = await get_tenant_member(current_user, current_store.tenant_id, db)
@@ -52,7 +52,7 @@ async def get_effective_role(
     db: AsyncSession,
 ) -> str:
     """Return tenant member role for store, or user.role as fallback."""
-    if user.is_admin:
+    if user.is_platform_admin:
         return "admin"
     member = await get_tenant_member(user, store.tenant_id, db)
     if member:
@@ -69,7 +69,7 @@ async def require_tenant_owner(
     if current_store is None:
         raise HTTPException(status_code=400, detail="X-Store-Slug header is required")
 
-    if current_user.is_admin:
+    if current_user.is_platform_admin:
         return current_user
 
     member = await get_tenant_member(current_user, current_store.tenant_id, db)

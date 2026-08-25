@@ -1,4 +1,4 @@
-.PHONY: setup dev dev-docker migrate migrate-create reset-db-schema seed docs-generate docs-check test test-api test-e2e lint format down logs clean
+.PHONY: setup dev dev-docker migrate migrate-create reset-db-schema seed docs-generate docs-check test test-api test-e2e e2e lint format down logs clean
 
 ROOT := $(CURDIR)
 API_DIR := apps/api
@@ -7,6 +7,8 @@ API_BIN := $(API_VENV)/bin
 API_ENV := PYTHONPATH=$(ROOT)
 NPM ?= npm
 DOCKER_COMPOSE ?= docker compose
+# Canonical demo DB for browser E2E — matches API config default + seed creds.
+E2E_DATABASE_URL ?= postgresql+asyncpg://fastshopping:fastshopping_secret_2026@localhost:5432/fastshopping
 
 # ============================================================
 # Setup
@@ -91,6 +93,18 @@ test-api:
 test-e2e:
 	@$(MAKE) --no-print-directory dev-docker
 	@cd apps/admin && CI=1 npx playwright test e2e/01-login.spec.ts -g "rejects invalid credentials|forgot password link navigates"
+
+# Storefront E2E: runs against the canonical demo seed in the `fastshopping`
+# database (never the developer's .env DB), so credentials/brand match specs.
+e2e:
+	@$(DOCKER_COMPOSE) up -d postgres redis
+	@export DATABASE_URL="$(E2E_DATABASE_URL)"; \
+		export ADMIN_EMAIL="admin@fastshopping.com.br"; \
+		export STORE_NAME="FastShopping"; \
+		export STORE_SLUG="fast-shopping"; \
+		export PYTHONPATH=$(ROOT); \
+		$(MAKE) --no-print-directory seed; \
+		cd $(ROOT)/tests/e2e && CI= $(NPM) exec --prefix $(ROOT) playwright test --config=playwright.config.ts
 
 # ============================================================
 # Code Quality

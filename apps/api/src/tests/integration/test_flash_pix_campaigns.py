@@ -55,6 +55,7 @@ async def flash_pix_seed(db_session: AsyncSession) -> tuple[Store, Product, Prod
     variant = ProductVariant(
         id=uuid4(),
         product_id=product.id,
+        store_id=store.id,
         sku=f"PIX-{uuid4().hex[:8]}",
         name="Default",
         price=Decimal("100.00"),
@@ -98,7 +99,7 @@ async def flash_pix_admin_overrides(
         email=f"admin-flash-{uuid4().hex[:8]}@example.com",
         hashed_password="not-used",
         role="admin",
-        is_admin=True,
+        is_platform_admin=True,
         is_active=True,
     )
     db_session.add(admin)

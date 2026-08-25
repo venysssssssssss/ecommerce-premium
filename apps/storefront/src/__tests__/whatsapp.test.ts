@@ -6,6 +6,9 @@ import {
   createWhatsAppUrl,
 } from '@/lib/whatsapp';
 
+// Intl BRL output uses NBSP after "R$"; normalize for readable assertions.
+const nbsp = /\u00A0/g;
+
 describe('WhatsApp commerce helpers', () => {
   it('normalizes the store number and encodes a PT-BR product message', () => {
     const message = buildProductWhatsAppMessage({
@@ -20,7 +23,7 @@ describe('WhatsApp commerce helpers', () => {
     expect(url).toMatch(/^https:\/\/wa\.me\/5511999999999\?text=/);
     const decoded = decodeURIComponent(new URL(url!).searchParams.get('text') || '');
     expect(decoded).toContain('Olá! Tenho interesse no produto Tênis Premium da Loja Ágil.');
-    expect(decoded).toContain('Preço: R$ 129,90');
+    expect(decoded.replace(nbsp, ' ')).toContain('Preço: R$ 129,90');
     expect(decoded).toContain('https://loja.test/produtos/tenis-premium?source=whatsapp');
   });
 
@@ -35,8 +38,8 @@ describe('WhatsApp commerce helpers', () => {
       ],
     });
 
-    expect(message).toContain('2x Tênis Premium — R$ 259,80');
-    expect(message).toContain('Total: R$ 259,80');
+    expect(message.replace(nbsp, ' ')).toContain('2x Tênis Premium — R$ 259,80');
+    expect(message.replace(nbsp, ' ')).toContain('Total: R$ 259,80');
     expect(message).toContain('Pix copia e cola: 000201PIX');
     expect(message).toContain('https://loja.test/checkout/cart-1?source=whatsapp');
   });

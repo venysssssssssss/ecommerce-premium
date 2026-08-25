@@ -58,7 +58,7 @@ def _user_to_out(user: User) -> dict[str, Any]:
         "name": user.name,
         "email": user.email,
         "role": user.role,
-        "is_admin": user.is_admin,
+        "is_admin": user.is_platform_admin,
         "is_active": user.is_active,
         "phone": user.phone,
         "created_at": user.created_at.isoformat() if user.created_at else "",
@@ -394,7 +394,7 @@ async def create_user(
             "utf-8"
         ),
         role=body.role,
-        is_admin=(body.role == "admin"),
+        is_admin=False,  # tenant role comes from TenantMember, never the platform flag
         is_active=body.is_active,
         phone=body.phone,
     )
@@ -454,8 +454,8 @@ async def update_user(
             "utf-8"
         )
     if body.role is not None:
+        # Tenant-scoped role only — never grants the platform admin flag.
         row.role = body.role
-        row.is_admin = body.role == "admin"
     if body.is_active is not None:
         row.is_active = body.is_active
     if body.phone is not None:
@@ -517,6 +517,7 @@ async def get_preferences(
         raise HTTPException(status_code=404, detail="User not found")
 
     import json
+
     try:
         current_prefs = json.loads(row.preferences) if row.preferences else {}
     except ValueError:
@@ -541,6 +542,7 @@ async def update_preferences(
         raise HTTPException(status_code=404, detail="User not found")
 
     import json
+
     try:
         current_prefs = json.loads(row.preferences) if row.preferences else {}
     except ValueError:

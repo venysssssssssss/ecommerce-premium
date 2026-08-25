@@ -153,7 +153,7 @@ export const EDITORIAL: ThemePreset = {
     card:        '#F6F3EB',
     ink:         '#0D0C0A',
     ink_2:       '#2A2823',
-    mute:        '#8B867A',
+    mute:        '#6E695B',
     accent:      '#B8472C',
     accent_soft: '#E9C9B7',
     accent_ink:  '#FFFFFF',

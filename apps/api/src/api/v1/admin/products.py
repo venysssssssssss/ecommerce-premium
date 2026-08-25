@@ -20,6 +20,8 @@ from apps.api.src.infrastructure.cache.admin_cache import admin_cache
 from apps.api.src.infrastructure.cache.catalog import catalog_cache
 from apps.api.src.infrastructure.db.models import (
     AuditLog,
+    Brand,
+    Category,
     InventoryLevel,
     Order,
     Product,
@@ -27,6 +29,7 @@ from apps.api.src.infrastructure.db.models import (
     ProductVariant,
     StockLocation,
     Store,
+    User,
 )
 from apps.api.src.infrastructure.search import index_product, remove_product
 
@@ -42,6 +45,24 @@ def _parse_uuid(val: str, name: str = "id") -> UUID:
             status_code=422,
             detail=f"Invalid UUID format for {name}: {val}",
         ) from None
+
+
+async def _require_store_ref(
+    db: AsyncSession,
+    model: type[Brand] | type[Category],
+    value: str | None,
+    store: Store,
+    name: str,
+) -> UUID | None:
+    if not value:
+        return None
+    ref_id = _parse_uuid(value, name)
+    exists = (
+        await db.execute(select(model.id).where(model.id == ref_id, model.store_id == store.id))
+    ).scalar_one_or_none()
+    if exists is None:
+        raise error_response(f"not_found.{name.removesuffix('_id')}", 404)
+    return ref_id
 
 
 async def _get_or_create_default_stock_location(
@@ -251,6 +272,7 @@ async def create_product(
     body: ProductCreate,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
 ) -> dict[str, Any]:
     from apps.api.src.domain.entitlements import check_product_limit
@@ -279,8 +301,8 @@ async def create_product(
         slug=slug,
         short_description=body.short_description,
         description=body.description,
-        brand_id=_parse_uuid(body.brand_id, "brand_id") if body.brand_id else None,
-        category_id=_parse_uuid(body.category_id, "category_id") if body.category_id else None,
+        brand_id=await _require_store_ref(db, Brand, body.brand_id, store, "brand_id"),
+        category_id=await _require_store_ref(db, Category, body.category_id, store, "category_id"),
         status=body.status,
         is_featured=body.is_featured,
         tags=body.tags,
@@ -302,6 +324,7 @@ async def create_product(
         variant = ProductVariant(
             id=uuid4(),
             product_id=product_id,
+            store_id=store.id,
             sku=v_data.sku,
             name=v_data.name,
             color=v_data.color,
@@ -337,10 +360,11 @@ async def create_product(
 
     # Audit log
     import json
+
     db.add(
         AuditLog(
             store_id=store.id,
-            user_id=None,
+            user_id=current_user.id,
             action="product.created",
             entity_type="product",
             entity_id=str(product_id),
@@ -350,6 +374,7 @@ async def create_product(
     )
 
     from apps.api.src.domain.entitlements import increment_usage
+
     await increment_usage(db, store.tenant_id, "max_products")
 
     await db.commit()
@@ -457,6 +482,7 @@ async def update_product(
     body: ProductUpdate,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
 ) -> dict[str, Any]:
     result = await db.execute(
         select(Product).where(
@@ -470,6 +496,14 @@ async def update_product(
     update_data = body.model_dump(exclude_unset=True)
     images_data = update_data.pop("images", None)
     variants_data = update_data.pop("variants", None)
+    if update_data.get("brand_id") is not None:
+        update_data["brand_id"] = await _require_store_ref(
+            db, Brand, update_data["brand_id"], store, "brand_id"
+        )
+    if update_data.get("category_id") is not None:
+        update_data["category_id"] = await _require_store_ref(
+            db, Category, update_data["category_id"], store, "category_id"
+        )
 
     for key, value in update_data.items():
         if value is not None:
@@ -540,6 +574,7 @@ async def update_product(
                 new_var = ProductVariant(
                     id=uuid4(),
                     product_id=product.id,
+                    store_id=store.id,
                     sku=var_data.get("sku", ""),
                     name=var_data.get("name", ""),
                     color=var_data.get("color", ""),
@@ -558,7 +593,7 @@ async def update_product(
     db.add(
         AuditLog(
             store_id=store.id,
-            user_id=None,
+            user_id=current_user.id,
             action="product.updated",
             entity_type="product",
             entity_id=str(product.id),
@@ -624,6 +659,7 @@ async def delete_product(
     product_id: str,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
 ) -> dict[str, Any]:
     result = await db.execute(
         select(Product).where(
@@ -640,7 +676,7 @@ async def delete_product(
     db.add(
         AuditLog(
             store_id=store.id,
-            user_id=None,
+            user_id=current_user.id,
             action="product.deleted",
             entity_type="product",
             entity_id=product_id,
@@ -719,6 +755,7 @@ async def duplicate_product(
         new_variant = ProductVariant(
             id=uuid4(),
             product_id=new_id,
+            store_id=store.id,
             sku=f"{v.sku}-COPY-{idx}",
             name=v.name,
             color=v.color,
@@ -837,6 +874,7 @@ async def add_variant(
     variant = ProductVariant(
         id=variant_id,
         product_id=_parse_uuid(product_id, "product_id"),
+        store_id=store.id,
         sku=body.sku,
         name=body.name,
         color=body.color,

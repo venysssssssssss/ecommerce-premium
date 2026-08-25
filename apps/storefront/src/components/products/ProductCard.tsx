@@ -28,14 +28,14 @@ export function ProductCard({ product, className, layout = 'grid', priority = fa
 
   if (layout === 'list') {
     return (
-      <Link
-        href={`/produtos/${product.slug}`}
+      <div
         className={cn(
-          'card-editorial group flex gap-4 overflow-hidden p-3',
-          'hover:-translate-y-0.5 transition-all duration-300',
+          'card-editorial group relative flex gap-4 overflow-hidden p-3',
+          'hover:-translate-y-0.5 transition-[transform,box-shadow] duration-300',
           className
         )}
       >
+      <Link href={`/produtos/${product.slug}`} className="flex flex-1 min-w-0 gap-4">
         <div className="relative h-28 w-28 shrink-0 bg-paper-2 rounded-theme flex items-center justify-center overflow-hidden">
           {showImage ? (
             <Image
@@ -55,18 +55,6 @@ export function ProductCard({ product, className, layout = 'grid', priority = fa
               <Chip variant="accent">{flashPix ? `Pix -${flashPix.discount_percent}%` : 'Promo'}</Chip>
             </div>
           )}
-          <div className="absolute top-1.5 right-1.5">
-            <WishlistButton
-              item={{
-                id: product.id,
-                slug: product.slug,
-                name: product.name,
-                price: product.min_promotional_price ?? product.min_price,
-                image_url: mainImage?.url,
-              }}
-              className="h-7 w-7"
-            />
-          </div>
         </div>
         <div className="flex-1 min-w-0 py-1 flex flex-col justify-center gap-1">
           {product.brand && <span className="micro text-accent">{product.brand.name}</span>}
@@ -96,18 +84,32 @@ export function ProductCard({ product, className, layout = 'grid', priority = fa
           )}
         </div>
       </Link>
+        {/* Wishlist toggle — sibling of Link, top-right card corner */}
+        <div className="absolute top-3 right-3 z-10">
+          <WishlistButton
+            item={{
+              id: product.id,
+              slug: product.slug,
+              name: product.name,
+              price: product.min_promotional_price ?? product.min_price,
+              image_url: mainImage?.url,
+            }}
+            className="h-7 w-7 p-2.5 -m-2.5 box-content"
+          />
+        </div>
+      </div>
     );
   }
 
   return (
-    <Link
-      href={`/produtos/${product.slug}`}
+    <div
       className={cn(
-        'card-editorial group block overflow-hidden',
-        'hover:-translate-y-0.5 transition-all duration-300',
+        'card-editorial group relative overflow-hidden',
+        'hover:-translate-y-0.5 transition-[transform,box-shadow] duration-300',
         className
       )}
     >
+      <Link href={`/produtos/${product.slug}`} className="block">
       {/* ── Image — 4:5 ratio ── */}
       <div className="aspect-[4/5] bg-paper-2 flex items-center justify-center relative overflow-hidden">
         {showImage ? (
@@ -123,19 +125,6 @@ export function ProductCard({ product, className, layout = 'grid', priority = fa
         ) : (
           <Package className="w-12 h-12 text-mute/30" />
         )}
-
-        {/* Wishlist toggle — top right */}
-        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-          <WishlistButton
-            item={{
-              id: product.id,
-              slug: product.slug,
-              name: product.name,
-              price: product.min_promotional_price ?? product.min_price,
-              image_url: mainImage?.url,
-            }}
-          />
-        </div>
 
         {/* SKU lot number — bottom right */}
         {product.variants?.[0]?.sku && (
@@ -192,6 +181,20 @@ export function ProductCard({ product, className, layout = 'grid', priority = fa
           <p className="text-xs text-accent font-mono">No Pix: {formatPrice(flashPix.discounted_price)}</p>
         )}
       </div>
-    </Link>
+      </Link>
+
+      {/* Wishlist toggle — sibling of Link, top-right card corner */}
+      <div className="absolute top-3 right-3 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+        <WishlistButton
+          item={{
+            id: product.id,
+            slug: product.slug,
+            name: product.name,
+            price: product.min_promotional_price ?? product.min_price,
+            image_url: mainImage?.url,
+          }}
+        />
+      </div>
+    </div>
   );
 }

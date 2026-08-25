@@ -1,18 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Trash2, Plus, Minus, ShoppingCart, ArrowRight, Tag, PackageOpen, Truck, MessageCircle, Clock } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
-import { formatPrice } from '@/lib/format';
+import { formatDateBR, formatPrice } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@fastshopping/ui';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { useStoreConfig } from '@/components/layout/Providers';
-import type { ApiResponse, Cart, SharedCart } from '@fastshopping/types';
+import type { ApiResponse, Cart, CartItem, SharedCart } from '@fastshopping/types';
 
 export default function CartPage() {
   const router = useRouter();
@@ -24,6 +25,8 @@ export default function CartPage() {
   const [zipCode, setZipCode] = useState('');
   const [shippingError, setShippingError] = useState<string | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
+  const [lastRemoved, setLastRemoved] = useState<{ item: CartItem; index: number } | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { data, isLoading } = useQuery<ApiResponse<Cart>>({
     queryKey: ['cart', cartId],
@@ -114,12 +117,40 @@ export default function CartPage() {
     },
   });
 
+  // Remove with undo window: keep item+index, clear after 6s
+  const handleRemoveItem = (item: CartItem, index: number) => {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setLastRemoved({ item, index });
+    removeItemMutation.mutate(item.id);
+    undoTimerRef.current = setTimeout(() => setLastRemoved(null), 6000);
+  };
+
+  // Undo: reinsert via the same add-to-cart endpoint used no PDP
+  const handleUndoRemove = async () => {
+    if (!lastRemoved) return;
+    const { item } = lastRemoved;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setLastRemoved(null);
+    try {
+      const res = await api.post<ApiResponse<Cart>>(`/cart/${cartId}/items`, {
+        variant_id: item.variant_id,
+        quantity: item.quantity,
+      });
+      if (res.data) setCart(res.data);
+      queryClient.invalidateQueries({ queryKey: ['cart', cartId] });
+    } catch {
+      // Item stays removed; cart refetch keeps UI consistent
+      queryClient.invalidateQueries({ queryKey: ['cart', cartId] });
+    }
+  };
+
   // Decrement quantity: remove item if quantity would go to 0
-  const handleDecrement = (itemId: string, currentQty: number) => {
-    if (currentQty <= 1) {
-      removeItemMutation.mutate(itemId);
+  const handleDecrement = (item: CartItem) => {
+    if (item.quantity <= 1) {
+      const index = cart?.items.findIndex((i) => i.id === item.id) ?? -1;
+      if (index >= 0) handleRemoveItem(item, index);
     } else {
-      updateItemMutation.mutate({ itemId, quantity: currentQty - 1 });
+      updateItemMutation.mutate({ itemId: item.id, quantity: item.quantity - 1 });
     }
   };
 
@@ -131,11 +162,12 @@ export default function CartPage() {
           title="Carrinho vazio"
           description="Adicione produtos para começar suas compras."
           action={
-            <Link href="/produtos">
-              <Button>
-                Ver Produtos
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+            <Link
+              href="/produtos"
+              className="btn-accent inline-flex items-center justify-center gap-2"
+            >
+              Ver Produtos
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           }
         />
@@ -161,11 +193,12 @@ export default function CartPage() {
           title="Carrinho vazio"
           description="Adicione produtos para começar suas compras."
           action={
-            <Link href="/produtos">
-              <Button>
-                Ver Produtos
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+            <Link
+              href="/produtos"
+              className="btn-accent inline-flex items-center justify-center gap-2"
+            >
+              Ver Produtos
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           }
         />
@@ -178,7 +211,7 @@ export default function CartPage() {
     const expires = new Date(cart.expires_at);
     if (Number.isNaN(expires.getTime())) return null;
     const days = Math.max(0, Math.ceil((expires.getTime() - Date.now()) / 86_400_000));
-    const when = expires.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    const when = formatDateBR(expires);
     return { days, when };
   })();
 
@@ -200,14 +233,17 @@ export default function CartPage() {
       <div className="grid lg:grid-cols-[1fr_360px] gap-8 items-start">
         {/* Left column — items */}
         <div className="space-y-4">
-        {cart.items.map((item) => (
+        {cart.items.map((item, index) => (
           <div key={item.id} className="card-editorial p-4 flex gap-4">
             {/* Image */}
             <div className="h-24 w-24 bg-paper-2 rounded-theme flex items-center justify-center shrink-0 overflow-hidden">
               {item.image_url ? (
-                <img
+                <Image
+                  sizes="96px"
                   src={item.image_url}
                   alt={item.product_name}
+                  width={96}
+                  height={96}
                   className="h-full w-full object-cover"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = 'none';
@@ -241,8 +277,8 @@ export default function CartPage() {
             <div className="flex items-center gap-3">
               <div className="flex items-center border border-hair rounded-theme">
                 <button
-                  onClick={() => handleDecrement(item.id, item.quantity)}
-                  className="p-2 text-mute hover:text-ink disabled:opacity-30"
+                  onClick={() => handleDecrement(item)}
+                  className="grid h-10 w-10 place-items-center text-mute hover:text-ink disabled:opacity-30"
                   disabled={updateItemMutation.isPending || removeItemMutation.isPending}
                   aria-label={`Diminuir quantidade de ${item.product_name}`}
                 >
@@ -258,7 +294,7 @@ export default function CartPage() {
                       quantity: item.quantity + 1,
                     })
                   }
-                  className="p-2 text-mute hover:text-ink disabled:opacity-30"
+                  className="grid h-10 w-10 place-items-center text-mute hover:text-ink disabled:opacity-30"
                   disabled={updateItemMutation.isPending}
                   aria-label={`Aumentar quantidade de ${item.product_name}`}
                 >
@@ -267,8 +303,8 @@ export default function CartPage() {
               </div>
 
               <button
-                onClick={() => removeItemMutation.mutate(item.id)}
-                className="p-2 text-mute hover:text-alert transition-colors"
+                onClick={() => handleRemoveItem(item, index)}
+                className="grid h-10 w-10 place-items-center text-mute hover:text-alert transition-colors"
                 disabled={removeItemMutation.isPending}
                 aria-label={`Remover ${item.product_name} do carrinho`}
               >
@@ -305,7 +341,9 @@ export default function CartPage() {
           <input
             id="coupon-input"
             name="coupon"
-            placeholder="Digite o código"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Ex.: PROMO10…"
             className="input-editorial flex-1 text-sm"
           />
           <Button
@@ -314,7 +352,7 @@ export default function CartPage() {
             size="sm"
             disabled={applyCouponMutation.isPending}
           >
-            {applyCouponMutation.isPending ? '...' : 'Aplicar'}
+            {applyCouponMutation.isPending ? '…' : 'Aplicar'}
           </Button>
         </form>
         {applyCouponMutation.isError && (
@@ -327,10 +365,10 @@ export default function CartPage() {
             <span className="text-sm text-success">Cupom {cart.coupon_code} aplicado</span>
             <button
               onClick={() => removeCouponMutation.mutate(cart.coupon_code!)}
-              className="text-xs text-alert hover:underline disabled:opacity-50 font-mono"
+              className="text-xs text-alert hover:underline disabled:opacity-50 font-mono p-2 -m-2 inline-flex items-center"
               disabled={removeCouponMutation.isPending}
             >
-              {removeCouponMutation.isPending ? 'Removendo...' : 'Remover'}
+              {removeCouponMutation.isPending ? 'Removendo…' : 'Remover'}
             </button>
           </div>
         )}
@@ -352,6 +390,7 @@ export default function CartPage() {
             value={zipCode}
             onChange={(e) => setZipCode(e.target.value)}
             placeholder="00000-000"
+            inputMode="numeric"
             className="input-editorial flex-1 text-sm font-mono"
           />
           <Button
@@ -360,7 +399,7 @@ export default function CartPage() {
             size="sm"
             disabled={calculateShippingMutation.isPending}
           >
-            {calculateShippingMutation.isPending ? '...' : 'Calcular'}
+            {calculateShippingMutation.isPending ? '…' : 'Calcular'}
           </Button>
         </form>
         {shippingError && (
@@ -389,7 +428,7 @@ export default function CartPage() {
           </div>
           <div className="border-t border-hair pt-2 flex justify-between items-baseline">
             <span className="text-base font-bold text-ink">Total</span>
-            <span className="display text-2xl text-accent">{formatPrice(cart.total)}</span>
+            <span className="display text-2xl text-accent tabular-nums">{formatPrice(cart.total)}</span>
           </div>
         </div>
 
@@ -414,13 +453,33 @@ export default function CartPage() {
               disabled={shareCartMutation.isPending || cart.items.length === 0}
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
-              {shareCartMutation.isPending ? 'Gerando link...' : 'Enviar carrinho no WhatsApp'}
+              {shareCartMutation.isPending ? 'Gerando link…' : 'Enviar carrinho no WhatsApp'}
             </Button>
           )}
           {shareError && <p className="text-xs text-alert font-mono">{shareError}</p>}
         </div>
       </div>
         </aside>
+      </div>
+
+      {/* Undo toast — anúncio para leitores de tela via aria-live */}
+      <div aria-live="polite" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
+        {lastRemoved && (
+          <div
+            role="status"
+            data-testid="undo-toast"
+            className="flex items-center gap-4 rounded-theme bg-ink px-4 py-3 text-paper shadow-lg"
+          >
+            <span className="text-sm">Item removido</span>
+            <button
+              type="button"
+              onClick={handleUndoRemove}
+              className="text-sm font-semibold underline underline-offset-2 hover:text-accent transition-colors"
+            >
+              Desfazer
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

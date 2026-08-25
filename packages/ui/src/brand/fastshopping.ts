@@ -53,6 +53,11 @@ export const FastShoppingBrand = {
     bgTint: ink[50],
     danger: '#C0392B',
     dangerTint: '#FEE9E9',
+    warning: '#E08A1E',
+    warningTint: '#FFF4E5',
+    // Platform brand colors (third-party surfaces)
+    whatsapp: '#25D366',
+    whatsappPress: '#1EA952',
     // Back-compat keys (legacy callers)
     secondary: green[500],
     surfaceBlack: '#FFFFFF',

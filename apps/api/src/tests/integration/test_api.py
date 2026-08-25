@@ -18,7 +18,7 @@ def setup_auth_overrides(db_session):
         name="Admin User",
         email="admin@example.com",
         role="admin",
-        is_admin=True,
+        is_platform_admin=True,
         is_active=True,
     )
 

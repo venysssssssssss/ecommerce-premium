@@ -63,7 +63,7 @@ def _admin_user() -> User:
         name="Admin",
         email="admin@example.com",
         hashed_password="x",
-        is_admin=True,
+        is_platform_admin=True,
         role="owner",
     )
 

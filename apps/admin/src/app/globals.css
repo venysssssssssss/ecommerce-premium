@@ -232,6 +232,36 @@ body {
 .font-display { font-family: var(--font-display); }
 .font-mono    { font-family: var(--font-mono); }
 
+/* ── Collapsed sidebar rail tooltip ───────────────────────────
+   Inverted tokens (text→bg, surface→fg) so it reads in both themes. */
+.nav-tooltip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) scale(0.96);
+  transform-origin: left center;
+  white-space: nowrap;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  z-index: 60;
+}
+.group:hover > .nav-tooltip,
+.group:focus-within > .nav-tooltip {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-tooltip { transition: none; }
+}
+
 .label-field {
   font-weight: 500;
   color: var(--ink-700);
@@ -315,8 +345,7 @@ body {
 }
 
 /* ── Buttons ──────────────────────────────────────────────── */
-.btn-primary,
-.btn-gold { /* legacy alias → primary */
+.btn-primary {
   background: var(--accent);
   color: var(--ink-950);
   font-family: var(--font-sans);
@@ -328,12 +357,9 @@ body {
   cursor: pointer;
   transition: background .15s ease, transform .12s ease;
 }
-.btn-primary:hover,
-.btn-gold:hover { background: var(--accent-press); }
-.btn-primary:active,
-.btn-gold:active { transform: scale(0.97) translateY(1px); }
-.btn-primary:disabled,
-.btn-gold:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary:hover { background: var(--accent-press); }
+.btn-primary:active { transform: scale(0.97) translateY(1px); }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
 
 .btn-ghost,
 .btn-outline { /* legacy alias → ghost */
@@ -515,7 +541,7 @@ body {
   .input-admin.has-leading-icon,
   .btn-ghost, .btn-outline,
   .btn-dark, .btn-admin,
-  .btn-primary, .btn-gold,
+  .btn-primary,
   select,
   button:not(.mobile-hamburger) { min-height: 44px; }
   td button {

@@ -38,7 +38,10 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     hashed_password: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Legacy flag — no longer grants tenant bypass; drop after compat window.
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Platform staff only (FastShopping internal). Grants cross-tenant access.
+    is_platform_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     role: Mapped[str] = mapped_column(String(50), default="customer")
     phone: Mapped[str] = mapped_column(String(20), default="")
     email_verified_at: Mapped[datetime | None] = mapped_column(
@@ -331,11 +334,11 @@ class Brand(Base):
     id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
     )
-    store_id: Mapped[_uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=True, index=True
+    store_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False, index=True
     )
     name: Mapped[str] = mapped_column(String(255), index=True)
-    slug: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    slug: Mapped[str] = mapped_column(String(255), index=True)
     description: Mapped[str] = mapped_column(Text, default="")
     logo_url: Mapped[str] = mapped_column(String(500), default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -350,6 +353,8 @@ class Brand(Base):
 
     products: Mapped[list[Product]] = relationship(back_populates="brand")
 
+    __table_args__ = (UniqueConstraint("store_id", "slug", name="uq_brands_store_slug"),)
+
 
 class Category(Base):
     __tablename__ = "categories"
@@ -357,11 +362,11 @@ class Category(Base):
     id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
     )
-    store_id: Mapped[_uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=True, index=True
+    store_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False, index=True
     )
     name: Mapped[str] = mapped_column(String(255), index=True)
-    slug: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    slug: Mapped[str] = mapped_column(String(255), index=True)
     description: Mapped[str] = mapped_column(Text, default="")
     image_url: Mapped[str] = mapped_column(String(500), default="")
     parent_id: Mapped[_uuid.UUID | None] = mapped_column(
@@ -383,6 +388,8 @@ class Category(Base):
     products: Mapped[list[Product]] = relationship(back_populates="category")
     children: Mapped[list[Category]] = relationship("Category", backref="parent", remote_side=[id])
 
+    __table_args__ = (UniqueConstraint("store_id", "slug", name="uq_categories_store_slug"),)
+
 
 class Product(Base):
     __tablename__ = "products"
@@ -390,9 +397,11 @@ class Product(Base):
     id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
     )
-    store_id: Mapped[_uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    store_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False, index=True
+    )
     name: Mapped[str] = mapped_column(String(500), index=True)
-    slug: Mapped[str] = mapped_column(String(500), unique=True, index=True)
+    slug: Mapped[str] = mapped_column(String(500), index=True)
     short_description: Mapped[str] = mapped_column(String(500), default="")
     description: Mapped[str] = mapped_column(Text, default="")
     brand_id: Mapped[_uuid.UUID | None] = mapped_column(
@@ -438,6 +447,7 @@ class Product(Base):
     )
 
     __table_args__ = (
+        UniqueConstraint("store_id", "slug", name="uq_products_store_slug"),
         Index("ix_products_status_store", "status", "store_id"),
         Index("ix_products_category", "category_id"),
         Index("ix_products_brand", "brand_id"),
@@ -455,7 +465,11 @@ class ProductVariant(Base):
     product_id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("products.id"), index=True
     )
-    sku: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    # Denormalized from products.store_id so SKU uniqueness is store-scoped at DB level.
+    store_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False, index=True
+    )
+    sku: Mapped[str] = mapped_column(String(100), index=True)
     name: Mapped[str] = mapped_column(String(255))
     color: Mapped[str] = mapped_column(String(100), default="")
     storage: Mapped[str] = mapped_column(String(50), default="")
@@ -477,7 +491,10 @@ class ProductVariant(Base):
 
     product: Mapped[Product] = relationship(back_populates="variants")
 
-    __table_args__ = (Index("ix_variants_product_active", "product_id", "is_active"),)
+    __table_args__ = (
+        UniqueConstraint("store_id", "sku", name="uq_variants_store_sku"),
+        Index("ix_variants_product_active", "product_id", "is_active"),
+    )
 
 
 class ProductImage(Base):
@@ -508,10 +525,14 @@ class StockLocation(Base):
     id: Mapped[_uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
     )
-    store_id: Mapped[_uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    store_id: Mapped[_uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False, index=True
+    )
     name: Mapped[str] = mapped_column(String(255))
-    code: Mapped[str] = mapped_column(String(50), unique=True)
+    code: Mapped[str] = mapped_column(String(50))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    __table_args__ = (UniqueConstraint("store_id", "code", name="uq_stock_locations_store_code"),)
 
 
 class InventoryLevel(Base):

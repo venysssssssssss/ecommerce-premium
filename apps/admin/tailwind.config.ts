@@ -1,4 +1,11 @@
 import type { Config } from 'tailwindcss';
+// Direct file import (not the package barrel) — tailwind/jiti cannot resolve
+// extensionless relative imports across the barrel's mixed TS/CSS exports.
+import { FastShoppingBrand } from '../../packages/ui/src/brand/fastshopping';
+
+// Palette bound to the brand book single source (packages/ui).
+const inkScale = FastShoppingBrand.colors.inkScale;
+const greenScale = FastShoppingBrand.colors.greenScale;
 
 const config: Config = {
   content: [
@@ -9,56 +16,33 @@ const config: Config = {
     extend: {
       colors: {
         ink: {
-          50: '#F8F8FA',
-          100: '#F1F1F4',
-          200: '#E5E5EA',
-          300: '#C9C9D1',
-          400: '#9A9AA4',
-          500: '#6E6E78',
-          600: '#4B4B53',
-          700: '#2F2F35',
-          900: '#161619',
-          950: '#0A0A0B',
-          DEFAULT: '#0A0A0B',
+          ...inkScale,
+          DEFAULT: inkScale[950],
         },
         green: {
-          50: '#E4FBF1',
-          100: '#C2F6DF',
-          200: '#8DEEC2',
-          300: '#4CE5A0',
-          500: '#00E599',
-          600: '#00B87C',
-          700: '#00875C',
-          900: '#06402C',
-          DEFAULT: '#00E599',
+          ...greenScale,
+          DEFAULT: greenScale[500],
         },
         accent: {
-          DEFAULT: '#00E599',
-          press: '#00B87C',
-          text: '#00875C',
-        },
-        // Legacy alias → Signal Green, so un-migrated `text-gold` reads on-brand.
-        gold: {
-          DEFAULT: '#00E599',
-          light: '#4CE5A0',
-          dark: '#00B87C',
-          500: '#00E599',
+          DEFAULT: greenScale[500],
+          press: greenScale[600],
+          text: greenScale[700],
         },
         surface: {
           DEFAULT: '#FFFFFF',
-          tint: '#F8F8FA',
+          tint: inkScale[50],
           elevated: '#FFFFFF',
           black: '#FFFFFF',
-          dark: '#F1F1F4',
+          dark: inkScale[100],
         },
         border: {
-          DEFAULT: '#E5E5EA',
-          light: '#F1F1F4',
-          strong: '#C9C9D1',
+          DEFAULT: inkScale[200],
+          light: inkScale[100],
+          strong: inkScale[300],
         },
         premium: {
-          text: '#0A0A0B',
-          muted: '#6E6E78',
+          text: inkScale[950],
+          muted: inkScale[500],
         },
       },
       fontFamily: {

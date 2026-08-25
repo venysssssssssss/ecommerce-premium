@@ -21,21 +21,27 @@ export function MobileBottomNav() {
   return (
     <nav
       className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-paper/95 backdrop-blur-md border-t border-hair"
+      style={{ paddingBottom: 'var(--safe-b)' }}
       aria-label="Navegação principal"
     >
       <div className="grid grid-cols-4">
         {ITEMS.map((item) => {
           const active = item.match(pathname);
           const Icon = item.icon;
+          const cartLabel =
+            item.href === '/carrinho' && itemCount > 0
+              ? `${item.label}, ${itemCount} ${itemCount === 1 ? 'item' : 'itens'}`
+              : item.label;
           return (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                'flex flex-col items-center gap-1 py-2.5 text-[10px] font-mono tracking-wide transition-colors',
+                'flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-mono tracking-wide transition-colors min-h-[48px] active:text-accent',
                 active ? 'text-accent' : 'text-mute'
               )}
               aria-current={active ? 'page' : undefined}
+              aria-label={cartLabel}
             >
               <span className="relative">
                 <Icon className="h-5 w-5" aria-hidden="true" />

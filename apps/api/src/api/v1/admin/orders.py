@@ -29,6 +29,7 @@ from apps.api.src.infrastructure.db.models import (
     Product,
     ProductVariant,
     Store,
+    User,
 )
 
 router = APIRouter(dependencies=[Depends(require_auth)])
@@ -345,6 +346,7 @@ async def create_order(
     body: AdminOrderCreate,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
 ) -> dict[str, Any]:
     from apps.api.src.domain.entitlements import check_order_limit
@@ -452,7 +454,7 @@ async def create_order(
     db.add(
         AuditLog(
             store_id=store.id,
-            user_id=None,
+            user_id=current_user.id,
             action="order.created",
             entity_type="order",
             entity_id=str(order_id),
@@ -469,6 +471,7 @@ async def create_order(
     )
 
     from apps.api.src.domain.entitlements import increment_usage
+
     await increment_usage(db, store.tenant_id, "max_orders_month")
 
     await db.commit()
@@ -580,6 +583,7 @@ async def create_return(
     body: ReturnCreate,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
 ) -> dict[str, Any]:
     order = (
         await db.execute(
@@ -617,7 +621,7 @@ async def create_return(
     db.add(
         AuditLog(
             store_id=store.id,
-            user_id=None,
+            user_id=current_user.id,
             action="order.return_created",
             entity_type="order_return",
             entity_id=str(rma.id),

@@ -28,7 +28,7 @@ async def test_bulk_invite_csv(db_session, test_store, monkeypatch):
         email=f"owner-{uuid4().hex}@t.com",
         hashed_password="x",
         role="owner",
-        is_admin=True,
+        is_platform_admin=True,
         is_active=True,
     )
     db_session.add(inviter)

@@ -122,6 +122,7 @@ async def checkout_consent_seed(db_session: AsyncSession, consent_store: Store) 
     variant = ProductVariant(
         id=uuid4(),
         product_id=product.id,
+        store_id=consent_store.id,
         sku=f"CONSENT-{uuid4().hex[:8]}",
         name="Default",
         price=Decimal("149.90"),
@@ -269,7 +270,7 @@ async def test_admin_customer_detail_and_lgpd_export_include_whatsapp_consent(
         email=f"admin-consent-{uuid4().hex[:8]}@example.com",
         hashed_password="not-used",
         role="admin",
-        is_admin=True,
+        is_platform_admin=True,
         is_active=True,
     )
 

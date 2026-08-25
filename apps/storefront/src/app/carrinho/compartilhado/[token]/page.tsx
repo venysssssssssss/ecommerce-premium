@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, ArrowRight, Loader2, MessageCircle, PackageOpen } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -32,7 +33,7 @@ export default function SharedCartPage({ params }: { params: { token: string } }
     return (
       <div className="wrap py-20 text-center">
         <Loader2 className="mx-auto mb-4 h-10 w-10 animate-spin text-accent" />
-        <p className="text-mute">Abrindo carrinho compartilhado...</p>
+        <p className="text-mute">Abrindo carrinho compartilhado…</p>
       </div>
     );
   }
@@ -83,9 +84,12 @@ export default function SharedCartPage({ params }: { params: { token: string } }
               <div key={item.id} className="card-editorial flex gap-4 p-4">
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-theme bg-paper-2">
                   {item.image_url ? (
-                    <img
+                    <Image
+                      sizes="80px"
                       src={item.image_url}
                       alt={item.product_name}
+                      width={80}
+                      height={80}
                       className="h-full w-full object-cover"
                     />
                   ) : null}

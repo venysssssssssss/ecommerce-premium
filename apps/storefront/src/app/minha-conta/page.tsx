@@ -62,8 +62,9 @@ export default function MinhaContaPage() {
 
   if (!user) {
     return (
-      <main className="wrap py-20 flex items-center justify-center">
-        <div className="animate-pulse text-mute font-mono">Carregando...</div>
+      <main className="wrap py-20 flex flex-col items-center justify-center gap-3">
+        <div className="skeleton h-10 w-10 rounded-full" />
+        <div className="micro text-mute">Carregando…</div>
       </main>
     );
   }
@@ -108,7 +109,10 @@ export default function MinhaContaPage() {
           </h2>
 
           {loadingOrders && (
-            <div className="animate-pulse text-mute text-sm font-mono">Carregando pedidos...</div>
+            <div className="space-y-2" aria-busy="true">
+              <div className="skeleton h-16 w-full" />
+              <div className="skeleton h-16 w-full" />
+            </div>
           )}
 
           {ordersError && (

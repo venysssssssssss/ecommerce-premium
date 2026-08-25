@@ -55,7 +55,7 @@ async def segments_admin_overrides(db_session: AsyncSession, segments_store: Sto
         email=f"admin-segments-{uuid4().hex[:8]}@example.com",
         hashed_password="not-used",
         role="admin",
-        is_admin=True,
+        is_platform_admin=True,
         is_active=True,
     )
     db_session.add(admin)
@@ -100,6 +100,7 @@ async def _create_category_product(
     variant = ProductVariant(
         id=uuid4(),
         product_id=product.id,
+        store_id=store.id,
         sku=f"SEG-{uuid4().hex[:8]}",
         name="Default",
         price=Decimal("100.00"),

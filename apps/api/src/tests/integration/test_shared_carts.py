@@ -89,6 +89,7 @@ async def shared_cart_store(db_session: AsyncSession) -> tuple[Store, Cart]:
     variant = ProductVariant(
         id=uuid4(),
         product_id=product.id,
+        store_id=store.id,
         sku=f"SHARE-{uuid4().hex[:8]}",
         name="Único",
         price=Decimal("129.90"),

@@ -29,6 +29,7 @@ from apps.api.src.infrastructure.db.models import (
     Product,
     ProductVariant,
     Store,
+    User,
 )
 
 router = APIRouter(dependencies=[Depends(require_auth)])
@@ -395,6 +396,7 @@ async def anonymize_customer(
     body: AnonymizeBody,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
 ) -> dict[str, Any]:
     # Hash email for anonymous ID
     anon_id = hashlib.sha256(f"{customer_email}:{store.id}".encode()).hexdigest()[:16]
@@ -415,7 +417,7 @@ async def anonymize_customer(
     audit = AuditLog(
         id=uuid4(),
         store_id=store.id,
-        user_id=None,
+        user_id=current_user.id,
         action="anonymize_customer",
         entity_type="customer",
         entity_id=customer_email,

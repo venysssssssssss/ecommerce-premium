@@ -10,10 +10,12 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.api.src.api.v1.dependencies.tenant import require_store_access
 from apps.api.src.infrastructure.db.models import (
     Brand,
     Category,
@@ -23,6 +25,8 @@ from apps.api.src.infrastructure.db.models import (
     ProductVariant,
     Store,
     Tenant,
+    TenantMember,
+    User,
 )
 from apps.api.src.main import app
 
@@ -79,6 +83,7 @@ async def store_a(db_session: AsyncSession) -> Store:
     variant = ProductVariant(
         id=uuid4(),
         product_id=product.id,
+        store_id=store.id,
         name="Alpha Variant",
         sku="ALPHA-SKU",
         price=99.90,
@@ -139,6 +144,7 @@ async def store_b(db_session: AsyncSession) -> Store:
     variant = ProductVariant(
         id=uuid4(),
         product_id=product.id,
+        store_id=store.id,
         name="Beta Variant",
         sku="BETA-SKU",
         price=199.90,
@@ -251,6 +257,49 @@ async def test_home_page_is_store_scoped(
         assert "Alpha Product" not in featured_names
 
 
+@pytest.mark.asyncio
+async def test_same_product_slug_and_sku_allowed_across_stores(
+    store_a: Store, store_b: Store, db_session: AsyncSession
+) -> None:
+    product_a = Product(
+        id=uuid4(),
+        store_id=store_a.id,
+        name="Shared Product A",
+        slug="shared-product",
+        status="draft",
+    )
+    product_b = Product(
+        id=uuid4(),
+        store_id=store_b.id,
+        name="Shared Product B",
+        slug="shared-product",
+        status="draft",
+    )
+    db_session.add_all([product_a, product_b])
+    await db_session.flush()
+    db_session.add_all(
+        [
+            ProductVariant(
+                id=uuid4(),
+                product_id=product_a.id,
+                store_id=store_a.id,
+                sku="SHARED-SKU",
+                name="A",
+                price=10,
+            ),
+            ProductVariant(
+                id=uuid4(),
+                product_id=product_b.id,
+                store_id=store_b.id,
+                sku="SHARED-SKU",
+                name="B",
+                price=20,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+
 # ============================================================
 # Customer isolation
 # ============================================================
@@ -338,3 +387,61 @@ async def test_search_requires_store_header(db_session: AsyncSession) -> None:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.get("/api/v1/public/search", params={"q": "test"})
         assert resp.status_code == 400
+
+
+# ============================================================
+# Authenticated tenant access
+# ============================================================
+
+
+@pytest.mark.asyncio
+async def test_legacy_is_admin_owner_cannot_access_other_store(
+    store_a: Store, store_b: Store, db_session: AsyncSession
+) -> None:
+    user = User(
+        id=uuid4(),
+        name="Owner A",
+        email=f"owner-a-{uuid4().hex[:8]}@example.com",
+        hashed_password="x",
+        role="owner",
+        is_admin=True,  # legacy flag: must not bypass tenant access
+        is_platform_admin=False,
+        is_active=True,
+    )
+    db_session.add(user)
+    await db_session.flush()  # user row must exist before FK insert below
+    db_session.add(
+        TenantMember(id=uuid4(), tenant_id=store_a.tenant_id, user_id=user.id, role="owner")
+    )
+    await db_session.commit()
+
+    assert (
+        await require_store_access(current_user=user, current_store=store_a, db=db_session)
+        == store_a
+    )
+    with pytest.raises(HTTPException) as exc:
+        await require_store_access(current_user=user, current_store=store_b, db=db_session)
+    assert exc.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_platform_admin_can_access_any_store(
+    store_b: Store, db_session: AsyncSession
+) -> None:
+    user = User(
+        id=uuid4(),
+        name="Platform Admin",
+        email=f"platform-{uuid4().hex[:8]}@example.com",
+        hashed_password="x",
+        role="admin",
+        is_admin=False,
+        is_platform_admin=True,
+        is_active=True,
+    )
+    db_session.add(user)
+    await db_session.commit()
+
+    assert (
+        await require_store_access(current_user=user, current_store=store_b, db=db_session)
+        == store_b
+    )

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from apps.api.src.core.config import Settings
@@ -150,9 +152,7 @@ class TestValidateProductionSettings:
     @pytest.mark.parametrize(
         "missing", ["mercado_pago_access_token", "mercado_pago_webhook_secret"]
     )
-    def test_production_rejects_incomplete_mercado_pago_configuration(
-        self, missing: str
-    ) -> None:
+    def test_production_rejects_incomplete_mercado_pago_configuration(self, missing: str) -> None:
         values = {
             "mercado_pago_access_token": "APP_USR-live",
             "mercado_pago_webhook_secret": "mp-secret",
@@ -171,3 +171,49 @@ class TestValidateProductionSettings:
 
         with pytest.raises(ProductionError, match=missing.upper()):
             validate_production_settings(settings)
+
+
+def test_production_env_example_loads_after_placeholder_substitution(tmp_path, monkeypatch) -> None:
+    """Keep .env.production.example aligned with Settings field names."""
+    for key in (
+        "ENVIRONMENT",
+        "API_SECRET_KEY",
+        "DATABASE_URL",
+        "REDIS_URL",
+        "REDIS_PASSWORD",
+        "MINIO_SECRET_KEY",
+        "MEILI_MASTER_KEY",
+        "PAYMENT_PROVIDER",
+        "MERCADO_PAGO_ACCESS_TOKEN",
+        "MERCADO_PAGO_WEBHOOK_SECRET",
+        "METRICS_TOKEN",
+        "CORS_ORIGINS",
+        "DEBUG",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
+    text = Path(".env.production.example").read_text()
+    replacements = {
+        "__CHANGE_ME_strong_redis_password__": "redis-prod-password-2026",
+        "__CHANGE_ME_strong_metrics_token__": "metrics-prod-token-2026",
+        "__CHANGE_ME_strong_password__": "strong-prod-password-2026",
+        "__CHANGE_ME_min_32_chars__": "prod-secret-key-32-chars-minimum-2026",
+        "__CHANGE_ME_webhook_secret__": "mp-webhook-secret",
+        "__CHANGE_ME_live_token__": "APP_USR-live-token",
+        "__CHANGE_ME_strong_key__": "meili-prod-key-2026",
+        "__CHANGE_ME__": "prod-value",
+    }
+    for needle, value in replacements.items():
+        text = text.replace(needle, value)
+
+    env_file = tmp_path / ".env.production"
+    env_file.write_text(text)
+
+    settings = Settings(_env_file=env_file)
+
+    assert settings.environment == "production"
+    assert settings.debug is False
+    assert settings.cors_origins == ["https://sualoja.com.br", "https://admin.sualoja.com.br"]
+    assert settings.redis_url.startswith("redis://:redis-prod-password-2026@redis")
+    assert settings.database_url.startswith("postgresql+asyncpg://fastshopping:")
+    validate_production_settings(settings)

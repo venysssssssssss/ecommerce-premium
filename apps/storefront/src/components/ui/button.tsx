@@ -11,7 +11,7 @@ const variants = {
   link:
     'btn-link',
   whatsapp:
-    'bg-[#25D366] text-white font-mono text-xs tracking-wider uppercase font-semibold hover:bg-[#1ea952] hover:shadow-lg hover:shadow-[#25D366]/20',
+    'bg-whatsapp text-white font-mono text-xs tracking-wider uppercase font-semibold hover:bg-whatsapp-press hover:shadow-lg hover:shadow-whatsapp/20',
   danger:
     'bg-danger/10 text-danger border border-danger/20 hover:bg-danger/20 font-mono text-xs tracking-wider uppercase',
 } as const;

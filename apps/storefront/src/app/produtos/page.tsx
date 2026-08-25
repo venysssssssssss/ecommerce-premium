@@ -221,7 +221,7 @@ export default function ProductsPage() {
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <input
           type="text"
-          placeholder="Buscar produtos..."
+          placeholder="Buscar produtos…"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           className="input-editorial flex-1 max-w-md"

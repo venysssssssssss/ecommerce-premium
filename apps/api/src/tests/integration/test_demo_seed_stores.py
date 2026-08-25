@@ -27,7 +27,7 @@ async def test_seed_demo_stores_creates_three_ready_demo_stores(
         email="seed-admin@example.com",
         hashed_password="not-used",
         is_active=True,
-        is_admin=True,
+        is_platform_admin=True,
         role="admin",
     )
     db_session.add(admin)

@@ -68,7 +68,8 @@ async def test_admin_registration_flow(
         await db_session.execute(select(User).where(User.email == "lojista@teste.com"))
     ).scalar_one_or_none()
     assert user is not None
-    assert user.is_admin is True
+    assert user.is_admin is False
+    assert user.is_platform_admin is False
 
     tenant = (
         await db_session.execute(select(Tenant).where(Tenant.name == "Minha Loja"))

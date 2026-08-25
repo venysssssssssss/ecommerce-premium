@@ -1,5 +1,7 @@
 import { ImageResponse } from 'next/og';
+import { headers } from 'next/headers';
 import type { ApiResponse, Product } from '@fastshopping/types';
+import { resolveStoreConfig } from '@/lib/theme';
 import { formatPrice } from '@/lib/format';
 
 // S4.2.3a — dynamic Open Graph image per product (1200x630 social card).
@@ -33,6 +35,12 @@ export default async function ProductOgImage({ params }: { params: { slug: strin
   const price = typeof priceValue === 'number' ? formatPrice(priceValue) : null;
   const imageUrl = product?.og_image_url || product?.images?.[0]?.url || null;
 
+  // Brand card follows the active tenant theme tokens (not fixed colors).
+  const headerList = await headers();
+  const host = headerList.get('host') || 'localhost:3000';
+  const config = await resolveStoreConfig(host);
+  const t = config.theme.tokens;
+
   return new ImageResponse(
     (
       <div
@@ -42,23 +50,22 @@ export default async function ProductOgImage({ params }: { params: { slug: strin
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: 'linear-gradient(135deg, #0b0b0f 0%, #1a1320 100%)',
-          color: '#f5f0e8',
+          background: `linear-gradient(135deg, ${t.ink} 0%, ${t.paper} 160%)`,
+          color: t.paper,
           padding: '64px',
           fontFamily: 'sans-serif',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div
-            style={{
-              width: '20px',
-              height: '20px',
-              borderRadius: '6px',
-              background: '#d4a24e',
-            }}
-          />
+          <svg width="44" height="44" viewBox="0 0 34 32">
+            <g transform="skewX(-13)">
+              <rect x="3" y="19" width="7" height="11" rx="7" fill={t.paper} />
+              <rect x="13" y="11" width="7" height="19" rx="7" fill={t.paper} />
+              <rect x="23" y="3" width="7" height="27" rx="7" fill={t.accent} />
+            </g>
+          </svg>
           <span style={{ fontSize: '32px', fontWeight: 700, letterSpacing: '0.04em' }}>
-            FAST SHOPPING
+            {config.store.name.toUpperCase()}
           </span>
         </div>
 
@@ -66,7 +73,7 @@ export default async function ProductOgImage({ params }: { params: { slug: strin
           <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
             <span style={{ fontSize: '64px', fontWeight: 800, lineHeight: 1.1 }}>{name}</span>
             {price ? (
-              <span style={{ fontSize: '48px', fontWeight: 700, color: '#d4a24e', marginTop: '24px' }}>
+              <span style={{ fontSize: '48px', fontWeight: 700, color: t.accent, marginTop: '24px' }}>
                 {price}
               </span>
             ) : null}

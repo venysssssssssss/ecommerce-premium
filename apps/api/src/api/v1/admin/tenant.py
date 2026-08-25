@@ -355,7 +355,7 @@ async def get_tenant_detail(
         raise HTTPException(status_code=404, detail="Tenant not found")
 
     # access check: admin or member
-    if not current_user.is_admin:
+    if not current_user.is_platform_admin:
         is_member = any(m.user_id == current_user.id for m in tenant.members)
         if not is_member:
             raise HTTPException(status_code=403, detail="No access to this tenant")

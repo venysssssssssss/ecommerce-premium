@@ -1,6 +1,42 @@
 const path = require('path');
 const { withSentryConfig } = require('@sentry/nextjs');
 
+function buildImageRemotePatterns() {
+  const patterns = [
+    {
+      protocol: 'http',
+      hostname: 'localhost',
+      port: '9000',
+      pathname: '/fastshopping-media/**',
+    },
+  ];
+  const seen = new Set(['http|localhost|9000']);
+
+  const addUrl = (raw) => {
+    if (!raw) return;
+    let url;
+    try {
+      url = new URL(raw);
+    } catch {
+      return;
+    }
+    const protocol = url.protocol.replace(/:$/, '');
+    const key = `${protocol}|${url.hostname}|${url.port}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const pattern = { protocol, hostname: url.hostname };
+    if (url.port) pattern.port = url.port;
+    patterns.push(pattern);
+  };
+
+  addUrl(process.env.MINIO_PUBLIC_URL || 'http://localhost:9050');
+  addUrl(process.env.NEXT_PUBLIC_API_URL);
+  addUrl('https://fastshopping.com.br');
+  patterns.push({ protocol: 'https', hostname: '**.fastshopping.com.br' });
+
+  return patterns;
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
@@ -11,22 +47,7 @@ const nextConfig = {
     outputFileTracingRoot: path.join(__dirname, '../../'),
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: 'http',
-        hostname: 'localhost',
-        port: '9000',
-        pathname: '/fastshopping-media/**',
-      },
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
-      {
-        protocol: 'http',
-        hostname: '**',
-      },
-    ],
+    remotePatterns: buildImageRemotePatterns(),
   },
   async rewrites() {
     return [

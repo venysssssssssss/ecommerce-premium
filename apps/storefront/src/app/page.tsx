@@ -68,11 +68,12 @@ export default async function HomePage() {
               Encontre o produto ideal para você.
             </p>
             <div className="flex flex-wrap gap-3 reveal reveal-4">
-              <Link href="/produtos">
-                <Button size="lg">
-                  Ver Catálogo
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+              <Link
+                href="/produtos"
+                className="btn-accent inline-flex items-center justify-center gap-2 px-8 py-4 text-[13px]"
+              >
+                Ver Catálogo
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               {whatsapp.enabled && (
                 <a
@@ -80,9 +81,9 @@ export default async function HomePage() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Button variant="ghost" size="lg">
+                  <span className="btn-ghost inline-flex items-center justify-center gap-2 px-8 py-4 text-[13px]">
                     WhatsApp
-                  </Button>
+                  </span>
                 </a>
               )}
             </div>
@@ -167,10 +168,11 @@ export default async function HomePage() {
               Sua satisfação é nossa prioridade.
             </p>
           </div>
-          <Link href="/produtos">
-            <button className="font-mono text-[12px] tracking-[0.1em] uppercase font-semibold border-2 border-current px-8 py-4 hover:bg-accent-ink hover:text-accent transition-all">
-              Explorar →
-            </button>
+          <Link
+            href="/produtos"
+            className="font-mono text-[12px] tracking-[0.1em] uppercase font-semibold border-2 border-current px-8 py-4 hover:bg-accent-ink hover:text-accent transition-[background-color,color]"
+          >
+            Explorar →
           </Link>
         </div>
       </section>

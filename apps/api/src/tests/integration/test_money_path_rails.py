@@ -69,6 +69,7 @@ async def _seed_checkout(db_session: AsyncSession) -> tuple[Store, ProductVarian
     variant = ProductVariant(
         id=uuid4(),
         product_id=product.id,
+        store_id=store.id,
         sku=f"RAIL-{uuid4().hex[:8]}",
         name="Default",
         price=Decimal("100.00"),

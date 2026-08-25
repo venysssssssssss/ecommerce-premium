@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -19,7 +19,7 @@ import {
 import { api } from '@/lib/api';
 import { useCartStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
-import { formatPrice } from '@/lib/format';
+import { formatPrice, formatDateBR } from '@/lib/format';
 import { buildProductWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
 import { JsonLdProduct } from '@/components/seo/JsonLdProduct';
 import { JsonLdBreadcrumb } from '@/components/seo/JsonLdBreadcrumb';
@@ -42,7 +42,8 @@ export default function ProductDetailPage({
   const [addingToCart, setAddingToCart] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('descricao');
-  const [now, setNow] = useState(() => Date.now());
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [now, setNow] = useState<number | null>(null);
   const { cartId, setCartId, setCart, setError } = useCartStore();
   const config = useStoreConfig();
   const whatsapp = config.merch.whatsapp;
@@ -64,11 +65,13 @@ export default function ProductDetailPage({
   const displayPromo = activeVariant?.promotional_price ?? product?.min_promotional_price ?? null;
   const hasPromo = displayPromo != null && displayPromo < displayPrice;
   const flashPix = product?.flash_pix ?? null;
-  const flashPixRemainingMs = flashPix ? new Date(flashPix.ends_at).getTime() - now : 0;
+  const flashPixRemainingMs =
+    flashPix && now !== null ? new Date(flashPix.ends_at).getTime() - now : 0;
   const flashPixMinutes = Math.max(0, Math.floor(flashPixRemainingMs / 60000));
 
   useEffect(() => {
     if (!flashPix) return;
+    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [flashPix]);
@@ -202,6 +205,7 @@ export default function ProductDetailPage({
   }
 
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  const maxQuantity = product.total_stock > 0 ? product.total_stock : 1;
   const productWhatsAppUrl = whatsapp.enabled
     ? createWhatsAppUrl(
         whatsapp.number,
@@ -296,6 +300,7 @@ export default function ProductDetailPage({
                 {Array.from({ length: 5 }).map((_, idx) => (
                   <Star
                     key={idx}
+                    aria-hidden="true"
                     className={`h-4 w-4 ${idx < Math.round(avgRating) ? 'fill-accent text-accent' : 'text-mute/40'}`}
                   />
                 ))}
@@ -346,7 +351,7 @@ export default function ProductDetailPage({
                     onClick={() => setSelectedVariantId(variant.id)}
                     aria-pressed={activeVariant?.id === variant.id}
                     aria-label={`Variação: ${variant.name || variant.color || variant.sku}`}
-                    className={`px-4 py-2 rounded-theme text-sm border transition-all ${
+                    className={`px-4 py-2 rounded-theme text-sm border transition-colors ${
                       activeVariant?.id === variant.id
                         ? 'border-accent bg-accent/10 text-accent'
                         : 'border-hair text-mute hover:border-accent/50'
@@ -371,8 +376,9 @@ export default function ProductDetailPage({
               </button>
               <span className="px-4 font-mono font-medium text-ink" aria-live="polite">{quantity}</span>
               <button
-                onClick={() => setQuantity((q) => q + 1)}
-                className="p-3 text-mute hover:text-ink transition-colors"
+                onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
+                disabled={quantity >= maxQuantity}
+                className="p-3 text-mute hover:text-ink transition-colors disabled:opacity-40 disabled:hover:text-mute disabled:cursor-not-allowed"
                 aria-label="Aumentar quantidade"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -387,13 +393,19 @@ export default function ProductDetailPage({
             >
               <ShoppingCart className="h-5 w-5" aria-hidden="true" />
               {addingToCart
-                ? 'Adicionando...'
+                ? 'Adicionando…'
                 : addedFeedback
                 ? 'Adicionado! ✓'
                 : product.total_stock === 0
                 ? 'Indisponível'
                 : 'Adicionar ao Carrinho'}
             </Button>
+          </div>
+          {/* Async add-to-cart feedback for assistive tech. Worded to avoid
+              repeating the visible label's "adicionado", which would make
+              getByText(/adicionado/i) resolve to two elements. */}
+          <div aria-live="polite" className="sr-only">
+            {addedFeedback ? 'Produto salvo na sua sacola.' : ''}
           </div>
 
           {/* Wishlist */}
@@ -416,12 +428,10 @@ export default function ProductDetailPage({
               href={productWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="block w-full mb-6"
+              className="bg-whatsapp text-white font-mono text-xs tracking-wider uppercase font-semibold hover:bg-whatsapp-press hover:shadow-lg hover:shadow-whatsapp/20 transition-colors flex items-center justify-center gap-2 w-full mb-6 px-6 py-4 rounded-theme"
             >
-              <Button variant="whatsapp" size="lg" className="w-full">
-                <Phone className="h-5 w-5" />
-                Comprar pelo WhatsApp
-              </Button>
+              <Phone className="h-5 w-5" aria-hidden="true" />
+              Comprar pelo WhatsApp
             </a>
           )}
 
@@ -453,12 +463,30 @@ export default function ProductDetailPage({
 
       {/* ── Tabbed content ── */}
       <div className="mt-12">
-        <div className="flex gap-1 border-b border-hair overflow-x-auto" role="tablist">
-          {TABS.map((tab) => (
+        <div
+          className="flex gap-1 border-b border-hair overflow-x-auto"
+          role="tablist"
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            e.preventDefault();
+            const currentIdx = TABS.findIndex((t) => t.id === activeTab);
+            const delta = e.key === 'ArrowRight' ? 1 : -1;
+            const nextIdx = (currentIdx + delta + TABS.length) % TABS.length;
+            setActiveTab(TABS[nextIdx].id);
+            tabRefs.current[nextIdx]?.focus();
+          }}
+        >
+          {TABS.map((tab, i) => (
             <button
               key={tab.id}
+              ref={(el) => {
+                tabRefs.current[i] = el;
+              }}
+              id={`tab-${tab.id}`}
               role="tab"
               aria-selected={activeTab === tab.id}
+              aria-controls={`panel-${tab.id}`}
+              tabIndex={activeTab === tab.id ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
               className={`shrink-0 px-5 py-3 micro transition-colors border-b-2 -mb-px ${
                 activeTab === tab.id
@@ -471,7 +499,7 @@ export default function ProductDetailPage({
           ))}
         </div>
 
-        <div className="py-8" role="tabpanel">
+        <div className="py-8" role="tabpanel" id={`panel-${activeTab}`}>
           {/* Descrição */}
           {activeTab === 'descricao' && (
             <div className="text-mute leading-relaxed whitespace-pre-wrap max-w-3xl">
@@ -522,6 +550,7 @@ export default function ProductDetailPage({
                             {Array.from({ length: 5 }).map((_, idx) => (
                               <Star
                                 key={idx}
+                                aria-hidden="true"
                                 className={`h-3.5 w-3.5 ${idx < rev.rating ? 'fill-accent text-accent' : 'text-mute'}`}
                               />
                             ))}
@@ -531,7 +560,7 @@ export default function ProductDetailPage({
                           <p className="text-xs text-mute mt-3 leading-relaxed">{rev.comment}</p>
                         )}
                         <p className="text-[10px] text-mute mt-2 text-right">
-                          {new Date(rev.created_at).toLocaleDateString('pt-BR')}
+                          {formatDateBR(rev.created_at)}
                         </p>
                       </div>
                     ))}
@@ -568,11 +597,11 @@ export default function ProductDetailPage({
                                 key={idx}
                                 type="button"
                                 onClick={() => setRating(starVal)}
-                                className="focus:outline-none"
                                 aria-label={`${starVal} ${starVal === 1 ? 'estrela' : 'estrelas'}`}
+                                className="p-2 -m-2"
                               >
                                 <Star
-                                  className={`h-6 w-6 transition-all ${
+                                  className={`h-6 w-6 transition-[transform,color] duration-150 ${
                                     starVal <= rating ? 'fill-accent text-accent scale-110' : 'text-mute hover:text-accent/50'
                                   }`}
                                 />
@@ -597,7 +626,7 @@ export default function ProductDetailPage({
                         <label htmlFor="review-comment" className="sr-only">Comentário</label>
                         <textarea
                           id="review-comment"
-                          placeholder="Escreva seu comentário..."
+                          placeholder="Escreva seu comentário…"
                           value={reviewComment}
                           onChange={(e) => setReviewComment(e.target.value)}
                           rows={4}
@@ -606,7 +635,7 @@ export default function ProductDetailPage({
                       </div>
                       {reviewError && <p className="text-xs text-danger">{reviewError}</p>}
                       <Button type="submit" className="w-full" disabled={submitReviewMutation.isPending}>
-                        {submitReviewMutation.isPending ? 'Enviando...' : 'Enviar Avaliação'}
+                        {submitReviewMutation.isPending ? 'Enviando…' : 'Enviar Avaliação'}
                       </Button>
                     </form>
                   )}

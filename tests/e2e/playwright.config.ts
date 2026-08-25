@@ -1,4 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync } from 'fs';
+import { join } from 'path';
+
+const repoRoot = join(__dirname, '../..');
+// Local dev uses the project venv; CI installs into system python.
+const venvUvicorn = join(repoRoot, 'apps/api/.venv/bin/uvicorn');
+const uvicornCmd = existsSync(venvUvicorn)
+  ? `${venvUvicorn} apps.api.src.main:app`
+  : 'python -m uvicorn apps.api.src.main:app';
 
 export default defineConfig({
   testDir: '.',
@@ -25,6 +34,10 @@ export default defineConfig({
     trace: 'on-first-retry',
     extraHTTPHeaders: {
       'X-Store-Slug': process.env.NEXT_PUBLIC_STORE_SLUG || 'fast-shopping',
+      // API CSRFTokenMiddleware (apps/api/src/main.py) rejects non-safe methods
+      // without this header; browser flows send it via apiRequest, raw request
+      // fixtures must too or cart/checkout POSTs 403 csrf.invalid.
+      'X-Requested-With': 'XMLHttpRequest',
     },
   },
   projects: [
@@ -37,11 +50,22 @@ export default defineConfig({
       use: { ...devices['Pixel 5'] },
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-    cwd: '../../apps/storefront',
-    timeout: 120000,
-  },
+  webServer: [
+    {
+      command: 'npm run dev',
+      url: 'http://localhost:3000',
+      reuseExistingServer: !process.env.CI,
+      cwd: '../../apps/storefront',
+      timeout: 120000,
+    },
+    {
+      // API readiness gate: specs POST to :8000 (cart/checkout). Without this,
+      // the suite races API boot and fails with ECONNREFUSED / csrf-adjacent 403s.
+      command: `${uvicornCmd} --host 0.0.0.0 --port 8000`,
+      url: 'http://localhost:8000/ready',
+      reuseExistingServer: !process.env.CI,
+      cwd: repoRoot,
+      timeout: 120000,
+    },
+  ],
 });

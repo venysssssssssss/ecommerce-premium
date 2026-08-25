@@ -119,9 +119,10 @@ async def import_products(
     existing_skus: set[str] = set()
     if new_skus:
         sku_result = await db.execute(
-            select(ProductVariant.sku)
-            .join(Product)
-            .where(ProductVariant.sku.in_(list(new_skus)), Product.store_id == store.id)
+            select(ProductVariant.sku).where(
+                ProductVariant.sku.in_(list(new_skus)),
+                ProductVariant.store_id == store.id,
+            )
         )
         existing_skus = {r[0] for r in sku_result.all()}
 
@@ -173,6 +174,7 @@ async def import_products(
         variant = ProductVariant(
             id=uuid4(),
             product_id=product_id,
+            store_id=store.id,
             sku=sku,
             name=name,
             price=price,

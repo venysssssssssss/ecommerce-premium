@@ -7,15 +7,10 @@ import { Menu, X, LogOut } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { FastShoppingBrand } from '@fastshopping/ui';
 import { Logo } from '@/components/brand/Logo';
-
-interface MobileNavItem {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
-}
+import { groupNavItems, type NavItem } from '@/lib/nav';
 
 interface MobileSidebarProps {
-  items: MobileNavItem[];
+  items: NavItem[];
 }
 
 export function MobileSidebar({ items }: MobileSidebarProps) {
@@ -113,30 +108,45 @@ export function MobileSidebar({ items }: MobileSidebarProps) {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-4 py-4">
-          {items.map(({ label, href, icon: Icon }) => {
-            const isActive = pathname === href || (href !== '/' && pathname.startsWith(href));
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`my-1 flex min-h-[48px] items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-medium transition-all duration-150 ${
-                  isActive
-                    ? 'bg-ink-50 text-ink-950'
-                    : 'text-ink-500 hover:bg-ink-50 hover:text-ink-950'
-                }`}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                <Icon
-                  className="h-[20px] w-[20px]"
-                  style={isActive ? { color: 'var(--accent)' } : undefined}
-                />
-                <span>{label}</span>
-              </Link>
-            );
-          })}
+          {groupNavItems(items).map((section, idx) => (
+            <div key={section.key} className={idx > 0 ? 'mt-4' : ''}>
+              <p className="eyebrow px-2 pb-1">{section.label}</p>
+              {section.items.map(({ label, href, icon: Icon }) => {
+                const isActive = pathname === href || (href !== '/' && pathname.startsWith(href));
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={`group relative my-1 flex min-h-[48px] items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-medium transition-all duration-150 ${
+                      isActive
+                        ? 'bg-ink-50 text-ink-950'
+                        : 'text-ink-500 hover:bg-ink-50 hover:text-ink-950'
+                    }`}
+                    aria-current={isActive ? 'page' : undefined}
+                  >
+                    {isActive && (
+                      <span
+                        className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full"
+                        style={{ background: 'var(--accent)' }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon
+                      className="h-[20px] w-[20px] shrink-0"
+                      style={isActive ? { color: 'var(--accent)' } : undefined}
+                    />
+                    <span>{label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        <div className="border-t border-ink-100 p-6 pt-4 pb-8">
+        <div
+          className="border-t border-ink-100 p-6 pt-4"
+          style={{ paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))' }}
+        >
           <button
             onClick={logout}
             className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-danger-tint text-[15px] font-medium text-danger transition-colors hover:bg-danger/20"

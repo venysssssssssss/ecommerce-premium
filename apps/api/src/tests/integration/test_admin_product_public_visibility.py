@@ -45,16 +45,19 @@ async def admin_store(db_session: AsyncSession) -> Store:
 
 
 @pytest.fixture
-def admin_overrides(admin_store: Store):
+async def admin_overrides(admin_store: Store, db_session: AsyncSession):
     admin = User(
         id=uuid4(),
         name="S11 Admin",
         email=f"s11-admin-{uuid4().hex[:8]}@example.com",
         hashed_password="not-used",
         role="admin",
-        is_admin=True,
+        is_platform_admin=True,
         is_active=True,
     )
+    # Persisted: audit logs FK now requires a real users row.
+    db_session.add(admin)
+    await db_session.commit()
 
     async def override_require_auth() -> User:
         return admin

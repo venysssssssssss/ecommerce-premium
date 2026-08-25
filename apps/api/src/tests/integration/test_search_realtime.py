@@ -77,6 +77,7 @@ async def _seed_published_product(db_session: AsyncSession, token: str) -> tuple
         ProductVariant(
             id=uuid4(),
             product_id=product.id,
+            store_id=store.id,
             sku=f"SR-{token}",
             name="Default",
             price=Decimal("199.90"),

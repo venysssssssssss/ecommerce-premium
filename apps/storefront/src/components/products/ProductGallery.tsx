@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { Smartphone, ZoomIn, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@fastshopping/ui';
 import type { ProductImage } from '@fastshopping/types';
@@ -22,6 +22,8 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   const [lightbox, setLightbox] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState('50% 50%');
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const hasImages = images.length > 0;
   const count = images.length;
@@ -31,19 +33,42 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
     [count]
   );
 
-  // Keyboard nav while lightbox open
+  // Lightbox: focus trap, Escape/arrow nav, scroll lock, focus restore
   useEffect(() => {
     if (!lightbox) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightbox(false);
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'Tab') {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const focusable = Array.from(
+          dialog.querySelectorAll<HTMLElement>('button:not([disabled])')
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const current = document.activeElement;
+        if (e.shiftKey && (current === first || !dialog.contains(current))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (current === last || !dialog.contains(current))) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
+
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
+      previouslyFocused?.focus();
     };
   }, [lightbox, go]);
 
@@ -92,7 +117,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
           fill
           priority
           sizes="(min-width: 1024px) 50vw, 100vw"
-          className="object-contain transition-transform duration-200 ease-out"
+          className="object-contain transition-transform duration-200 ease-out motion-reduce:transition-none"
           style={{
             transform: zoom ? 'scale(1.8)' : 'scale(1)',
             transformOrigin: origin,
@@ -120,7 +145,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
               aria-label={`Ver imagem ${i + 1}`}
               aria-pressed={i === active}
               className={cn(
-                'h-20 w-20 rounded-theme bg-card border overflow-hidden transition-all',
+                'h-20 w-20 rounded-theme bg-card border overflow-hidden transition-[border-color,box-shadow]',
                 i === active
                   ? 'border-accent ring-2 ring-accent/30'
                   : 'border-hair hover:border-accent/50'
@@ -141,13 +166,15 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
       {/* Lightbox */}
       {lightbox && (
         <div
-          className="fixed inset-0 z-[100] bg-ink/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          ref={dialogRef}
+          className="fixed inset-0 z-[100] bg-ink/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8 overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-label="Galeria de imagens"
           onClick={() => setLightbox(false)}
         >
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={() => setLightbox(false)}
             className="absolute top-4 right-4 text-paper hover:text-accent transition-colors p-2"
@@ -184,18 +211,23 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
               >
                 <ChevronRight className="h-9 w-9" />
               </button>
-              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2" onClick={(e) => e.stopPropagation()}>
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center" onClick={(e) => e.stopPropagation()}>
                 {images.map((img, i) => (
                   <button
                     key={img.id}
                     type="button"
                     onClick={() => setActive(i)}
                     aria-label={`Ir para imagem ${i + 1}`}
-                    className={cn(
-                      'h-2 w-2 rounded-full transition-all',
-                      i === active ? 'bg-accent w-6' : 'bg-paper/50 hover:bg-paper'
-                    )}
-                  />
+                    aria-current={i === active}
+                    className="grid h-11 w-11 place-items-center "
+                  >
+                    <span
+                      className={cn(
+                        'h-2 w-2 rounded-full transition-colors',
+                        i === active ? 'bg-accent w-6' : 'bg-paper/50 hover:bg-paper'
+                      )}
+                    />
+                  </button>
                 ))}
               </div>
             </>

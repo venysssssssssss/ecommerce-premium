@@ -18,6 +18,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -462,9 +463,12 @@ export default function CheckoutPage({
               </code>
             </div>
             {orderResult.pix_qr_code_url ? (
-              <img
+              <Image
                 src={orderResult.pix_qr_code_url}
                 alt="QR Code PIX"
+                width={160}
+                height={160}
+                unoptimized
                 className="aspect-square w-40 mx-auto rounded-theme mb-3 bg-white p-2"
               />
             ) : (
@@ -599,7 +603,7 @@ export default function CheckoutPage({
         )}
         <div className="border-t border-hair pt-2 mt-2 flex justify-between items-baseline">
           <span className="font-bold text-ink">Total</span>
-          <span className="display text-2xl text-accent">{formatPrice(cart.total)}</span>
+          <span className="display text-2xl text-accent tabular-nums">{formatPrice(cart.total)}</span>
         </div>
       </div>
 
@@ -616,6 +620,7 @@ export default function CheckoutPage({
                 id="customer-name"
                 label="Nome completo"
                 placeholder="Nome completo *"
+                autoComplete="name"
                 {...customerForm.register('name')}
                 error={customerForm.formState.errors.name?.message}
               />
@@ -623,6 +628,9 @@ export default function CheckoutPage({
                 id="customer-email"
                 label="E-mail"
                 type="email"
+                inputMode="email"
+                spellCheck={false}
+                autoComplete="email"
                 placeholder="E-mail"
                 {...customerForm.register('email')}
                 error={customerForm.formState.errors.email?.message}
@@ -630,7 +638,10 @@ export default function CheckoutPage({
               <FormField
                 id="customer-phone"
                 label="Telefone / WhatsApp"
-                placeholder="Telefone / WhatsApp *"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="Telefone: (11) 99999-9999 *"
                 {...customerForm.register('phone')}
                 error={customerForm.formState.errors.phone?.message}
               />

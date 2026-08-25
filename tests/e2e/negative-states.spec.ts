@@ -75,8 +75,8 @@ test.describe('Negative States', () => {
   test('navigation links are functional', async ({ page }) => {
     await page.goto('/');
 
-    // Header links
-    const logo = page.getByRole('link', { name: /fastshopping/i }).first();
+    // Header links (store name renders "FAST SHOPPING" with a space)
+    const logo = page.getByRole('link', { name: /fast\s?shopping/i }).first();
     await expect(logo).toBeVisible();
 
     // Cart link in header

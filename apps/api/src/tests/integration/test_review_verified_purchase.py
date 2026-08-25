@@ -26,14 +26,17 @@ from apps.api.src.infrastructure.db.models import (
 
 @pytest.mark.asyncio
 async def test_review_requires_purchase_then_approval(db_session, test_store):
-    store = (
-        await db_session.execute(select(Store).where(Store.slug == test_store))
-    ).scalar_one()
+    store = (await db_session.execute(select(Store).where(Store.slug == test_store))).scalar_one()
 
     product = Product(id=uuid4(), store_id=store.id, name="P", slug=f"p-{uuid4().hex[:8]}")
     db_session.add(product)
     variant = ProductVariant(
-        id=uuid4(), product_id=product.id, sku=f"SKU-{uuid4().hex[:6]}", name="P", price=50
+        id=uuid4(),
+        store_id=store.id,
+        product_id=product.id,
+        sku=f"SKU-{uuid4().hex[:6]}",
+        name="P",
+        price=50,
     )
     db_session.add(variant)
     user = User(

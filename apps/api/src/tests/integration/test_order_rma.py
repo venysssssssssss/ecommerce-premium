@@ -13,7 +13,7 @@ from apps.api.src.api.v1.admin.orders import (
     create_return,
     update_return,
 )
-from apps.api.src.infrastructure.db.models import Order, OrderItem, OrderPayment, Store
+from apps.api.src.infrastructure.db.models import Order, OrderItem, OrderPayment, Store, User
 
 
 @pytest.mark.asyncio
@@ -54,6 +54,14 @@ async def test_rma_create_and_refund(db_session, test_store):
             external_id="",  # simulation refund path
         )
     )
+    actor = User(
+        id=uuid4(),
+        name="RMA Admin",
+        email=f"rma-{uuid4().hex[:8]}@example.com",
+        hashed_password="x",
+        role="owner",
+    )
+    db_session.add(actor)
     await db_session.commit()
 
     created = await create_return(
@@ -61,6 +69,7 @@ async def test_rma_create_and_refund(db_session, test_store):
         ReturnCreate(items=[{"item_id": str(item.id), "quantity": 1}], reason="defeito"),
         db=db_session,
         store=store,
+        current_user=actor,
     )
     rma = created["data"]
     assert rma["status"] == "requested"

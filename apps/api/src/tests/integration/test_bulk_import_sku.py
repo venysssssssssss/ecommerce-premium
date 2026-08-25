@@ -15,17 +15,20 @@ from apps.api.src.infrastructure.db.models import Product, ProductVariant, Store
 
 @pytest.mark.asyncio
 async def test_import_detects_sku_conflicts(db_session, test_store):
-    store = (
-        await db_session.execute(select(Store).where(Store.slug == test_store))
-    ).scalar_one()
+    store = (await db_session.execute(select(Store).where(Store.slug == test_store))).scalar_one()
 
     # Existing catalog SKU that the import must not duplicate.
-    p = Product(
-        id=uuid4(), store_id=store.id, name="Existing", slug="existing-sku", status="draft"
-    )
+    p = Product(id=uuid4(), store_id=store.id, name="Existing", slug="existing-sku", status="draft")
     db_session.add(p)
     db_session.add(
-        ProductVariant(id=uuid4(), product_id=p.id, sku="EXISTING-1", name="Existing", price=10)
+        ProductVariant(
+            id=uuid4(),
+            product_id=p.id,
+            store_id=store.id,
+            sku="EXISTING-1",
+            name="Existing",
+            price=10,
+        )
     )
     await db_session.commit()
 

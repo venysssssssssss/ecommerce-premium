@@ -36,7 +36,11 @@ export function CookieConsent() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed bottom-6 left-6 right-6 md:left-auto md:right-6 md:max-w-md bg-card/95 backdrop-blur-md border border-hair p-5 rounded-theme shadow-premium z-50 animate-in slide-in-from-bottom duration-300">
+    <div
+      className="fixed bottom-6 left-6 right-6 md:left-auto md:right-6 md:max-w-md bg-card/95 backdrop-blur-md border border-hair p-5 rounded-theme shadow-premium z-50 animate-in slide-in-from-bottom duration-300"
+      style={{ marginBottom: 'calc(var(--safe-b) + 0px)' }}
+      role="status"
+    >
       <div className="flex items-start gap-3 mb-3">
         <div className="p-2 bg-accent/10 rounded-theme">
           <ShieldAlert className="h-5 w-5 text-accent" />
@@ -49,7 +53,7 @@ export function CookieConsent() {
         </div>
         <button
           onClick={() => setIsOpen(false)}
-          className="text-ink-2 hover:text-ink p-1 transition-colors"
+          className="text-ink-2 hover:text-ink p-2.5 -m-2 transition-colors"
           aria-label="Fechar consentimento"
         >
           <X className="h-4 w-4" />
@@ -67,28 +71,30 @@ export function CookieConsent() {
           </div>
 
           <div className="flex items-center justify-between text-xs">
-            <div>
+            <label htmlFor="cookie-analytics" className="flex-1 cursor-pointer pr-3">
               <span className="font-semibold text-ink block">Analytics & Métricas</span>
               <span className="text-ink-2 text-[10px]">Ajudam-nos a entender como os clientes navegam.</span>
-            </div>
+            </label>
             <input
+              id="cookie-analytics"
               type="checkbox"
               checked={preferences.analytics}
               onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })}
-              className="accent-accent h-4 w-4 rounded border-hair-strong text-accent focus:ring-accent"
+              className="accent-accent h-5 w-5 rounded border-hair-strong text-accent focus:ring-accent p-2.5 -m-2.5 cursor-pointer"
             />
           </div>
 
           <div className="flex items-center justify-between text-xs">
-            <div>
+            <label htmlFor="cookie-marketing" className="flex-1 cursor-pointer pr-3">
               <span className="font-semibold text-ink block">Marketing & Pixel</span>
               <span className="text-ink-2 text-[10px]">Usados para personalizar campanhas e anúncios.</span>
-            </div>
+            </label>
             <input
+              id="cookie-marketing"
               type="checkbox"
               checked={preferences.marketing}
               onChange={(e) => setPreferences({ ...preferences, marketing: e.target.checked })}
-              className="accent-accent h-4 w-4 rounded border-hair-strong text-accent focus:ring-accent"
+              className="accent-accent h-5 w-5 rounded border-hair-strong text-accent focus:ring-accent p-2.5 -m-2.5 cursor-pointer"
             />
           </div>
         </div>

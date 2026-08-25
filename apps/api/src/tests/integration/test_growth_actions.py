@@ -60,6 +60,7 @@ async def growth_seed(db_session: AsyncSession, growth_store: Store) -> tuple[St
     variant = ProductVariant(
         id=uuid4(),
         product_id=product.id,
+        store_id=growth_store.id,
         sku=f"GROWTH-{uuid4().hex[:8]}",
         name="Default",
         price=Decimal("99.90"),
@@ -101,6 +102,7 @@ async def growth_seed(db_session: AsyncSession, growth_store: Store) -> tuple[St
     stagnant_variant = ProductVariant(
         id=uuid4(),
         product_id=stagnant_product.id,
+        store_id=growth_store.id,
         sku=f"STOPPED-{uuid4().hex[:8]}",
         name="Default",
         price=Decimal("49.90"),
@@ -186,7 +188,7 @@ async def growth_admin_overrides(db_session: AsyncSession, growth_store: Store):
         email=f"admin-growth-{uuid4().hex[:8]}@example.com",
         hashed_password="not-used",
         role="admin",
-        is_admin=True,
+        is_platform_admin=True,
         is_active=True,
     )
     db_session.add(admin)

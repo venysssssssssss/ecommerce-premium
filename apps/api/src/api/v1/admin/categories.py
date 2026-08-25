@@ -13,7 +13,7 @@ from apps.api.src.api.v1.dependencies.auth import require_auth, require_permissi
 from apps.api.src.core.database import get_db
 from apps.api.src.core.error_messages import error_response
 from apps.api.src.infrastructure.cache.admin_cache import admin_cache
-from apps.api.src.infrastructure.db.models import AuditLog, Category, Store
+from apps.api.src.infrastructure.db.models import AuditLog, Category, Store, User
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 
@@ -125,6 +125,7 @@ async def create_category(
     body: CategoryCreate,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
 ) -> dict[str, Any]:
     slug = body.slug or body.name.lower().replace(" ", "-").replace(".", "-")
 
@@ -161,7 +162,7 @@ async def create_category(
     db.add(
         AuditLog(
             store_id=store.id,
-            user_id=None,  # Will be set by auth user when available
+            user_id=current_user.id,
             action="category.created",
             entity_type="category",
             entity_id=str(cat.id),
@@ -226,6 +227,7 @@ async def update_category(
     body: CategoryUpdate,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
 ) -> dict[str, Any]:
     result = await db.execute(
         select(Category).where(Category.id == UUID(category_id), Category.store_id == store.id)
@@ -246,7 +248,7 @@ async def update_category(
     db.add(
         AuditLog(
             store_id=store.id,
-            user_id=None,
+            user_id=current_user.id,
             action="category.updated",
             entity_type="category",
             entity_id=str(cat.id),
@@ -269,6 +271,7 @@ async def delete_category(
     category_id: str,
     db: AsyncSession = Depends(get_db),
     store: Store = Depends(require_store),
+    current_user: User = Depends(require_auth),
 ) -> dict[str, Any]:
     result = await db.execute(
         select(Category).where(Category.id == UUID(category_id), Category.store_id == store.id)
@@ -307,7 +310,7 @@ async def delete_category(
     db.add(
         AuditLog(
             store_id=store.id,
-            user_id=None,
+            user_id=current_user.id,
             action="category.deleted",
             entity_type="category",
             entity_id=category_id,

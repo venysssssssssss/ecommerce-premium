@@ -118,7 +118,7 @@ export function Footer() {
         {/* ── Bottom Rule ── */}
         <hr className="rule-strong mt-10 mb-6" />
         <div className="flex flex-col md:flex-row justify-between items-center gap-2">
-          <p className="micro text-ink-2">
+          <p className="micro text-ink-2" suppressHydrationWarning>
             &copy; {new Date().getFullYear()} {config.store.name}. Todos os direitos reservados.
           </p>
           <p className="micro text-ink-2">

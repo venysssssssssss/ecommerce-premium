@@ -26,12 +26,19 @@ function resolveSlugFromHost(host: string): string {
     return defaultStoreSlug();
   }
 
-  const parts = hostname.split('.');
+  // Strip the .localhost suffix so tenant preview URLs like
+  // demo-bossa-presentes.localhost resolve to their store slug.
+  const bare = hostname.replace(/\.localhost$/, '');
+
+  const parts = bare.split('.');
   if (parts.length >= 3) {
-    return parts[0]; // subdomain
+    return parts[0]; // subdomain of a real domain
+  }
+  if (parts.length === 1) {
+    return parts[0]; // <slug>.localhost or bare hostname
   }
 
-  return hostname;
+  return hostname; // apex/other domains: use as-is
 }
 
 function looksLikeHost(value: string): boolean {

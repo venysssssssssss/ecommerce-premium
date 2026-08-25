@@ -87,7 +87,7 @@ def require_permission(permission: str):
     ) -> User:
         from apps.api.src.api.v1.dependencies.tenant import get_tenant_member
 
-        if current_user.is_admin:
+        if current_user.is_platform_admin:
             return current_user
 
         member = await get_tenant_member(current_user, store.tenant_id, db)

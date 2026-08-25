@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import {
   Space_Grotesk,
@@ -19,6 +19,7 @@ import { Footer } from '@/components/layout/Footer';
 import { Providers } from '@/components/layout/Providers';
 import { CookieConsent } from '@/components/layout/CookieConsent';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
+import { ServiceWorkerRegister } from '@/components/layout/ServiceWorkerRegister';
 import { resolveStoreConfig } from '@/lib/theme';
 import { themeToCSS, isDarkTheme } from '@fastshopping/ui';
 import type { StoreConfig } from '@fastshopping/ui';
@@ -102,8 +103,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const headerList = await headers();
   const host = headerList.get('host') || 'localhost:3000';
   const config = await resolveStoreConfig(host);
+  const proto = host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https';
 
   return {
+    metadataBase: new URL(`${proto}://${host}`),
     title: {
       default: config.store.name,
       template: `%s | ${config.store.name}`,
@@ -115,6 +118,21 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: config.store.name,
       title: config.store.name,
     },
+  };
+}
+
+// ─── Theme-aware viewport (browser chrome color follows tenant theme) ───
+export async function generateViewport(): Promise<Viewport> {
+  const headerList = await headers();
+  const host = headerList.get('host') || 'localhost:3000';
+  const config = await resolveStoreConfig(host);
+  const dark = isDarkTheme(config.theme.tokens);
+
+  return {
+    themeColor: dark ? '#0A0A0B' : config.theme.tokens.paper,
+    width: 'device-width',
+    initialScale: 1,
+    viewportFit: 'cover',
   };
 }
 
@@ -182,6 +200,7 @@ export default async function RootLayout({
           <MobileBottomNav />
           <TrialWatermark config={config} />
           <ThemePreviewListener />
+          <ServiceWorkerRegister />
         </Providers>
       </body>
     </html>

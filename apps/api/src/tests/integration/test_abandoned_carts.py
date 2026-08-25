@@ -59,6 +59,7 @@ async def _create_product(db_session: AsyncSession, store: Store) -> tuple[Produ
     variant = ProductVariant(
         id=uuid4(),
         product_id=product.id,
+        store_id=store.id,
         sku=f"TENIS-{uuid4().hex[:8]}",
         name="38",
         price=Decimal("120.00"),
@@ -154,7 +155,7 @@ async def abandoned_admin_overrides(db_session: AsyncSession, abandoned_store: S
         email=f"admin-abandoned-{uuid4().hex[:8]}@example.com",
         hashed_password="not-used",
         role="admin",
-        is_admin=True,
+        is_platform_admin=True,
         is_active=True,
     )
     db_session.add(admin)
