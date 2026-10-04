@@ -51,12 +51,32 @@ DEMO_STORE_SPECS: list[dict[str, Any]] = [
         "template": "hangar",
         "segment": "Celulares e assistência técnica",
         "whatsapp": "+55 (11) 98765-4321",
+        "origin_zip": "01001-000",
         "categories": [
             {"name": "Celulares", "slug": "celulares", "description": "Aparelhos novos e seminovos revisados."},
             {"name": "Assistência", "slug": "assistencia", "description": "Serviços rápidos com garantia."},
             {"name": "Acessórios", "slug": "acessorios", "description": "Capinhas, películas e carregadores."},
         ],
         "products": [
+            {
+                "key": "iphone-12-seminovo",
+                "name": "iPhone 12 64GB Seminovo",
+                "slug": "iphone-12-64gb-seminovo",
+                "brand": "Apple",
+                "brand_slug": "apple-demo",
+                "category": "celulares",
+                "short_description": "Seminovo revisado: bateria 91%, tela íntegra, IMEI livre e nota fiscal.",
+                "description": "iPhone 12 64GB seminovo revisado ponto a ponto pela nossa equipe: bateria com 91% de saúde, tela sem riscos, câmeras testadas, Face ID ok e IMEI livre de bloqueio. Acompanha cabo e caixa. Nota fiscal e 90 dias de garantia da loja.",
+                "price": "2599.00",
+                "promo_price": "2399.00",
+                "stock": 4,
+                "featured": True,
+                "condition": "seminovo",
+                "battery_health": 91,
+                "warranty": "90 dias de garantia da loja",
+                "accessories_included": "Cabo Lightning, caixa original",
+                "tags": "apple,iphone,seminovo,imei-livre",
+            },
             {
                 "key": "iphone-11-tela",
                 "name": "Troca de tela iPhone 11",
@@ -69,8 +89,8 @@ DEMO_STORE_SPECS: list[dict[str, Any]] = [
                 "price": "429.90",
                 "promo_price": "389.90",
                 "stock": 12,
-                "image": "/demo/celulares/troca-tela-iphone-11.jpg",
                 "featured": True,
+                "warranty": "90 dias de garantia do serviço",
                 "tags": "assistencia,iphone,tela,rapido",
             },
             {
@@ -85,8 +105,9 @@ DEMO_STORE_SPECS: list[dict[str, Any]] = [
                 "price": "1099.00",
                 "promo_price": "999.00",
                 "stock": 8,
-                "image": "/demo/celulares/galaxy-a15.jpg",
                 "featured": True,
+                "warranty": "1 ano de garantia do fabricante",
+                "accessories_included": "Carregador, cabo USB-C, fone",
                 "tags": "samsung,android,128gb,pix",
             },
             {
@@ -101,8 +122,9 @@ DEMO_STORE_SPECS: list[dict[str, Any]] = [
                 "price": "59.90",
                 "promo_price": "49.90",
                 "stock": 35,
-                "image": "/demo/celulares/pelicula-privacidade.jpg",
-                "featured": False,
+                "model_compatible": "iPhone 11 / 12 / 13",
+                "material": "Vidro temperado 9H",
+                "warranty": "7 dias contra bolhas de instalação",
                 "tags": "pelicula,privacidade,aplicacao",
             },
             {
@@ -117,8 +139,7 @@ DEMO_STORE_SPECS: list[dict[str, Any]] = [
                 "price": "89.90",
                 "promo_price": None,
                 "stock": 24,
-                "image": "/demo/celulares/carregador-25w.jpg",
-                "featured": False,
+                "warranty": "6 meses de garantia",
                 "tags": "carregador,usb-c,turbo",
             },
         ],
@@ -141,16 +162,19 @@ DEMO_STORE_SPECS: list[dict[str, Any]] = [
         "template": "obra",
         "segment": "Materiais de construção e ferramentas",
         "whatsapp": "+55 (31) 99876-1200",
+        "origin_zip": "30130-010",
         "categories": [
             {"name": "Ferramentas", "slug": "ferramentas", "description": "Ferramentas para obra e manutenção."},
             {"name": "Materiais básicos", "slug": "materiais-basicos", "description": "Cimento, argamassa e insumos de giro."},
             {"name": "Hidráulica", "slug": "hidraulica", "description": "Peças para reparo e acabamento."},
         ],
         "products": [
-            {"key": "furadeira", "name": "Furadeira de impacto 650W", "slug": "furadeira-impacto-650w", "brand": "Vonder", "brand_slug": "vonder-demo", "category": "ferramentas", "short_description": "Furadeira 650W com maleta e jogo de brocas.", "description": "Furadeira de impacto 650W para alvenaria e madeira, pronta para retirar ou receber por motoboy.", "price": "299.90", "promo_price": "269.90", "stock": 9, "image": "/demo/obra/furadeira-650w.jpg", "featured": True, "tags": "ferramenta,obra,furadeira"},
-            {"key": "cimento", "name": "Cimento CP-II 50kg", "slug": "cimento-cp-ii-50kg", "brand": "Nacional", "brand_slug": "nacional-demo", "category": "materiais-basicos", "short_description": "Cimento para retirada rápida no balcão.", "description": "Saco de cimento CP-II 50kg com estoque conferido e preço especial no Pix.", "price": "39.90", "promo_price": "36.90", "stock": 60, "image": "/demo/obra/cimento-cpii.jpg", "featured": True, "tags": "cimento,construcao,pix"},
-            {"key": "trena", "name": "Trena emborrachada 5m", "slug": "trena-emborrachada-5m", "brand": "Obra Fácil", "brand_slug": "obra-facil", "category": "ferramentas", "short_description": "Trena 5m com trava e fita resistente.", "description": "Trena compacta para medição de obra, acabamento emborrachado e presilha metálica.", "price": "34.90", "promo_price": None, "stock": 33, "image": "/demo/obra/trena-5m.jpg", "featured": False, "tags": "trena,medicao,ferramenta"},
-            {"key": "torneira", "name": "Torneira cozinha parede cromada", "slug": "torneira-cozinha-parede-cromada", "brand": "HidroMax", "brand_slug": "hidromax-demo", "category": "hidraulica", "short_description": "Torneira cromada com bica móvel e instalação simples.", "description": "Torneira de parede para cozinha com vedação cerâmica, acabamento cromado e garantia de 1 ano.", "price": "119.90", "promo_price": "99.90", "stock": 14, "image": "/demo/obra/torneira-cromada.jpg", "featured": False, "tags": "hidraulica,torneira,cozinha"},
+            {"key": "furadeira", "name": "Furadeira de impacto 650W", "slug": "furadeira-impacto-650w", "brand": "Vonder", "brand_slug": "vonder-demo", "category": "ferramentas", "short_description": "Furadeira 650W com maleta e jogo de brocas.", "description": "Furadeira de impacto 650W para alvenaria e madeira, pronta para retirar ou receber por motoboy.", "price": "299.90", "promo_price": "269.90", "stock": 9, "featured": True, "warranty": "1 ano de garantia do fabricante", "accessories_included": "Maleta, jogo de brocas, punho lateral", "tags": "ferramenta,obra,furadeira"},
+            {"key": "cimento", "name": "Cimento CP-II 50kg", "slug": "cimento-cp-ii-50kg", "brand": "Nacional", "brand_slug": "nacional-demo", "category": "materiais-basicos", "short_description": "Cimento para retirada rápida no balcão.", "description": "Saco de cimento CP-II 50kg com estoque conferido e preço especial no Pix.", "price": "39.90", "promo_price": "36.90", "stock": 60, "featured": True, "warranty": "Nota fiscal e conferência no balcão", "tags": "cimento,construcao,pix"},
+            {"key": "tinta-acrilica", "name": "Tinta acrílica branco fosco 18L", "slug": "tinta-acrilica-branco-fosco-18l", "brand": "Coral", "brand_slug": "coral-demo", "category": "materiais-basicos", "short_description": "Tinta lavável para interiores, rende até 250m² por demão.", "description": "Tinta acrílica fosca de secagem rápida para ambientes internos, lavável e de baixo odor. Rendimento médio de 250m² por demão com rolo de lã.", "price": "289.90", "promo_price": "249.90", "stock": 16, "featured": True, "warranty": "Lata lacrada com nota fiscal", "material": "Acrílica base água", "tags": "tinta,pintura,interiores"},
+            {"key": "kit-bucha-parafuso", "name": "Kit bucha e parafuso 8mm — 100 peças", "slug": "kit-bucha-parafuso-8mm-100", "brand": "Obra Fácil", "brand_slug": "obra-facil", "category": "materiais-basicos", "short_description": "Kit completo para fixação em alvenaria e drywall.", "description": "Kit com 50 buchas 8mm e 50 parafusos galvanizados compatíveis, organizados em estojo. Fixação firme em alvenaria, concreto e drywall.", "price": "24.90", "promo_price": None, "stock": 45, "warranty": "Conferência de conteúdo no balcão", "material": "Polietileno + aço galvanizado", "tags": "fixacao,bucha,parafuso"},
+            {"key": "trena", "name": "Trena emborrachada 5m", "slug": "trena-emborrachada-5m", "brand": "Obra Fácil", "brand_slug": "obra-facil", "category": "ferramentas", "short_description": "Trena 5m com trava e fita resistente.", "description": "Trena compacta para medição de obra, acabamento emborrachado e presilha metálica.", "price": "34.90", "promo_price": None, "stock": 33, "warranty": "3 meses de garantia", "tags": "trena,medicao,ferramenta"},
+            {"key": "torneira", "name": "Torneira cozinha parede cromada", "slug": "torneira-cozinha-parede-cromada", "brand": "HidroMax", "brand_slug": "hidromax-demo", "category": "hidraulica", "short_description": "Torneira cromada com bica móvel e instalação simples.", "description": "Torneira de parede para cozinha com vedação cerâmica, acabamento cromado e garantia de 1 ano.", "price": "119.90", "promo_price": "99.90", "stock": 14, "warranty": "1 ano de garantia", "material": "Metal cromado, vedação cerâmica", "tags": "hidraulica,torneira,cozinha"},
         ],
         "customers": [
             {"name": "João Batista", "email": "joao.batista@demo.br", "phone": "31988880001"},
@@ -171,16 +195,19 @@ DEMO_STORE_SPECS: list[dict[str, Any]] = [
         "template": "bossa",
         "segment": "Moda, beleza e presentes",
         "whatsapp": "+55 (71) 99123-4567",
+        "origin_zip": "40020-000",
         "categories": [
             {"name": "Beleza", "slug": "beleza", "description": "Kits de autocuidado e maquiagem."},
             {"name": "Presentes", "slug": "presentes", "description": "Itens prontos para presentear."},
             {"name": "Moda", "slug": "moda", "description": "Acessórios e peças selecionadas."},
         ],
         "products": [
-            {"key": "kit-skincare", "name": "Kit skincare glow brasileiro", "slug": "kit-skincare-glow-brasileiro", "brand": "Bossa Beauty", "brand_slug": "bossa-beauty", "category": "beleza", "short_description": "Rotina completa com sérum, hidratante e necessaire.", "description": "Kit de skincare com textura leve para o clima brasileiro, embalagem pronta para presente.", "price": "159.90", "promo_price": "139.90", "stock": 18, "image": "/demo/bossa/kit-skincare.jpg", "featured": True, "tags": "beleza,skincare,presente"},
-            {"key": "bolsa-couro", "name": "Bolsa tiracolo caramelo", "slug": "bolsa-tiracolo-caramelo", "brand": "Bossa Atelier", "brand_slug": "bossa-atelier", "category": "moda", "short_description": "Bolsa compacta em couro sintético premium.", "description": "Bolsa tiracolo caramelo com ferragens douradas, forro interno e alça regulável.", "price": "189.90", "promo_price": None, "stock": 7, "image": "/demo/bossa/bolsa-caramelo.jpg", "featured": True, "tags": "moda,bolsa,presente"},
-            {"key": "vela-aromatica", "name": "Vela aromática capim-limão", "slug": "vela-aromatica-capim-limao", "brand": "Casa Bossa", "brand_slug": "casa-bossa", "category": "presentes", "short_description": "Vela artesanal em pote âmbar com embalagem de presente.", "description": "Vela vegetal de capim-limão com queima limpa, ideal para lembranças e kits corporativos.", "price": "49.90", "promo_price": "39.90", "stock": 28, "image": "/demo/bossa/vela-capim-limao.jpg", "featured": False, "tags": "vela,presente,aroma"},
-            {"key": "perfume-mini", "name": "Perfume mini floral 30ml", "slug": "perfume-mini-floral-30ml", "brand": "Bossa Beauty", "brand_slug": "bossa-beauty", "category": "beleza", "short_description": "Fragrância floral fresca em tamanho bolsa.", "description": "Perfume 30ml com saída cítrica e corpo floral, ótimo para presente rápido pelo WhatsApp.", "price": "89.90", "promo_price": "79.90", "stock": 16, "image": "/demo/bossa/perfume-mini.jpg", "featured": False, "tags": "perfume,beleza,presente"},
+            {"key": "kit-skincare", "name": "Kit skincare glow brasileiro", "slug": "kit-skincare-glow-brasileiro", "brand": "Bossa Beauty", "brand_slug": "bossa-beauty", "category": "beleza", "short_description": "Rotina completa com sérum, hidratante e necessaire.", "description": "Kit de skincare com textura leve para o clima brasileiro, embalagem pronta para presente.", "price": "159.90", "promo_price": "139.90", "stock": 18, "featured": True, "warranty": "Troca em 7 dias com nota fiscal", "accessories_included": "Sérum 30ml, hidratante 50g, necessaire", "tags": "beleza,skincare,presente"},
+            {"key": "serum-vitamina-c", "name": "Sérum vitamina C 10% 30ml", "slug": "serum-vitamina-c-10-30ml", "brand": "Bossa Beauty", "brand_slug": "bossa-beauty", "category": "beleza", "short_description": "Sérum iluminador com vitamina C estabilizada e vitamina E.", "description": "Sérum com 10% de vitamina C estabilizada, vitamina E e ácido hialurônico. Fórmula vegana, dermatologicamente testada, sem parabenos. Toque seco, ideal sob protetor solar.", "price": "89.90", "promo_price": "74.90", "stock": 22, "featured": True, "warranty": "Lacrado com nota fiscal", "tags": "beleza,skincare,serum,vegano"},
+            {"key": "oleo-corporal", "name": "Óleo corporal macadâmia 100ml", "slug": "oleo-corporal-macadamia-100ml", "brand": "Casa Bossa", "brand_slug": "casa-bossa", "category": "beleza", "short_description": "Óleo de secagem rápida para pele e pontas, fragrância amêndoa.", "description": "Óleo corporal prensado a frio de noz-de-macadâmia, absorção rápida sem sensação gordurosa. Multiuso: corpo, pontas do cabelo e cutículas.", "price": "69.90", "promo_price": None, "stock": 26, "warranty": "Lacrado com nota fiscal", "tags": "beleza,oleo,corpo"},
+            {"key": "bolsa-couro", "name": "Bolsa tiracolo caramelo", "slug": "bolsa-tiracolo-caramelo", "brand": "Bossa Atelier", "brand_slug": "bossa-atelier", "category": "moda", "short_description": "Bolsa compacta em couro sintético premium.", "description": "Bolsa tiracolo caramelo com ferragens douradas, forro interno e alça regulável.", "price": "189.90", "promo_price": None, "stock": 7, "warranty": "90 dias contra defeitos de fabricação", "material": "Couro sintético premium", "tags": "moda,bolsa,presente"},
+            {"key": "vela-aromatica", "name": "Vela aromática capim-limão", "slug": "vela-aromatica-capim-limao", "brand": "Casa Bossa", "brand_slug": "casa-bossa", "category": "presentes", "short_description": "Vela artesanal em pote âmbar com embalagem de presente.", "description": "Vela vegetal de capim-limão com queima limpa, ideal para lembranças e kits corporativos.", "price": "49.90", "promo_price": "39.90", "stock": 28, "warranty": "Queima de 30h — conferida na produção", "tags": "vela,presente,aroma"},
+            {"key": "perfume-mini", "name": "Perfume mini floral 30ml", "slug": "perfume-mini-floral-30ml", "brand": "Bossa Beauty", "brand_slug": "bossa-beauty", "category": "beleza", "short_description": "Fragrância floral fresca em tamanho bolsa.", "description": "Perfume 30ml com saída cítrica e corpo floral, ótimo para presente rápido pelo WhatsApp.", "price": "89.90", "promo_price": "79.90", "stock": 16, "warranty": "Lacrado com nota fiscal", "tags": "perfume,beleza,presente"},
         ],
         "customers": [
             {"name": "Camila Rocha", "email": "camila.rocha@demo.br", "phone": "71981230001"},
@@ -201,6 +228,50 @@ def _scoped_slug(store_slug: str, slug: str) -> str:
     return f"{store_slug}-{slug}"
 
 
+async def _demo_image(url: str) -> str | None:
+    """Best-effort: download a real photo and host it in MinIO.
+
+    Deterministic picsum URL keeps re-seeds stable. curl is used for the
+    download (system CA bundle — some sandboxes lack a Python-verifiable
+    chain). On any failure the product simply ships without an image (the
+    storefront UI has a placeholder fallback).
+    """
+    import asyncio
+
+    from apps.api.src.infrastructure.services.minio_client import minio_storage
+
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "curl", "-fsSL", "--max-time", "30", "-o", "/dev/stdout", url,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        content, _rc = await proc.communicate()
+        if proc.returncode != 0 or not content:
+            return None
+        header = await asyncio.create_subprocess_exec(
+            "curl", "-fsSLI", "--max-time", "15", url,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        headers_out, _ = await header.communicate()
+        content_type = "image/jpeg"
+        for line in headers_out.decode("utf-8", "ignore").lower().splitlines():
+            if line.startswith("content-type:"):
+                content_type = line.split(":", 1)[1].strip().split(";")[0]
+        if content_type not in {"image/jpeg", "image/png", "image/webp"}:
+            return None
+        name = url.rstrip("/").split("/seed/")[-1].replace("/", "-")
+        return await minio_storage.upload(
+            content,
+            content_type=content_type,
+            prefix="products",
+            object_name=f"{name[:60]}.jpg",
+        )
+    except Exception:
+        return None
+
+
 def build_demo_store_settings(spec: dict[str, Any]) -> str:
     settings = deepcopy(DEFAULT_STORE_SETTINGS.model_dump(mode="json"))
     # Populate the theme with the template's canonical preset tokens/fonts so each
@@ -211,6 +282,9 @@ def build_demo_store_settings(spec: dict[str, Any]) -> str:
         _scoped_slug(spec["slug"], category["slug"]) for category in spec["categories"][:3]
     ]
     settings["merch"]["whatsapp"] = {"enabled": True, "number": spec["whatsapp"]}
+    # Freight: deterministic fake provider quotes from these two keys.
+    settings["free_shipping_min_total"] = 200.0
+    settings["shipping_origin_cep"] = spec.get("origin_zip", "01001-000")
     return json.dumps(settings, ensure_ascii=False)
 
 
@@ -301,6 +375,9 @@ async def seed_demo_stores(session: AsyncSession, admin: User) -> None:
         variants: dict[str, ProductVariant] = {}
         product_images: dict[str, str] = {}
         for product_data in spec["products"]:
+            image_url = await _demo_image(
+                f"https://picsum.photos/seed/{spec['slug']}-{product_data['key']}/600/750"
+            )
             product = Product(
                 id=uuid4(),
                 store_id=store.id,
@@ -315,21 +392,27 @@ async def seed_demo_stores(session: AsyncSession, admin: User) -> None:
                 tags=product_data.get("tags", ""),
                 seo_title=product_data["name"],
                 seo_description=product_data["short_description"],
-                warranty="Garantia de loja conforme política da demo",
+                warranty=product_data.get("warranty", "7 dias para troca na loja"),
                 invoice_available=True,
+                battery_health=product_data.get("battery_health"),
+                model_compatible=product_data.get("model_compatible", ""),
+                material=product_data.get("material", ""),
+                accessories_included=product_data.get("accessories_included", ""),
             )
             session.add(product)
             await session.flush()
 
-            image = ProductImage(
-                id=uuid4(),
-                product_id=product.id,
-                url=product_data["image"],
-                alt_text=product_data["name"],
-                sort_order=0,
-                is_primary=True,
-            )
-            session.add(image)
+            if image_url:
+                session.add(
+                    ProductImage(
+                        id=uuid4(),
+                        product_id=product.id,
+                        url=image_url,
+                        alt_text=product_data["name"],
+                        sort_order=0,
+                        is_primary=True,
+                    )
+                )
 
             variant = ProductVariant(
                 id=uuid4(),
@@ -337,7 +420,7 @@ async def seed_demo_stores(session: AsyncSession, admin: User) -> None:
                 store_id=store.id,
                 sku=f"{spec['slug'][:10].upper()}-{product_data['key'][:18].upper()}",
                 name=product_data["name"],
-                condition="new",
+                condition=product_data.get("condition", "new"),
                 price=Decimal(product_data["price"]),
                 promotional_price=Decimal(product_data["promo_price"])
                 if product_data.get("promo_price")
@@ -358,7 +441,7 @@ async def seed_demo_stores(session: AsyncSession, admin: User) -> None:
             )
             products[product_data["key"]] = product
             variants[product_data["key"]] = variant
-            product_images[product_data["key"]] = product_data["image"]
+            product_images[product_data["key"]] = image_url or ""
 
         flash_pix = spec["flash_pix"]
         eligible_products = [str(products[key].id) for key in flash_pix["product_keys"]]
@@ -557,6 +640,9 @@ async def seed() -> None:
             "enabled": True,
             "number": "+55 (11) 99999-9999",
         }
+        # Freight demo: free shipping above R$200 + SP origin for the fake provider.
+        store_settings["free_shipping_min_total"] = 200.0
+        store_settings["shipping_origin_cep"] = "01001-000"
 
         fastshopping_store = Store(
             id=uuid4(),
@@ -987,6 +1073,24 @@ async def seed() -> None:
             session.add(product)
             await session.flush()
 
+            # Real product photo (best-effort) so the storefront renders with imagery.
+            image_url = await _demo_image(
+                f"https://picsum.photos/seed/fast-shopping-{pdata['slug']}/600/750"
+            )
+            if image_url:
+                session.add(
+                    ProductImage(
+                        id=uuid4(),
+                        product_id=product.id,
+                        url=image_url,
+                        alt_text=pdata["name"],
+                        sort_order=0,
+                        is_primary=True,
+                    )
+                )
+
+            category_weight = 380 if pdata["category_slug"] == "celulares" else 120
+
             for vdata in pdata["variants"]:
                 variant = ProductVariant(
                     id=uuid4(),
@@ -1002,7 +1106,7 @@ async def seed() -> None:
                     promotional_price=Decimal(str(vdata["promo_price"]))
                     if vdata.get("promo_price")
                     else None,
-                    weight_grams=vdata.get("weight_grams", 0),
+                    weight_grams=vdata.get("weight_grams", category_weight),
                     is_active=True,
                 )
                 session.add(variant)

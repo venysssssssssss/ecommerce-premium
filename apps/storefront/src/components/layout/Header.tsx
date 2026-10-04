@@ -8,6 +8,7 @@ import { useWishlistStore } from '@/lib/wishlist-store';
 import { useStoreConfig } from '@/components/layout/Providers';
 import { SearchOverlay } from '@/components/layout/SearchOverlay';
 import { CartAnnouncer } from '@/components/layout/CartAnnouncer';
+import { formatPrice } from '@/lib/format';
 
 export function Header() {
   const config = useStoreConfig();
@@ -17,6 +18,13 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
 
   const whatsapp = config.merch.whatsapp;
+  // Only claim a free-shipping threshold the store actually configured.
+  const freeShippingMin = config.merch.free_shipping_min_total;
+  const stripClaim = freeShippingMin
+    ? `Frete grátis acima de ${formatPrice(freeShippingMin)}`
+    : config.merch.payment_priority.includes('pix')
+      ? 'Pague via Pix'
+      : config.store.name;
 
   return (
     <header className="sticky top-0 z-50">
@@ -27,7 +35,7 @@ export function Header() {
             {whatsapp.enabled ? `WhatsApp ${whatsapp.number}` : config.store.name}
           </span>
           <span className="text-paper text-center flex-1 md:flex-none font-semibold">
-            Frete grátis acima de R$ 299
+            {stripClaim}
           </span>
           <span className="hidden md:block opacity-60">
             {config.store.currency} · {config.store.timezone.split('/')[1]}

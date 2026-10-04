@@ -5,9 +5,19 @@ import { join } from 'path';
 const repoRoot = join(__dirname, '../..');
 // Local dev uses the project venv; CI installs into system python.
 const venvUvicorn = join(repoRoot, 'apps/api/.venv/bin/uvicorn');
+// Ponytail: a API roda no host mas o .env do repo aponta MEILI_HOST/REDIS_*
+// para hostnames da rede docker ("meilisearch"/"redis"), que não resolvem
+// fora dele — e o retry de DNS travava requests por ~40-60s (o beforeAll dos
+// specs estourava os 30s no login/criação de produto). Força localhost:
+// falha rápida (fail-open) sem os containers, ou funciona de verdade com
+// `docker compose up` no ar. Fora do Playwright (make dev-docker) o .env
+// segue valendo pois lá a API roda dentro da rede.
+const uvicornEnv =
+  'MEILI_HOST=http://localhost:7700 REDIS_URL=redis://localhost:6379/0 ' +
+  'REDIS_CACHE_URL=redis://localhost:6379/1 REDIS_QUEUE_URL=redis://localhost:6379/2';
 const uvicornCmd = existsSync(venvUvicorn)
-  ? `${venvUvicorn} apps.api.src.main:app`
-  : 'python -m uvicorn apps.api.src.main:app';
+  ? `${uvicornEnv} ${venvUvicorn} apps.api.src.main:app`
+  : `${uvicornEnv} python -m uvicorn apps.api.src.main:app`;
 
 export default defineConfig({
   testDir: '.',
@@ -31,6 +41,10 @@ export default defineConfig({
   timeout: 30000,
   use: {
     baseURL: 'http://localhost:3000',
+    // Sandbox proxies terminate TLS with a private CA the bundled chromium
+    // does not trust; without this the WhatsApp popup spec fails on
+    // net::ERR_CERT_AUTHORITY_INVALID before any assertion runs.
+    ignoreHTTPSErrors: true,
     trace: 'on-first-retry',
     extraHTTPHeaders: {
       'X-Store-Slug': process.env.NEXT_PUBLIC_STORE_SLUG || 'fast-shopping',

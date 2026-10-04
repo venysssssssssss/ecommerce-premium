@@ -42,6 +42,8 @@ export interface MerchConfig {
   urgency_rule: 'stock' | 'pickup' | 'edition';
   payment_priority: ('pix' | 'card' | 'boleto')[];
   whatsapp: { enabled: boolean; number: string };
+  /** Configured free-shipping threshold (BRL). Absent/0 → no strip claim. */
+  free_shipping_min_total?: number | null;
 }
 
 export interface StoreSettings {

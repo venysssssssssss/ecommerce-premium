@@ -7,5 +7,7 @@ export { StatusBadge } from './status-badge';
 export { DataToolbar } from './data-toolbar';
 export { useDebounce } from './use-debounce';
 export { FastShoppingBrand } from './brand/fastshopping';
+export { Logo, LogoMark } from './brand/Logo';
+export type { LogoProps, LogoSize } from './brand/Logo';
 export * from './themes/presets';
 export * from './auth';

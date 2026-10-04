@@ -40,6 +40,9 @@ def _storefront_payload(store: Store, subscription: Subscription | None = None) 
 
     settings = parse_store_settings(raw_settings)
     dumped = settings.model_dump(mode="json")
+    # Freight truth for the storefront strip: the configured threshold lives at
+    # the settings root (used by the cart shipping endpoint), not inside merch.
+    dumped["merch"]["free_shipping_min_total"] = raw_settings.get("free_shipping_min_total")
     return {
         "theme": dumped["theme"],
         "merch": dumped["merch"],

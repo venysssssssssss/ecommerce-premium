@@ -97,7 +97,8 @@ export function ProfileSettings() {
             <input id="acc-phone" className="input-editorial w-full" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(11) 99999-9999" />
           </div>
           {profileMsg && <p className="text-xs text-mute">{profileMsg}</p>}
-          <Button type="submit" disabled={saveProfile.isPending}>
+          {/* ponytail: disabilitado ate o perfil hidratar — submit antes disso tem name='' e a validacao nativa bloqueia silenciosamente */}
+          <Button type="submit" disabled={!data?.data || saveProfile.isPending}>
             {saveProfile.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Salvar dados
           </Button>

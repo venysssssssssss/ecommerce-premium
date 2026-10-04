@@ -70,6 +70,8 @@ class MerchConfig(BaseModel):
     urgency_rule: Literal["stock", "pickup", "edition"]
     payment_priority: list[Literal["pix", "card", "boleto"]] = Field(min_length=1, max_length=3)
     whatsapp: WhatsAppConfig = Field(default_factory=WhatsAppConfig)
+    # Surfaced on the storefront top strip; None/0 → no free-shipping claim.
+    free_shipping_min_total: float | None = Field(default=None, ge=0)
 
     @field_validator("featured_categories")
     @classmethod

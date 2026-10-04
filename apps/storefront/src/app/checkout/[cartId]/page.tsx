@@ -160,7 +160,10 @@ const FormField = forwardRef<
 >(function FormField({ id, label, error, ...inputProps }, ref) {
   return (
     <div>
-      <label htmlFor={id} className="sr-only">
+      <label
+        htmlFor={id}
+        className="block micro text-ink-2 mb-1.5"
+      >
         {label}
       </label>
       <input
@@ -312,6 +315,25 @@ export default function CheckoutPage({
 
   const cart = data?.data;
 
+  // Reload recovery: if the cart is gone (already completed) but we saved the
+  // confirmation for THIS cart, restore it instead of dead-ending the buyer
+  // who came back from the bank app without the Pix code.
+  useEffect(() => {
+    if (isLoading || step === 'done') return;
+    if (cart && cart.items.length > 0) return;
+    try {
+      const raw = sessionStorage.getItem('fastshopping-last-order');
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { cartId?: string; order?: CheckoutCompleteResponse };
+      if (parsed.cartId === params.cartId && parsed.order) {
+        setOrderResult(parsed.order);
+        setStep('done');
+      }
+    } catch {
+      /* malformed storage — ignore */
+    }
+  }, [isLoading, cart, step, params.cartId]);
+
   // Step 1: Start checkout (sends customer + shipping info)
   const startCheckoutMutation = useMutation({
     mutationFn: async () => {
@@ -355,6 +377,16 @@ export default function CheckoutPage({
         }
         setOrderResult(res.data);
         setStep('done');
+        // Persist the order so the Pix code/QR survive a reload or a jump to
+        // the bank app (the cart is gone server-side at this point).
+        try {
+          sessionStorage.setItem(
+            'fastshopping-last-order',
+            JSON.stringify({ cartId: params.cartId, order: res.data, savedAt: Date.now() })
+          );
+        } catch {
+          /* storage unavailable — confirmation still renders in-memory */
+        }
       }
     },
   });
@@ -395,6 +427,7 @@ export default function CheckoutPage({
   };
 
   const pixCountdown = formatPixCountdown(orderResult?.expires_at);
+  const [pixCopied, setPixCopied] = useState(false);
   const checkoutErrorMessage = checkoutMutation.isError
     ? friendlyCommerceError(
         (checkoutMutation.error as Error)?.message,
@@ -481,10 +514,18 @@ export default function CheckoutPage({
               size="sm"
               className="w-full font-mono text-xs"
               onClick={() => {
-                navigator.clipboard.writeText(orderResult.pix_code || '');
+                navigator.clipboard
+                  .writeText(orderResult.pix_code || '')
+                  .then(() => {
+                    setPixCopied(true);
+                    window.setTimeout(() => setPixCopied(false), 2000);
+                  })
+                  .catch(() => {
+                    /* clipboard blocked — code remains selectable above */
+                  });
               }}
             >
-              Copiar Código PIX
+              {pixCopied ? 'Código copiado ✓' : 'Copiar Código PIX'}
             </Button>
           </div>
         )}
@@ -697,15 +738,28 @@ export default function CheckoutPage({
               ))}
             </div>
 
-            {/* Delivery address fields */}
+            {/* Delivery address fields — CEP primeiro (preenche o resto via ViaCEP) */}
             {shippingMethod === 'delivery' && (
               <div className="space-y-3 border-t border-hair pt-4">
                 <div className="grid grid-cols-2 gap-3">
+                  <div className="col-span-2 sm:col-span-1">
+                    <FormField
+                      id="shipping-zip"
+                      label="CEP"
+                      placeholder="CEP *"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      {...shippingForm.register('zip_code')}
+                      error={shippingForm.formState.errors.zip_code?.message}
+                    />
+                  </div>
+                  <div className="hidden sm:block" aria-hidden="true" />
                   <div className="col-span-2">
                     <FormField
                       id="shipping-street"
                       label="Rua"
                       placeholder="Rua *"
+                      autoComplete="address-line1"
                       {...shippingForm.register('street')}
                       error={shippingForm.formState.errors.street?.message}
                     />
@@ -749,22 +803,14 @@ export default function CheckoutPage({
                   <div>
                     <FormField
                       id="shipping-state"
-                      label="Estado"
+                      label="Estado (UF)"
                       placeholder="UF *"
                       maxLength={2}
                       {...shippingForm.register('state')}
                       error={shippingForm.formState.errors.state?.message}
                     />
                   </div>
-                  <div className="col-span-2">
-                    <FormField
-                      id="shipping-zip"
-                      label="CEP"
-                      placeholder="CEP *"
-                      {...shippingForm.register('zip_code')}
-                      error={shippingForm.formState.errors.zip_code?.message}
-                    />
-                  </div>
+                  <div className="hidden sm:block" aria-hidden="true" />
                 </div>
 
                 {/* Freight options (real quote by CEP) */}

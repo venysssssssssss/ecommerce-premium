@@ -1,13 +1,16 @@
 # FastShopping — Session Context
 
+# FastShopping — Session Context
+
 ## Current Task
-Sprints S0–S5 executed and green (S6 prod-ready skipped by request): E2E 44/44 desktop+mobile, unit 153, integration 84, vitest 329, builds + docs-check OK.
+Landing marketing (`apps/marketing`, :3020) finalizada: globals.css completo com design system da marca + motion (reveal, gráfico desenhando, chips flutuando, chaos drift, reveal on-scroll). Flakes de e2e eliminados: toast "Dados atualizados" (race de hidratação no ProfileSettings) e hang local de 40-60s em POST /admin/products (DNS de hostnames docker do .env na API host-mode do Playwright).
 
 ## Key Decisions
-- `make e2e` runs storefront suite against canonical demo DB (`fastshopping`), never dev `.env` DB; seed identity pinned (admin@fastshopping.com.br / fast-shopping).
-- Admin dark-mode bridge kept (visual-safe); brand hexes now single-source in packages/ui (`FastShoppingBrand`) consumed by both tailwind configs + tokens.
-- E2E configs consolidated 4→3: unified admin config (granular+journeys projects, 176 tests); visual suite stays isolated by design.
+- ProfileSettings: botão "Salvar dados" desabilitado até `customer-profile` hidratar — submit com `name=''` era bloqueado silenciosamente pela validação nativa (nome do header vem do auth store, não da query; por isso a corrida).
+- Playwright webServer da API força `MEILI_HOST/REDIS_*`=localhost (env vence .env): sem container falha rápido (fail-open), com container funciona de verdade. CI não muda (não tem .env).
+- flows-remaining "advance by admin" tem timeout marginal de 30s em dev frio (passa com 90s); pré-existente, CI tem retries=2 — não mexido.
 
 ## Next Steps
-- Run admin E2E suite end-to-end against live stack (config validated, 176 tests discovered, not yet full-run).
-- Deferred: apple-icon PNG, ESLint hard gate, S6 prod-ready (compose override, Alertmanager, backups drill).
+- Checkout real Stripe/Mercado Pago quando houver conta (FakePaymentProvider cobre demo).
+- Rodar `make seed` regularmente: imagens fazem download de picsum (~1min).
+- Sprint 13 ou nova prioridade do roadmap (docs/plans).

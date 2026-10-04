@@ -6,8 +6,16 @@
    Vitrine Editorial — Multi-tenant CSS Design System
    All values driven by CSS custom properties from tenant config.
    Fallback defaults = Editorial preset.
+
+   All library classes (.wrap, .card-editorial, .btn-accent,
+   .input-editorial, .badge, .display…) live in @layer components:
+   in Tailwind 3.4 any unlayered rule outranks EVERY utility, so the
+   old unlayered `.wrap { padding: 0 36px }` silently defeated
+   `py-*` / `px-*` / `mt-*` utilities on the same element. Utilities
+   must always win last; that is what the layer order guarantees.
    ============================================================ */
 
+@layer components {
 :root {
   /* ── Fallback tokens (Editorial preset) ── */
   --paper:        #EFEBE2;
@@ -259,25 +267,27 @@ hr.rule-double {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* Status colors tuned to ≥4.5:1 on the paper/card backgrounds and over
+   their tinted badge backgrounds (AA body-text). */
 .badge-accent {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 82%, var(--ink));
   border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
 }
 .badge-success {
-  background: rgba(34,197,94,0.1);
-  color: #22c55e;
-  border: 1px solid rgba(34,197,94,0.2);
+  background: rgba(34,197,94,0.12);
+  color: #166534;
+  border: 1px solid rgba(34,197,94,0.25);
 }
 .badge-warning {
-  background: rgba(245,158,11,0.1);
-  color: #f59e0b;
-  border: 1px solid rgba(245,158,11,0.2);
+  background: rgba(245,158,11,0.14);
+  color: #854d0e;
+  border: 1px solid rgba(245,158,11,0.3);
 }
 .badge-danger {
-  background: rgba(239,68,68,0.1);
-  color: #ef4444;
-  border: 1px solid rgba(239,68,68,0.2);
+  background: rgba(239,68,68,0.12);
+  color: #b91c1c;
+  border: 1px solid rgba(239,68,68,0.25);
 }
 
 /* ── Status dots ── */
@@ -292,19 +302,11 @@ hr.rule-double {
 .status-warning { background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,0.4); }
 
 /* ── Stock levels ── */
-.stock-high { color: #22c55e; }
-.stock-low { color: #f59e0b; }
-.stock-out { color: #ef4444; }
+.stock-high { color: #166534; }
+.stock-low { color: #854d0e; }
+.stock-out { color: #b91c1c; }
 
-/* ── Accent gradient text ── */
-.gradient-accent {
-  background: linear-gradient(135deg, var(--accent), var(--accent-soft));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* ── Price promo shimmer ── */
+/* ── Price promo ── */
 .price-promo {
   color: var(--accent);
   font-family: var(--font-mono);
@@ -566,19 +568,6 @@ html { scroll-behavior: smooth; }
 }
 
 /* ============================================================
-   REDUCED MOTION — honor user preference (a11y)
-   ============================================================ */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-  .reveal, .hero-rule { opacity: 1; transform: none; }
-}
-
-/* ============================================================
    PER-TEMPLATE SIGNATURE FLOURISHES
    Sharpen each vertical's identity beyond raw tokens.
    ============================================================ */
@@ -640,3 +629,29 @@ html { scroll-behavior: smooth; }
   border-radius: 999px;
   height: 4px;
 }
+}
+
+/* ============================================================
+   REDUCED MOTION — honor user preference (a11y)
+   (outside @layer: !important declarations must beat everything)
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .reveal, .hero-rule { opacity: 1 !important; transform: none !important; }
+}
+
+/* ============================================================
+   CHECKOUT OFFLINE RESUME — Pix codes must survive a reload and
+   a jump to the bank app. Unlayered by design: must beat .reveal.
+   ============================================================ */
+html.checkout-resumed .reveal,
+html.checkout-resumed .reveal-1,
+html.checkout-resumed .reveal-2,
+html.checkout-resumed .reveal-3,
+html.checkout-resumed .reveal-4,
+html.checkout-resumed .reveal-5 { opacity: 1; animation: none; }

@@ -30,7 +30,7 @@ import { WishlistButton } from '@/components/products/WishlistButton';
 import { useStoreConfig } from '@/components/layout/Providers';
 import type { ApiResponse, Product, ProductVariant, Cart, Review } from '@fastshopping/types';
 
-type TabId = 'descricao' | 'especificacoes' | 'avaliacoes' | 'frete';
+type TabId = 'descricao' | 'especificacoes' | 'avaliacoes';
 
 export default function ProductDetailPage({
   params,
@@ -116,7 +116,7 @@ export default function ProductDetailPage({
     },
   });
 
-  // ---- Shipping estimate (Frete tab) ----
+  // ---- Shipping estimate (CEP no buy box) ----
   const [zip, setZip] = useState('');
   const [shipResult, setShipResult] = useState<{ city: string; uf: string } | null>(null);
   const [shipLoading, setShipLoading] = useState(false);
@@ -244,11 +244,27 @@ export default function ProductDetailPage({
     { label: 'Nota fiscal', value: product.invoice_available ? 'Disponível' : null },
   ].filter((s) => s.value);
 
+  // Proof rows — the buy-deciding facts, sourced only from product truth.
+  const conditionLabel =
+    activeVariant?.condition === 'seminovo'
+      ? 'Seminovo'
+      : activeVariant
+        ? 'Novo'
+        : null;
+  const proofRows: [string, React.ReactNode][] = (
+    [
+      ['Condição', conditionLabel],
+      ['Bateria', product.battery_health != null ? `${product.battery_health}% de saúde` : null],
+      ['Garantia', product.warranty || null],
+      ['Nota fiscal', product.invoice_available ? 'Sim — disponível' : null],
+      ['Acessórios', product.accessories_included || null],
+    ] as [string, React.ReactNode][]
+  ).filter((row) => row[1]);
+
   const TABS: { id: TabId; label: string }[] = [
     { id: 'descricao', label: 'Descrição' },
     { id: 'especificacoes', label: 'Especificações' },
     { id: 'avaliacoes', label: `Avaliações${reviews.length ? ` (${reviews.length})` : ''}` },
-    { id: 'frete', label: 'Frete' },
   ];
 
   return (
@@ -283,8 +299,8 @@ export default function ProductDetailPage({
         {/* Gallery */}
         <ProductGallery images={product.images} productName={product.name} />
 
-        {/* Product Info */}
-        <div>
+        {/* Product Info — sticky buy box on desktop */}
+        <div className="md:sticky md:top-24 md:self-start">
           {product.brand && <span className="micro text-accent">{product.brand.name}</span>}
 
           <h1 className="display text-2xl md:text-3xl text-ink mt-1 mb-3">{product.name}</h1>
@@ -311,34 +327,54 @@ export default function ProductDetailPage({
             </button>
           )}
 
-          {/* Price */}
-          <div className="mb-6">
+          {/* Price — honest: à vista + Pix quando existe campanha real */}
+          <div className="mb-6 pt-2 border-t border-hair-strong">
             {hasPromo ? (
-              <>
-                <div className="flex items-baseline gap-3">
-                  <span className="font-mono text-3xl font-semibold text-accent">
-                    {formatPrice(displayPromo!)}
-                  </span>
-                  <span className="font-mono text-lg text-mute line-through">
-                    {formatPrice(displayPrice)}
-                  </span>
-                </div>
-                <span className="badge-success mt-1 inline-block">Em oferta</span>
-              </>
+              <div className="flex flex-wrap items-baseline gap-3">
+                <span className="font-mono text-3xl font-semibold text-accent tabular-nums">
+                  {formatPrice(displayPromo!)}
+                </span>
+                <span className="font-mono text-lg text-mute line-through tabular-nums">
+                  {formatPrice(displayPrice)}
+                </span>
+                <span className="badge-success">Em oferta</span>
+              </div>
             ) : (
-              <span className="font-mono text-3xl font-semibold text-ink">
+              <span className="font-mono text-3xl font-semibold text-ink tabular-nums">
                 {formatPrice(displayPrice)}
               </span>
             )}
+            <p className="text-sm text-mute mt-1">
+              {flashPix ? 'Preço no cartão ou boleto · veja o Pix abaixo' : 'Preço à vista'}
+            </p>
             {flashPix && flashPixRemainingMs > 0 && (
               <div className="mt-3 rounded-theme border border-accent/30 bg-accent/5 p-3">
                 <span className="badge-accent inline-block mb-1">Pix Relâmpago -{flashPix.discount_percent}%</span>
-                <p className="text-sm text-ink font-mono">No Pix: {formatPrice(flashPix.discounted_price)}</p>
-                <p className="text-xs text-mute">Termina em {flashPixMinutes} min. Desconto aplicado no checkout Pix.</p>
+                <p className="text-sm text-ink font-mono tabular-nums">
+                  No Pix: <strong>{formatPrice(flashPix.discounted_price)}</strong>
+                </p>
+                <p className="text-xs text-mute">
+                  Termina em {flashPixMinutes} min. Desconto aplicado no checkout Pix.
+                </p>
               </div>
             )}
-            <p className="text-sm text-mute mt-1">ou em até 12x no cartão</p>
           </div>
+
+          {/* Proof — a informação que decide a compra, acima da dobra.
+              Só afirma o que o cadastro do produto de fato diz. */}
+          {proofRows.length > 0 && (
+            <div className="mb-6 border-t border-hair-strong">
+              {proofRows.map(([label, value]) => (
+                <div
+                  key={label}
+                  className="grid grid-cols-[110px_1fr] gap-3 py-2.5 border-b border-hair text-sm"
+                >
+                  <span className="micro text-mute pt-0.5">{label}</span>
+                  <span className="text-ink font-medium">{value}</span>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Variants */}
           {product.variants.length > 1 && (
@@ -458,6 +494,47 @@ export default function ProductDetailPage({
             )}
             {product.total_stock === 0 && <span className="badge-danger">Fora de estoque</span>}
           </div>
+
+          {/* Entrega — CEP direto no buy box, sem números inventados */}
+          <div className="mt-6 border-t border-hair-strong pt-5">
+            <div className="flex items-center gap-2 mb-3">
+              <Truck className="h-4 w-4 text-accent" aria-hidden="true" />
+              <span className="text-sm font-medium text-ink">Entrega e retirada</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2 border-b border-hair">
+              <span className="flex items-center gap-2 text-sm text-ink">
+                <Store className="h-4 w-4 text-accent shrink-0" aria-hidden="true" />
+                Retirada na loja
+              </span>
+              <span className="micro text-accent">Grátis</span>
+            </div>
+            <form onSubmit={estimateShipping} className="flex gap-2 mt-3">
+              <label htmlFor="pdp-cep" className="sr-only">CEP de destino</label>
+              <input
+                id="pdp-cep"
+                value={zip}
+                onChange={(e) => setZip(e.target.value)}
+                placeholder="Calcule a entrega — 00000-000"
+                className="input-editorial flex-1 text-sm font-mono"
+                inputMode="numeric"
+                autoComplete="postal-code"
+              />
+              <Button type="submit" variant="ghost" size="sm" disabled={shipLoading}>
+                {shipLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Calcular'}
+              </Button>
+            </form>
+            {shipError && <p className="text-xs text-alert mt-2 font-mono">{shipError}</p>}
+            {shipResult && (
+              <div className="mt-3 rounded-theme border border-hair bg-card p-3">
+                <p className="text-sm text-ink">
+                  Entregamos em <strong>{shipResult.city} / {shipResult.uf}</strong>.
+                </p>
+                <p className="text-xs text-mute mt-1">
+                  O valor exato do frete e o prazo aparecem no checkout, antes do pagamento.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -538,7 +615,7 @@ export default function ProductDetailPage({
                 ) : (
                   <div className="space-y-4">
                     {reviews.map((rev: any) => (
-                      <div key={rev.id} className="card-editorial p-5 border-l-4 border-l-accent">
+                      <div key={rev.id} className="card-editorial p-5">
                         <div className="flex justify-between items-start gap-4">
                           <div>
                             <h4 className="font-semibold text-ink text-sm">
@@ -641,57 +718,6 @@ export default function ProductDetailPage({
                   )}
                 </div>
               </div>
-            </div>
-          )}
-
-          {/* Frete */}
-          {activeTab === 'frete' && (
-            <div className="max-w-lg">
-              <div className="flex items-center gap-2 mb-3">
-                <Truck className="h-4 w-4 text-accent" aria-hidden="true" />
-                <span className="text-sm font-medium text-ink">Calcule o prazo de entrega</span>
-              </div>
-              <form onSubmit={estimateShipping} className="flex gap-2">
-                <label htmlFor="pdp-cep" className="sr-only">CEP de destino</label>
-                <input
-                  id="pdp-cep"
-                  value={zip}
-                  onChange={(e) => setZip(e.target.value)}
-                  placeholder="00000-000"
-                  className="input-editorial flex-1 text-sm font-mono"
-                  inputMode="numeric"
-                />
-                <Button type="submit" variant="ghost" size="sm" disabled={shipLoading}>
-                  {shipLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Calcular'}
-                </Button>
-              </form>
-              {shipError && <p className="text-xs text-alert mt-2 font-mono">{shipError}</p>}
-              {shipResult && (
-                <div className="mt-4 space-y-2">
-                  <p className="text-xs text-mute">
-                    Entrega para <strong className="text-ink">{shipResult.city} / {shipResult.uf}</strong>
-                  </p>
-                  {[
-                    { label: 'Entrega padrão', eta: '5 a 8 dias úteis', icon: Truck },
-                    { label: 'Entrega expressa', eta: '2 a 3 dias úteis', icon: Truck },
-                    { label: 'Retirada na loja', eta: 'Disponível hoje', icon: Store },
-                  ].map((opt) => (
-                    <div
-                      key={opt.label}
-                      className="flex items-center justify-between p-3 bg-card border border-hair rounded-theme"
-                    >
-                      <span className="flex items-center gap-2 text-sm text-ink">
-                        <opt.icon className="h-4 w-4 text-accent" />
-                        {opt.label}
-                      </span>
-                      <span className="text-xs text-mute font-mono">{opt.eta}</span>
-                    </div>
-                  ))}
-                  <p className="text-[11px] text-mute">
-                    Os valores finais de frete são calculados no carrinho.
-                  </p>
-                </div>
-              )}
             </div>
           )}
         </div>
