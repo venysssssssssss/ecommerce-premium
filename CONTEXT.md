@@ -1,16 +1,17 @@
 # FastShopping — Session Context
 
-# FastShopping — Session Context
-
 ## Current Task
-Landing marketing (`apps/marketing`, :3020) finalizada: globals.css completo com design system da marca + motion (reveal, gráfico desenhando, chips flutuando, chaos drift, reveal on-scroll). Flakes de e2e eliminados: toast "Dados atualizados" (race de hidratação no ProfileSettings) e hang local de 40-60s em POST /admin/products (DNS de hostnames docker do .env na API host-mode do Playwright).
+Redesign definitivo de `apps/marketing` shipado: narrativa "Da vitrine ao passo"
+(commerce OS) com 11 atos, Commerce Signal 3D e proof do produto real
+(capturas Playwright de admin+storefront em `public/captures/`). Build/types/checks verdes.
 
 ## Key Decisions
-- ProfileSettings: botão "Salvar dados" desabilitado até `customer-profile` hidratar — submit com `name=''` era bloqueado silenciosamente pela validação nativa (nome do header vem do auth store, não da query; por isso a corrida).
-- Playwright webServer da API força `MEILI_HOST/REDIS_*`=localhost (env vence .env): sem container falha rápido (fail-open), com container funciona de verdade. CI não muda (não tem .env).
-- flows-remaining "advance by admin" tem timeout marginal de 30s em dev frio (passa com 90s); pré-existente, CI tem retries=2 — não mexido.
+- Fundos Ink capítulos escuros incondicionais (venda/pix/loop/closing); WebGL só translúcido — sem 3D, página íntegra (gate validado, 0 pageerror).
+- Sinal único (`three/commerce-signal.tsx`) atravessa todas as cenas; verde significa "a venda passou por aqui".
+- Provas 100% reais: snapshot e2e do admin (crop -2% do aviso de e-mail) + vitrine em execução (sf-plp/pdp/cart/checkout); nada fabricado.
+- Cohort UI, WhatsApp API, conv-rate: NÃO prometidos (PRODUCT_MAP anti-claims).
 
 ## Next Steps
-- Checkout real Stripe/Mercado Pago quando houver conta (FakePaymentProvider cobre demo).
-- Rodar `make seed` regularmente: imagens fazem download de picsum (~1min).
-- Sprint 13 ou nova prioridade do roadmap (docs/plans).
+- Revisão estética fina do WebGL em GPU local (sandbox não tem contexto; ? debug3d).
+- A/B headline hero ("Da vitrine ao próximo passo." vs "Sistema único de ponta a ponta").
+- Condensar docs/prints废旧 (re-fazer após próximo ciclo de design).

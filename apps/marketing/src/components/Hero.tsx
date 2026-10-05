@@ -1,76 +1,68 @@
-import { ArrowRight, Zap, Package, ShoppingCart, MousePointerClick } from 'lucide-react';
+import { ArrowRight, MousePointerClick } from 'lucide-react';
 
 /**
- * Hero — "campo de controle de comércio" vivo.
- * UI plausível do produto (dados ilustrativos), coreografia CSS:
- * grid → panel → linha desenhando → chips em cascata.
+ * Hero — "Da vitrine ao próximo passo."
+ * Esquerda: promessa monumental. Direita: vitrine real em primeiro plano;
+ * o mundo 3D (canvas) dá a profundidade — sem WebGL, a composição segue íntegra.
  */
 export function Hero({ appUrl }: { appUrl: string }) {
   return (
-    <section className="hero" data-scene="hero">
-      <div className="hero-bg" aria-hidden="true">
-        <div className="hero-grid" />
-        <div className="hero-rail" />
-      </div>
-
+    <section className="hero" id="top" data-scene="hero">
       <div className="wrap hero-inner">
         <div className="hero-copy">
-          <p className="hero-eyebrow mono rv" style={{ ['--d' as string]: '.15s' }}>
-            <Zap size={13} className="hero-eyebrow-ic" aria-hidden="true" />
-            MOTOR DE VENDAS PARA E-COMMERCE
+          <p className="hero-eyebrow rv" style={{ ['--d' as string]: '.1s' }}>
+            <span className="dot">●</span>
+            COMMERCE OPERATING SYSTEM · PARA QUEM VENDE
           </p>
           <h1 className="hero-h1">
-            <span className="rv" style={{ ['--d' as string]: '.25s' }}>
-              Cada número
+            <span className="rv" style={{ ['--d' as string]: '.2s' }}>
+              Da vitrine
             </span>
-            <span className="rv" style={{ ['--d' as string]: '.36s' }}>
-              tem um <em>próximo passo.</em>
+            <span className="rv" style={{ ['--d' as string]: '.32s' }}>
+              ao <span className="sig">próximo passo.</span>
             </span>
           </h1>
-          <p className="hero-sub rv" style={{ ['--d' as string]: '.5s' }}>
-            Loja, pedidos, estoque, pagamentos e clientes no mesmo sistema. A FastShopping organiza
-            sua operação e mostra onde agir agora.
+          <p className="hero-sub rv" style={{ ['--d' as string]: '.46s' }}>
+            Crie sua loja, venda, receba, opere e cresça no mesmo sistema. Storefront, checkout,
+            pedidos, estoque, clientes e inteligência comercial conectados de ponta a ponta.
           </p>
-          <div className="hero-ctas rv" style={{ ['--d' as string]: '.62s' }}>
+          <div className="hero-ctas rv" style={{ ['--d' as string]: '.58s' }}>
             <a className="btn btn-primary btn-lg" href={`${appUrl}/onboarding`}>
-              Começar agora <ArrowRight size={17} aria-hidden="true" />
+              Testar grátis por 20 dias <ArrowRight size={17} aria-hidden="true" />
             </a>
-            <a className="btn btn-ghost btn-lg" href="#como">
-              Ver a plataforma
+            <a className="btn btn-ghost btn-lg" href="#venda">
+              Ver uma venda acontecer
             </a>
           </div>
-          <p className="hero-note mono rv" style={{ ['--d' as string]: '.74s' }}>
-            20 dias grátis · sem cartão · Pix, cartão e boleto
+          <p className="hero-note rv" style={{ ['--d' as string]: '.68s' }}>
+            20 DIAS DE GROWTH · SEM CARTÃO · PIX, CARTÃO E BOLETO
           </p>
         </div>
 
         <div className="hero-stage" aria-hidden="true">
-          {/* o cluster 3D (canvas) é o palco; chips DOM flutuam acima dele */}
-
+          <div className="vitrine-front">
+            {/* captura real da vitrine em execução */}
+            <img src="/captures/sf-pdp.jpg" alt="" width={1440} height={1000} />
+          </div>
+          <div className="signal-rail" />
           <div className="chip chip-a">
-            <ShoppingCart size={14} className="chip-ic chip-ic-green" />
+            <MousePointerClick size={14} className="chip-ic chip-ic-green" />
             <div>
-              <strong>Pedido #8432 pago</strong>
-              <span className="mono">R$ 189,90 · PIX</span>
+              <strong>Pedido #TC-2026-000218 pago</strong>
+              <span className="mono">R$ 4.418,00 · PIX</span>
             </div>
           </div>
-
           <div className="chip chip-b">
-            <Package size={14} className="chip-ic" />
-            <div>
-              <strong>Estoque parado</strong>
-              <span className="mono">2 PRODUTOS · AÇÃO SUGERIDA</span>
-            </div>
-          </div>
-
-          <div className="chip chip-c">
             <MousePointerClick size={14} className="chip-ic" />
             <div>
               <strong>Recupere carrinhos</strong>
               <span className="mono">12 ABERTOS · R$ 1.940</span>
             </div>
           </div>
-
+          <p className="hero-meta">
+            <span>VENDA ÚNICA · DO CLIQUE À DECISÃO</span>
+            <span>SEM EMENDA</span>
+          </p>
         </div>
       </div>
     </section>

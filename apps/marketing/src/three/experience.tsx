@@ -5,15 +5,29 @@ import { Canvas } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import { Rig } from './rig';
 import { HeroScene } from './hero-scene';
-import { FlowScene } from './flow-scene';
-import { ControlScene } from './control-scene';
-import { InsightScene } from './insight-scene';
+import { SaleScene } from './sale-scene';
 import { StoresScene } from './stores-scene';
+import { RoomScene } from './room-scene';
+import { InsightScene } from './insight-scene';
+import { LoopScene } from './loop-scene';
+import { ScaleScene } from './scale-scene';
 import { FinalScene } from './final-scene';
 import { CAPTURES } from './scenes';
+import { useWebGLCap } from './use-webgl-cap';
 
-// preload das 5 capturas reais (mesma origem)
+// preload das capturas reais (mesma origem)
 Object.values(CAPTURES).forEach((u) => useTexture.preload(u));
+
+/** Sem WebGL (ou falha de contexto) → página segue íntegra só com DOM/CSS. */
+class GlBoundary extends Component<{ children: ReactNode }, { err: boolean }> {
+  state = { err: false };
+  static getDerivedStateFromError() {
+    return { err: true };
+  }
+  render() {
+    return this.state.err ? null : this.props.children;
+  }
+}
 
 function useMedia(q: string) {
   const [v, setV] = useState(false);
@@ -27,45 +41,22 @@ function useMedia(q: string) {
   return v;
 }
 
-/** Sem WebGL (ou falha de contexto) → página segue íntegra só com DOM/CSS. */
-class GlBoundary extends Component<{ children: ReactNode }, { err: boolean }> {
-  state = { err: false };
-  static getDerivedStateFromError() {
-    return { err: true };
-  }
-  render() {
-    return this.state.err ? null : this.props.children;
-  }
-}
-
 /**
  * Canvas persistente da experiência espacial. Decorativo: toda a
  * comunicação do produto vive no DOM (aria-hidden aqui).
  * prefers-reduced-motion → não monta WebGL (a página fica estática e íntegra).
  */
-function useWebGL() {
-  const [ok, setOk] = useState(false);
-  useEffect(() => {
-    try {
-      setOk(!!document.createElement('canvas').getContext('webgl2'));
-    } catch {
-      setOk(false);
-    }
-  }, []);
-  return ok;
-}
-
 export default function Experience() {
+  const cap = useWebGLCap();
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const lite = useMedia('(max-width: 767px)');
-  const gl = useWebGL();
-  if (reduced || !gl) return null;
+  if (!cap || reduced) return null;
   return (
     <GlBoundary>
       <Canvas
         aria-hidden="true"
         dpr={[1, 1.5]}
-        camera={{ fov: 40, position: [0, 0.1, 8.4], near: 0.1, far: 60 }}
+        camera={{ fov: 40, position: [0, 0.15, 8.2], near: 0.1, far: 60 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         style={{ pointerEvents: 'none' }}
       >
@@ -73,10 +64,12 @@ export default function Experience() {
         <directionalLight position={[4, 7, 6]} intensity={1.15} />
         <Rig />
         <HeroScene lite={lite} />
-        <FlowScene />
-        <InsightScene />
-        <ControlScene />
+        <SaleScene />
         <StoresScene lite={lite} />
+        <RoomScene />
+        <InsightScene />
+        <LoopScene />
+        <ScaleScene />
         <FinalScene />
       </Canvas>
     </GlBoundary>

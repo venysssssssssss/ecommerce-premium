@@ -1,22 +1,34 @@
-# Scene Map — Experiência 3D da landing
+# Scene Map — "Da vitrine ao próximo passo" (transação como coluna) — SHIP
 
-Um Canvas fixo (`#fs-canvas`, z-0, pointer-events:none, aria-hidden) atrás do DOM.
-`scene-observer.tsx` mede `[data-scene]` no scroll → pesos 0..1 no `store` (mutável, sem re-render).
-`rig.tsx` interpola câmera pela soma ponderada de `scenes.ts/CAM`. Cada cena lê seu peso via `useSceneOpacity`.
+Arquitetura: 1 Canvas persistente (`#fs-canvas`, z-0, pointer-events none, aria-hidden) + 8 cenas 3D
+com pesos de scroll ([data-scene] → `store.w`). DOM = semântica/prova; Canvas = continuidade.
+WebGL = aprimoramento: `html.webgl-ok` adicionado pelo cliente; sem contexto → mundo não
+remonta e a página segueCOMPLETE (nenhuma cena 3D carrega conteúdo essencial).
 
-| data-scene | Seção DOM | Cena 3D | Tese |
-|---|---|---|---|
-| hero | `.hero` | Marca FS 3D (barras extrudadas, skew -13°) magnética + painéis reais (admin dashboard e2e + Hangar/Obra/Editorial) em profundidade + poeira de sinal | sistema fragmentado em profundidade, marca como âncora |
-| flow | `#como` (caos, fundo ink 82%) | 96 blocos instanciados: esfera caótica → pipeline de 8 estágios (loja→pedido→cliente), último estágio verde | ruído vira ordem; drive = flowT do scroll local |
-| insight | `#insights` | 72 sinais convergem para 3 beacons verdes pulsantes | dado → 3 ações reais do admin |
-| control | `#plataforma` | Dashboard real central + 4 painéis-recorte da mesma captura em órbita + linhas verdes | Admin = sala de controle |
-| stores | `#vitrines` | 2 pistas contra-movendo com captures reais dos temas | uma plataforma, marcas distintas |
-| calm | `#planos` | câmera recua, marca pequena ao longe | clareza na decisão de preço |
-| final | `.closing` (ink 86%) | anel de sinais recompõe a marca | fragmentado → um sistema |
+## THE COMMERCE SIGNAL (protagonista único)
+`three/commerce-signal.tsx`: nó + rastro verde #00E599 (AdditiveBlending) sobre CatmullRom per cena.
+Cada cena passa um `path` — a MESMA entidade muda de papel:
+ponto (hero) → trilha vazando (sale) → arco na sala → converge insight (3 beacons) →
+retorno (loop elíptico) → ascende e vira a marca (final).
+Regras: verde só o sinal; nunca outoinho de decor; sem partículas mágicas.
 
-Texturas reais em `public/captures/` (admin e2e snapshot + renders headless dos templates). Regenerar: `node scripts/capture-textures.mjs`.
+| data-scene | Ato DOM | PRODUTO TRUTH | Objeção respondida | DOM proof | 3D | MOBILE FALLBACK |
+|---|---|---|---|---|---|---|
+| `hero` | Hero "Da vitrine ao próximo passo." | onboarding real, trial 20d | "O que é isso?" | H1 monumental + sub + 2 CTAs + vitrine real (sf-pdp) + chips | vitrine foreground + admin difuso + signal atravessa | DOM-only, sem chips, img full |
+| `sale` | "Siga uma venda... do clique ao Pix" | PLP/PDP/cart reais, checkout | "Cobre minha venda?" | 3 steps com capturas reais | signal atravessa 3 step-cards em profundidade | empilhado |
+| `pix` | "Pix confirmado" + wa.me | Pix copia-e-cola, AS- order, wa.me deep-link | "Recebo como Brasil paga?" | pix-steps + wa-bubble (mensagem real) | signal colapsa no pulse | empilhado |
+| `pipeline` | "O pedido entra na operação" | fluxo real pedido→estoque→cliente→kanban→dashboard | "E depois?" | 5 pipe-nodes | tranquilo (sem 3D) | lista vertical |
+| `stores` | Ato 3 Vitrines | 3 templates reais Hangar/Obra/Bossa | "Vitrinhas iguais?" | uni-lane capturas | lanes contra-movo com captures reais (canvas) | DOM cards empilhados |
+| `assisted` | Ato 4 Venda assistida | assistida V1: reserva→Pix→wa.me→fila | "Vende no WhatsApp?" | flow 6 passos + wa-bubble | signal entra no pedido (desktop) | lista + bubble |
+| `room` | Ato 5 Sala de controle | dashboard real (e2e snapshot) | "Rodar tudo aqui?" | painel dominante + 2 recortes flutuantes | orbit + signal entra | painel único |
+| `insight` | Ato 6 Cada número | 3 mensagens verbatim growth.py | "Ajuda a decidir?" | density + 3 num-actions | 72 sinais → 3 beacons | estático |
+| `loop` | Ato 7 Relacionamento | 7 templates verbatim | "Recupera/retém?" | 7 loop-items | signal em loop elíptico | estático |
+| `scale` | Ato 8 Escala | stores/RBAC/audit/API reais | "Sobrevive?" | diagrama 5 rows | nós multiplicando | lista |
+| `onboarding` | Ato 9 Onboarding | 5 passos reais (e2e 07) | "Dá pra começar?" | onto-steps | mundo sossega | vertical |
+| `planos` | Ato 10 Planos | plans.py exato | "Qual plano?" | 3 planos + trial Growth | câmera recua | empilha |
+| `final` | Ato 11 Venda. Entenda. Aja. | CTA fechamento | "O que faço agora?" | palavra monumental | signal sobe e vira marca | estático |
 
-Reduced-motion: Canvas não monta; CSS restaura fundos sólidos. Sem WebGL: boundary + guard webgl2 → página DOM íntegra (validado: zero pageerror).
-Mobile (≤767px): lite = sem orbit planes, 1 pista de vitrines, poeira 60, cluster recentrado.
-
-Verificação: `scripts/probe-state.mjs` (pesos por scroll), `scripts/shoot-page.mjs` (contact sheet em .design/reviews).
+Reduced-motion: canvas display:none; fundo Ink sólido; animação collapse a final state.
+Mobile ≤767: canvas `lite` – sem zoom/pistas móveis + menos itens; DOM-first storytelling.
+Verificação: `scripts/probe-state.mjs` (pesos por scroll), `scripts/shoot-page.mjs` (contact-sheet 3 viewports em .design/reviews).
+Sem WebGL: fundo Ink sólido nos atos escuros + atos "calma" papel; nada some (validado).

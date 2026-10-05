@@ -1,4 +1,4 @@
-// Contact sheet da landing em 3 breakpoints × posições de scroll.
+// Contact sheet da landing em 3 breakpoints × atos da nova narrativa.
 // Uso: node scripts/shoot-page.mjs
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -14,7 +14,19 @@ const VIEWS = [
   ['1024x1366', { width: 1024, height: 1366 }],
   ['390x844', { width: 390, height: 844 }],
 ];
-const STOPS = ['hero', 'como', 'insights', 'plataforma', 'vitrines', 'planos', 'final'];
+const STOPS = [
+  'hero',
+  'venda',
+  'pipeline',
+  'vitrines',
+  'assistida',
+  'sala',
+  'insights',
+  'relacionamento',
+  'plataforma',
+  'planos',
+  'final',
+];
 
 const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader'],

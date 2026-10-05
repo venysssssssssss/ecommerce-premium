@@ -1,16 +1,42 @@
 // Estado mutável compartilhado DOM→WebGL. Nunca passa por setState:
 // o observer escreve aqui, os useFrame leem e interpolam.
-export type SceneKey = 'hero' | 'flow' | 'insight' | 'control' | 'stores' | 'calm' | 'final';
+export type SceneKey =
+  | 'hero'
+  | 'sale'
+  | 'pix'
+  | 'pipeline'
+  | 'stores'
+  | 'assisted'
+  | 'room'
+  | 'insight'
+  | 'loop'
+  | 'scale'
+  | 'onboarding'
+  | 'planos'
+  | 'final';
+
+export const SCENE_KEYS: SceneKey[] = [
+  'hero',
+  'sale',
+  'pix',
+  'pipeline',
+  'stores',
+  'assisted',
+  'room',
+  'insight',
+  'loop',
+  'scale',
+  'onboarding',
+  'planos',
+  'final',
+];
 
 export const store = {
-  w: { hero: 1, flow: 0, insight: 0, control: 0, stores: 0, calm: 0, final: 0 } as Record<
-    SceneKey,
-    number
-  >,
-  /** progresso local (0→1) da janela da seção de caos — morfologia do flow */
-  flowT: 0,
+  w: Object.fromEntries(SCENE_KEYS.map((k) => [k, k === 'hero' ? 1 : 0])) as Record<SceneKey, number>,
+  /** progresso local (0→1) do ato da venda — morfologia do signal */
+  saleT: 0,
   pointer: { x: 0, y: 0 }, // normalizado -1..1
-  scrollV: 0, // velocidade de scroll suavizada (px/frame escala ~0..4)
+  scrollV: 0, // velocidade de scroll suavizada
 };
 
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));

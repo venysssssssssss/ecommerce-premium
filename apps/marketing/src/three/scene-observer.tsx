@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { store, clamp01, type SceneKey } from './shared';
+import { store, clamp01, SCENE_KEYS, type SceneKey } from './shared';
 
 /**
  * Ponte DOM→WebGL: mede as seções [data-scene] no scroll (rAF-throttled,
@@ -27,7 +27,7 @@ export function SceneObserver() {
         }
         const c = r.top + r.height / 2;
         store.w[key] = clamp01(1 - Math.abs(c - cy) / (vh * 0.72));
-        if (key === 'flow') store.flowT = clamp01((cy - r.top) / (r.height * 0.9));
+        if (key === 'sale') store.saleT = clamp01((cy - r.top) / (r.height * 0.9));
         // hero some conforme sua base sobe pela viewport
         if (key === 'hero') store.w.hero = clamp01((r.bottom - vh * 0.3) / (vh * 0.65));
       }

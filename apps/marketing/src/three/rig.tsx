@@ -3,7 +3,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import { damp, store } from './shared';
+import { damp, store, SCENE_KEYS } from './shared';
 import { CAM } from './scenes';
 
 /** Câmera = soma ponderada das mesas de cena + parallax sutil de ponteiro. */
@@ -15,18 +15,21 @@ export function Rig() {
 
   useFrame((_, dt) => {
     const w = store.w;
-    const sum = w.hero + w.flow + w.insight + w.control + w.stores + w.calm + w.final || 1;
+    let sum = 0;
+    for (const k of SCENE_KEYS) sum += w[k];
+    if (sum <= 0) sum = 1;
     pos.set(0, 0, 0);
     tgt.set(0, 0, 0);
-    (Object.keys(CAM) as (keyof typeof CAM)[]).forEach((k) => {
+    for (const k of SCENE_KEYS) {
       const ww = w[k] / sum;
-      pos.x += CAM[k].pos[0] * ww;
-      pos.y += CAM[k].pos[1] * ww;
-      pos.z += CAM[k].pos[2] * ww;
-      tgt.x += CAM[k].look[0] * ww;
-      tgt.y += CAM[k].look[1] * ww;
-      tgt.z += CAM[k].look[2] * ww;
-    });
+      const c = CAM[k];
+      pos.x += c.pos[0] * ww;
+      pos.y += c.pos[1] * ww;
+      pos.z += c.pos[2] * ww;
+      tgt.x += c.look[0] * ww;
+      tgt.y += c.look[1] * ww;
+      tgt.z += c.look[2] * ww;
+    }
     // parallax: revela profundidade, não distrai
     pos.x += store.pointer.x * 0.28;
     pos.y += store.pointer.y * 0.18;

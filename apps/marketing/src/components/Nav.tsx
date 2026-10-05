@@ -5,13 +5,14 @@ import { Logo } from '@fastshopping/ui';
 import { Menu, X } from 'lucide-react';
 
 const LINKS = [
-  { href: '#como', label: 'Como funciona' },
-  { href: '#insights', label: 'Insights' },
-  { href: '#plataforma', label: 'Plataforma' },
+  { href: '#venda', label: 'Como funciona' },
   { href: '#vitrines', label: 'Vitrines' },
-  { href: '#planos', label: 'Planos' },
+  { href: '#relacionamento', label: 'Vender mais' },
+  { href: '#plataforma', label: 'Plataforma' },
+  { href: '#planos', label: 'Preços' },
 ];
 
+/** Navegação comprimida: 68px, logo, 5 âncoras, Entrar, CTA verde. */
 export function Nav({ appUrl }: { appUrl: string }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -57,7 +58,7 @@ export function Nav({ appUrl }: { appUrl: string }) {
             Entrar
           </a>
           <a className="btn btn-primary btn-sm" href={`${appUrl}/onboarding`}>
-            Começar agora
+            Testar grátis
           </a>
         </div>
         <button
@@ -91,10 +92,10 @@ export function Nav({ appUrl }: { appUrl: string }) {
                 Entrar
               </a>
               <a className="btn btn-primary" href={`${appUrl}/onboarding`} onClick={close}>
-                Começar agora
+                Testar grátis por 20 dias
               </a>
             </div>
-            <p className="mnav-sheet-note mono">20 dias grátis · sem cartão</p>
+            <p className="mnav-sheet-note mono">20 dias de Growth · sem cartão</p>
           </div>
         </div>
       )}

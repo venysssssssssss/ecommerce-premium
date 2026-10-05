@@ -36,8 +36,8 @@ export function StoresScene({ lite }: { lite: boolean }) {
         z: -2.6,
         dir: 1,
         planes: [
-          { url: CAPTURES.editorial, x: -3.4 },
-          { url: CAPTURES.bossa, crop: { x: 0, y: 0.45, w: 1, h: 0.55 }, x: 0.8 },
+          { url: CAPTURES.plp, x: -3.4 },
+          { url: CAPTURES.pdp, crop: { x: 0, y: 0.45, w: 1, h: 0.55 }, x: 0.8 },
           { url: CAPTURES.hangar, crop: { x: 0, y: 0.45, w: 1, h: 0.55 }, x: 4.8 },
         ],
       },

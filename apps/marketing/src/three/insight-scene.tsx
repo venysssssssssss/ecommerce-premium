@@ -4,6 +4,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { InstancedMesh, Object3D, Vector3 } from 'three';
 import { damp, store, GREEN, INK_SOFT } from './shared';
+import { CommerceSignal } from './commerce-signal';
 import { useSceneOpacity } from './ui-plane';
 
 const N = 72;
@@ -14,9 +15,8 @@ const BEACONS: [number, number, number][] = [
 ];
 
 /**
- * Dado → ação: sinais dispersos (pedidos, estoque, clientes) convergem
- * para três beacons — os três tipos de insight real do admin
- * (enviar pedido, estoque parado, produto campeão).
+ * Ato 06 Cada número: sinais dispersos convergem para 3 beacons verdes —
+ * os 3 tipos de insight real do admin (envio, estoque, campeão ABC).
  */
 export function InsightScene() {
   const ref = useSceneOpacity('insight');
@@ -107,6 +107,15 @@ export function InsightScene() {
           </mesh>
         </group>
       ))}
+      <CommerceSignal
+        scene="insight"
+        intensity={0.7}
+        path={[
+          [-2.2, -0.8, -0.4],
+          [0.2, -0.4, -0.9],
+          [2.5, -0.35, -0.4],
+        ]}
+      />
     </group>
   );
 }

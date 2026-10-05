@@ -5,15 +5,16 @@ import { useFrame } from '@react-three/fiber';
 import { Group, InstancedMesh, Object3D, Vector3 } from 'three';
 import { damp, store, INK } from './shared';
 import { LogoMark3D } from './logo-mark-3d';
+import { CommerceSignal } from './commerce-signal';
 import { useSceneOpacity } from './ui-plane';
 
 /**
- * Calm/final: durante Planos o mundo sossega (marca pequena ao longe);
- * na seção final, o anel de sinais recompõe a marca — tudo que estava
- * fragmentado no hero agora é um sistema só.
+ * Ato final: durante Planos o mundo acalma (marca pequena ao longe);
+ * na resolução, o anel de sinais recompõe a marca — toda a venda de
+ * cima a baixo agora converge para um único caminho para cima.
  */
 export function FinalScene() {
-  const ref = useSceneOpacity('calm', 1, 'final');
+  const ref = useSceneOpacity('planos', 1, 'final');
   const fin = useRef<Group>(null);
   const ring = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
@@ -63,6 +64,15 @@ export function FinalScene() {
           <meshBasicMaterial color={INK} transparent opacity={0.8} />
         </instancedMesh>
       </group>
+      <CommerceSignal
+        scene="final"
+        intensity={0.9}
+        path={[
+          [0, -2.2, -0.4],
+          [0, -0.8, -0.2],
+          [0, 1.1, -0.5],
+        ]}
+      />
     </group>
   );
 }
